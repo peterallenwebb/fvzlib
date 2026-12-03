@@ -27,7 +27,12 @@ It
     tests/differential/Adler32Harness.v.  Rocq evaluates the model on each
     input and the file compiles only if every value agrees with zlib's;
   * checks that the comparison can fail: for one case of each kind it
-    changes zlib's value by one and requires the compilation to fail.
+    changes zlib's value by one and requires the compilation to fail;
+  * builds tests/differential/deflate_vectors.c against each library, runs
+    it, and requires each output to be spec/format/DeflateVectors.v, byte
+    for byte.  That file is the Deflate streams the reference decoder is
+    tested on, and this is what shows that zlib made them.  The program
+    also has zlib decode each stream back to its data.
 
 Agreement on these inputs is evidence, not proof.  The proofs in proofs/
 are what cover every input.  This test adds two things the proofs do not
@@ -54,6 +59,8 @@ WORK = BUILD / "differential"
 TESTS = ROOT / "tests" / "differential"
 VECTORS = ROOT / "spec" / "format" / "Adler32Tests.v"
 GENERATOR = "adler32_cases"
+DEFLATE_GENERATOR = "deflate_vectors"
+DEFLATE_VECTORS = ROOT / "spec" / "format" / "DeflateVectors.v"
 CHECKERS = "-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all"
 
 # name, tree to copy, CFLAGS for ./configure and the generator
@@ -120,6 +127,25 @@ def zlib_output(name, tree, cflags):
         raise Failed(f"{name}: {GENERATOR} wrote to standard error:\n"
                      f"{out.stderr[-4000:]}")
     return out.stdout, int(notes[0].split()[0])
+
+
+def deflate_vectors(name, cflags):
+    """Build the generator of Deflate test vectors against the library that
+    zlib_output built, run it, and return what it printed."""
+    where = WORK / name
+    env = dict(os.environ)
+    flags = (cflags or "-O2").split()
+    must(run(["cc", *flags, "-Wall", "-Wextra", "-I", ".",
+              str(TESTS / f"{DEFLATE_GENERATOR}.c"), "libz.a",
+              "-o", DEFLATE_GENERATOR], where, env),
+         f"{name}: compiling {DEFLATE_GENERATOR}.c")
+    env["ASAN_OPTIONS"] = "detect_leaks=0:abort_on_error=0"
+    env["UBSAN_OPTIONS"] = "print_stacktrace=1:halt_on_error=1"
+    out = run([f"./{DEFLATE_GENERATOR}"], where, env)
+    if out.returncode != 0 or out.stderr:
+        raise Failed(f"{name}: {DEFLATE_GENERATOR} exited with status "
+                     f"{out.returncode}\n{out.stderr[-4000:]}")
+    return out.stdout
 
 
 # ---- the model's side -----------------------------------------------------
@@ -317,6 +343,19 @@ def main():
                          + result.stderr[-2000:])
     report.append(f"self-test: a changed value is caught for each of the "
                   f"{len(kinds)} kinds of case")
+
+    # ---- the Deflate test vectors ----
+    kept = DEFLATE_VECTORS.read_text()
+    for name, _, cflags in VARIANTS:
+        if deflate_vectors(name, cflags) != kept:
+            raise Failed(f"the {name} build does not make "
+                         f"{DEFLATE_VECTORS.relative_to(ROOT)} again; run "
+                         f"build/differential/{name}/{DEFLATE_GENERATOR} "
+                         f"and compare")
+    report.append(f"Deflate vectors: each of the three builds makes "
+                  f"{DEFLATE_VECTORS.relative_to(ROOT)} again, byte for "
+                  f"byte ({kept.count('_stream : list Z')} streams), and "
+                  f"the checked build reports nothing")
     report.append(f"time: {round(time.time() - began)} seconds")
 
     (BUILD / "differential.txt").write_text("\n".join(report) + "\n")

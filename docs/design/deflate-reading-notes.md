@@ -11,8 +11,8 @@ decoder has to choose.
 
 For each, "zlib 1.4" says what its source does, as read from `inflate.c`
 and `inftrees.c` of the pinned release in the default configuration.
-**None of it has been tested yet.** Testing it is what the differential
-test of this milestone is for.
+**None of it has been tested yet,** apart from R5. Testing it is what the
+differential test of this milestone is for.
 
 Nothing here is a finding about zlib. A decoder that rejects a stream the
 RFC allows, or accepts one it leaves undefined, is a difference to record.
@@ -172,9 +172,11 @@ section 3.1 says of all its diagrams.
 **zlib 1.4, as read.** It reads extra bits as a number whose first bit is
 the least significant, which is the first rule.
 
-**To settle it.** A stream made by zlib's own compressor that uses extra
-bits, decoded by the model. If the model has the order wrong, the output
-is wrong.
+**Settled, later on 2026-12-02.** Streams made by zlib's own compressor
+that use extra bits, for lengths and for distances, were decoded by the
+model, and the relation gives each the data it was made from. Had the
+order been the other way the data would have differed. The tests are
+`zlib_far` and `zlib_run` in `spec/format/DeflateDecodeTests.v`.
 
 ## R6. Repeats in the list of code lengths
 

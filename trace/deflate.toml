@@ -16,9 +16,10 @@
 # the notes below refer to its questions by the names R1 to R10.
 #
 # The definitions are in spec/format/Deflate.v, which is a relation: it
-# says which bytes are a stream and what data they stand for.  An entry
-# that waits for the decoder, or for a theorem about the relation, is still
-# pending.
+# says which bytes are a stream and what data they stand for.  The decoder
+# is in spec/format/DeflateDecode.v, and is proven to decode only what the
+# relation allows.  An entry that waits for the other direction, or for
+# another theorem about the relation, is still pending.
 #
 # Passages of RFC 1951 that are traced: sections 1.4, 1.5, 2, and the whole
 # of section 3.
@@ -369,8 +370,12 @@ after = "3.2.2. Use of Huffman coding in the \"deflate\" format"
   [[passage.sentence]]
   text = "A parser can decode the next symbol from an encoded input stream by walking down the tree from the root, at each step choosing the edge corresponding to the next input bit."
   sha256 = "ac296d9065f2a991daa029b3a157183f3ad50ffdaa4e20d28a713e98c3a74a80"
-  status = "pending"
-  note = "Milestone 2. To be part of the decoder."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.DeflateDecode.read_symbol",
+    "fvzlib.format.DeflateDecodeFacts.read_symbol_ok",
+  ]
+  note = "The decoder reads a symbol without a tree: it takes the first symbol whose code the bits begin with. The lemma proves that the symbol it gives has such a code. That no other symbol has one is the theorem the first sentence of this passage waits for."
 
   [[passage.sentence]]
   text = "Given an alphabet with known symbol frequencies, the Huffman algorithm allows the construction of an optimal prefix code (one which represents strings with those symbol frequencies using the fewest bits of any possible prefix codes for that alphabet)."
@@ -620,8 +625,15 @@ after = "3.2.4. Non-compressed blocks (BTYPE=00)"
   [[passage.sentence]]
   text = "In all cases, the decoding algorithm for the actual data is as follows: do read block header from input stream. if stored with no compression skip any remaining bits in current partially processed byte read LEN and NLEN (see next section) copy LEN bytes of data to output otherwise if compressed with dynamic Huffman codes read representation of code trees (see subsection below) loop (until end of block code recognized) decode literal/length value from input stream if value < 256 copy value (literal byte) to output stream otherwise if value = end of block (256) break from loop otherwise (value = 257..285) decode distance from input stream move backwards distance bytes in the output stream, and copy length bytes from this position to the output stream. end loop while not last block"
   sha256 = "cf8028e7d072dc66ddc51f6614914360182ee6a784bab1aa78121a79d60d8c91"
-  status = "pending"
-  note = "Milestone 2. To be the decoder, and a theorem that it agrees with the relation."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.DeflateDecode.decode_blocks",
+    "fvzlib.format.DeflateDecode.decode_block_body",
+    "fvzlib.format.DeflateDecode.decode_stored",
+    "fvzlib.format.DeflateDecode.decode_compressed",
+    "fvzlib.format.DeflateDecodeFacts.inflate_decoded",
+  ]
+  note = "The decoder follows these steps. The theorem proves one direction only: what the decoder gives as decoded is a stream of the relation and stands for that data. That the decoder decodes every stream of the relation is not proven, and the two sentences on compliance wait for it."
 
   [[passage.sentence]]
   text = "Note that a duplicated string reference may refer to a string in a previous block; i.e., the backward distance may cross one or more block boundaries."
@@ -737,8 +749,10 @@ after = "3.2.6. Compression with fixed Huffman codes (BTYPE=01)"
   status = "definition"
   covered_by = [
     "fvzlib.format.Deflate.table_value",
+    "fvzlib.format.DeflateDecodeTests.zlib_far",
+    "fvzlib.format.DeflateDecodeTests.zlib_run",
   ]
-  note = "Read as saying how the written digits are to be read. The extra bits are a number packed as section 3.1.1 says. See reading note R5."
+  note = "Read as saying how the written digits are to be read. The extra bits are a number packed as section 3.1.1 says. See reading note R5. The two tests are streams made by zlib 1.4 that use extra bits for lengths and for distances, and the relation gives them the data they were made from."
 
   [[passage.sentence]]
   text = "Extra Extra Extra Code Bits Dist Code Bits Dist Code Bits Distance ---- ---- ---- ---- ---- ------ ---- ---- -------- 0 0 1 10 4 33-48 20 9 1025-1536 1 0 2 11 4 49-64 21 9 1537-2048 2 0 3 12 5 65-96 22 10 2049-3072 3 0 4 13 5 97-128 23 10 3073-4096 4 1 5,6 14 6 129-192 24 11 4097-6144 5 1 7,8 15 6 193-256 25 11 6145-8192 6 2 9-12 16 7 257-384 26 12 8193-12288 7 2 13-16 17 7 385-512 27 12 12289-16384 8 3 17-24 18 8 513-768 28 13 16385-24576 9 3 25-32 19 8 769-1024 29 13 24577-32768"

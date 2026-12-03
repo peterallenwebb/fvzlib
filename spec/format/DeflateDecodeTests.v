@@ -1,0 +1,217 @@
+(** * Deflate: the decoder on test vectors (Layer 1)
+
+    The decoder of [DeflateDecode.v] is run on streams, and Rocq checks
+    each answer when it compiles this file.
+
+    The examples are of two kinds, and they do not weigh the same.
+
+    - An example that ends in [deflate stream data] is about the
+      definition of the format.  The decoder computes the answer, and the
+      theorem [inflate_decoded] turns the answer into the statement.
+    - An example that ends in [= Invalid] or [= Incomplete] is about the
+      decoder only.  Nothing proven yet says that such bytes are not a
+      stream.
+
+    This file may depend on the Rocq standard library and Layer 1 only. *)
+
+From Stdlib Require Import ZArith List.
+From fvzlib.format Require Import Bytes Deflate DeflateDecode
+  DeflateDecodeFacts DeflateVectors.
+Import ListNotations.
+Local Open Scope Z_scope.
+
+(** Prove [deflate stream data] by running the decoder. *)
+Ltac by_decoding := apply inflate_decoded_all; vm_compute; reflexivity.
+
+(** ** Streams made by zlib
+
+    Each stream of [DeflateVectors.v] was made by the compressor of zlib
+    1.4 from the data beside it.  Each is a Deflate stream in the sense of
+    [Deflate.v], and stands for that data. *)
+
+Example zlib_empty : deflate empty_stream empty_data.
+Proof. by_decoding. Qed.
+
+Example zlib_empty_stored : deflate empty_stored_stream empty_stored_data.
+Proof. by_decoding. Qed.
+
+Example zlib_one_byte : deflate one_byte_stream one_byte_data.
+Proof. by_decoding. Qed.
+
+Example zlib_ten_bytes : deflate ten_bytes_stream ten_bytes_data.
+Proof. by_decoding. Qed.
+
+(** Three of these streams are the ones that [DeflateTests.v] derives rule
+    by rule, without the decoder. *)
+Example derived_by_hand :
+  empty_stored_stream = [1; 0; 0; 255; 255] /\
+  one_byte_stream = [75; 4; 0] /\
+  ten_bytes_stream = [75; 76; 132; 1; 0].
+Proof. repeat split. Qed.
+
+(** A fixed block with lengths and distances. *)
+Example zlib_hello : deflate hello_stream hello_data.
+Proof. by_decoding. Qed.
+
+(** A stored block. *)
+Example zlib_hello_stored : deflate hello_stored_stream hello_stored_data.
+Proof. by_decoding. Qed.
+
+(** Three blocks, the second an empty stored block after bits that are
+    skipped. *)
+Example zlib_hello_flushed : deflate hello_flushed_stream hello_flushed_data.
+Proof. by_decoding. Qed.
+
+(** A dynamic block. *)
+Example zlib_text : deflate text_stream text_data.
+Proof. by_decoding. Qed.
+
+Example zlib_text_fixed : deflate text_fixed_stream text_fixed_data.
+Proof. by_decoding. Qed.
+
+Example zlib_text_huffman : deflate text_huffman_stream text_huffman_data.
+Proof. by_decoding. Qed.
+
+(** Length 258, and copies that overlap their own output. *)
+Example zlib_run : deflate run_stream run_data.
+Proof. by_decoding. Qed.
+
+Example zlib_run_rle : deflate run_rle_stream run_rle_data.
+Proof. by_decoding. Qed.
+
+Example zlib_all_bytes : deflate all_bytes_stream all_bytes_data.
+Proof. by_decoding. Qed.
+
+(** Distances with extra bits.  Reading note R5: had the definition the
+    order of extra bits wrong, the data here would differ. *)
+Example zlib_far : deflate far_stream far_data.
+Proof. by_decoding. Qed.
+
+Example zlib_skewed : deflate skewed_stream skewed_data.
+Proof. by_decoding. Qed.
+
+Example zlib_four_values : deflate four_values_stream four_values_data.
+Proof. by_decoding. Qed.
+
+Example zlib_four_values_flushed :
+  deflate four_values_flushed_stream four_values_flushed_data.
+Proof. by_decoding. Qed.
+
+(** ** Streams made by hand
+
+    All are a single fixed block, except the last. *)
+
+(** The byte 97, then length 3 at distance 1. *)
+Example copy_three : deflate [75; 4; 2; 0] [97; 97; 97; 97].
+Proof. by_decoding. Qed.
+
+(** Reading note R4: length code 284 with extra bits 30 stands for 257. *)
+Example length_284_last : deflate [75; 28; 241; 0; 0] (repeat 97 258).
+Proof. by_decoding. Qed.
+
+(** Length code 285 stands for 258. *)
+Example length_285 : deflate [75; 28; 5; 0] (repeat 97 259).
+Proof. by_decoding. Qed.
+
+(** Two fixed blocks, of one byte each. *)
+Example two_blocks : deflate [74; 4; 44; 9; 0] [97; 98].
+Proof. by_decoding. Qed.
+
+(** ** Bytes after the stream
+
+    Reading note R9: the decoder says how many bytes the stream took, and
+    bytes after them are not looked at. *)
+
+Example bytes_after : inflate (one_byte_stream ++ [1; 2; 3]) = Decoded [97] 3.
+Proof. vm_compute. reflexivity. Qed.
+
+Example bytes_after_stored :
+  inflate (empty_stored_stream ++ [9]) = Decoded [] 5.
+Proof. vm_compute. reflexivity. Qed.
+
+(** What the theorem makes of such an answer. *)
+Example bytes_after_is_a_stream :
+  deflate (firstn 3 (one_byte_stream ++ [1; 2; 3])) [97].
+Proof. apply inflate_decoded. vm_compute. reflexivity. Qed.
+
+(** ** What the decoder rejects
+
+    These are answers of the decoder.  They are not yet statements about
+    the format. *)
+
+(** Block type 3. *)
+Example reject_block_type_3 : inflate [7] = Invalid.
+Proof. vm_compute. reflexivity. Qed.
+
+(** Reading note R8: a stored block in which NLEN is not the complement of
+    LEN. *)
+Example reject_bad_nlen : inflate [1; 0; 0; 0; 0] = Invalid.
+Proof. vm_compute. reflexivity. Qed.
+
+(** A distance that reaches back past the beginning of the output: length
+    3 at distance 1 with no output, and at distance 2 after one byte. *)
+Example reject_distance_at_start : inflate [3; 2; 0] = Invalid.
+Proof. vm_compute. reflexivity. Qed.
+
+Example reject_distance_too_far : inflate [75; 4; 66; 0] = Invalid.
+Proof. vm_compute. reflexivity. Qed.
+
+(** Reading note R4: length code 284 with all five extra bits set.  zlib
+    1.4, as its source reads, takes this as length 258. *)
+Example reject_length_284_all_bits : inflate [75; 28; 249; 0; 0] = Invalid.
+Proof. vm_compute. reflexivity. Qed.
+
+(** Reading note R7: literal and length value 286, and distance code 30. *)
+Example reject_symbol_286 : inflate [75; 28; 3; 0] = Invalid.
+Proof. vm_compute. reflexivity. Qed.
+
+Example reject_distance_code_30 : inflate [75; 4; 62; 0] = Invalid.
+Proof. vm_compute. reflexivity. Qed.
+
+(** Integers that are not bytes. *)
+Example reject_not_a_byte : inflate [75; 4; 256] = Invalid.
+Proof. vm_compute. reflexivity. Qed.
+
+Example reject_negative : inflate [-1] = Invalid.
+Proof. vm_compute. reflexivity. Qed.
+
+(** ** Input that ends too soon *)
+
+Example incomplete_nothing : inflate [] = Incomplete.
+Proof. vm_compute. reflexivity. Qed.
+
+(** A stored block that promises five bytes and has two. *)
+Example incomplete_stored : inflate [1; 5; 0; 250; 255; 1; 2] = Incomplete.
+Proof. vm_compute. reflexivity. Qed.
+
+(** [Incomplete] says less than it might.  This byte begins a dynamic
+    block that declares 288 literal and length codes, which is more than
+    the 286 allowed, so no stream begins with it.  The decoder reads the
+    two other counts before it looks at the first, and the input ends
+    before that.  With two more bytes the answer is [Invalid]. *)
+Example incomplete_though_no_stream_begins_so : inflate [253] = Incomplete.
+Proof. vm_compute. reflexivity. Qed.
+
+Example invalid_once_there_is_more : inflate [253; 255; 255] = Invalid.
+Proof. vm_compute. reflexivity. Qed.
+
+(** Is every beginning of [stream], short of the whole, answered
+    [Incomplete]? *)
+Definition every_beginning_incomplete (stream : list Z) : bool :=
+  forallb (fun count =>
+             match inflate (firstn count stream) with
+             | Incomplete => true
+             | _ => false
+             end)
+          (seq 0 (length stream)).
+
+(** A fixed block, a stream of three blocks, and a dynamic block. *)
+Example beginnings_of_hello : every_beginning_incomplete hello_stream = true.
+Proof. vm_compute. reflexivity. Qed.
+
+Example beginnings_of_hello_flushed :
+  every_beginning_incomplete hello_flushed_stream = true.
+Proof. vm_compute. reflexivity. Qed.
+
+Example beginnings_of_text : every_beginning_incomplete text_stream = true.
+Proof. vm_compute. reflexivity. Qed.
