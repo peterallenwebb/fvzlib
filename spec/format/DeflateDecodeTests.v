@@ -184,16 +184,42 @@ Proof. vm_compute. reflexivity. Qed.
 Example incomplete_stored : inflate [1; 5; 0; 250; 255; 1; 2] = Incomplete.
 Proof. vm_compute. reflexivity. Qed.
 
-(** [Incomplete] says less than it might.  This byte begins a dynamic
-    block that declares 288 literal and length codes, which is more than
-    the 286 allowed, so no stream begins with it.  The decoder reads the
-    two other counts before it looks at the first, and the input ends
-    before that.  With two more bytes the answer is [Invalid]. *)
+(** ** Incomplete does not say that a stream begins so
+
+    [Incomplete] says that the input ended, and that nothing wrong was
+    found in the bytes that were there.  It does not say that the bytes
+    can be continued into a stream.  No stream begins with any of the
+    three inputs below.  The decoder answers [Incomplete], and answers
+    [Invalid] once it has been given enough to read on. *)
+
+(** A dynamic block that declares 288 literal and length codes, which is
+    more than the 286 allowed.  The decoder reads the two other counts
+    before it looks at the first, and the input ends before that. *)
 Example incomplete_though_no_stream_begins_so : inflate [253] = Incomplete.
 Proof. vm_compute. reflexivity. Qed.
 
 Example invalid_once_there_is_more : inflate [253; 255; 255] = Invalid.
 Proof. vm_compute. reflexivity. Qed.
+
+(** A stored block with LEN 0.  The first byte of NLEN is 0, and should be
+    255.  The decoder compares the two when it has all of NLEN.  With one
+    more byte this is [reject_bad_nlen] above. *)
+Example incomplete_though_nlen_is_wrong : inflate [1; 0; 0; 0] = Incomplete.
+Proof. vm_compute. reflexivity. Qed.
+
+(** A fixed block that begins with a length, code 280, when there is no
+    output to copy from.  One bit of the distance code is there.  Every
+    distance is at least 1, so none will do. *)
+Example incomplete_though_nothing_to_copy : inflate [27; 0] = Incomplete.
+Proof. vm_compute. reflexivity. Qed.
+
+Example invalid_once_the_distance_is_read : inflate [27; 0; 0] = Invalid.
+Proof. vm_compute. reflexivity. Qed.
+
+(** ** Every beginning of a stream
+
+    This is what [Incomplete] is meant to promise, checked on three
+    streams and not proven. *)
 
 (** Is every beginning of [stream], short of the whole, answered
     [Incomplete]? *)

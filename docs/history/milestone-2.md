@@ -216,3 +216,61 @@ Later again the same day, the decoder:
     to the end of a list for every byte of output, so its time grows
     with the square of the output, and larger inputs were not tried.
 
+
+## 2026-12-03
+
+- **The meaning of incomplete was changed in the specification.** It had
+  said that bytes answered incomplete are the start of at least one valid
+  stream. It now says that the input ended before the stream did, and
+  that nothing wrong was found in the bytes that were there. Invalid
+  keeps its meaning: no stream begins with these bytes.
+  - **Why.** The decoder did not meet the old wording, as the entry
+    before this one recorded. The wording was the specification's own.
+    Neither RFC says anything about input that ends early, and the manual
+    uses the word only of `uncompress`, where it is put together with
+    corrupted.
+  - **What incomplete is now meant to promise** is the other way round:
+    every beginning of a stream, short of the whole, is answered
+    incomplete. This is checked on three streams and not proven.
+  - **What follows from it.** For bytes that begin no stream and end
+    early, the documents do not fix whether the answer is invalid or
+    incomplete. The decoder fixes it, by where it looks.
+- **Three inputs that begin no stream and are answered incomplete** are
+  in `spec/format/DeflateDecodeTests.v`, which now has 44 examples. One
+  was there before. For each, the same file has the longer input that is
+  answered invalid.
+
+  | Bytes | Why no stream begins so | Answered invalid when given |
+  |---|---|---|
+  | `253` | A dynamic block that declares 288 literal and length codes | `253 255 255` |
+  | `1 0 0 0` | A stored block whose NLEN is already wrong in its first byte | `1 0 0 0 0` |
+  | `27 0` | A fixed block that begins with a length, when there is no output to copy from | `27 0 0` |
+
+- **zlib 1.4 does the same on these inputs.** Its `inflate` was given
+  each of the three, and nine more that are these cut shorter or made
+  longer, both with `Z_NO_FLUSH` and with `Z_FINISH`. On the three it
+  asked for more input: `Z_OK` with nothing left to read, or
+  `Z_BUF_ERROR` with `Z_FINISH`. On the longer ones it gave `Z_DATA_ERROR`
+  with a message that fits: too many length or distance symbols, invalid
+  stored block lengths, invalid distance too far back. On all twelve it
+  agreed with the decoder. The build with the checkers reported nothing.
+- **Limits.**
+  - **The run against zlib was made by hand and is not kept.** The
+    program was a throwaway, and no check in the build repeats it. These
+    inputs belong in the fixed set of criterion 7 when the harness
+    exists.
+  - **That the three inputs begin no stream is argued, not proven.**
+    The argument for each is short and is in the test file. A proof
+    needs the second direction of the theorem.
+  - **Nothing new is proven.** Neither meaning, of invalid or of
+    incomplete, has a theorem yet.
+  - **Other such inputs exist and were not run.** From reading the
+    decoder: a code cut off where only literal and length values 286 and
+    287 can still follow, and a dynamic block whose literal and length
+    code has no end-of-block symbol. The second can be answered
+    incomplete however long it is, since such a block cannot end.
+    Whether zlib asks for more on these was not looked at.
+  - **Where the decoder and zlib stop on input that ends early may
+    differ.** They agreed on twelve inputs. Nothing says they always
+    will, and how the differential test is to treat such inputs is not
+    decided.

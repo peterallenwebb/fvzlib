@@ -73,11 +73,32 @@ A Layer 1 function that takes bytes and returns one of:
 |---|---|
 | Decoded | The data, and how many bytes of input were used |
 | Invalid | No stream begins with these bytes |
-| Incomplete | These bytes are the start of at least one valid stream, and more are needed |
+| Incomplete | The input ended before the stream did, and nothing wrong was found in the bytes that were there |
 | Needs a dictionary | A zlib header that names a preset dictionary |
 
-The difference between invalid and incomplete is part of the acceptance
-set, and zlib reports the two differently.
+Invalid and incomplete do not say the same kind of thing.
+
+- **Invalid is about the format.** No stream begins with these bytes,
+  however they are continued.
+- **Incomplete is about how far the decoder read.** It does not say that
+  the bytes can be continued into a stream. What must hold is the other
+  way round: every beginning of a stream, short of the whole, is answered
+  incomplete.
+
+Both statements belong with the second direction of the theorem below,
+and are to be proven with it.
+
+So for bytes that begin no stream and that end early, the documents do
+not fix which of the two the answer is. The decoder fixes it, by where it
+looks. zlib does the same, and need not look in the same places.
+`uncompress`, as its source reads, reports a data error for both.
+
+As first written, incomplete meant that the bytes are the start of at
+least one valid stream. That was changed on 2026-12-03. The wording was
+this file's own, and came from neither RFC nor the manual. To meet it, a
+decoder must decide, wherever the input can end, whether any continuation
+is valid. The decoder did not, and neither does zlib 1.4:
+[the record](../history/milestone-2.md#2026-12-03) has three inputs.
 
 ### 3. A theorem that ties the two
 

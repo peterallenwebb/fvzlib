@@ -21,8 +21,13 @@
       wrong was found in the bytes that were there.
 
     What is proven so far is about the first answer only.  In particular
-    nothing yet says that an input answered [Invalid] is not a stream, or
-    that an input answered [Incomplete] could be continued into one.
+    nothing yet says that an input answered [Invalid] is not a stream.
+
+    [Incomplete] is not meant to say that the input could be continued
+    into a stream, and it does not: [DeflateDecodeTests.v] has three
+    inputs that begin no stream and are answered [Incomplete].  What is
+    meant, and not proven yet, is that every beginning of a stream, short
+    of the whole, is answered [Incomplete].
 
     This file may depend on the Rocq standard library and Layer 1 only. *)
 
