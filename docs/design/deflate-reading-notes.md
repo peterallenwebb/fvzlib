@@ -1,0 +1,243 @@
+# Reading RFC 1951: what it leaves open
+
+Written 2026-12-02, as the first step of
+[Milestone 2](milestone-2.md), before any definition was written.
+
+Sections 1.4, 1.5, 2 and 3 of RFC 1951 were read sentence by sentence, and
+each sentence has an entry in `trace/deflate.toml`. This file lists the
+places where the reading did not settle what the format is. Each is a
+question the Layer 1 definition has to answer, and most are places where a
+decoder has to choose.
+
+For each, "zlib 1.4" says what its source does, as read from `inflate.c`
+and `inftrees.c` of the pinned release in the default configuration.
+**None of it has been tested yet.** Testing it is what the differential
+test of this milestone is for.
+
+Nothing here is a finding about zlib. A decoder that rejects a stream the
+RFC allows, or accepts one it leaves undefined, is a difference to record.
+It is not a defect in the sense of the ledger until it is checked.
+
+## Summary
+
+| | Question | RFC | zlib 1.4, as read |
+|---|---|---|---|
+| R1 | May a code leave codes unused, or use one twice? | Allows one case of an unused code. Silent on the rest. | Rejects every over-full set. Accepts an unused code only when the longest code is one bit, and never for the code-length code. |
+| R2 | How many distance codes may a dynamic block declare? | 1 to 32 | 1 to 30 |
+| R3 | How long may a code be? | Not stated in one place | 15 bits, and 7 for the code-length code |
+| R4 | Is length code 284 with all extra bits set valid? | The table stops one short of it | Accepted, as length 258 |
+| R5 | In what order are extra bits read? | Two sentences that seem to disagree | Least significant bit first |
+| R6 | What does a repeat mean with nothing before it, or past the end? | Silent | Rejected |
+| R7 | What if a symbol that "will never occur" occurs? | Silent | Rejected |
+| R8 | Must NLEN be the complement of LEN? | Stated as a fact | A mismatch is rejected |
+| R9 | Where does a stream end? | After the last block. Silent on the bits left in its byte. | Ignores them |
+| R10 | Is the overview right about every block? | It describes a dynamic block only | Not applicable |
+
+R2 is the one place where the reading shows zlib and the RFC apart. R1
+and R4 are places where the RFC is open and zlib has chosen.
+
+## R1. Codes that are not full, and codes that are over-full
+
+**What the RFC says.** Section 3.2.1 calls the codes Huffman codes, which
+it defines as optimal prefix codes. An optimal code for two or more
+symbols leaves no code unused. Section 3.2.7 then allows one exception:
+
+> If only one distance code is used, it is encoded using one bit, not zero
+> bits; in this case there is a single code length of one, with one unused
+> code.
+
+It also allows a distance code with no symbols at all, "the data is all
+literals".
+
+**What is open.**
+
+- **Over-full.** Code lengths such as (1, 1, 1) ask for more codes of a
+  length than exist. The algorithm of section 3.2.2 would give two symbols
+  the same code. The RFC does not say such lengths are invalid.
+- **Not full, other than the one case.** A literal and length code with a
+  single symbol. A code-length code with a single symbol. A distance code
+  with lengths (2, 2, 2). The RFC does not say.
+
+**zlib 1.4, as read.** `inflate_table` in `inftrees.c` rejects an
+over-full set of lengths for all three codes. It accepts a set that is not
+full only if the longest code is one bit, and for the code-length code it
+never does. It accepts a set with no symbols at all, and reports an error
+only when a code from it is needed.
+
+**For the definition.** The relation needs a rule for which lists of
+lengths are a code. The candidates are: full only, plus the RFC's one
+exception; or zlib's rule. They differ on a literal and length code with
+one symbol of length 1, which zlib accepts.
+
+## R2. The number of distance codes
+
+**What the RFC says.** Section 3.2.7:
+
+> 5 Bits: HDIST, # of Distance codes - 1 (1 - 32)
+
+Section 3.2.6 says of the fixed code that "distance codes 30-31 will never
+actually occur in the compressed data". Section 3.3 says a compliant
+decompressor "must accept the full range of possible values defined in the
+previous section".
+
+**zlib 1.4, as read.** `inflate.c` rejects a dynamic block that declares
+more than 30 distance codes, with the message "too many length or distance
+symbols". The test is compiled unless `PKZIP_BUG_WORKAROUND` is defined,
+and the default configuration does not define it.
+
+**So.** A dynamic block that declares 31 or 32 distance codes, and gives
+codes 30 and 31 a length, is inside the range the RFC states. zlib rejects
+it. This is a candidate for the table of differences, on the side of zlib
+accepting less. It is not a safety matter: zlib refuses a stream.
+
+For the count of literal and length codes the two agree. The field can
+express 257 to 288, the RFC gives the range as 257 to 286, and zlib
+rejects more than 286.
+
+## R3. The longest code
+
+Section 3.2.1 says the codes "must not exceed certain maximum code
+lengths" and gives no number. The algorithm of section 3.2.2 uses
+`MAX_BITS` and does not define it.
+
+The numbers follow from section 3.2.7. A code length for the literal,
+length and distance codes is a symbol from 0 to 15, so 15 is the longest.
+A code length for the code-length code is a 3-bit integer, so 7 is the
+longest.
+
+## R4. Length code 284 with all five extra bits set
+
+The table of section 3.2.5 gives code 284 five extra bits and the lengths
+227 to 257. Five bits have 32 values, and 227 to 257 is 31 lengths. The
+32nd value would be length 258, which the table gives to code 285 with no
+extra bits.
+
+The RFC does not say whether code 284 with extra bits 11111 is valid.
+
+**zlib 1.4, as read.** The table in `inftrees.c` gives code 284 the base
+227 and five extra bits, and nothing checks the sum. So it is accepted,
+and stands for length 258.
+
+**For the definition.** Either reading is defensible. If the relation
+follows the RFC's table, this is a second row in the table of differences,
+on the side of zlib accepting more.
+
+## R5. The order of extra bits
+
+Section 3.1.1:
+
+> Data elements other than Huffman codes are packed starting with the
+> least-significant bit of the data element.
+
+Section 3.2.5, of the extra bits of a length:
+
+> The extra bits should be interpreted as a machine integer stored with
+> the most-significant bit first, e.g., bits 1110 represent the value 14.
+
+Read as rules about packing, these disagree. The reading taken here is
+that the first is the rule, since extra bits are a data element and not a
+Huffman code, and that the second says only how the written string "1110"
+is read as a number, with the most significant digit on the left, as
+section 3.1 says of all its diagrams.
+
+**zlib 1.4, as read.** It reads extra bits as a number whose first bit is
+the least significant, which is the first rule.
+
+**To settle it.** A stream made by zlib's own compressor that uses extra
+bits, decoded by the model. If the model has the order wrong, the output
+is wrong.
+
+## R6. Repeats in the list of code lengths
+
+Symbol 16 means "Copy the previous code length 3 - 6 times". The RFC says
+that repeats may run from the literal and length lengths into the distance
+lengths. It does not say:
+
+- what symbol 16 means as the very first symbol, when there is no previous
+  length;
+- what a repeat means when it would give more lengths than the HLIT +
+  HDIST + 258 the block declares.
+
+**zlib 1.4, as read.** Both are rejected, with "invalid bit length
+repeat".
+
+**For the definition.** Both are to be invalid. No other reading gives
+them a meaning.
+
+## R7. Symbols that "will never actually occur"
+
+Literal and length values 286 and 287 have codes in the fixed code, and
+distance codes 30 and 31 have codes in the fixed code and may be given
+them in a dynamic one. The RFC says each "will never actually occur in the
+compressed data". It does not say what a decoder does when one occurs.
+
+**zlib 1.4, as read.** The decoding tables in `inftrees.c` give these
+symbols no valid entry, so decoding one is an error.
+
+**For the definition.** A stream in which one occurs is to be invalid.
+
+## R8. LEN and NLEN
+
+> NLEN is the one's complement of LEN.
+
+The RFC states it as a fact about the format and does not say what a
+decoder does when it is false. Under the reading that the format is
+exactly what the RFC describes, such bytes are not a stream.
+
+**zlib 1.4, as read.** Rejected, with "invalid stored block lengths".
+
+The bits skipped before LEN are "ignored", so they may have any value.
+
+## R9. Where a stream ends
+
+A stream ends with the block whose BFINAL bit is set. That block need not
+end at the end of a byte. The RFC does not say what the remaining bits of
+its last byte hold, and says nothing of bytes after it, which are outside
+the format.
+
+**For the definition.** The decoder reports how many bytes were used,
+counting the last byte in part as a whole byte. The remaining bits may
+have any value. The zlib wrapper of RFC 1950 then puts its trailer at the
+next byte.
+
+## R10. The overview is loose
+
+Section 2 says:
+
+> Each block consists of two parts: a pair of Huffman code trees that
+> describe the representation of the compressed data part, and a
+> compressed data part.
+
+That is true of a dynamic block. A fixed block does not carry its codes,
+and a stored block has none. Section 2 also says each block "is compressed
+using a combination of the LZ77 algorithm and Huffman coding", which a
+stored block is not.
+
+Section 3 is exact where section 2 is loose, and the definition follows
+section 3. The entries for these sentences in the trace file say so.
+
+## What the reading did not question
+
+These the RFC states outright, and zlib 1.4 agrees with each as read.
+
+- **Block type 11** is "reserved (error)".
+- **A distance "cannot refer past the beginning of the output stream".**
+- **A copy may overlap its own output.** Length 5 at distance 2 after X, Y
+  gives X, Y, X, Y, X.
+- **Every compressed block has a code for symbol 256,** since the block
+  ends with it. zlib checks this before decoding the block.
+- **Numbers of more than one byte are stored least significant byte
+  first.** Only LEN and NLEN are such numbers.
+
+## A correction to the specification of the milestone
+
+The specification, written before this reading, listed three checks of
+zlib "whose agreement with the RFC is not obvious". After the reading:
+
+| Check | After reading the RFC |
+|---|---|
+| The counts of codes in a dynamic block | Agrees for literal and length codes. Differs for distance codes: R2. |
+| The end-of-block code | Agrees |
+| Incomplete codes | The RFC is open, and zlib has chosen: R1 |
+
+Length code 284, R4, was not on that list.

@@ -46,7 +46,7 @@ As of 2026-12-02.
 - **Milestone 1 is closed,** with open items listed under
   [Milestone 1](#milestone-1-adler-32-end-to-end).
   [Milestone 2](#milestone-2-the-inflate-reference-model) is specified and
-  not started.
+  begun: RFC 1951 is read and traced, and nothing is defined yet.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md).
@@ -1276,9 +1276,10 @@ them up is among the [open decisions](#open-decisions).
 
 ### Milestone 2: the inflate reference model
 
-Specified on 2026-12-02. Not started. The specification is
+Specified and begun on 2026-12-02. The specification is
 [docs/design/milestone-2.md](docs/design/milestone-2.md), and this is a
-summary of it.
+summary of it. What has been done so far is in
+[docs/history/milestone-2.md](docs/history/milestone-2.md).
 
 **The question it answers:** for every sequence of bytes, what should
 decompressing it give? The answer has to be exact, has to come from the

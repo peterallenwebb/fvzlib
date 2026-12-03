@@ -96,16 +96,20 @@ The README already decided that inflate gets two: the streams the RFC
 allows, and the streams zlib accepts. This milestone makes both exact and
 proves how they relate.
 
-From reading `inflate.c` and `inftrees.c` of zlib 1.4, these are checks
-zlib makes whose agreement with the RFC is not obvious. None has been
-compared with the RFC's text yet. Doing that is part of the work, and the
-list is a starting point, not a result.
+RFC 1951 was read sentence by sentence on 2026-12-02, and what it leaves
+open is in [deflate-reading-notes.md](deflate-reading-notes.md). Read
+beside the source of zlib 1.4, and not yet tested, it gives these places
+to start from:
 
-| Where | What zlib does |
-|---|---|
-| The counts of codes in a dynamic block | Rejects more than 286 literal and length codes, or more than 30 distance codes |
-| The end-of-block code | Rejects a dynamic block whose code has no end-of-block symbol |
-| Incomplete codes | Accepts an incomplete literal, length or distance code only when its longest code is one bit. Never accepts an incomplete code-length code. |
+| Where | RFC 1951 | zlib 1.4, as read |
+|---|---|---|
+| The number of distance codes a dynamic block declares | 1 to 32 | Rejects more than 30 |
+| A code that leaves codes unused | Allowed for a distance code with one symbol. Silent otherwise. | Accepted when the longest code is one bit, but never for the code-length code |
+| Length code 284 with all its extra bits set | The table stops one short of it | Accepted, as length 258 |
+
+As first written, this section listed three checks of zlib whose agreement
+with the RFC had not been looked at. The reading notes say what became of
+each.
 
 Each place where the two do differ becomes a line in a table with three
 columns: what the RFC says, what zlib does, and which of the two the
@@ -129,14 +133,18 @@ and gives a later milestone its contract for `uncompr.c`.
 
 ### 6. Traceability
 
-RFC 1951 is added to `references/`. It is not in the repository yet, so
-the section numbers here are from memory and are to be confirmed then.
-Every sentence of its section 3, the detailed specification, and of
-section 2 of RFC 1950, gets an entry in a traceability file. So does the
-manual's text for `uncompress` and `uncompress2`. The other sections of
-RFC 1951, such as the introduction, the overview, and the advice to
-compressors, are each either traced or listed as left out with the
-reason.
+RFC 1951 is in `references/`. It was copied on 2026-12-02 from the `doc`
+directory of the pinned zlib tree, where the RFC 1950 already in
+`references/` is found byte for byte. Every sentence of its section 3, the
+detailed specification, and of section 2 of RFC 1950, gets an entry in a
+traceability file. So does the manual's text for `uncompress` and
+`uncompress2`. The other sections of RFC 1951 are each either traced or
+listed as left out with the reason.
+
+For RFC 1951 this is begun: `trace/deflate.toml` has an entry for each
+sentence of sections 1.4, 1.5, 2 and 3, and its header lists the sections
+left out. Nearly all the entries are pending, since nothing is defined
+yet.
 
 ### 7. A differential test against zlib
 
