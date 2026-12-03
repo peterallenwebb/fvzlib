@@ -32,7 +32,11 @@ It
     it, and requires each output to be spec/format/DeflateVectors.v, byte
     for byte.  That file is the Deflate streams the reference decoder is
     tested on, and this is what shows that zlib made them.  The program
-    also has zlib decode each stream back to its data.
+    also has zlib decode each stream back to its data;
+  * runs the fixed set of Deflate inputs through zlib's inflate, through
+    puff, and through the reference decoder, and compares the answers.
+    That part is tools/deflate_differential.py, which says what it
+    requires.
 
 Agreement on these inputs is evidence, not proof.  The proofs in proofs/
 are what cover every input.  This test adds two things the proofs do not
@@ -52,6 +56,8 @@ import shutil
 import subprocess
 import sys
 import time
+
+import deflate_differential
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
@@ -356,6 +362,9 @@ def main():
                   f"{DEFLATE_VECTORS.relative_to(ROOT)} again, byte for "
                   f"byte ({kept.count('_stream : list Z')} streams), and "
                   f"the checked build reports nothing")
+
+    # ---- the Deflate decoder ----
+    deflate_differential.check(WORK, VARIANTS, rocq, ROCQ_FLAGS, report)
     report.append(f"time: {round(time.time() - began)} seconds")
 
     (BUILD / "differential.txt").write_text("\n".join(report) + "\n")
@@ -367,6 +376,6 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except Failed as e:
+    except (Failed, deflate_differential.Failed) as e:
         print(f"differential: ERROR {e}")
         sys.exit(1)

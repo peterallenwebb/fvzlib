@@ -11,8 +11,14 @@ decoder has to choose.
 
 For each, "zlib 1.4" says what its source does, as read from `inflate.c`
 and `inftrees.c` of the pinned release in the default configuration.
-**None of it has been tested yet,** apart from R5. Testing it is what the
-differential test of this milestone is for.
+When this was written none of it had been tested. R5 was settled later the
+same day. **On 2026-12-03 what is said of zlib under R1, R2, R4, R6, R7
+and R8 was seen by running it,** on the cases of
+`tests/differential/deflate_cases.txt`, in every full build. Each case
+there names the note it is for. On the cases tried, nothing that was read
+turned out otherwise. For R9, zlib counts the same bytes used as the
+model for each stream with bytes after it. R3 has no case of its own, and
+the cases do not try every clause of the others.
 
 Nothing here is a finding about zlib. A decoder that rejects a stream the
 RFC allows, or accepts one it leaves undefined, is a difference to record.

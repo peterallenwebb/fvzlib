@@ -49,7 +49,10 @@ As of 2026-12-02.
   begun. The Deflate format is written as a relation, traced to RFC 1951.
   There is a decoder, proven to decode only what the relation allows. The
   other direction is not proven. The relation holds of seventeen streams
-  made by zlib 1.4. zlib's decoder has not yet been compared with either.
+  made by zlib 1.4. Every full build gives a first fixed set of 1267
+  inputs to zlib's decoder, to `puff` and to ours, and compares the
+  answers. The set shows four places where zlib accepts more or less than
+  the RFC as we read it.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md).

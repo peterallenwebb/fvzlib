@@ -269,6 +269,14 @@ Definition read_dynamic_codes (bits : list bool)
 
 (** ** Blocks *)
 
+(** The tables of the fixed codes.  They are given names so that Rocq
+    works each out once, and not again for every block that uses them. *)
+Definition fixed_litlen_table : list (nat * option (list bool)) :=
+  code_table fixed_litlen.
+
+Definition fixed_dist_table : list (nat * option (list bool)) :=
+  code_table fixed_dist.
+
 Definition decode_block_body (btype : nat) (bits : list bool) (out : list Z)
   : result (list Z * list bool) :=
   match btype with
@@ -277,7 +285,7 @@ Definition decode_block_body (btype : nat) (bits : list bool) (out : list Z)
       Ok (out ++ data, rest)
   | 1 =>
       decode_compressed (S (length bits))
-        (code_table fixed_litlen) (code_table fixed_dist) bits out
+        fixed_litlen_table fixed_dist_table bits out
   | 2 =>
       let* (codes, middle) := read_dynamic_codes bits in
       decode_compressed (S (length middle))

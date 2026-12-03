@@ -274,3 +274,111 @@ Later again the same day, the decoder:
     differ.** They agreed on twelve inputs. Nothing says they always
     will, and how the differential test is to treat such inputs is not
     decided.
+- **Criterion 7, begun: a harness, and a first fixed set.** Later the
+  same day. `make differential` now gives 1267 Deflate inputs to zlib's
+  `inflate`, to `puff`, and to the reference decoder, and compares what
+  the three answer. It is part of every full build.
+  - **zlib** is run in its three builds, as raw Deflate, and twice on
+    each input: with everything in one call, and with one byte of input
+    and one byte of room for output at a time. The three builds must
+    print the same, and the two ways must give the same answer. They do.
+    The build with the checkers reports nothing.
+  - **`puff`** is compiled from `contrib/puff` of the same tree.
+  - **The model** is run by Rocq, twice. Rocq prints its answers, which
+    the script reads for the report. Then Rocq's kernel checks a
+    generated file that states what each case requires of the decoder.
+    The failure conditions rest on the second only.
+  - The files are `tests/differential/deflate_cases.c`, `DeflateHarness.v`
+    and `deflate_cases.txt`, and `tools/deflate_differential.py`.
+- **The set.**
+  - **38 inputs made by hand,** in `tests/differential/deflate_cases.txt`.
+    Twenty are given as bytes, and all but one of those are inputs of
+    earlier examples. Eighteen are dynamic blocks, the first made by hand, written bit by bit with a comment on
+    each field. Each case says what is expected of all three decoders,
+    and for an input zlib should reject, the message it should give.
+  - **The 17 streams zlib made,** each one whole, and each with three
+    bytes after it.
+  - **1195 beginnings of those streams.** A stream of at most 300 bytes
+    is cut at every byte. The three longer ones are cut every 16 bytes
+    and at each of their last eight.
+- **Where agreement was expected, the three agree.** Each stream is
+  decoded to its data by all three. With bytes after it, all three use
+  the same count of bytes. All three answer incomplete on every one of
+  the 1195 beginnings, which is what incomplete is now meant to promise
+  of the model, and here holds of zlib and `puff` too.
+- **Four differences between the model and zlib, seen by running.** Until
+  now they were read from zlib's source. Each is named in the case file,
+  and a case that names one fails if the three do not answer exactly as
+  it says.
+
+  | | The input | Model | zlib | `puff` |
+  |---|---|---|---|---|
+  | R1a | A literal and length code that is one code of one bit | invalid | decoded | decoded |
+  | R1b | Two distance code lengths, both zero | invalid | decoded | decoded |
+  | R2 | A dynamic block that declares 31 or 32 distance codes | decoded | invalid | invalid |
+  | R4 | Length code 284 with all five extra bits set | invalid | decoded | decoded |
+
+  - **`puff` sides with zlib on all four.** It has the same author, and
+    makes the same choices where the RFC is open or is not followed. So
+    on these it is not a second opinion against zlib.
+  - **None of the four is a defect in the sense of the ledger yet.**
+    Whether the manual documents each is for the table of differences,
+    criterion 4.
+- **What the reading notes say zlib does was seen by running it,** for
+  R1, R2, R4, R6, R7 and R8, and for R9 the count of bytes used. On the
+  cases tried, nothing turned out otherwise than read. R3 has no case.
+- **Every message zlib can give for bad raw Deflate is drawn.** Its
+  `inflate.c` and `inffast.c` have 18 messages. The cases draw 11. The
+  seven not drawn are about the zlib and gzip wrappers, which this
+  decoder does not have. Each of the eleven error returns of `puff` is
+  drawn too.
+- **Four cases where one decoder answers invalid and another
+  incomplete.** By the rule decided for input that ends early, these are
+  reported in every run and do not fail it.
+  - **Three where `puff` answers incomplete.** A distance code that no
+    distance has, near the end of the input: `distance_code_30`,
+    `dynamic_one_distance_code_unused`, `dynamic_no_distance_code_used`.
+    The model and zlib answer invalid. `puff` reads on for a longer code
+    before it gives up, and the input ends first.
+  - **One where the model answers incomplete.** `dynamic_no_end_of_block`
+    is a block whose code has nothing for the end of the block. zlib and
+    `puff` look for that and answer invalid. The model does not look, and
+    reads until the input ends. No stream begins with these bytes, so the
+    model's answer is allowed by the meaning of incomplete, and is the
+    weakness that meaning admits.
+- **The decoder gives the tables of the fixed codes a name.** Rocq then
+  works them out once and not for every block. A fixed block cost about
+  0.2 seconds each time. Every beginning of two streams, 183 inputs, now
+  takes 1.1 seconds together. No proof changed.
+- **The Deflate part takes 46 seconds,** of which the model is 42. The
+  whole of `make differential` takes 86 seconds, and took 40.
+- **The test can fail.** In each run a requirement the decoder does not
+  meet is put to Rocq's kernel in four forms and must be refused, and an
+  answer from zlib that a case does not expect is put to the comparison
+  in eight ways and must be caught.
+- **Limits.**
+  - **Criterion 7 is not met.** The set is a first one. The
+    specification asks for a few thousand inputs from four sources. Of
+    those, this has hand-written cases and streams made by zlib, cut
+    short. It has no streams with bits flipped or pieces spliced, no
+    generator written from the relation, and zlib's streams are from
+    seventeen settings and not every level and strategy.
+  - **The three long streams are not cut at every byte.**
+  - **The comments in the case file are not checked.** That a field is
+    what its comment says rests on the three decoders answering as the
+    case expects, and on zlib's message where there is one.
+  - **Which of invalid and incomplete each decoder answers is compared
+    by this script, from what Rocq printed.** The kernel checks only
+    what a case requires.
+  - **The model's answers invalid and incomplete still have no
+    theorem.** Agreement with zlib on these inputs is evidence about the
+    decoder. It says nothing yet about the relation.
+  - **The table of differences is not written.** The four named
+    differences are where it begins. There is no theorem about them, and
+    no ledger entry.
+  - **The trace was not changed.** No entry names a case of the new
+    file.
+  - **How much of zlib's inflate code the set runs was not measured.**
+    That is criterion 9.
+  - **zlib is run with a window of 32K and no wrapper,** and no input
+    gives more than 2000 bytes of output.

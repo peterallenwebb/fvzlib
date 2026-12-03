@@ -1,0 +1,422 @@
+# Deflate: the inputs made by hand
+#
+# Each case is a sequence of bytes and what is expected of three decoders:
+# the reference model (spec/format/DeflateDecode.v), zlib's inflate(), and
+# puff (contrib/puff in the zlib tree).  tools/deflate_differential.py
+# reads this file, and `make differential` runs it.
+#
+# These are the cases written out by hand.  The fixed set also has the
+# streams of spec/format/DeflateVectors.v, which zlib made, each one whole,
+# with bytes after it, and cut short at every byte.  Those are added by the
+# script and are not in this file.
+#
+# How the bytes of a case are written
+# -----------------------------------
+#
+# Either as a line `bytes` with the bytes in decimal, or bit by bit, in the
+# order of the stream, in which case the last byte is filled with zeros.
+# Bit by bit, a word is one of
+#
+#   0110      bits, the first one first in the stream.  A Huffman code is
+#             written this way, as RFC 1951 prints it.
+#   N/W       the number N in W bits, least significant bit first.  Every
+#             field that is not a Huffman code is written this way.
+#   N/WxK     the same, K times.
+#
+# What is expected
+# ----------------
+#
+#   expect decoded DATA [used N]
+#       All three decode to DATA, and use N bytes of input, or all of them
+#       if N is not given.
+#   expect invalid MESSAGE
+#       zlib answers with a data error and this message.  The model and
+#       puff do not decode.  If either answers incomplete, not invalid,
+#       the test reports it and does not fail.
+#   expect incomplete
+#       All three answer that the input ended too soon.
+#   expect no-stream
+#       No stream begins with these bytes, and they end before a decoder
+#       must see it.  None of the three decodes.  How each answers is
+#       reported, and no answer is a failure.
+#   expect difference KEY [DATA]
+#       The three answer as the difference KEY below says.  Those that
+#       decode give DATA.
+#
+# DATA is in hexadecimal, `-` for no data.  `61*258` is 61 repeated 258
+# times.
+#
+# Differences
+# -----------
+#
+# A place where the model, which follows RFC 1951 as the reading notes
+# decided, and zlib 1.4 are known to differ.  A case that names a
+# difference fails if the three do not answer exactly as it says, so a
+# difference that goes away is noticed.  Every difference must have a case.
+# R1, R2 and R4 are the reading notes of docs/design/deflate-reading-notes.md.
+
+difference R1a model=invalid zlib=decoded puff=decoded
+  # A literal and length code that is one code of one bit.
+difference R1b model=invalid zlib=decoded puff=decoded
+  # More than one distance code length, all of them zero.
+difference R2 model=decoded zlib=invalid puff=invalid
+  # A dynamic block that declares 31 or 32 distance codes.
+difference R4 model=invalid zlib=decoded puff=decoded
+  # Length code 284 with all five extra bits set.
+
+# ---------------------------------------------------------------------------
+# Fixed blocks.  These are the hand-made examples of
+# spec/format/DeflateDecodeTests.v, with the same bytes.
+
+case copy_three
+  # The byte 97, then length 3 at distance 1.
+  bytes 75 4 2 0
+  expect decoded 61616161
+
+case length_284_last
+  # Reading note R4: length code 284 with extra bits 30 stands for 257.
+  bytes 75 28 241 0 0
+  expect decoded 61*258
+
+case length_284_all_bits
+  # Reading note R4: length code 284 with all five extra bits set.
+  bytes 75 28 249 0 0
+  expect difference R4 61*259
+
+case length_285
+  # Length code 285 stands for 258.
+  bytes 75 28 5 0
+  expect decoded 61*259
+
+case two_blocks
+  # Two fixed blocks, of one byte each.
+  bytes 74 4 44 9 0
+  expect decoded 6162
+
+case bytes_after_stored
+  # Reading note R9: an empty stored block, and a byte after the stream.
+  bytes 1 0 0 255 255 9
+  expect decoded - used 5
+
+case block_type_3
+  bytes 7
+  expect invalid invalid block type
+
+case bad_nlen
+  # Reading note R8: NLEN is not the complement of LEN.
+  bytes 1 0 0 0 0
+  expect invalid invalid stored block lengths
+
+case distance_at_start
+  # Length 3 at distance 1, with no output yet.
+  bytes 3 2 0
+  expect invalid invalid distance too far back
+
+case distance_too_far
+  # Length 3 at distance 2, after one byte of output.
+  bytes 75 4 66 0
+  expect invalid invalid distance too far back
+
+case symbol_286
+  # Reading note R7: literal and length value 286.
+  bytes 75 28 3 0
+  expect invalid invalid literal/length code
+
+case distance_code_30
+  # Reading note R7: distance code 30.
+  bytes 75 4 62 0
+  expect invalid invalid distance code
+
+case nothing
+  bytes
+  expect incomplete
+
+case stored_cut_short
+  # A stored block that promises five bytes and has two.
+  bytes 1 5 0 250 255 1 2
+  expect incomplete
+
+# ---------------------------------------------------------------------------
+# Inputs that begin no stream and end early.  See the entry of 2026-12-03 in
+# docs/history/milestone-2.md.
+
+case too_many_codes_1
+  # A dynamic block that declares 288 literal and length codes.
+  bytes 253
+  expect no-stream
+
+case too_many_codes_2
+  bytes 253 255
+  expect no-stream
+
+case too_many_codes_3
+  bytes 253 255 255
+  expect invalid too many length or distance symbols
+
+case bad_nlen_first_byte
+  # A stored block with LEN 0, and the first byte of an NLEN that is wrong.
+  bytes 1 0 0 0
+  expect no-stream
+
+case length_with_no_output_2
+  # A fixed block that begins with a length, code 280, and one bit of the
+  # distance code.
+  bytes 27 0
+  expect no-stream
+
+case length_with_no_output_3
+  bytes 27 0 0
+  expect invalid invalid distance too far back
+
+# ---------------------------------------------------------------------------
+# Dynamic blocks.
+#
+# The lengths of the code length code come in the order
+#   16 17 18 0 8 7 9 6 10 5 11 4 12 3 13 2 14 1 15
+# and 18 of them reach as far as the one for 1.
+
+case dynamic_literals
+  # The smallest dynamic block that says something: two literal and length
+  # codes of one bit, and one distance code of zero bits.
+  1 2/2                # last block, dynamic codes
+  0/5 0/5 14/4         # 257 literal and length codes, 1 distance code,
+                       # 18 lengths for the code length code
+  0/3 0/3 1/3 2/3      # for 16, 17, 18, 0
+  0/3x13               # for 8 7 9 6 10 5 11 4 12 3 13 2 14
+  2/3                  # for 1
+                       # so the code length code is 18: 0, 0: 10, 1: 11
+  0 86/7               # 18: 97 zeros, for literals 0 to 96
+  11                   # 1, for literal 97
+  0 127/7 0 9/7        # 18 twice: 138 and 20 zeros, for 98 to 255
+  11                   # 1, for 256
+  10                   # 0, for the one distance code
+                       # so the literal and length code is 97: 0, 256: 1
+  0 0 0                # 97 three times
+  1                    # end of block
+  expect decoded 616161
+
+case dynamic_end_only
+  # Reading note R1: a literal and length code with one symbol, the end of
+  # the block.  One code of one bit leaves the other unused.
+  1 2/2
+  0/5 0/5 14/4
+  0/3 0/3 1/3 2/3  0/3x13  2/3    # as above: 18: 0, 0: 10, 1: 11
+  0 127/7 0 107/7      # 18 twice: 138 and 118 zeros, for 0 to 255
+  11                   # 1, for 256
+  10                   # 0, for the one distance code
+  0                    # end of block, the one code there is
+  expect difference R1a -
+
+case dynamic_two_distance_lengths_zero
+  # Reading note R1: two distance codes, both of zero bits.  The RFC's
+  # sentence is about one.
+  1 2/2
+  0/5 1/5 14/4         # 257 literal and length codes, 2 distance codes
+  0/3 0/3 1/3 2/3  0/3x13  2/3    # 18: 0, 0: 10, 1: 11
+  0 86/7  11  0 127/7 0 9/7  11   # as dynamic_literals: 97: 0, 256: 1
+  10 10                # 0 and 0, for the two distance codes
+  0 0 0                # 97 three times
+  1                    # end of block
+  expect difference R1b 616161
+
+case dynamic_one_distance_code
+  # The case RFC 1951 names: one distance code, of one bit, with one
+  # unused code.
+  1 2/2
+  1/5 0/5 14/4         # 258 literal and length codes, 1 distance code
+  0/3 0/3 1/3 0/3      # for 16, 17, 18, 0
+  0/3x11               # for 8 7 9 6 10 5 11 4 12 3 13
+  2/3 0/3 2/3          # for 2, 14, 1
+                       # so the code length code is 18: 0, 1: 10, 2: 11
+  0 86/7               # 18: 97 zeros, for literals 0 to 96
+  10                   # 1, for literal 97
+  0 127/7 0 9/7        # 18 twice: 158 zeros, for 98 to 255
+  11 11                # 2 and 2, for 256 and 257
+  10                   # 1, for the one distance code
+                       # so 97: 0, 256: 10, 257: 11, and distance code 0: 0
+  0                    # 97
+  11 0                 # length 3, distance 1
+  10                   # end of block
+  expect decoded 61616161
+
+case dynamic_one_distance_code_unused
+  # The same block, and the unused distance code occurs.
+  1 2/2
+  1/5 0/5 14/4
+  0/3 0/3 1/3 0/3  0/3x11  2/3 0/3 2/3
+  0 86/7  10  0 127/7 0 9/7  11 11  10
+  0                    # 97
+  11 1                 # length 3, and the code no distance has
+  10
+  expect invalid invalid distance code
+
+case dynamic_distance_code_not_full
+  # Reading note R1: three distance codes of two bits, which leaves one
+  # code of four unused.
+  1 2/2
+  1/5 2/5 14/4         # 258 literal and length codes, 3 distance codes
+  0/3 0/3 1/3 0/3  0/3x11  2/3 0/3 2/3      # 18: 0, 1: 10, 2: 11
+  0 86/7  10  0 127/7 0 9/7  11 11          # 97: 0, 256: 10, 257: 11
+  11 11 11             # 2, 2 and 2, for the three distance codes
+  0  10
+  expect invalid invalid distances set
+
+case dynamic_distance_code_over_full
+  # Reading note R1: three distance codes of one bit, where there are two
+  # codes.
+  1 2/2
+  1/5 2/5 14/4         # 258 literal and length codes, 3 distance codes
+  0/3 0/3 1/3 0/3  0/3x11  2/3 0/3 2/3      # 18: 0, 1: 10, 2: 11
+  0 86/7  10  0 127/7 0 9/7  11 11          # 97: 0, 256: 10, 257: 11
+  10 10 10             # 1, 1 and 1, for the three distance codes
+  0  10
+  expect invalid invalid distances set
+
+case dynamic_no_distance_code_used
+  # Reading note R1: one distance code of zero bits, which RFC 1951 says
+  # means "all literals", and then a length, which needs a distance.
+  1 2/2
+  1/5 0/5 14/4         # 258 literal and length codes, 1 distance code
+  0/3 0/3 2/3 2/3      # for 16, 17, 18, 0
+  0/3x11               # for 8 7 9 6 10 5 11 4 12 3 13
+  2/3 0/3 2/3          # for 2, 14, 1
+                       # so the code length code is 0: 00, 1: 01, 2: 10,
+                       # 18: 11
+  11 86/7              # 18: 97 zeros, for literals 0 to 96
+  01                   # 1, for literal 97
+  11 127/7 11 9/7      # 18 twice: 158 zeros, for 98 to 255
+  10 10                # 2 and 2, for 256 and 257
+  00                   # 0, for the one distance code
+                       # so 97: 0, 256: 10, 257: 11, and no distance code
+  0                    # 97
+  11                   # length 3
+  0 0 0 0 0            # and no code these bits could be
+  10
+  expect invalid invalid distance code
+
+case dynamic_literal_code_over_full
+  # Reading note R1: three literal and length codes of one bit, where
+  # there are two codes.
+  1 2/2
+  0/5 0/5 14/4
+  0/3 0/3 1/3 2/3  0/3x13  2/3    # 18: 0, 0: 10, 1: 11
+  0 86/7               # 18: 97 zeros, for literals 0 to 96
+  11 11                # 1 and 1, for literals 97 and 98
+  0 127/7 0 8/7        # 18 twice: 138 and 19 zeros, for 99 to 255
+  11                   # 1, for 256
+  10                   # 0, for the one distance code
+  0 1
+  expect invalid invalid literal/lengths set
+
+case dynamic_literal_code_not_full
+  # Reading note R1: two literal and length codes of two bits, which
+  # leaves two codes of four unused.
+  1 2/2
+  0/5 0/5 14/4
+  0/3 0/3 1/3 0/3  0/3x11  2/3 0/3 2/3      # 18: 0, 1: 10, 2: 11
+  0 86/7               # 18: 97 zeros
+  11                   # 2, for literal 97
+  0 127/7 0 9/7        # 18 twice: 158 zeros
+  11                   # 2, for 256
+  10                   # 1, for the one distance code
+  00 01
+  expect invalid invalid literal/lengths set
+
+case dynamic_code_length_code_one_symbol
+  # Reading note R1: a code length code with one symbol.
+  1 2/2
+  0/5 0/5 0/4          # 4 lengths for the code length code
+  0/3 0/3 1/3 0/3      # for 16, 17, 18, 0: one code of one bit
+  expect invalid invalid code lengths set
+
+case dynamic_code_length_code_over_full
+  # Reading note R1: three code length codes of one bit.
+  1 2/2
+  0/5 0/5 0/4
+  1/3 1/3 1/3 0/3      # for 16, 17, 18, 0
+  expect invalid invalid code lengths set
+
+case dynamic_no_end_of_block
+  # A full literal and length code in which 256 has no code.  Such a block
+  # cannot end, so no stream has it.  zlib looks for this.  The model does
+  # not, and reads on until the input ends.
+  1 2/2
+  0/5 0/5 14/4
+  0/3 0/3 1/3 2/3  0/3x13  2/3    # 18: 0, 0: 10, 1: 11
+  0 86/7               # 18: 97 zeros, for literals 0 to 96
+  11 11                # 1 and 1, for literals 97 and 98
+  0 127/7 0 9/7        # 18 twice: 158 zeros, for 99 to 256
+  10                   # 0, for the one distance code
+  0 1 0 1
+  expect invalid invalid code -- missing end-of-block
+
+case dynamic_31_distance_codes
+  # Reading note R2: 31 distance codes, of which only the first has a
+  # code.  As dynamic_one_distance_code otherwise.
+  1 2/2
+  1/5 30/5 14/4        # 258 literal and length codes, 31 distance codes
+  0/3 0/3 1/3 0/3  0/3x11  2/3 0/3 2/3      # 18: 0, 1: 10, 2: 11
+  0 86/7  10  0 127/7 0 9/7  11 11          # 97: 0, 256: 10, 257: 11
+  10                   # 1, for distance code 0
+  0 19/7               # 18: 30 zeros, for distance codes 1 to 30
+  0                    # 97
+  11 0                 # length 3, distance 1
+  10                   # end of block
+  expect difference R2 61616161
+
+case dynamic_32_distance_codes
+  # Reading note R2: 32 distance codes.  Codes 0 and 31 have one bit
+  # each, and 31 is not used.
+  1 2/2
+  1/5 31/5 14/4        # 258 literal and length codes, 32 distance codes
+  0/3 0/3 1/3 0/3  0/3x11  2/3 0/3 2/3      # 18: 0, 1: 10, 2: 11
+  0 86/7  10  0 127/7 0 9/7  11 11          # 97: 0, 256: 10, 257: 11
+  10                   # 1, for distance code 0
+  0 19/7               # 18: 30 zeros, for distance codes 1 to 30
+  10                   # 1, for distance code 31
+                       # so distance code 0: 0, and 31: 1
+  0                    # 97
+  11 0                 # length 3, distance 1
+  10                   # end of block
+  expect difference R2 61616161
+
+case dynamic_repeat_at_start
+  # Reading note R6: "copy the previous code length" as the first symbol.
+  1 2/2
+  0/5 0/5 0/4
+  1/3 0/3 0/3 1/3      # for 16, 17, 18, 0: so 0: 0, 16: 1
+  1 0/2                # 16, three times
+  expect invalid invalid bit length repeat
+
+case dynamic_repeat_past_end
+  # Reading note R6: repeats that give 276 lengths where 258 are declared.
+  1 2/2
+  0/5 0/5 0/4
+  0/3 0/3 1/3 1/3      # for 16, 17, 18, 0: so 0: 0, 18: 1
+  1 127/7              # 18: 138 zeros
+  1 127/7              # 18: 138 more
+  expect invalid invalid bit length repeat
+
+case dynamic_repeat_into_distances
+  # A repeat that begins among the literal and length code lengths and
+  # ends among those of the distance codes, which RFC 1951 allows.
+  1 2/2
+  1/5 3/5 14/4         # 258 literal and length codes, 4 distance codes
+  2/3 0/3 2/3 0/3      # for 16, 17, 18, 0
+  0/3x11               # for 8 7 9 6 10 5 11 4 12 3 13
+  2/3 0/3 2/3          # for 2, 14, 1
+                       # so the code length code is 1: 00, 2: 01, 16: 10,
+                       # 18: 11
+  11 86/7              # 18: 97 zeros, for literals 0 to 96
+  00                   # 1, for literal 97
+  11 127/7 11 9/7      # 18 twice: 158 zeros, for 98 to 255
+  01                   # 2, for 256
+  10 1/2               # 16, four times: 2 for 257 and for distance codes
+                       # 0, 1 and 2
+  01                   # 2, for distance code 3
+                       # so 97: 0, 256: 10, 257: 11, and the distance
+                       # codes are 0: 00, 1: 01, 2: 10, 3: 11
+  0                    # 97
+  11 00                # length 3, distance 1
+  10                   # end of block
+  expect decoded 61616161

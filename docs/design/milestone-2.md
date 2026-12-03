@@ -132,6 +132,13 @@ As first written, this section listed three checks of zlib whose agreement
 with the RFC had not been looked at. The reading notes say what became of
 each.
 
+On 2026-12-03 each row of this table was seen by running zlib, and is a
+named difference in `tests/differential/deflate_cases.txt`. The second row
+is two there: a literal and length code that is one code of one bit, and
+several distance code lengths that are all zero. That file is where the
+table of differences begins. It is not yet the table this section
+promises, which is to come with a theorem.
+
 Each place where the two do differ becomes a line in a table with three
 columns: what the RFC says, what zlib does, and which of the two the
 acceptance set for zlib follows. A difference that the manual documents
