@@ -336,8 +336,13 @@ entry said "a few hundred lines". Both were done by the end of the next
 day. The proof of T0003 is 888 lines, not a few hundred, and our guess is
 that the one direction it leaves out would be about as much again.
 
-Still open from the list above: items 5 to 9. Item 5, a reader from
+Still open from the list above: items 5 to 8. Item 5, a reader from
 outside the project, is the last of those marked for doing before
 continuing. Item 6, the second tick
 theorem, now has its premise available in the right form, since
 `never_goes_wrong` is what VST's soundness theorem is shown to give.
+
+Item 9 was done on 2026-12-02. The dated entries moved from the README to
+[docs/history/milestone-1.md](../history/milestone-1.md), unchanged, and
+the README was rewritten to say where things stand. It went from 1770
+lines to about 1350.
