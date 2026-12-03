@@ -5,5 +5,7 @@ spec/format/Bytes.v
 spec/format/Adler32.v
 spec/format/Adler32Facts.v
 spec/format/Adler32Tests.v
+spec/format/Deflate.v
+spec/format/DeflateTests.v
 spec/api/Adler32.v
 spec/api/Adler32Facts.v

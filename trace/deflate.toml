@@ -12,7 +12,13 @@
 # This file was begun on 2026-12-02, as the first step of Milestone 2,
 # before any definition was written.  An entry marked pending with a note
 # that begins "Milestone 2" is to be covered before that milestone closes.
-# docs/design/deflate-reading-notes.md lists what the reading found.
+# docs/design/deflate-reading-notes.md lists what the reading found, and
+# the notes below refer to its questions by the names R1 to R10.
+#
+# The definitions are in spec/format/Deflate.v, which is a relation: it
+# says which bytes are a stream and what data they stand for.  An entry
+# that waits for the decoder, or for a theorem about the relation, is still
+# pending.
 #
 # Passages of RFC 1951 that are traced: sections 1.4, 1.5, 2, and the whole
 # of section 3.
@@ -105,62 +111,103 @@ after = "3. Detailed specification"
   [[passage.sentence]]
   text = "A compressed data set consists of a series of blocks, corresponding to successive blocks of input data."
   sha256 = "bf2768dce7a34ba6930d2b50e41ca0e68c4c90a2793de51dfd0d513d41eb479c"
-  status = "pending"
-  note = "Milestone 2. An overview of what section 3 defines. To be covered by the definitions for section 3, or by a theorem about them."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.blocks",
+    "fvzlib.format.Deflate.deflate",
+  ]
+  note = "From the overview. Section 3 says the same exactly, and the definition follows section 3."
 
   [[passage.sentence]]
   text = "The block sizes are arbitrary, except that non-compressible blocks are limited to 65,535 bytes."
   sha256 = "6333f1e241bb104fbedaa25fb1679b61652e49728d35bfbdac36827b6ce42b95"
-  status = "pending"
-  note = "Milestone 2. An overview of what section 3 defines. To be covered by the definitions for section 3, or by a theorem about them. The limit of 65,535 bytes is the range of the 16-bit LEN field of a stored block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.blocks",
+    "fvzlib.format.Deflate.stored",
+  ]
+  note = "From the overview. Section 3 says the same exactly, and the definition follows section 3. The limit of 65,535 bytes is the range of the 16-bit LEN field of a stored block."
 
   [[passage.sentence]]
   text = "Each block is compressed using a combination of the LZ77 algorithm and Huffman coding."
   sha256 = "842c99ca6ce028f5d4b90ec379bd9d6fb5b589c3a71b89a0935b489f0ee4baed"
-  status = "pending"
-  note = "Milestone 2. An overview of what section 3 defines. To be covered by the definitions for section 3, or by a theorem about them. A stored block is not compressed at all, so this sentence is loose. See the reading notes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.block_body",
+    "fvzlib.format.Deflate.compressed",
+  ]
+  note = "From the overview. Section 3 says the same exactly, and the definition follows section 3. A stored block is not compressed at all, so this sentence is loose. See reading note R10."
 
   [[passage.sentence]]
   text = "The Huffman trees for each block are independent of those for previous or subsequent blocks; the LZ77 algorithm may use a reference to a duplicated string occurring in a previous block, up to 32K input bytes before."
   sha256 = "e6d6a86a7b222b1428673059763a085e05cc82a9cb7da784e7bf3b0cc3f0a9fd"
-  status = "pending"
-  note = "Milestone 2. An overview of what section 3 defines. To be covered by the definitions for section 3, or by a theorem about them."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.block_body",
+    "fvzlib.format.Deflate.blocks",
+    "fvzlib.format.Deflate.compressed",
+    "fvzlib.format.Deflate.distance_table",
+  ]
+  note = "From the overview. Section 3 says the same exactly, and the definition follows section 3. Each block has its own codes, and the output of earlier blocks is carried into the next."
 
   [[passage.sentence]]
   text = "Each block consists of two parts: a pair of Huffman code trees that describe the representation of the compressed data part, and a compressed data part."
   sha256 = "0cb5257ade8e4e404a9260bd8e8b483105e061c28b27c233bb159472c912e8a0"
-  status = "pending"
-  note = "Milestone 2. An overview of what section 3 defines. To be covered by the definitions for section 3, or by a theorem about them. True of a dynamic block only. A stored block has no code trees and a fixed block does not carry them. See the reading notes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.block_body",
+    "fvzlib.format.Deflate.dynamic_codes",
+  ]
+  note = "From the overview. Section 3 says the same exactly, and the definition follows section 3. True of a dynamic block only. See reading note R10."
 
   [[passage.sentence]]
   text = "(The Huffman trees themselves are compressed using Huffman encoding.)"
   sha256 = "5476fa8277259cf05c112b51416d2a949961f68f8e077ff56415ff2d3b81ac3e"
-  status = "pending"
-  note = "Milestone 2. An overview of what section 3 defines. To be covered by the definitions for section 3, or by a theorem about them."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.code_lengths",
+  ]
+  note = "From the overview. Section 3 says the same exactly, and the definition follows section 3."
 
   [[passage.sentence]]
   text = "The compressed data consists of a series of elements of two types: literal bytes (of strings that have not been detected as duplicated within the previous 32K input bytes), and pointers to duplicated strings, where a pointer is represented as a pair <length, backward distance>."
   sha256 = "b70971cc4d626d79ab4d3701ebc16a3f1a20b605a2e6187330f2dbf6308dac88"
-  status = "pending"
-  note = "Milestone 2. An overview of what section 3 defines. To be covered by the definitions for section 3, or by a theorem about them. The words about what a compressor has detected are about compressors."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.compressed",
+  ]
+  note = "From the overview. Section 3 says the same exactly, and the definition follows section 3. The words about what a compressor has detected are about compressors."
 
   [[passage.sentence]]
   text = "The representation used in the \"deflate\" format limits distances to 32K bytes and lengths to 258 bytes, but does not limit the size of a block, except for uncompressible blocks, which are limited as noted above."
   sha256 = "d561d6e6768a5cc34749137eeca06707f38cd7cc37b3cef4248f0d498badb1ad"
-  status = "pending"
-  note = "Milestone 2. An overview of what section 3 defines. To be covered by the definitions for section 3, or by a theorem about them."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.length_table",
+    "fvzlib.format.Deflate.distance_table",
+    "fvzlib.format.DeflateTests.length_table_covers",
+    "fvzlib.format.DeflateTests.distance_table_covers",
+  ]
+  note = "From the overview. Section 3 says the same exactly, and the definition follows section 3. The tests show that the tables stop at 258 and at 32768."
 
   [[passage.sentence]]
   text = "Each type of value (literals, distances, and lengths) in the compressed data is represented using a Huffman code, using one code tree for literals and lengths and a separate code tree for distances."
   sha256 = "e81e27b28eb6bc75a2a849ff06936619bcb2af981fe8acb9371de57f49bdd84a"
-  status = "pending"
-  note = "Milestone 2. An overview of what section 3 defines. To be covered by the definitions for section 3, or by a theorem about them."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.compressed",
+  ]
+  note = "From the overview. Section 3 says the same exactly, and the definition follows section 3."
 
   [[passage.sentence]]
   text = "The code trees for each block appear in a compact form just before the compressed data for that block."
   sha256 = "c8ba2718ffdfae2a5e0e2ecb0601a4e8fc8e13a34d90dcff9fab2d1ea6be3b18"
-  status = "pending"
-  note = "Milestone 2. An overview of what section 3 defines. To be covered by the definitions for section 3, or by a theorem about them. True of a dynamic block only."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.dynamic_codes",
+    "fvzlib.format.Deflate.block_body",
+  ]
+  note = "From the overview. Section 3 says the same exactly, and the definition follows section 3. True of a dynamic block only."
 
 [[passage]]
 id = "rfc1951-3.1-conventions"
@@ -184,14 +231,22 @@ after = "3.1.1. Packing into bytes"
   [[passage.sentence]]
   text = "However, a byte considered as an integer between 0 and 255 does have a most- and least- significant bit, and since we write numbers with the most- significant digit on the left, we also write bytes with the most- significant bit on the left."
   sha256 = "b763889c977d1161c99441ceac100e33483dea589e9d5d6130d933ec240c8946"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the sequence of bits that a sequence of bytes stands for. This sentence fixes which bit of a byte is the most significant."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.bits_of_byte",
+    "fvzlib.format.Deflate.number_bits",
+  ]
+  note = "A byte is an integer, and its bits are the binary digits of that integer."
 
   [[passage.sentence]]
   text = "In the diagrams below, we number the bits of a byte so that bit 0 is the least-significant bit, i.e., the bits are numbered: +--------+ |76543210| +--------+"
   sha256 = "097c73d897be0cd1542ea226e1426ebcb10627b8279e11b9fa40b7a8291be3c9"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the sequence of bits that a sequence of bytes stands for. Bit 0 is the least significant."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.bits_of_byte",
+    "fvzlib.format.DeflateTests.bits_of_8",
+  ]
+  note = "Bit 0 is the least significant, and comes first."
 
   [[passage.sentence]]
   text = "Within a computer, a number may occupy multiple bytes."
@@ -202,14 +257,22 @@ after = "3.1.1. Packing into bytes"
   [[passage.sentence]]
   text = "All multi-byte numbers in the format described here are stored with the least-significant byte first (at the lower memory address)."
   sha256 = "a08ad437c03e232c8c2a20803a6e713177758b4f831227d1f25a6a7c15056933"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of a stored block. The only multi-byte numbers in the format are LEN and NLEN."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.stored",
+    "fvzlib.format.Deflate.number_bits",
+    "fvzlib.format.DeflateTests.number_520",
+  ]
+  note = "The only multi-byte numbers in the format are LEN and NLEN. Each is a number of 16 bits, and the bits of the less significant byte come first."
 
   [[passage.sentence]]
   text = "For example, the decimal number 520 is stored as: 0 1 +--------+--------+ |00001000|00000010| +--------+--------+ ^ ^ | | | + more significant byte = 2 x 256 + less significant byte = 8"
   sha256 = "cd2dbac908de227c1fd9ba15ec2be5ac5faa8370ae4e71d739fa83c03ba59caa"
-  status = "pending"
-  note = "Milestone 2. An example. To be a test vector."
+  status = "test"
+  covered_by = [
+    "fvzlib.format.DeflateTests.number_520",
+  ]
+  note = "The two bytes 8 and 2 are the 16 bits of 520."
 
 [[passage]]
 id = "rfc1951-3.1.1-packing"
@@ -227,38 +290,56 @@ after = "3.2. Compressed block format"
   [[passage.sentence]]
   text = "However, we describe the compressed block format in below, as a sequence of data elements of various bit lengths, not a sequence of bytes."
   sha256 = "ac92d4c1e753686112753e131a86ab11930ad093ac6ca044c96a56cb4857b45c"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the sequence of bits that a sequence of bytes stands for. The relation is to be stated over a sequence of bits."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.bits_of_bytes",
+    "fvzlib.format.Deflate.deflate",
+  ]
+  note = "The relation is stated over a sequence of bits."
 
   [[passage.sentence]]
   text = "We must therefore specify how to pack these data elements into bytes to form the final compressed byte sequence:"
   sha256 = "1e5244361124d53d0b8f8fb14e14c78d2ca289b95a46da62da1b64c9f6142dfa"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the sequence of bits that a sequence of bytes stands for."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.bits_of_bytes",
+  ]
 
   [[passage.sentence]]
   text = "* Data elements are packed into bytes in order of increasing bit number within the byte, i.e., starting with the least-significant bit of the byte."
   sha256 = "ac1bd9540c60fa372c557f2a2480e05a426a59729cbc015a2aad4e0af8a9cfa6"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the sequence of bits that a sequence of bytes stands for."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.bits_of_bytes",
+    "fvzlib.format.Deflate.bits_of_byte",
+  ]
 
   [[passage.sentence]]
   text = "* Data elements other than Huffman codes are packed starting with the least-significant bit of the data element."
   sha256 = "a609b5c8422582d500d930e04537fc68b30769b87c9cc482bbbf1bef8d0e1eb1"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of how a number of a given width is read from the bits."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.is_number",
+    "fvzlib.format.Deflate.number_bits",
+  ]
 
   [[passage.sentence]]
   text = "* Huffman codes are packed starting with the most- significant bit of the code."
   sha256 = "65c7e138e5ac9d719f53cd58983c95ef3c99c9e9884634adfdfcad08b5346ff7"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of how a code is read from the bits."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.code_bits",
+  ]
 
   [[passage.sentence]]
   text = "In other words, if one were to print out the compressed data as a sequence of bytes, starting with the first byte at the *right* margin and proceeding to the *left*, with the most- significant bit of each byte on the left as usual, one would be able to parse the result from right to left, with fixed-width elements in the correct MSB-to-LSB order and Huffman codes in bit-reversed order (i.e., with the first bit of the code in the relative LSB position)."
   sha256 = "226df38002f40657e3cf237d04789ed64a8cf474eb2cacbe81c62b4087b6ab67"
-  status = "pending"
-  note = "Milestone 2. A restatement of the three rules above. To be a test vector, or a theorem if one states it cheaply."
+  status = "test"
+  covered_by = [
+    "fvzlib.format.DeflateTests.stream_of_one_byte",
+    "fvzlib.format.DeflateTests.stream_of_ten_bytes",
+  ]
+  note = "A restatement of the three rules above. Its picture of printing the bytes from the right is not formalized. Two streams made by a zlib are read with the three rules."
 
 [[passage]]
 id = "rfc1951-3.2.1-prefix-coding"
@@ -300,8 +381,12 @@ after = "3.2.2. Use of Huffman coding in the \"deflate\" format"
   [[passage.sentence]]
   text = "Such a code is called a Huffman code."
   sha256 = "36c065b0c1afea7699dbcc9a53629092b98f5b2417d6be89c6d8d0962b6a1fab"
-  status = "pending"
-  note = "Milestone 2. Terminology, with a consequence. A Huffman code in this sense leaves no code unused, and the document later allows one that does. Which codes a stream may use is to be settled in the definition. See the reading notes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.full",
+    "fvzlib.format.Deflate.distance_code",
+  ]
+  note = "A Huffman code in this sense leaves no code unused. The definition takes that as the rule, with the exceptions the document states for a distance code. See reading note R1."
 
   [[passage.sentence]]
   text = "(See reference [1] in Chapter 5, references for additional information on Huffman codes.)"
@@ -312,8 +397,12 @@ after = "3.2.2. Use of Huffman coding in the \"deflate\" format"
   [[passage.sentence]]
   text = "Note that in the \"deflate\" format, the Huffman codes for the various alphabets must not exceed certain maximum code lengths."
   sha256 = "d1160a4b55e26b8f90505aba15b2a0bfac58f6eec35eb83f65ea36d4e429a476"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the prefix code that a list of code lengths stands for. The maximum lengths are not given here. They follow from the ranges in section 3.2.7. See the reading notes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.full",
+    "fvzlib.format.Deflate.dynamic_codes",
+  ]
+  note = "The maximum lengths are not given here. They are 15 and, for the code-length code, 7. See reading note R3."
 
   [[passage.sentence]]
   text = "This constraint complicates the algorithm for computing code lengths from symbol frequencies."
@@ -355,92 +444,127 @@ after = "3.2.3. Details of block format"
   [[passage.sentence]]
   text = "We could recode the example above to follow this rule as follows, assuming that the order of the alphabet is ABCD: Symbol Code ------ ---- A 10 B 0 C 110 D 111"
   sha256 = "d88ae31abcdf9edc94afa972d4506347f189e8bb7c0ece8d0edd2610cc165411"
-  status = "pending"
-  note = "Milestone 2. An example. To be a test vector."
+  status = "test"
+  covered_by = [
+    "fvzlib.format.DeflateTests.code_abcd",
+  ]
 
   [[passage.sentence]]
   text = "I.e., 0 precedes 10 which precedes 11x, and 110 and 111 are lexicographically consecutive."
   sha256 = "532192db73a46dd1ad32ce92b6902e3f2104f9a9034ae2d4e0f32e279fb02793"
-  status = "pending"
-  note = "Milestone 2. An example. To be a test vector."
+  status = "test"
+  covered_by = [
+    "fvzlib.format.DeflateTests.code_abcd",
+  ]
 
   [[passage.sentence]]
   text = "Given this rule, we can define the Huffman code for an alphabet just by giving the bit lengths of the codes for each symbol of the alphabet in order; this is sufficient to determine the actual codes."
   sha256 = "8db49ebdb829ca11e459db6046e7e0bac16d0de680e385f35d787408fd2bfc4f"
-  status = "pending"
-  note = "Milestone 2. To be a theorem: the code lengths determine the codes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.code",
+  ]
+  note = "The code is defined as a function of the list of lengths."
 
   [[passage.sentence]]
   text = "In our example, the code is completely defined by the sequence of bit lengths (2, 1, 3, 3)."
   sha256 = "ad178c980aab51f992e7b1494b3aece30bb42cb921a242bce0daa82a0c4a6234"
-  status = "pending"
-  note = "Milestone 2. An example. To be a test vector."
+  status = "test"
+  covered_by = [
+    "fvzlib.format.DeflateTests.code_abcd",
+  ]
 
   [[passage.sentence]]
   text = "The following algorithm generates the codes as integers, intended to be read from most- to least-significant bit."
   sha256 = "3f52f4e9f23ebe5b72711e9d1af470cb6d36b1811b67e69b7c527c3a136673cf"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the prefix code that a list of code lengths stands for. Codes are read from the most significant bit."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.code_value",
+    "fvzlib.format.Deflate.code_bits",
+  ]
+  note = "A code is its numerical value and its length, and its bits are read from the most significant."
 
   [[passage.sentence]]
   text = "The code lengths are initially in tree[I].Len; the codes are produced in tree[I].Code."
   sha256 = "b06dfad5897b117710221e8434b7a8ea7ef9575a3008b08dde8419f71b3143a1"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the prefix code that a list of code lengths stands for."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.code",
+  ]
 
   [[passage.sentence]]
   text = "1) Count the number of codes for each code length."
   sha256 = "ed0f19baa4ffbb9585293cd750027c4f4cf303ffb37eb35a916bbe43338d2713"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the prefix code that a list of code lengths stands for."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.bl_count",
+  ]
 
   [[passage.sentence]]
   text = "Let bl_count[N] be the number of codes of length N, N >= 1."
   sha256 = "d1e886a1b4d3eee929c5e29ab779333459b011f663b634d4a9e2b14dab611255"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the prefix code that a list of code lengths stands for."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.bl_count",
+  ]
 
   [[passage.sentence]]
   text = "2) Find the numerical value of the smallest code for each code length: code = 0; bl_count[0] = 0; for (bits = 1; bits <= MAX_BITS; bits++) { code = (code + bl_count[bits-1]) << 1; next_code[bits] = code; }"
   sha256 = "7fc569f7c8b02a81cb01822d40b391ee0dc607758ee8e5d9889aeffb169723ec"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the prefix code that a list of code lengths stands for. MAX_BITS is not defined in the document. See the reading notes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.next_code",
+  ]
+  note = "MAX_BITS is not defined in the document. The definition needs no such bound. See reading note R3."
 
   [[passage.sentence]]
   text = "3) Assign numerical values to all codes, using consecutive values for all codes of the same length with the base values determined at step 2."
   sha256 = "d8f0c8a9ddc5b35e54373a1353bebcb37c42d34e08eb7f3ccdf1f573227e1d48"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the prefix code that a list of code lengths stands for."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.code_value",
+  ]
 
   [[passage.sentence]]
   text = "Codes that are never used (which have a bit length of zero) must not be assigned a value. for (n = 0; n <= max_code; n++) { len = tree[n].Len; if (len != 0) { tree[n].Code = next_code[len]; next_code[len]++; } }"
   sha256 = "5ed0618f1f80192f2add3165dced9934e7a53c08e4af01a7663434f87debe356"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the prefix code that a list of code lengths stands for."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.code",
+    "fvzlib.format.DeflateTests.no_code_for_length_zero",
+  ]
 
   [[passage.sentence]]
   text = "Example: Consider the alphabet ABCDEFGH, with bit lengths (3, 3, 3, 3, 3, 2, 4, 4)."
   sha256 = "e2adf467ae6537557a0d189333432393f3d01425f6996b07db82b529bc50cdd2"
-  status = "pending"
-  note = "Milestone 2. An example. To be a test vector."
+  status = "test"
+  covered_by = [
+    "fvzlib.format.DeflateTests.example_lengths",
+  ]
 
   [[passage.sentence]]
   text = "After step 1, we have: N bl_count[N] - ----------- 2 1 3 5 4 2"
   sha256 = "135879718aa62cf9dd1bb8abdc4385312fd6cc42777746dfdb03a89a0323fcda"
-  status = "pending"
-  note = "Milestone 2. An example. To be a test vector."
+  status = "test"
+  covered_by = [
+    "fvzlib.format.DeflateTests.example_step_1",
+  ]
 
   [[passage.sentence]]
   text = "Step 2 computes the following next_code values: N next_code[N] - ------------ 1 0 2 0 3 2 4 14"
   sha256 = "a7fea211338aad14aacaee898864420abcca75ee2d8056ac1fbc4c73b9eb2490"
-  status = "pending"
-  note = "Milestone 2. An example. To be a test vector."
+  status = "test"
+  covered_by = [
+    "fvzlib.format.DeflateTests.example_step_2",
+  ]
 
   [[passage.sentence]]
   text = "Step 3 produces the following code values: Symbol Length Code ------ ------ ---- A 3 010 B 3 011 C 3 100 D 3 101 E 3 110 F 2 00 G 4 1110 H 4 1111"
   sha256 = "a5b4ab8f43e4cb9ff7d5640093e2c32071fb82fce74c3c6544eace9e57ff89b2"
-  status = "pending"
-  note = "Milestone 2. An example. To be a test vector."
+  status = "test"
+  covered_by = [
+    "fvzlib.format.DeflateTests.example_step_3",
+  ]
 
 [[passage]]
 id = "rfc1951-3.2.3-block-format"
@@ -452,32 +576,46 @@ after = "3.2.4. Non-compressed blocks (BTYPE=00)"
   [[passage.sentence]]
   text = "Each block of compressed data begins with 3 header bits containing the following data: first bit BFINAL next 2 bits BTYPE"
   sha256 = "521cff2a1cabe28be6e4d72b632f29a97a76cc67f24812c4719bc8c7ae055343"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of a block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.blocks",
+  ]
 
   [[passage.sentence]]
   text = "Note that the header bits do not necessarily begin on a byte boundary, since a block does not necessarily occupy an integral number of bytes."
   sha256 = "fa0437aa4fd988fd5dbdc73740320a96c8386e1a3d4e4b556656c6f05b3ec5c6"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of a block. A consequence of defining blocks over bits."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.blocks",
+  ]
+  note = "A consequence of defining blocks over bits."
 
   [[passage.sentence]]
   text = "BFINAL is set if and only if this is the last block of the data set."
   sha256 = "4ba85803f7cdf3d123ef2c9128694e321c74ece0a1835ed7babb252fab277ade"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of a stream as a series of blocks."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.blocks",
+  ]
 
   [[passage.sentence]]
   text = "BTYPE specifies how the data are compressed, as follows: 00 - no compression 01 - compressed with fixed Huffman codes 10 - compressed with dynamic Huffman codes 11 - reserved (error)"
   sha256 = "f68a880bdc726c66b7297ac16cfb000efa87cf0213689a9759b29c5ee1c756c4"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of a block. The value 11 is to make a stream invalid."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.block_body",
+  ]
+  note = "There is no rule for the value 11, so a stream that uses it is not a stream."
 
   [[passage.sentence]]
   text = "The only difference between the two compressed cases is how the Huffman codes for the literal/length and distance alphabets are defined."
   sha256 = "521403d2b0a06027f61b9f6d21f3614bc195964e69869d48ef7702634a92ab37"
-  status = "pending"
-  note = "Milestone 2. To be visible in the definition: one definition of compressed data, used with two pairs of codes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.block_body",
+    "fvzlib.format.Deflate.compressed",
+  ]
+  note = "One definition of compressed data, used with two pairs of codes."
 
   [[passage.sentence]]
   text = "In all cases, the decoding algorithm for the actual data is as follows: do read block header from input stream. if stored with no compression skip any remaining bits in current partially processed byte read LEN and NLEN (see next section) copy LEN bytes of data to output otherwise if compressed with dynamic Huffman codes read representation of code trees (see subsection below) loop (until end of block code recognized) decode literal/length value from input stream if value < 256 copy value (literal byte) to output stream otherwise if value = end of block (256) break from loop otherwise (value = 257..285) decode distance from input stream move backwards distance bytes in the output stream, and copy length bytes from this position to the output stream. end loop while not last block"
@@ -488,14 +626,20 @@ after = "3.2.4. Non-compressed blocks (BTYPE=00)"
   [[passage.sentence]]
   text = "Note that a duplicated string reference may refer to a string in a previous block; i.e., the backward distance may cross one or more block boundaries."
   sha256 = "12cfeda76eb3ba27803f5da6ce59a440ffcf2a80a9f20e8bd5554ea60bbfde43"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of what a length and distance pair adds to the output."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.blocks",
+    "fvzlib.format.Deflate.compressed",
+  ]
+  note = "The output of earlier blocks is carried into each block."
 
   [[passage.sentence]]
   text = "However a distance cannot refer past the beginning of the output stream."
   sha256 = "cf63ef4e6b258a3bdfb4e0acb44985702d2c702836cc22153d1e00e9cb04e098"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of what a length and distance pair adds to the output. A stream that does so is to be invalid."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.compressed",
+  ]
 
   [[passage.sentence]]
   text = "(An application using a preset dictionary might discard part of the output stream; a distance can refer to that part of the output stream anyway)"
@@ -506,8 +650,11 @@ after = "3.2.4. Non-compressed blocks (BTYPE=00)"
   [[passage.sentence]]
   text = "Note also that the referenced string may overlap the current position; for example, if the last 2 bytes decoded have values X and Y, a string reference with <length = 5, distance = 2> adds X,Y,X,Y,X to the output stream."
   sha256 = "37aae677bdb4036299ea5a16337ec3522270ca123e126d3a302bb936bf114c41"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of what a length and distance pair adds to the output. The example is to be a test vector."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.copy",
+    "fvzlib.format.DeflateTests.copy_overlap",
+  ]
 
   [[passage.sentence]]
   text = "We now specify each compression method in turn."
@@ -525,26 +672,36 @@ after = "3.2.5. Compressed blocks (length and distance codes)"
   [[passage.sentence]]
   text = "Any bits of input up to the next byte boundary are ignored."
   sha256 = "cb45b85fbbd47329691de6597f15c027147ccfb3bb01d44023ee235a56c0877c"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of a stored block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.stored",
+  ]
 
   [[passage.sentence]]
   text = "The rest of the block consists of the following information: 0 1 2 3 4... +---+---+---+---+================================+ | LEN | NLEN |... LEN bytes of literal data...| +---+---+---+---+================================+"
   sha256 = "e170a711553fe25211718b6361da47464e2a6afae4cdc8ef138fbdc88b1371cd"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of a stored block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.stored",
+    "fvzlib.format.DeflateTests.stream_of_nothing",
+  ]
 
   [[passage.sentence]]
   text = "LEN is the number of data bytes in the block."
   sha256 = "7cc43ee71ad1e91045a7df9d9f3dd5a6df5b63fea9ade13a4ae4c6e3e6396dbe"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of a stored block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.stored",
+  ]
 
   [[passage.sentence]]
   text = "NLEN is the one's complement of LEN."
   sha256 = "58d18da97917a00e918071b63ef8cb3faf98e40d4a560fbe18266a2e371de946"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of a stored block. A block where it is not is to be invalid. The document does not say so in as many words. See the reading notes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.stored",
+  ]
+  note = "Bytes in which it is not are not a block. The document does not say so in as many words. See reading note R8."
 
 [[passage]]
 id = "rfc1951-3.2.5-lengths-distances"
@@ -556,26 +713,44 @@ after = "3.2.6. Compression with fixed Huffman codes (BTYPE=01)"
   [[passage.sentence]]
   text = "As noted above, encoded data blocks in the \"deflate\" format consist of sequences of symbols drawn from three conceptually distinct alphabets: either literal bytes, from the alphabet of byte values (0..255), or <length, backward distance> pairs, where the length is drawn from (3..258) and the distance is drawn from (1..32,768). In fact, the literal and length alphabets are merged into a single alphabet (0..285), where values 0..255 represent literal bytes, the value 256 indicates end-of-block, and values 257..285 represent length codes (possibly in conjunction with extra bits following the symbol code) as follows:"
   sha256 = "2d955bbcaef641550ce7f9618366fdf30982786a52f13895d7fd1006f1e5b18f"
-  status = "pending"
-  note = "Milestone 2. To be the definition of the symbols of compressed data: literals, the end of the block, and lengths."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.compressed",
+  ]
 
   [[passage.sentence]]
   text = "Extra Extra Extra Code Bits Length(s) Code Bits Lengths Code Bits Length(s) ---- ---- ------ ---- ---- ------- ---- ---- ------- 257 0 3 267 1 15,16 277 4 67-82 258 0 4 268 1 17,18 278 4 83-98 259 0 5 269 2 19-22 279 4 99-114 260 0 6 270 2 23-26 280 4 115-130 261 0 7 271 2 27-30 281 5 131-162 262 0 8 272 2 31-34 282 5 163-194 263 0 9 273 3 35-42 283 5 195-226 264 0 10 274 3 43-50 284 5 227-257 265 1 11,12 275 3 51-58 285 0 258 266 1 13,14 276 3 59-66"
   sha256 = "285f414f4a5e32bbce81718e48773cfb75e527777f680ebf45c7284386950f43"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the table of lengths and distances with their extra bits. Code 284 has 5 extra bits and the table gives it 31 lengths, not 32. See the reading notes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.length_table",
+    "fvzlib.format.Deflate.table_value",
+    "fvzlib.format.DeflateTests.length_rows",
+    "fvzlib.format.DeflateTests.length_table_codes",
+    "fvzlib.format.DeflateTests.length_table_covers",
+  ]
+  note = "Code 284 has 5 extra bits and the table gives it 31 lengths, not 32. The definition follows the table. See reading note R4."
 
   [[passage.sentence]]
   text = "The extra bits should be interpreted as a machine integer stored with the most-significant bit first, e.g., bits 1110 represent the value 14."
   sha256 = "efe89fa66c764e977355981f855979c530f9d1616d3420bdc8bb2406a24dc728"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the table of lengths and distances with their extra bits. How this sits with the rule of section 3.1.1 is in the reading notes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.table_value",
+  ]
+  note = "Read as saying how the written digits are to be read. The extra bits are a number packed as section 3.1.1 says. See reading note R5."
 
   [[passage.sentence]]
   text = "Extra Extra Extra Code Bits Dist Code Bits Dist Code Bits Distance ---- ---- ---- ---- ---- ------ ---- ---- -------- 0 0 1 10 4 33-48 20 9 1025-1536 1 0 2 11 4 49-64 21 9 1537-2048 2 0 3 12 5 65-96 22 10 2049-3072 3 0 4 13 5 97-128 23 10 3073-4096 4 1 5,6 14 6 129-192 24 11 4097-6144 5 1 7,8 15 6 193-256 25 11 6145-8192 6 2 9-12 16 7 257-384 26 12 8193-12288 7 2 13-16 17 7 385-512 27 12 12289-16384 8 3 17-24 18 8 513-768 28 13 16385-24576 9 3 25-32 19 8 769-1024 29 13 24577-32768"
   sha256 = "43f57a0a5670c3db88239bd0ed0ea8e790fde742a70ce4e6c7722da43401d75e"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the table of lengths and distances with their extra bits."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.distance_table",
+    "fvzlib.format.Deflate.table_value",
+    "fvzlib.format.DeflateTests.distance_rows",
+    "fvzlib.format.DeflateTests.distance_table_codes",
+    "fvzlib.format.DeflateTests.distance_table_covers",
+  ]
 
 [[passage]]
 id = "rfc1951-3.2.6-fixed"
@@ -587,38 +762,60 @@ after = "3.2.7. Compression with dynamic Huffman codes (BTYPE=10)"
   [[passage.sentence]]
   text = "The Huffman codes for the two alphabets are fixed, and are not represented explicitly in the data."
   sha256 = "5702181fb6a7ed27f083ab875902e884fb831e6c2394dbf125faac326d2fc26c"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the fixed codes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.block_body",
+    "fvzlib.format.Deflate.fixed_litlen",
+    "fvzlib.format.Deflate.fixed_dist",
+  ]
 
   [[passage.sentence]]
   text = "The Huffman code lengths for the literal/length alphabet are: Lit Value Bits Codes --------- ---- ----- 0 - 143 8 00110000 through 10111111 144 - 255 9 110010000 through 111111111 256 - 279 7 0000000 through 0010111 280 - 287 8 11000000 through 11000111"
   sha256 = "f74548233f123731f1bfbb35b2456c9d27120e7b574b72a4ab98bed5f76d7c3a"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the fixed codes. The codes shown are to be test vectors."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.fixed_litlen",
+    "fvzlib.format.DeflateTests.fixed_codes",
+  ]
+  note = "The codes shown in the table are a test."
 
   [[passage.sentence]]
   text = "The code lengths are sufficient to generate the actual codes, as described above; we show the codes in the table for added clarity."
   sha256 = "e5b4934230dbe4df56ea27af1f243223c9c557384e95e5a6df6bf03ed168a5aa"
-  status = "pending"
-  note = "Milestone 2. To be a test: the codes in the table are the ones the lengths give."
+  status = "test"
+  covered_by = [
+    "fvzlib.format.DeflateTests.fixed_codes",
+  ]
+  note = "The codes in the table are the ones the lengths give."
 
   [[passage.sentence]]
   text = "Literal/length values 286-287 will never actually occur in the compressed data, but participate in the code construction."
   sha256 = "27d4d005689f008d8e6b6fd194dbc4c82c11a05e132da2c4042bf6e47ce10065"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the fixed codes. A stream in which one occurs is to be invalid."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.fixed_litlen",
+    "fvzlib.format.Deflate.length_table",
+    "fvzlib.format.DeflateTests.fixed_litlen_full",
+  ]
+  note = "They have codes, and the table of lengths gives them no meaning, so a stream in which one occurs is not a stream. See reading note R7."
 
   [[passage.sentence]]
   text = "Distance codes 0-31 are represented by (fixed-length) 5-bit codes, with possible additional bits as shown in the table shown in Paragraph 3.2.5, above."
   sha256 = "19ff022a433f2894df2bde9d840b8040d6b09df4c20f7c5a6c8a189f617ae161"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the fixed codes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.fixed_dist",
+    "fvzlib.format.DeflateTests.fixed_dist_codes",
+  ]
 
   [[passage.sentence]]
   text = "Note that distance codes 30- 31 will never actually occur in the compressed data."
   sha256 = "47f424edaa472e64bffe8dd9ee5cae4646e5584f14d2e586cc13727cd69c5621"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the fixed codes. A stream in which one occurs is to be invalid. This holds for dynamic blocks too."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.distance_table",
+  ]
+  note = "The table of distances gives them no meaning, so a stream in which one occurs is not a stream. This holds for dynamic blocks too. See reading note R7."
 
 [[passage]]
 id = "rfc1951-3.2.7-dynamic"
@@ -630,98 +827,145 @@ after = "3.3. Compliance"
   [[passage.sentence]]
   text = "The Huffman codes for the two alphabets appear in the block immediately after the header bits and before the actual compressed data, first the literal/length code and then the distance code."
   sha256 = "11f52e41a98f88fad33ae22e56e7a26d6a64e8d03f4ff43a72249f0956d8406d"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the header of a dynamic block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.dynamic_codes",
+    "fvzlib.format.Deflate.block_body",
+  ]
 
   [[passage.sentence]]
   text = "Each code is defined by a sequence of code lengths, as discussed in Paragraph 3.2.2, above."
   sha256 = "4704319b880b2b6a1dee11a9b82711a3a01b889432417a7d387c7c0781c8be20"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the header of a dynamic block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.dynamic_codes",
+  ]
 
   [[passage.sentence]]
   text = "For even greater compactness, the code length sequences themselves are compressed using a Huffman code."
   sha256 = "557e25e59e05af9faaada40dc7656170f5721db067a944d7c4db0ad24a3df913"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the header of a dynamic block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.code_lengths",
+  ]
 
   [[passage.sentence]]
   text = "The alphabet for code lengths is as follows: 0 - 15: Represent code lengths of 0 - 15 16: Copy the previous code length 3 - 6 times. The next 2 bits indicate repeat length (0 = 3, ... , 3 = 6) Example: Codes 8, 16 (+2 bits 11), 16 (+2 bits 10) will expand to 12 code lengths of 8 (1 + 6 + 5) 17: Repeat a code length of 0 for 3 - 10 times. (3 bits of length) 18: Repeat a code length of 0 for 11 - 138 times (7 bits of length)"
   sha256 = "39507decaa38b650541fad307a03d0a633d643b700fe323ac86e3417e9a92f11"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the header of a dynamic block. The example is to be a test vector. What a repeat means with no previous length, or past the end, is not said. See the reading notes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.code_lengths",
+    "fvzlib.format.DeflateTests.repeat_example",
+  ]
+  note = "The example is a test. Symbol 16 needs a length before it, and no repeat may run past the number of lengths the block declares. See reading note R6."
 
   [[passage.sentence]]
   text = "A code length of 0 indicates that the corresponding symbol in the literal/length or distance alphabet will not occur in the block, and should not participate in the Huffman code construction algorithm given earlier."
   sha256 = "858a449af9982625418a655046a320426f9ac7bcd42f1cdf4fe2c62b46c3f6a9"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the prefix code that a list of code lengths stands for."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.code",
+    "fvzlib.format.Deflate.space_used",
+  ]
 
   [[passage.sentence]]
   text = "If only one distance code is used, it is encoded using one bit, not zero bits; in this case there is a single code length of one, with one unused code."
   sha256 = "77dfd1fd3045a13df09f2fcf7b576a17f48ab0a5876fc235a12b8e29aee9b866"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the prefix code that a list of code lengths stands for. The one place where the document allows a code with an unused code. See the reading notes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.single_code",
+    "fvzlib.format.Deflate.distance_code",
+  ]
+  note = "The one place where the document allows a code with an unused code. See reading note R1."
 
   [[passage.sentence]]
   text = "One distance code of zero bits means that there are no distance codes used at all (the data is all literals)."
   sha256 = "4fd299e4aee144dc790031c129080535e6012868cfb30fdaf5f16ad3f1412adc"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the prefix code that a list of code lengths stands for. A block with no distance code at all, in which a length then occurs, is to be invalid."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.no_code",
+    "fvzlib.format.Deflate.distance_code",
+  ]
+  note = "Read as it is written: one code length, which is zero. See reading note R1."
 
   [[passage.sentence]]
   text = "We can now define the format of the block: 5 Bits: HLIT, # of Literal/Length codes - 257 (257 - 286) 5 Bits: HDIST, # of Distance codes - 1 (1 - 32) 4 Bits: HCLEN, # of Code Length codes - 4 (4 - 19)"
   sha256 = "4ec92f0973836a55dcc4d88c69f2a1bdb0d6e679c70a400b83171a14730667f2"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the header of a dynamic block. The ranges given are narrower than the fields for HLIT and equal to the field for HDIST. See the reading notes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.dynamic_codes",
+  ]
+  note = "The ranges are the document's: at most 286 literal and length codes, and at most 32 distance codes. See reading note R2."
 
   [[passage.sentence]]
   text = "(HCLEN + 4) x 3 bits: code lengths for the code length alphabet given just above, in the order: 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15"
   sha256 = "7104f7325604ca521e5ba7f733fdc2f841cd116c0e8de2af281472910f56a867"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the header of a dynamic block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.code_length_order",
+    "fvzlib.format.Deflate.code_length_code",
+    "fvzlib.format.Deflate.dynamic_codes",
+    "fvzlib.format.DeflateTests.order_names_every_symbol",
+    "fvzlib.format.DeflateTests.four_lengths_given",
+  ]
 
   [[passage.sentence]]
   text = "These code lengths are interpreted as 3-bit integers (0-7); as above, a code length of 0 means the corresponding symbol (literal/length or distance code length) is not used."
   sha256 = "03d1dfabe55eac5ecbe75b592d2ba2cc5a22364117df0c86d35147e77df91594"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the header of a dynamic block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.dynamic_codes",
+    "fvzlib.format.Deflate.code_length_code",
+  ]
 
   [[passage.sentence]]
   text = "HLIT + 257 code lengths for the literal/length alphabet, encoded using the code length Huffman code"
   sha256 = "70388161655d45c907538062d2448e01038e322cd1ef91fc099630316adb46ae"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the header of a dynamic block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.dynamic_codes",
+  ]
 
   [[passage.sentence]]
   text = "HDIST + 1 code lengths for the distance alphabet, encoded using the code length Huffman code"
   sha256 = "f685384ff951caadbf86c30ac3d3eea98684223ead2f36ef225e89c66365df67"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the header of a dynamic block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.dynamic_codes",
+  ]
 
   [[passage.sentence]]
   text = "The actual compressed data of the block, encoded using the literal/length and distance Huffman codes"
   sha256 = "8f7ea8866c55269cb9eccb95c113a4b8e7cbacb25ec15f39020324eb437954a5"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of a block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.block_body",
+  ]
 
   [[passage.sentence]]
   text = "The literal/length symbol 256 (end of data), encoded using the literal/length Huffman code"
   sha256 = "36124913f689797c4cd7fe39367b7a3ead12a41e2a2c6098670da6fd7c6efaa5"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of a block. So every compressed block has a code for symbol 256."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.compressed",
+  ]
 
   [[passage.sentence]]
   text = "The code length repeat codes can cross from HLIT + 257 to the HDIST + 1 code lengths."
   sha256 = "88715291ebc4caa304b75ef7c5cdde77b834430de4f77748f963a780ecef39c9"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the header of a dynamic block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.code_lengths",
+    "fvzlib.format.Deflate.dynamic_codes",
+  ]
 
   [[passage.sentence]]
   text = "In other words, all code lengths form a single sequence of HLIT + HDIST + 258 values."
   sha256 = "3e093768dfdc800f60985b453c6f0a77baf46458af294cb198d902bb77462ede"
-  status = "pending"
-  note = "Milestone 2. To be part of the definition of the header of a dynamic block."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.dynamic_codes",
+  ]
 
 [[passage]]
 id = "rfc1951-3.3-compliance"

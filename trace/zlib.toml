@@ -1,0 +1,378 @@
+# Traceability for the zlib stream format, and for one-shot decompression.
+#
+# Every sentence of the source passages below has an entry.  The entries of a
+# passage, joined in order, must reproduce the passage exactly, apart from
+# line breaks and spacing.  tools/check_trace.py enforces this.  A diagram or
+# a table is part of the entry for the sentence that introduces it.
+#
+# The format of this file, and the meaning of each status, are described at
+# the head of trace/adler32.toml.
+#
+# This file was begun on 2026-12-02, in Milestone 2, before any definition
+# of the zlib stream was written.  An entry marked pending with a note that
+# begins "Milestone 2" is to be covered before that milestone closes.
+#
+# Passages traced here:
+#
+#   RFC 1950, section 2, apart from the description of the ADLER32 field.
+#   That description is in trace/adler32.toml, together with section 8.2.
+#
+#   The manual's text for uncompress and uncompress2.
+#
+# Passages of RFC 1950 left out, and why:
+#
+#   The abstract, the status of the memo, and the notices   Not about the format.
+#   1 Introduction                                           Purpose, audience, scope, and a compliance sentence
+#                                                            that section 2.3 states in full.
+#   3 References, 4 Source code, 5 Security Considerations,
+#   6 Acknowledgements, 7 Authors' Addresses                 Not about the format.
+#   8 Appendix: Rationale                                    Section 8.1 explains the design.  Section 8.2 is
+#                                                            traced in trace/adler32.toml.
+#   9 Appendix: Sample code                                  The sample code is transcribed as a definition in
+#                                                            spec/format/Adler32.v.
+#
+# The manual's text for inflate, inflateInit and the other functions of
+# the streaming interface belongs to a later milestone.
+
+schema = 1
+
+[sources.rfc1950]
+title = "RFC 1950, ZLIB Compressed Data Format Specification version 3.3"
+path = "references/rfc1950.txt"
+sha256 = "8f0475a5c984657bf26277f73df9456c9b97f175084f0c1748f1eb1f0b9b10b9"
+# Page footers and running headers, removed before comparison.
+strip = [
+  "^Deutsch & Gailly\\s+Informational\\s+\\[Page \\d+\\]\\s*$",
+  "^\\f?RFC 1950\\s+ZLIB Compressed Data Format Specification\\s+May 1996\\s*$",
+]
+
+[sources.zlib_h]
+title = "zlib manual, zlib.h"
+upstream_path = "zlib.h"
+release = "1.4"
+commit = "99623ef7097352da7993ba614161fd6a311e046e"
+sha256 = "2c404dcaa08709c2a129aea18f3dad4fb5acc5cb52ef12b6223bf8e78c195801"
+strip = []
+
+[[passage]]
+id = "rfc1950-2.1-conventions"
+source = "rfc1950"
+where = "Section 2.1, Overall conventions"
+before = "2.1. Overall conventions"
+after = "2.2. Data format"
+
+  [[passage.sentence]]
+  text = "In the diagrams below, a box like this: +---+ | | <-- the vertical bars might be missing +---+ represents one byte; a box like this: +==============+ | | +==============+ represents a variable number of bytes."
+  sha256 = "4c6b07931949b34b911eec1391e8590af787616dd9baa3493bb59ad76982881b"
+  status = "not-covered"
+  note = "Notation for the diagrams of the document."
+
+  [[passage.sentence]]
+  text = "Bytes stored within a computer do not have a \"bit order\", since they are always treated as a unit."
+  sha256 = "b666ef09135d52144500c8ea14a8a4a92cca479a5eebc5d7c823410077fd74ce"
+  status = "not-covered"
+  note = "Background. It makes no checkable statement about the format."
+
+  [[passage.sentence]]
+  text = "However, a byte considered as an integer between 0 and 255 does have a most- and least- significant bit, and since we write numbers with the most- significant digit on the left, we also write bytes with the most- significant bit on the left."
+  sha256 = "b763889c977d1161c99441ceac100e33483dea589e9d5d6130d933ec240c8946"
+  status = "pending"
+  note = "Milestone 2. The same sentence as in RFC 1951, section 3.1. To be covered by the same definition of the bits of a byte."
+
+  [[passage.sentence]]
+  text = "In the diagrams below, we number the bits of a byte so that bit 0 is the least-significant bit, i.e., the bits are numbered: +--------+ |76543210| +--------+"
+  sha256 = "097c73d897be0cd1542ea226e1426ebcb10627b8279e11b9fa40b7a8291be3c9"
+  status = "pending"
+  note = "Milestone 2. The same sentence as in RFC 1951, section 3.1. To be covered by the same definition. The header fields CM, CINFO, FCHECK, FDICT and FLEVEL are given by bit number."
+
+  [[passage.sentence]]
+  text = "Within a computer, a number may occupy multiple bytes."
+  sha256 = "047c860c1ec03c6014085ec4dfccec939f752f2074d12dd845efa7db3e6fefb3"
+  status = "not-covered"
+  note = "Background. It makes no checkable statement about the format."
+
+  [[passage.sentence]]
+  text = "All multi-byte numbers in the format described here are stored with the MOST-significant byte first (at the lower memory address)."
+  sha256 = "f9b51c16817d306fccbce18c450facacf332b317b9bc0b5196d1322642200b94"
+  status = "pending"
+  note = "Milestone 2. To be part of the definition of a zlib stream. Here the most significant byte comes first, the opposite of RFC 1951. The numbers are ADLER32, DICTID, and the pair CMF and FLG in the header check."
+
+  [[passage.sentence]]
+  text = "For example, the decimal number 520 is stored as: 0 1 +--------+--------+ |00000010|00001000| +--------+--------+ ^ ^ | | | + less significant byte = 8 + more significant byte = 2 x 256"
+  sha256 = "2680d40d315b9a118271faeb6abd9fca77520c9bd9621bea8f23de582d060245"
+  status = "pending"
+  note = "Milestone 2. An example. To be a test vector."
+
+[[passage]]
+id = "rfc1950-2.2-data-format"
+source = "rfc1950"
+where = "Section 2.2, Data format, up to the ADLER32 field"
+before = "2.2. Data format"
+after = "ADLER32 (Adler-32 checksum)"
+
+  [[passage.sentence]]
+  text = "A zlib stream has the following structure: 0 1 +---+---+ |CMF|FLG| (more-->) +---+---+ (if FLG.FDICT set) 0 1 2 3 +---+---+---+---+ | DICTID | (more-->) +---+---+---+---+ +=====================+---+---+---+---+ |...compressed data...| ADLER32 | +=====================+---+---+---+---+"
+  sha256 = "d93e966351d9745c48598d07e181b1e91f11570f2ed077ae1dcaf60060aeefcf"
+  status = "pending"
+  note = "Milestone 2. To be part of the definition of a zlib stream."
+
+  [[passage.sentence]]
+  text = "Any data which may appear after ADLER32 are not part of the zlib stream."
+  sha256 = "533dc85401cc2b5663fc94077e97bc304b30f9b7848936a69bf39f3ac66db3c8"
+  status = "pending"
+  note = "Milestone 2. To be visible in the decoder, which reports how many bytes it used."
+
+  [[passage.sentence]]
+  text = "CMF (Compression Method and flags) This byte is divided into a 4-bit compression method and a 4- bit information field depending on the compression method. bits 0 to 3 CM Compression method bits 4 to 7 CINFO Compression info"
+  sha256 = "ca056d85e47accba437f8fcd879d4dc8dfe7cb654554e6b9567087ef4471bf76"
+  status = "pending"
+  note = "Milestone 2. To be part of the definition of the header of a zlib stream."
+
+  [[passage.sentence]]
+  text = "CM (Compression method) This identifies the compression method used in the file."
+  sha256 = "60a4e2b335d93859833258f60494c392b39e97fabaeeacc488f0f990e79f2b72"
+  status = "pending"
+  note = "Milestone 2. To be part of the definition of the header of a zlib stream."
+
+  [[passage.sentence]]
+  text = "CM = 8 denotes the \"deflate\" compression method with a window size up to 32K."
+  sha256 = "b9d84b4ce64e7df70a353fc318e78fd4502952b9c8f92f6b7482f128aba195e8"
+  status = "pending"
+  note = "Milestone 2. To be part of the definition of the header of a zlib stream. Whether the window size constrains the distances in the data is not said. See the reading notes."
+
+  [[passage.sentence]]
+  text = "This is the method used by gzip and PNG (see references [1] and [2] in Chapter 3, below, for the reference documents)."
+  sha256 = "05bc65db06f946c1c3e69a81cd7808faa0a3651e2b578b66cd94906885387df6"
+  status = "not-covered"
+  note = "A pointer to another document."
+
+  [[passage.sentence]]
+  text = "CM = 15 is reserved."
+  sha256 = "72d96e5793e46be25303a0be1a5662db9a8a5ac7d8d7b4d3fdf1a28941588c82"
+  status = "pending"
+  note = "Milestone 2. To be part of the definition of the header of a zlib stream. Only CM = 8 is to be valid."
+
+  [[passage.sentence]]
+  text = "It might be used in a future version of this specification to indicate the presence of an extra field before the compressed data."
+  sha256 = "eb11574dabc2b42cdc4bcea3ae307aa4ef8779571ae27f40f9cd6c1346cebafa"
+  status = "not-covered"
+  note = "About a possible future version of the document."
+
+  [[passage.sentence]]
+  text = "CINFO (Compression info) For CM = 8, CINFO is the base-2 logarithm of the LZ77 window size, minus eight (CINFO=7 indicates a 32K window size)."
+  sha256 = "6713f3ba83554df5c9117e456723f927999b8f19de94bf1a583001e7dffb0b47"
+  status = "pending"
+  note = "Milestone 2. To be part of the definition of the header of a zlib stream."
+
+  [[passage.sentence]]
+  text = "Values of CINFO above 7 are not allowed in this version of the specification."
+  sha256 = "68ca74f81b669902a88f27fe2c8dfe2f857fa25b082c3aef66965ad712c4c5a3"
+  status = "pending"
+  note = "Milestone 2. To be part of the definition of the header of a zlib stream. A header with such a value is to be invalid."
+
+  [[passage.sentence]]
+  text = "CINFO is not defined in this specification for CM not equal to 8."
+  sha256 = "261c6d50b2a6d964d1c6fa709f488af83f6d77da8c7ea6f5ed854786e366c4ba"
+  status = "pending"
+  note = "Milestone 2. To be part of the definition of the header of a zlib stream. Follows from only CM = 8 being valid."
+
+  [[passage.sentence]]
+  text = "FLG (FLaGs) This flag byte is divided as follows: bits 0 to 4 FCHECK (check bits for CMF and FLG) bit 5 FDICT (preset dictionary) bits 6 to 7 FLEVEL (compression level)"
+  sha256 = "c86bb31bb63e64b11bf406430924e37b64351e2ecdbc207f0ed862a4098e815c"
+  status = "pending"
+  note = "Milestone 2. To be part of the definition of the header of a zlib stream."
+
+  [[passage.sentence]]
+  text = "The FCHECK value must be such that CMF and FLG, when viewed as a 16-bit unsigned integer stored in MSB order (CMF*256 + FLG), is a multiple of 31."
+  sha256 = "dbfb5d2b413735f985b440e2e1e43e891c23e723b399adb4578dfb23ec7e83d2"
+  status = "pending"
+  note = "Milestone 2. To be part of the definition of the header of a zlib stream. A header for which it is not is to be invalid."
+
+  [[passage.sentence]]
+  text = "FDICT (Preset dictionary) If FDICT is set, a DICT dictionary identifier is present immediately after the FLG byte."
+  sha256 = "066c9e1256f4594533652a8de451a52e9bf3f5628ecedd36e596b3ba15e852a2"
+  status = "pending"
+  note = "Milestone 2. To be part of the definition of the header of a zlib stream. The model is to report that a dictionary is needed, with its identifier."
+
+  [[passage.sentence]]
+  text = "The dictionary is a sequence of bytes which are initially fed to the compressor without producing any compressed output."
+  sha256 = "41970c1659da2a36fce236561f283f78633f8a569dabf2612ed19c2fe5cc18d7"
+  status = "pending"
+  note = "Preset dictionaries are outside Milestone 2, apart from the header saying that one is needed. To be covered with the streaming model."
+
+  [[passage.sentence]]
+  text = "DICT is the Adler-32 checksum of this sequence of bytes (see the definition of ADLER32 below)."
+  sha256 = "cfed03e7887d4bcc547f14adfd59a18b94dcb66f78ecc7c083ab2d1826a4217c"
+  status = "pending"
+  note = "Preset dictionaries are outside Milestone 2, apart from the header saying that one is needed. To be covered with the streaming model."
+
+  [[passage.sentence]]
+  text = "The decompressor can use this identifier to determine which dictionary has been used by the compressor."
+  sha256 = "26d4b82e77cbff98e24ec7637e3271a955ef87f28c00ddd71f6c48f356e4ce25"
+  status = "pending"
+  note = "Preset dictionaries are outside Milestone 2, apart from the header saying that one is needed. To be covered with the streaming model."
+
+  [[passage.sentence]]
+  text = "FLEVEL (Compression level) These flags are available for use by specific compression methods."
+  sha256 = "421cdd580caf1df2ddf3462d007878b2e16073a91b8f299bf1406d68f936c17a"
+  status = "pending"
+  note = "Milestone 2. To be part of the definition of the header of a zlib stream. The field is to be read and not constrained."
+
+  [[passage.sentence]]
+  text = "The \"deflate\" method (CM = 8) sets these flags as follows: 0 - compressor used fastest algorithm 1 - compressor used fast algorithm 2 - compressor used default algorithm 3 - compressor used maximum compression, slowest algorithm"
+  sha256 = "4fed59e76b173ce9e90572e11f4094a55479064fba0431455330d48c6bde8a35"
+  status = "not-covered"
+  note = "About what a compressor records of itself. The next sentence says a decompressor does not need it."
+
+  [[passage.sentence]]
+  text = "The information in FLEVEL is not needed for decompression; it is there to indicate if recompression might be worthwhile."
+  sha256 = "918817c06c967102694c45cdde9a3708cc0d3a1ffe527ab99c34effe1ce5637f"
+  status = "pending"
+  note = "Milestone 2. To be a theorem: what a stream decodes to does not depend on FLEVEL, apart from its part in the header check."
+
+  [[passage.sentence]]
+  text = "compressed data For compression method 8, the compressed data is stored in the deflate compressed data format as described in the document \"DEFLATE Compressed Data Format Specification\" by L. Peter Deutsch."
+  sha256 = "d2014b02e5dd1673988a5b59d9c3e6b92396cc3f200504aa61899be63e86a337"
+  status = "pending"
+  note = "Milestone 2. To be part of the definition of a zlib stream. The compressed data is a Deflate stream in the sense of the relation for RFC 1951."
+
+  [[passage.sentence]]
+  text = "(See reference [3] in Chapter 3, below)"
+  sha256 = "ed35a659ad96e9f41a2ddff83594d9896a47c4bf871db69387b82cfdc4d8e154"
+  status = "not-covered"
+  note = "A pointer to another document."
+
+  [[passage.sentence]]
+  text = "Other compressed data formats are not specified in this version of the zlib specification."
+  sha256 = "5ee5e203bf5667391f24694def302f7fffd0129abc9a4e417089f9a8fa216ae1"
+  status = "not-covered"
+  note = "A statement of what the document leaves out."
+
+[[passage]]
+id = "rfc1950-2.3-compliance"
+source = "rfc1950"
+where = "Section 2.3, Compliance"
+before = "2.3. Compliance"
+after = "3. References"
+
+  [[passage.sentence]]
+  text = "A compliant compressor must produce streams with correct CMF, FLG and ADLER32, but need not support preset dictionaries."
+  sha256 = "90a3d8901f51361b409b443e9ead5f43eac7bf81ac3e99ae423f6c734901c74b"
+  status = "pending"
+  note = "About what a compressor must or may do. To be covered by the milestone that specifies compression."
+
+  [[passage.sentence]]
+  text = "When the zlib data format is used as part of another standard data format, the compressor may use only preset dictionaries that are specified by this other data format."
+  sha256 = "f9322e8c79bfcf7b833f8986696430810d1a22f9d3eebf545a2c09261a581882"
+  status = "pending"
+  note = "About what a compressor must or may do. To be covered by the milestone that specifies compression."
+
+  [[passage.sentence]]
+  text = "If this other format does not use the preset dictionary feature, the compressor must not set the FDICT flag."
+  sha256 = "4f5e3a908590aef21e264476410c71468e890eedb9ddea30bb2d22049b7fa62b"
+  status = "pending"
+  note = "About what a compressor must or may do. To be covered by the milestone that specifies compression."
+
+  [[passage.sentence]]
+  text = "A compliant decompressor must check CMF, FLG, and ADLER32, and provide an error indication if any of these have incorrect values."
+  sha256 = "994644f948f850879bc95cd5815ebd3ff7fcd096c8a4393f2c5aa410b2c6c8a4"
+  status = "pending"
+  note = "Milestone 2. To be a property of the decoder: it reports such a stream as invalid."
+
+  [[passage.sentence]]
+  text = "A compliant decompressor must give an error indication if CM is not one of the values defined in this specification (only the value 8 is permitted in this version), since another value could indicate the presence of new features that would cause subsequent data to be interpreted incorrectly."
+  sha256 = "476db882015873dcda8785d41d1f62dc44d01c0ca50017446fa9acdce4976d5c"
+  status = "pending"
+  note = "Milestone 2. To be a property of the decoder: it reports such a stream as invalid."
+
+  [[passage.sentence]]
+  text = "A compliant decompressor must give an error indication if FDICT is set and DICTID is not the identifier of a known preset dictionary."
+  sha256 = "738b036a84da7399e6b1605fb2ef787f789e056aa3d59668f83afdbe15defea3"
+  status = "pending"
+  note = "Milestone 2 in part. The model knows no preset dictionary, so it is to report every stream with FDICT set as needing one. What zlib reports is to be compared. The rest is covered with the streaming model."
+
+  [[passage.sentence]]
+  text = "A decompressor may ignore FLEVEL and still be compliant."
+  sha256 = "e5c3f5a9dd0383ca2f286c6bf628787f04c01a0956de5ddc881a4fd2cdf8f3c2"
+  status = "pending"
+  note = "Milestone 2. To be the same theorem as for the sentence of section 2.2 about FLEVEL."
+
+  [[passage.sentence]]
+  text = "When the zlib data format is being used as a part of another standard format, a compliant decompressor must support all the preset dictionaries specified by the other format."
+  sha256 = "222d411cc411ecb6d60a015245ac5c0337b6b47cce70111ae17e5bfe8cd05d0b"
+  status = "pending"
+  note = "Preset dictionaries are outside Milestone 2, apart from the header saying that one is needed. To be covered with the streaming model."
+
+  [[passage.sentence]]
+  text = "When the other format does not use the preset dictionary feature, a compliant decompressor must reject any stream in which the FDICT flag is set."
+  sha256 = "cd8a3f66396dbfee75563f68fab8c1cc67387e50e124548cb476ebcbea8ee5a6"
+  status = "pending"
+  note = "Preset dictionaries are outside Milestone 2, apart from the header saying that one is needed. To be covered with the streaming model."
+
+[[passage]]
+id = "zlib.h-uncompress"
+source = "zlib_h"
+where = "uncompress and uncompress_z"
+before = "ZEXTERN int ZEXPORT uncompress_z(Bytef *dest, z_size_t *destLen, const Bytef *source, z_size_t sourceLen); /*"
+after = "*/"
+
+  [[passage.sentence]]
+  text = "Decompresses the source buffer into the destination buffer."
+  sha256 = "0a3e1a3c8757dd36718fea06a840aeba5031648ae4b0b19331fc44cf1283f030"
+  status = "pending"
+  note = "Milestone 2. To be part of the Layer 2 relation for uncompress."
+
+  [[passage.sentence]]
+  text = "sourceLen is the byte length of the source buffer."
+  sha256 = "4a990851200f409f2770e712016b1148b92ef8c50fc06d13802b3394b1656da9"
+  status = "pending"
+  note = "Milestone 2. To be part of the Layer 2 relation for uncompress. The C types of the arguments are a Layer 3 matter."
+
+  [[passage.sentence]]
+  text = "On entry, *destLen is the total size of the destination buffer, which must be large enough to hold the entire uncompressed data."
+  sha256 = "287f63b29b513235f3e6f6aeb64309af18830a01f6a9117d3f1ab4398e62bd06"
+  status = "pending"
+  note = "Milestone 2. To be part of the Layer 2 relation for uncompress. The words \"must be large enough\" are a condition on the promise of success, not on the call: the next paragraph says what is returned when there is not enough room."
+
+  [[passage.sentence]]
+  text = "(The size of the uncompressed data must have been saved previously by the compressor and transmitted to the decompressor by some mechanism outside the scope of this compression library.)"
+  sha256 = "38a40b43d40370cb319af4d2cff642f353362f9a8d646411faaaea7023871953"
+  status = "not-covered"
+  note = "Advice to the application. It makes no statement about what the function does."
+
+  [[passage.sentence]]
+  text = "On exit, *destLen is the actual size of the uncompressed data."
+  sha256 = "5a659437a2a7b9b867d6b4f05f0c395bb861681c6dd162ba8bf04a5540f5136e"
+  status = "pending"
+  note = "Milestone 2. To be part of the Layer 2 relation for uncompress."
+
+  [[passage.sentence]]
+  text = "uncompress returns Z_OK if success, Z_MEM_ERROR if there was not enough memory, Z_BUF_ERROR if there was not enough room in the output buffer, or Z_DATA_ERROR if the input data was corrupted or incomplete."
+  sha256 = "78ac6a6218ffc654258e5e9ed9dfc0c19044d8a4f09bd1152e38ed1a523649c9"
+  status = "pending"
+  note = "Milestone 2. To be part of the Layer 2 relation for uncompress. Z_MEM_ERROR depends on the allocator, which Layer 2 does not model. The relation is to allow it for any input."
+
+  [[passage.sentence]]
+  text = "In the case where there is not enough room, uncompress() will fill the output buffer with the uncompressed data up to that point."
+  sha256 = "88c44c6b90e916ef273838753391b6bba4fef649d785e172bdd12dfb37f70bf6"
+  status = "pending"
+  note = "Milestone 2. To be part of the Layer 2 relation for uncompress."
+
+[[passage]]
+id = "zlib.h-uncompress2"
+source = "zlib_h"
+where = "uncompress2 and uncompress2_z"
+before = "ZEXTERN int ZEXPORT uncompress2_z(Bytef *dest, z_size_t *destLen, const Bytef *source, z_size_t *sourceLen); /*"
+after = "*/"
+
+  [[passage.sentence]]
+  text = "Same as uncompress, except that sourceLen is a pointer, where the length of the source is *sourceLen."
+  sha256 = "99200209851ef9d4dbb3f74e58901bcad2372d5502bf4e2eeb922b61a12261a6"
+  status = "pending"
+  note = "Milestone 2. To be part of the Layer 2 relation for uncompress."
+
+  [[passage.sentence]]
+  text = "On return, *sourceLen is the number of source bytes consumed."
+  sha256 = "f19c67e1de4f02d4507b892443aca42250a3da34fc916975bd02597231257769"
+  status = "pending"
+  note = "Milestone 2. To be part of the Layer 2 relation for uncompress. What it is when the function does not return Z_OK is not said. See the reading notes."

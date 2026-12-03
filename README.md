@@ -46,7 +46,8 @@ As of 2026-12-02.
 - **Milestone 1 is closed,** with open items listed under
   [Milestone 1](#milestone-1-adler-32-end-to-end).
   [Milestone 2](#milestone-2-the-inflate-reference-model) is specified and
-  begun: RFC 1951 is read and traced, and nothing is defined yet.
+  begun. The Deflate format is written as a relation, traced to RFC 1951.
+  There is no decoder yet, and nothing has been compared with zlib.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md).

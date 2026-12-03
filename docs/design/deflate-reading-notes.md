@@ -36,6 +36,22 @@ It is not a defect in the sense of the ledger until it is checked.
 R2 is the one place where the reading shows zlib and the RFC apart. R1
 and R4 are places where the RFC is open and zlib has chosen.
 
+## What was decided
+
+On 2026-12-02 the project's owner decided R1, R2 and R4 the same way: the
+relation follows the RFC's text as literally as it can be read, and the
+acceptance set of zlib records where zlib differs. The relation is
+`spec/format/Deflate.v`.
+
+| | In the relation | So zlib 1.4, as read |
+|---|---|---|
+| R1 | A code is full: it leaves no code unused and asks for none twice. A distance code may also be a single code of one bit, or exactly one code length that is zero. | Accepts more: a literal and length code of one symbol, and any number of distance lengths that are all zero |
+| R2 | Up to 32 distance codes | Accepts less: at most 30 |
+| R4 | Code 284 stands for 227 to 257 only | Accepts more: 258 as well |
+
+The other seven were settled by the reading itself, each as its section
+says.
+
 ## R1. Codes that are not full, and codes that are over-full
 
 **What the RFC says.** Section 3.2.1 calls the codes Huffman codes, which
@@ -64,10 +80,21 @@ full only if the longest code is one bit, and for the code-length code it
 never does. It accepts a set with no symbols at all, and reports an error
 only when a code from it is needed.
 
-**For the definition.** The relation needs a rule for which lists of
-lengths are a code. The candidates are: full only, plus the RFC's one
-exception; or zlib's rule. They differ on a literal and length code with
-one symbol of length 1, which zlib accepts.
+**In the relation.** A list of lengths is a code when it is full: it
+takes up the whole space of codes, no less and no more. That is `full`. A
+distance code may instead be one of the two cases the RFC names, read as
+they are written:
+
+- `single_code`: exactly one length is not zero, and it is one;
+- `no_code`: there is exactly one length, and it is zero. "One distance
+  code of zero bits" is read as one code, not as several. A block that
+  declares five distance codes, all of length zero, is not covered by the
+  sentence.
+
+zlib accepts more than this in two ways. It accepts a literal and length
+code with a single symbol of one bit, which is a block that holds nothing
+but its own end. And it accepts any number of distance lengths that are
+all zero.
 
 ## R2. The number of distance codes
 
@@ -118,9 +145,11 @@ The RFC does not say whether code 284 with extra bits 11111 is valid.
 227 and five extra bits, and nothing checks the sum. So it is accepted,
 and stands for length 258.
 
-**For the definition.** Either reading is defensible. If the relation
-follows the RFC's table, this is a second row in the table of differences,
-on the side of zlib accepting more.
+**In the relation.** The table is followed. Code 284 with all its extra
+bits set stands for nothing, so a stream that uses it is not a stream.
+This is a row in the table of differences, on the side of zlib accepting
+more. A test in `spec/format/DeflateTests.v` shows that this is the only
+row of either table that does not use all its extra bits.
 
 ## R5. The order of extra bits
 
@@ -215,6 +244,41 @@ stored block is not.
 
 Section 3 is exact where section 2 is loose, and the definition follows
 section 3. The entries for these sentences in the trace file say so.
+
+## RFC 1950 and the manual
+
+Section 2 of RFC 1950 and the manual's text for `uncompress` were read the
+same way on the same day, and are traced in `trace/zlib.toml`. Nothing is
+defined from them yet. Two questions came up.
+
+### Z1. Does the window size in the header limit the distances?
+
+RFC 1950 says CINFO "is the base-2 logarithm of the LZ77 window size,
+minus eight". It does not say that a stream whose header gives a window of
+1K may not contain a distance of 2K. RFC 1951 has no notion of a window
+smaller than 32K: its only rule is that a distance cannot reach back past
+the start of the output.
+
+**zlib 1.4, as read.** With the default window of 32K it does not compare
+distances with the window size in the header. The comparison is compiled
+only under `INFLATE_STRICT`, which the default configuration does not
+define.
+
+**For the definition.** To be decided when the zlib stream is defined.
+
+### Z2. What `uncompress2` reports when it fails
+
+The manual says that on return `*sourceLen` "is the number of source bytes
+consumed". It does not say whether that holds when the function returns
+an error, nor what `*destLen` is then.
+
+**zlib 1.4, as read.** `uncompr.c` sets both in every case, to what was
+consumed and what was produced up to the point of the error. A stream
+that needs a preset dictionary is reported as a data error.
+
+**For the definition.** To be decided when `uncompress` is specified. The
+Layer 2 relation can promise the two values on success only, which is all
+the manual clearly promises.
 
 ## What the reading did not question
 

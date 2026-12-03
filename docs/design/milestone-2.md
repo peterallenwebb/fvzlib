@@ -141,10 +141,10 @@ traceability file. So does the manual's text for `uncompress` and
 `uncompress2`. The other sections of RFC 1951 are each either traced or
 listed as left out with the reason.
 
-For RFC 1951 this is begun: `trace/deflate.toml` has an entry for each
-sentence of sections 1.4, 1.5, 2 and 3, and its header lists the sections
-left out. Nearly all the entries are pending, since nothing is defined
-yet.
+The tracing was done on 2026-12-02, before any definition was written.
+`trace/deflate.toml` has an entry for each sentence of sections 1.4, 1.5,
+2 and 3 of RFC 1951, and `trace/zlib.toml` for section 2 of RFC 1950 and
+for the two functions. The header of each lists what is left out.
 
 ### 7. A differential test against zlib
 
