@@ -1,17 +1,16 @@
-# Milestone 2: a proposal
+# Milestone 2: the inflate reference model
 
-Written 2026-12-02. **A proposal, not adopted.** The README's entry for
-Milestone 2 is unchanged until this is decided. Where the text below
-recommends something, the decision is still open, and "Decisions to make"
-at the end lists each one.
+Proposed on 2026-12-02 and adopted the same day, with the eight decisions
+recorded under [Decisions made](#decisions-made). This file is the
+specification of the milestone. The README has a summary.
 
-## What the README says today
+Before this, the README said only:
 
 > Build the executable model of inflate, including its precise acceptance
 > set, and fuzz zlib 1.4 against it. This has value without any C proof and
 > may surface real discrepancies.
 
-That is a direction. This proposal turns it into a scope and a set of exit
+That is a direction. This file turns it into a scope and a set of exit
 criteria that each name what will exist and how it is checked. The lesson
 from Milestone 1 was that criteria met "as worded" left its main question
 partly open, so each criterion below also says what would count as not
@@ -221,7 +220,7 @@ one of four things, and each has a place:
 | A mistake in the model | Fix it, and add the input to the fixed set |
 | An ambiguity in the RFC | Record the reading chosen, in the traceability file |
 | A place where zlib departs from the RFC | A row in the table of differences, and a ledger entry if the manual does not document it |
-| A defect in zlib | A ledger entry with the input as witness. If it bears on security, see the first decision below. |
+| A defect in zlib | A ledger entry with the input as witness. If it may bear on security, the rule under [Findings that may bear on security](#findings-that-may-bear-on-security) applies first. |
 
 ## What is not promised
 
@@ -242,8 +241,8 @@ one of four things, and each has a place:
   overrun. If it does, the honest outcome is criterion 3 half met, with
   the missing direction named.
 - **Evaluating the decoder inside Rocq may be too slow** even for a few
-  thousand inputs. Then the fixed set shrinks, or its inputs do, and the
-  proposal says so.
+  thousand inputs. Then the fixed set shrinks, or its inputs do, and this
+  file is changed to say so.
 - **The RFC may be ambiguous in more places than we expect.** Each one
   costs a decision. That is a result, not a failure.
 - **Extraction is a new trusted step.** It is used for evidence only. It
@@ -258,51 +257,64 @@ file gets. All three must be settled before the first C proof of an
 inflate function. This milestone would be a good time to do the second
 of them alongside.
 
-## Decisions to make
+## Findings that may bear on security
 
-1. **Where a finding goes before it is public.** This is the first
-   milestone that sets out to find defects in a released zlib. The
-   objectives say a finding with security impact is reported privately to
-   the maintainer first. This repository is pushed to a remote, and so
-   are its build logs. Before any fuzzing starts, decide where such a
-   finding is written down, and who decides whether it bears on security.
-   **This should be settled first.**
-2. **Whether the gzip wrapper is in.** Recommended: no.
-3. **Whether the relation and the tying theorem are in,** or the decoder
-   alone is the specification. Recommended: in. A decoder is close to
-   zlib's code and far from the RFC's prose. Without the relation, the
-   specification is one reading, by one author, of the kind of text where
-   Milestone 1 found it useful to have two.
-4. **Whether to specify `uncompress`.** Recommended: yes. It is small and
-   gives the model a real function to face.
-5. **Whether to use extraction for the campaign.** Recommended: yes, tied
-   to the in-Rocq tier as described.
-6. **How large the campaign is.** Ten million is a proposal. What matters
-   more is the coverage criterion.
-7. **Whether to add a coverage-guided fuzzer to the container.** The
-   container has gcc and no fuzzer. Adding one changes the pinned image,
-   which is part of the first target. Recommended: not yet. Start with
-   the generator and the coverage measurement, and add a fuzzer only if
-   coverage stalls.
-8. **Whether `puff` is used as a third opinion.** It is in `contrib`,
-   which the project puts out of scope as a subject. Recommended: yes, as
-   a witness and not as a subject.
+This is the first milestone that sets out to find defects in a released
+zlib. The objectives say that a finding with security impact is reported
+privately to the zlib maintainer before it is made public. This
+repository is pushed to a remote, and a build log follows every push.
+
+**The rule, decided on 2026-12-02: a change that reveals such a finding is
+not pushed to the remote, unless the remote has been made private first.**
+
+What follows from it in practice:
+
+- **"A change" is anything that would tell a reader of the remote what the
+  defect is.** That includes the input that shows it, a test or witness
+  built on it, a ledger entry, a note in a README, and a commit message.
+- **A doubtful case is held back.** Anything that makes zlib crash, read
+  or write outside an object, or run without end, and anything a checker
+  reports, is treated as possibly bearing on security until the project's
+  owner has decided that it does not.
+- **A held-back commit on `main` holds back every later push of `main`.**
+  So work on such a finding is kept on a local branch that is not pushed,
+  or outside the tracked tree, and the rest of the work goes on being
+  pushed.
+- **Nothing is published by the build either.** Continuous integration
+  runs only on what is pushed, so what is held back produces no log.
+
+The last three points are how the rule is to be applied. They are not
+part of what was decided, and can be changed without reopening it.
+
+## Decisions made
+
+All eight were decided on 2026-12-02.
+
+| | Question | Decision |
+|---|---|---|
+| 1 | Where a finding goes before it is public | A change that reveals a possible vulnerability is not pushed, unless the remote is made private first. See above. |
+| 2 | Whether the gzip wrapper is in | No |
+| 3 | Whether the relation and the tying theorem are in, or the decoder alone is the specification | In. A decoder is close to zlib's code and far from the RFC's prose. Without the relation, the specification would be one reading, by one author, of the kind of text where Milestone 1 found it useful to have two. |
+| 4 | Whether to specify `uncompress` | Yes. It is small, and it gives the model a real function to face. |
+| 5 | Whether to use extraction for the campaign | Yes, tied to the tier evaluated inside Rocq, and for evidence only |
+| 6 | How large the campaign is | At least ten million inputs. The coverage criterion matters more. |
+| 7 | Whether to add a coverage-guided fuzzer to the container | Not yet. The container has gcc and no fuzzer, and adding one changes the pinned image, which is part of the first target. Start with the generator and the coverage measurement, and add a fuzzer only if coverage stalls. |
+| 8 | Whether `puff` is used as a third opinion | Yes, as a witness and not as a subject. It is in `contrib`, which the project puts out of scope as a subject. |
 
 ## Order of work
 
-1. Settle decision 1.
-2. Add RFC 1951 and write the traceability entries. This forces a close
+1. Add RFC 1951 and write the traceability entries. This forces a close
    reading before any definition is written.
-3. The relation.
-4. The decoder, and test vectors.
-5. The harness and the fixed set, against zlib and `puff`. Disagreements
+2. The relation.
+3. The decoder, and test vectors.
+4. The harness and the fixed set, against zlib and `puff`. Disagreements
    start arriving here, and they shape the acceptance set.
-6. The acceptance set of zlib, and the table of differences.
-7. The tying theorem.
-8. `uncompress`.
-9. Coverage, mutants of the model, and the campaign.
-10. The review guide, and closing.
+5. The acceptance set of zlib, and the table of differences.
+6. The tying theorem.
+7. `uncompress`.
+8. Coverage, mutants of the model, and the campaign.
+9. The review guide, and closing.
 
-Steps 5 and 6 come before the theorem on purpose. Evidence that the
+Steps 4 and 5 come before the theorem on purpose. Evidence that the
 definitions are wrong is cheapest to act on before anything is proven
 about them.

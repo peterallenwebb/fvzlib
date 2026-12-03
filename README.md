@@ -44,8 +44,9 @@ As of 2026-12-02.
 - **Not covered by the claim:** termination, the rest of what ISO C leaves
   open, and the compiled library.
 - **Milestone 1 is closed,** with open items listed under
-  [Milestone 1](#milestone-1-adler-32-end-to-end). Milestone 2 is planned
-  and not started.
+  [Milestone 1](#milestone-1-adler-32-end-to-end).
+  [Milestone 2](#milestone-2-the-inflate-reference-model) is specified and
+  not started.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md).
@@ -1271,15 +1272,58 @@ Carried forward from this milestone.
    ask for.
 
 Items 1, 2 and 6 matter more for inflate than they did here. When to take
-them up is an [open decision](#open-decisions).
+them up is among the [open decisions](#open-decisions).
 
 ### Milestone 2: the inflate reference model
 
-Planned, not yet specified in detail.
+Specified on 2026-12-02. Not started. The specification is
+[docs/design/milestone-2.md](docs/design/milestone-2.md), and this is a
+summary of it.
 
-Build the executable model of inflate, including its precise acceptance set,
-and fuzz zlib 1.4 against it. This has value without any C proof and may
-surface real discrepancies.
+**The question it answers:** for every sequence of bytes, what should
+decompressing it give? The answer has to be exact, has to come from the
+documents and not from zlib, and has to be compared with what zlib 1.4
+does on enough inputs that a disagreement would have shown.
+
+Nothing in it proves anything about C. It produces the specification that
+the C proofs of inflate will later be proven against, and evidence about
+whether zlib meets it.
+
+| In | Out |
+|---|---|
+| The Deflate format, RFC 1951 | The gzip wrapper and CRC-32 |
+| The zlib wrapper, RFC 1950 | Calling `inflate` piece by piece |
+| Decoding a whole input in one go | Preset dictionaries, beyond saying one is needed |
+| zlib 1.4 on the first target, with a window of 32K | Smaller windows, compression, and any C proof |
+
+Exit criteria. The specification says for each how it is checked and what
+would count as not met.
+
+1. **The format as a relation,** for Deflate and the zlib wrapper, in
+   Layer 1.
+2. **An executable decoder** with four outcomes: decoded, invalid,
+   incomplete, and needs a dictionary.
+3. **A theorem that ties the two,** in both directions. One direction
+   alone counts as half met.
+4. **The acceptance set of zlib 1.4,** and a theorem stating exactly how
+   it differs from the RFC's.
+5. **A specification of `uncompress` and `uncompress2`,** in Layer 2.
+6. **Traceability** for the detailed specification of RFC 1951, section 2
+   of RFC 1950, and the manual's text for the two functions.
+7. **A differential test in every full build:** a fixed set of inputs, run
+   on three builds of zlib and on the reference decoder `puff`, with no
+   disagreement that is not in the table of differences.
+8. **A campaign of at least ten million inputs** through the decoder
+   extracted to OCaml. Extraction is trusted for evidence only.
+9. **Two checks on the test itself:** coverage of zlib's inflate code, and
+   mutants of the model that the fixed set must catch.
+10. **Every disagreement found, classified** in the ledger.
+11. **A review guide** for the new specification text.
+
+One rule comes with it. This is the first milestone that sets out to find
+defects in a released zlib. **A change that reveals a possible
+vulnerability is not pushed to the remote, unless the remote has been
+made private first.** A doubtful case is held back.
 
 ## Related work
 
@@ -1314,24 +1358,20 @@ F*.
 
 ## Open decisions
 
-Listed roughly in order of consequence. The second, third and fourth were
-raised by the
-[retrospective of Milestone 1](docs/retrospectives/milestone-1.md).
+Listed roughly in order of consequence. The first three were raised by the
+[retrospective of Milestone 1](docs/retrospectives/milestone-1.md). All
+three must be settled before the first C proof of an inflate function.
+None blocks Milestone 2.
 
-1. **What Milestone 2 is, exactly.** Its scope and its exit criteria are
-   not written. The criteria should each name what will exist and how it
-   is checked.
-2. **How to stop writing each proof two or three times.** The proof of a
+1. **How to stop writing each proof two or three times.** The proof of a
    function with ticks repeats the proof without, and the proof with
-   guards repeats it again. This has to be settled before any C proof of
-   an inflate function is started.
-3. **When to take up the two unproven transformation theorems,** T0001 for
-   goto and the second half of T0002 for ticks. Neither blocks the
-   reference model. Both block claims about inflate.
-4. **What client each file gets.** A statement about executions needs a
+   guards repeats it again.
+2. **When to take up the two unproven transformation theorems,** T0001 for
+   goto and the second half of T0002 for ticks.
+3. **What client each file gets.** A statement about executions needs a
    whole program. For `adler32.c` it is one small client. Whether later
    files get one each, or one general client, is not decided.
-5. **Repository layout and CI.** The layout under
+4. **Repository layout and CI.** The layout under
    [What is in the repository](#what-is-in-the-repository) is in use and
    has not been declared final. Continuous integration is
    `.github/workflows/full.yml`. On every push to `main` and every pull
