@@ -21,6 +21,9 @@
  *   invalid:WHY         zlib's message with `_` for each space, or the
  *                       number puff returned
  *   incomplete          the input ended, and nothing wrong was found
+ *   huge                more output than this program has room for.  The
+ *                       fixed set has no such input, and the test fails
+ *                       if it meets one.
  *
  * The input is raw Deflate, with no zlib or gzip wrapper.  Each input is
  * in a block of memory of exactly its length, so that the address checker
@@ -79,7 +82,7 @@ static void whole(const char *name, const unsigned char *in, size_t count,
     else if (ret == Z_BUF_ERROR && z.avail_out != 0)
         printf(" incomplete");
     else if (ret == Z_BUF_ERROR)
-        fail(name, "more output than the test has room for");
+        printf(" huge");
     else
         fail(name, "inflate with Z_FINISH returned what it should not");
     if (inflateEnd(&z) != Z_OK) fail(name, "inflateEnd");
@@ -111,9 +114,9 @@ static void pieces(const char *name, const unsigned char *in, size_t count,
         if (ret == Z_BUF_ERROR) {
             /* No progress was possible. */
             if (z.avail_out == 0) {
-                if (room == ROOM)
-                    fail(name, "more output than the test has room for");
-                continue;       /* it is given a byte of room next time */
+                if (room < ROOM) continue;  /* a byte of room next time */
+                printf(" huge");
+                break;
             }
             if (z.avail_in != 0 || fed < count)
                 fail(name, "inflate made no progress with input and room");
@@ -138,7 +141,7 @@ static void by_puff(const char *name, const unsigned char *in, size_t count,
     else if (ret == 2)
         printf(" incomplete");
     else if (ret == 1)
-        fail(name, "more output than the test has room for (puff)");
+        printf(" huge");
     else if (ret < 0) {
         sprintf(why, "%d", ret);
         invalid(why);

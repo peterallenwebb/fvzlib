@@ -387,8 +387,8 @@ def answer_of(word, where):
                       data=b"" if parts[2] == "-" else bytes.fromhex(parts[2]))
     if parts[0] == "invalid" and len(parts) == 2:
         return Answer("invalid", why=parts[1].replace("_", " "))
-    if word == "incomplete":
-        return Answer("incomplete")
+    if word in ("incomplete", "huge"):
+        return Answer(word)
     raise Failed(f"{where}: cannot read the answer {word[:60]}")
 
 
@@ -557,12 +557,14 @@ def check(work, variants, rocq, flags, report):
                      f'{wanted(case, allow["model"])})')
 
     # ---- the model ----
-    for name in ("DeflateHarness.v",):
+    # DeflateZlibLike.v is for tools/explore_deflate.py.  It is compiled
+    # here so that its examples are checked in every build.
+    for name in ("DeflateHarness.v", "DeflateZlibLike.v"):
         (rocq / name).write_text((TESTS / name).read_text())
-    built = run(["rocq", "compile", *flags, "DeflateHarness.v"], rocq)
-    if built.returncode != 0:
-        raise Failed("compiling DeflateHarness.v failed\n"
-                     + built.stderr[-4000:])
+        built = run(["rocq", "compile", *flags, name], rocq)
+        if built.returncode != 0:
+            raise Failed(f"compiling {name} failed\n"
+                         + built.stderr[-4000:])
     started = time.time()
     answers, failing = model(rocq, flags, terms)
     table = "".join(
@@ -643,6 +645,8 @@ def check(work, variants, rocq, flags, report):
     report.append(f"  self-test: an answer from zlib that a case does not "
                   f"expect is caught, in {judge_self_test(cases, zlib, may)} "
                   f"ways")
+    report.append("  the decoder for exploring, DeflateZlibLike.v, "
+                  "compiles and its examples hold")
     report.append(f"  time: {round(time.time() - began)} seconds")
 
 

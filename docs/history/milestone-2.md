@@ -382,3 +382,102 @@ Later again the same day, the decoder:
     That is criterion 9.
   - **zlib is run with a window of 32K and no wrapper,** and no input
     gives more than 2000 bytes of output.
+- **A look for differences nobody predicted: streams that are nearly
+  valid.** Later again the same day. `tools/explore_deflate.py` makes inputs by small changes to
+  the 55 seeds of the fixed set, which are the 38 inputs made by hand and
+  the 17 streams zlib made. It is not part of the build.
+  - **The changes:** one bit flipped, two bits flipped, a byte given
+    another value, a byte taken out, a byte put in, a bit flipped and the
+    end cut off, and the beginning of one seed joined to the end of
+    another. A seed of at most 300 bytes has every one of its bits
+    flipped. A longer one has every bit of its first 96 bytes flipped.
+    The rest is drawn from a seeded generator.
+  - **Each input goes to four decoders:** zlib's `inflate` in the three
+    builds, at once and a byte at a time; `puff`; the reference decoder;
+    and the reference decoder with a switch on for each known difference
+    from zlib, which is a guess at what zlib accepts.
+  - **The guess is `tests/differential/DeflateZlibLike.v`.** It is test
+    code. It has five switches: one for each of R1a, R1b, R2 and R4, and
+    one for a check zlib makes early, that a block has a code for its
+    end. The build compiles it and checks its examples.
+- **Two runs, 108,218 different inputs.** Seed 1 gave 35,800 inputs and
+  seed 2, at four times the draws, 92,021. The first was run three times
+  and reported the same each time.
+
+  | | Seed 1 | Seed 2 |
+  |---|---|---|
+  | Inputs | 35,800 | 92,021 |
+  | zlib decodes | 13,086 | 28,050 |
+  | zlib answers invalid | 16,945 | 47,854 |
+  | zlib answers incomplete | 5,769 | 16,117 |
+  | Stop the harness: a crash, or a report from a checker | 0 | 0 |
+  | The three builds answer differently | 0 | 0 |
+  | `inflate` answers differently at once and a byte at a time | 0 | 0 |
+  | zlib and `puff` do not both decode, or decode differently | 0 | 0 |
+  | zlib and the reference decoder do not both decode, or decode differently | 142 | 456 |
+  | zlib and the guess do not both decode, or decode differently | 0 | 0 |
+
+- **Nothing was found that may bear on security.** No input made any
+  build of zlib crash, and the address and undefined-behavior checkers
+  reported nothing.
+- **Every disagreement with the reference decoder is one of the four
+  known differences.** For each such input the script turns on one
+  switch at a time and sees which makes the decoder agree with zlib.
+
+  | Accounted for by | Seed 1 | Seed 2 |
+  |---|---|---|
+  | R4 alone | 55 | 152 |
+  | R2 alone | 38 | 135 |
+  | R1b alone | 32 | 118 |
+  | R1a alone | 16 | 48 |
+  | Several together | 1 | 3 |
+  | None | 0 | 0 |
+
+- **With all four switches on, the decoder agrees with zlib on every
+  input:** on whether it is decoded, to what data, and from how many
+  bytes. So on these inputs the four differences are the whole list.
+- **zlib and `puff` agree on every decoding.** They differ only in
+  answering invalid or incomplete, on 246 and 688 inputs.
+- **Invalid against incomplete.** These are reported and are not
+  disagreements, by the rule for input that ends early.
+  - **zlib answers invalid and the reference decoder incomplete on 273
+    and 736 inputs.** With the fifth switch on there are none. So each
+    is a block with no code for its end, as in the case
+    `dynamic_no_end_of_block`.
+  - **zlib answers incomplete and the guess invalid on 80 and 215
+    inputs.** All are one thing, which was not known before: **a dynamic
+    block whose code length code is empty.** The model rejects it when
+    it has read the code. zlib does not, and goes on to read every code
+    length as zero, from one bit each. It then has no code for the end
+    of the block, and says so.
+  - **zlib decodes no continuation of them.** The script continues each
+    such input in three ways, with 600 bytes of zeros, of ones, and of
+    random bits. zlib answers all 885 with "invalid code -- missing
+    end-of-block". So this is not a difference in what is decoded. It is
+    a place where zlib looks later than the model.
+- **The harness answers `huge`** where it used to stop, for an input
+  with more output than it has room for. The fixed set has none and the
+  build fails on one. Neither run met one.
+- **Time.** 194 seconds for seed 1 and 449 for seed 2, on 16 cores. Rocq
+  takes nearly all of it: by a rough count, about 40 milliseconds for
+  one decoder on one input.
+- **Limits.**
+  - **This is evidence, and of a narrow kind.** Every input is a small
+    change to one of 55 seeds, or two of them joined. A difference that
+    needs a block built on purpose, as each of the four known ones was,
+    is found only if a seed is near it. The seeds include a case for
+    each known difference, which is why those are found so often.
+  - **The guess is not the acceptance set of zlib.** It is test code
+    with no theorem. That it agrees with zlib on these inputs says
+    nothing about other inputs.
+  - **Nothing from the runs is in the build.** The fixed set has no
+    changed streams yet, so criterion 7 still lacks them.
+  - **The inputs are not kept.** They are under `build/`, which is not
+    tracked. A run can be made again from its seed, with the same
+    Python.
+  - **Why zlib reads on after an empty code length code is from reading
+    `inftrees.c`,** which accepts a code with no symbols and leaves the
+    error to decoding. What was observed is the answers and the message.
+  - **How much of zlib's inflate code these inputs run was not
+    measured.** No input is longer than 2328 bytes.
+  - **zlib's streams are still from seventeen settings.**

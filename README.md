@@ -52,7 +52,9 @@ As of 2026-12-02.
   made by zlib 1.4. Every full build gives a first fixed set of 1267
   inputs to zlib's decoder, to `puff` and to ours, and compares the
   answers. The set shows four places where zlib accepts more or less than
-  the RFC as we read it.
+  the RFC as we read it. A run outside the build, on 108,218 streams made
+  nearly valid by small changes, found no fifth, and nothing that the
+  address or undefined-behavior checker reports.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md).
