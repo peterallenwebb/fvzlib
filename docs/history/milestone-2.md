@@ -617,3 +617,43 @@ Later again the same day, the decoder:
     bits is defined, and the trace entries say so.
   - **The RFC's definition of a prefix code by a tree is not
     formalized.** Its entry in the trace is still pending.
+- **The second direction, continued: the decoder reads each part the
+  relation names.** Later again the same day.
+  `spec/format/DeflateDecodeComplete.v`, 334 lines and 24 lemmas. For
+  each kind of part there is a theorem of one shape: if the relation says
+  that some bits begin with the part, the decoder's reader returns it,
+  with the bits that follow.
+  - **A number:** `read_number_complete`, and `read_numbers_complete` for
+    several.
+  - **A symbol:** `read_symbol_complete`. The decoder takes the first
+    symbol whose code the bits begin with, and `next_symbol_unique` says
+    there is no other. This is the first use of the theorem about prefix
+    codes in anything about the decoder.
+  - **A length or a distance with its extra bits:**
+    `read_table_complete`. It needs that no two rows of a table have the
+    same code, which is computed for the RFC's table of lengths, zlib's,
+    and the table of distances.
+  - **A stored block:** `decode_stored_complete`. The relation lets the
+    bits skipped before LEN be any number under 8, and asks that what
+    follows the block be whole bytes. The decoder works the number out
+    from how many bits there are. The two agree.
+- **So each of these parts is read in only one way,** and for each the
+  decoder and the relation now say the same, in both directions.
+- **`covers`: the checks accept everything a reading does.** It is the
+  other half of `follows`, which says they accept nothing the reading
+  does not. With both, the checks decide the reading. It is proven of the
+  checks of both readings: `rfc_checks_cover` and `zlib_checks_cover`.
+  `follows` and its proofs are as they were.
+- **Nothing failed to prove.** Had a reader been able to return other
+  than what the relation names, its theorem would not have gone through.
+  All of them did, with no change to the decoder.
+- **The assumption audit has 42 results for Deflate, all closed.**
+- **Limits.**
+  - **Criterion 3 is still half met.** These are parts. The theorem that
+    the decoder decodes every stream is not stated yet.
+  - **What is left of it:** the same for the list of code lengths, the
+    head of a dynamic block, the compressed data of a block, and a
+    series of blocks; that the decoder's counts of steps are enough; and
+    putting them together.
+  - **No theorem here has an example of its own.** The readers are run
+    on streams by the tests that were there.

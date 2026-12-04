@@ -382,8 +382,9 @@ after = "3.2.2. Use of Huffman coding in the \"deflate\" format"
   covered_by = [
     "fvzlib.format.DeflateDecode.read_symbol",
     "fvzlib.format.DeflateDecodeFacts.read_symbol_ok",
+    "fvzlib.format.DeflateDecodeComplete.read_symbol_complete",
   ]
-  note = "The decoder reads a symbol without a tree: it takes the first symbol whose code the bits begin with. The lemma proves that the symbol it gives has such a code. That no other symbol has one is next_symbol_unique of DeflateCodeFacts.v, which nothing about the decoder uses yet."
+  note = "The decoder reads a symbol without a tree: it takes the first symbol whose code the bits begin with. read_symbol_ok proves that the symbol it gives has such a code. read_symbol_complete proves that if the bits begin with a symbol's code, that symbol is the one it gives, for lengths that ask for no more codes than there are. So for one symbol the decoder and the relation say the same."
 
   [[passage.sentence]]
   text = "Given an alphabet with known symbol frequencies, the Huffman algorithm allows the construction of an optimal prefix code (one which represents strings with those symbol frequencies using the fewest bits of any possible prefix codes for that alphabet)."

@@ -5,7 +5,8 @@
     this.  See tools/check_assumptions.py. *)
 
 From fvzlib.format Require Import DeflateDecodeFacts DeflateDecodeTests
-  DeflateCodeFacts DeflateCodeTests DeflateZlibFacts DeflateZlibTests.
+  DeflateCodeFacts DeflateCodeTests DeflateZlibFacts DeflateZlibTests
+  DeflateDecodeComplete.
 
 Print Assumptions DeflateDecodeFacts.inflate_as_decoded.
 Print Assumptions DeflateDecodeFacts.rfc_checks_follow.
@@ -39,3 +40,13 @@ Print Assumptions DeflateCodeFacts.next_symbol_unique.
 Print Assumptions DeflateCodeFacts.rfc_codes_fit.
 Print Assumptions DeflateCodeFacts.zlib_codes_fit.
 Print Assumptions DeflateCodeTests.fixed_litlen_from_theorem.
+Print Assumptions DeflateDecodeComplete.read_number_complete.
+Print Assumptions DeflateDecodeComplete.read_numbers_complete.
+Print Assumptions DeflateDecodeComplete.read_symbol_complete.
+Print Assumptions DeflateDecodeComplete.length_table_rows.
+Print Assumptions DeflateDecodeComplete.distance_table_rows.
+Print Assumptions DeflateDecodeComplete.zlib_length_table_rows.
+Print Assumptions DeflateDecodeComplete.read_table_complete.
+Print Assumptions DeflateDecodeComplete.decode_stored_complete.
+Print Assumptions DeflateDecodeComplete.rfc_checks_cover.
+Print Assumptions DeflateDecodeComplete.zlib_checks_cover.
