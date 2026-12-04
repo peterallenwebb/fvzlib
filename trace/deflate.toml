@@ -20,9 +20,10 @@
 # `compressed` on, each definition takes a reading, which fixes the four
 # choices on which zlib and the RFC differ.  The entries here are about the
 # reading `rfc_1951`, with which `deflate` is defined.  The decoder
-# is in spec/format/DeflateDecode.v, and is proven to decode only what the
-# relation allows.  An entry that waits for the other direction, or for
-# another theorem about the relation, is still pending.
+# is in spec/format/DeflateDecode.v, and is proven to decode exactly what
+# the relation allows: one direction in DeflateDecodeFacts.v and the other
+# in DeflateDecodeComplete.v.  An entry that waits for another theorem
+# about the relation is still pending.
 #
 # Passages of RFC 1951 that are traced: sections 1.4, 1.5, 2, and the whole
 # of section 3.
@@ -63,7 +64,10 @@ after = "1.5. Definitions of terms and conventions used"
   text = "Unless otherwise indicated below, a compliant decompressor must be able to accept and decompress any data set that conforms to all the specifications presented here; a compliant compressor must produce data sets that conform to all the specifications presented here."
   sha256 = "ca165ba6c02ba491e933af35d5736e3799e31ca3808ac0d6a434482005a737d4"
   status = "pending"
-  note = "Milestone 2 for the half about a decompressor: to be a theorem that the decoder accepts every stream the relation allows. The half about a compressor belongs to the milestone that specifies compression."
+  covered_by = [
+    "fvzlib.format.DeflateDecodeComplete.inflate_complete",
+  ]
+  note = "Pending for the half about a compressor, which belongs to the milestone that specifies compression. The half about a decompressor is covered: inflate_complete proves that the reference decoder decodes every stream the relation allows, whatever bytes follow it. That is a theorem about our decoder. It says nothing of zlib, which is known to accept less in one place: reading note R2."
 
 [[passage]]
 id = "rfc1951-1.5-terms"
@@ -361,7 +365,7 @@ after = "3.2.2. Use of Huffman coding in the \"deflate\" format"
     "fvzlib.format.DeflateCodeFacts.next_symbol_unique",
     "fvzlib.format.DeflateCodeTests.fixed_litlen_is_prefix_free",
   ]
-  note = "prefix_free: if a list of code lengths asks for no more codes than there are, no symbol's code is the beginning of another's. next_symbol_unique: so bits that begin with a symbol's code begin with no other symbol's, and what follows is the same. Every code that either reading allows meets the condition. This is about one symbol. That a whole stream is read in only one way is the second direction of the theorem about the decoder, which is not proven yet."
+  note = "prefix_free: if a list of code lengths asks for no more codes than there are, no symbol's code is the beginning of another's. next_symbol_unique: so bits that begin with a symbol's code begin with no other symbol's, and what follows is the same. Every code that either reading allows meets the condition. This is about one symbol. For a whole stream, inflate_complete of DeflateDecodeComplete.v proves that the decoder decodes every stream of the relation. That a stream stands for one sequence of data only follows from it and is not stated yet."
 
   [[passage.sentence]]
   text = "We define a prefix code in terms of a binary tree in which the two edges descending from each non-leaf node are labeled 0 and 1 and in which the leaf nodes correspond one-for-one with (are labeled with) the symbols of the alphabet; then the code for a symbol is the sequence of 0's and 1's on the edges leading from the root to the leaf labeled with that symbol."
@@ -652,8 +656,10 @@ after = "3.2.4. Non-compressed blocks (BTYPE=00)"
     "fvzlib.format.DeflateDecode.decode_stored",
     "fvzlib.format.DeflateDecode.decode_compressed",
     "fvzlib.format.DeflateDecodeFacts.inflate_decoded",
+    "fvzlib.format.DeflateDecodeComplete.inflate_complete",
+    "fvzlib.format.DeflateDecodeComplete.inflate_exactly",
   ]
-  note = "The decoder follows these steps. The theorem proves one direction only: what the decoder gives as decoded is a stream of the relation and stands for that data. That the decoder decodes every stream of the relation is not proven, and the two sentences on compliance wait for it."
+  note = "The decoder follows these steps. inflate_decoded: what the decoder gives as decoded is a stream of the relation and stands for that data. inflate_complete: the decoder decodes every stream of the relation. inflate_exactly puts the two together."
 
   [[passage.sentence]]
   text = "Note that a duplicated string reference may refer to a string in a previous block; i.e., the backward distance may cross one or more block boundaries."
@@ -1023,5 +1029,10 @@ after = "4. Compression algorithm details"
   [[passage.sentence]]
   text = "A compliant decompressor must accept the full range of possible values defined in the previous section, and must accept blocks of arbitrary size."
   sha256 = "b5f720bad16a32b93d6685ba72660fbce2e812424feef633ea8f2b9c46800fc1"
-  status = "pending"
-  note = "Milestone 2. To be a theorem that the decoder accepts every stream the relation allows, and a table of where zlib 1.4 accepts less."
+  status = "theorem"
+  covered_by = [
+    "fvzlib.format.DeflateDecodeComplete.inflate_complete",
+    "fvzlib.format.DeflateZlibFacts.most_distance_codes_differ",
+    "fvzlib.format.DeflateZlibTests.zlib_decoder_rejects_31_distance_codes",
+  ]
+  note = "inflate_complete: the reference decoder decodes every stream the relation allows. The relation allows every value the fields of the previous section can express within the RFC's ranges, and puts no limit on the size of a block. zlib 1.4 accepts less in one place, reading note R2: at most 30 distance codes where the RFC allows 32. most_distance_codes_differ states it, the test has bytes that are an RFC stream and that zlib's reading rejects, and docs/design/deflate-differences.md is the table."

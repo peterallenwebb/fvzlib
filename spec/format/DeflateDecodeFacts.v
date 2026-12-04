@@ -13,8 +13,8 @@
 
     What is not proven here:
 
-    - that the decoder answers [Decoded] for every stream.  A stream the
-      decoder rejects would not contradict anything in this file;
+    - that the decoder answers [Decoded] for every stream.  That is the
+      theorem of [DeflateDecodeComplete.v];
     - that a stream stands for one sequence of data only;
     - anything about the answers [Invalid] and [Incomplete].
 

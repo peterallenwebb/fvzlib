@@ -657,3 +657,60 @@ Later again the same day, the decoder:
     putting them together.
   - **No theorem here has an example of its own.** The readers are run
     on streams by the tests that were there.
+- **Criterion 3 is met: the decoder decodes exactly the streams of the
+  relation.** Later again the same day. The second direction is proven,
+  in `spec/format/DeflateDecodeComplete.v`, now 753 lines and 49 lemmas.
+  - **`inflate_as_complete`.** If the bytes are a stream under a reading,
+    the decoder with checks that accept everything the reading does
+    answers decoded, with the data the stream stands for and the count
+    of its bytes, whatever bytes follow.
+  - **`inflate_as_exactly`.** With the first direction: the decoder
+    answers decoded, with some data and some count, exactly when that
+    many bytes at the beginning of the input are a stream that stands
+    for that data. It is asked of the input that it be bytes.
+  - **For both readings.** `inflate_exactly` for RFC 1951 and
+    `zlib_inflate_exactly` for zlib's reading. One proof serves both, as
+    giving the relation a parameter was meant to allow.
+- **The rest of the parts.** The list of code lengths, the head of a
+  dynamic block, the compressed data of a block, a block, and a series of
+  blocks: each has its theorem of the same shape as the readers.
+- **The counts of steps are enough.** The decoder gives itself one step
+  more than there are bits, and answers invalid if the count runs out.
+  Each step but the last reads a code, which is at least one bit, and
+  each block has three bits before its body. So the count cannot run out
+  on a stream. Until now this was hoped and not proven. It was the last
+  place where the decoder could have been wrong about a valid stream, and
+  it is not: the decoder did not change.
+- **What the theorem asks of a reading: `unambiguous`.** Its codes fit,
+  so they are prefix codes. And its table of lengths gives each code one
+  row, and has no code that is also a literal or the end of a block.
+  Both readings meet it: `rfc_unambiguous` and `zlib_unambiguous`.
+- **It can be used.** Tried outside the build, and not kept: from
+  `inflate_exactly_all` and the decoder's answer, the five bytes with
+  length code 284 and all extra bits set are not an RFC stream for the
+  data zlib gives, and the block with 31 distance codes is not a stream
+  under zlib's reading. Stating such things is the next step.
+- **Three entries of the trace changed.** The sentence that a compliant
+  decompressor must accept the full range of values is covered by the
+  theorem, with where zlib accepts less. The one that a compliant
+  decompressor must accept any conforming data set is covered for its
+  half about a decompressor, and stays pending for its half about a
+  compressor. The decoding algorithm's entry names both directions. Of
+  the 101 entries for RFC 1951, 85 are covered and four are pending.
+- **The assumption audit has 57 results for Deflate, all closed.**
+- **Limits.**
+  - **This is about our decoder and our relation.** It says that two
+    things we wrote agree. It says nothing of zlib, and it does not make
+    the relation right: that still rests on the trace to the RFC and on
+    review.
+  - **The consequences are not stated yet:** that a stream stands for
+    one sequence of data only; what the answers invalid and incomplete
+    say about the bytes; that each of the four differences is real; and
+    the converse of `common_is_both`.
+  - **Some comments still say less than is now proven.** The test files
+    say that an answer of invalid is about the decoder only. That is to
+    be put right with the consequences.
+  - **The theorem asks that the bytes after the stream be bytes.** The
+    decoder answers invalid for an input with an integer that is not a
+    byte anywhere in it.
+  - **Nothing is said of how long the decoder takes.**

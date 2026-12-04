@@ -47,10 +47,9 @@ As of 2026-12-02.
   [Milestone 1](#milestone-1-adler-32-end-to-end).
   [Milestone 2](#milestone-2-the-inflate-reference-model) is specified and
   begun. The Deflate format is written as a relation, traced to RFC 1951.
-  There is a decoder, proven to decode only what the relation allows. The
-  other direction is not proven. Two parts of it are: the codes of the
-  format are prefix codes, and the decoder reads each number, symbol,
-  length, distance and stored block that the relation names. The
+  There is a decoder, proven to decode exactly what the relation allows:
+  it answers "decoded" for some bytes and some data when, and only when,
+  the relation says those bytes are a stream for that data. The
   relation holds of seventeen streams
   made by zlib 1.4. Every full build gives a first fixed set of 1267
   inputs to zlib's decoder, to `puff` and to ours, and compares the

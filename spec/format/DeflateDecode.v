@@ -24,8 +24,11 @@
     - [Incomplete]: the input ended before the stream did, and nothing
       wrong was found in the bytes that were there.
 
-    What is proven so far is about the first answer only.  In particular
-    nothing yet says that an input answered [Invalid] is not a stream.
+    What is proven is about the first answer.  The decoder gives it
+    exactly when the first [used] bytes are a stream that stands for
+    [data]: one direction is in [DeflateDecodeFacts.v] and the other in
+    [DeflateDecodeComplete.v].  What the other two answers say about the
+    bytes follows from that, and is not stated as a theorem yet.
 
     [Incomplete] is not meant to say that the input could be continued
     into a stream, and it does not: [DeflateDecodeTests.v] has three
@@ -157,10 +160,8 @@ Record checks : Type := {
 (** ** Compressed data
 
     [fuel] bounds the number of symbols read.  Every symbol uses at least
-    one bit, so one more than the number of bits should always be enough.
-    That it is enough is not proven yet.  If it were not, the decoder
-    would answer [Invalid] for a stream, which the theorem about decoded
-    answers does not rule out. *)
+    one bit, so one more than the number of bits is always enough.  That
+    is proven in [DeflateDecodeComplete.v]. *)
 Fixpoint decode_compressed (how : checks) (fuel : nat)
     (litlen dist : list (nat * option (list bool)))
     (bits : list bool) (out : list Z) : result (list Z * list bool) :=
@@ -319,8 +320,8 @@ Definition decode_block_body (how : checks) (btype : nat) (bits : list bool)
   end.
 
 (** [fuel] bounds the number of blocks.  Every block uses at least three
-    bits, so the number of bits should be enough.  This too is not proven
-    yet. *)
+    bits, so the number of bits is enough.  This too is proven in
+    [DeflateDecodeComplete.v]. *)
 Fixpoint decode_blocks (how : checks) (fuel : nat) (bits : list bool)
     (out : list Z) : result (list Z * list bool) :=
   match fuel with
