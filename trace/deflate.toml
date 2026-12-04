@@ -355,8 +355,13 @@ after = "3.2.2. Use of Huffman coding in the \"deflate\" format"
   [[passage.sentence]]
   text = "Prefix coding represents symbols from an a priori known alphabet by bit sequences (codes), one code for each symbol, in a manner such that different symbols may be represented by bit sequences of different lengths, but a parser can always parse an encoded string unambiguously symbol-by-symbol."
   sha256 = "62994f635a9c73518cbee5af48a69a08ab001c57bf8ee0082540772736c0056f"
-  status = "pending"
-  note = "Milestone 2. To be a definition of a prefix code, and a theorem that a string of bits is parsed in only one way."
+  status = "theorem"
+  covered_by = [
+    "fvzlib.format.DeflateCodeFacts.prefix_free",
+    "fvzlib.format.DeflateCodeFacts.next_symbol_unique",
+    "fvzlib.format.DeflateCodeTests.fixed_litlen_is_prefix_free",
+  ]
+  note = "prefix_free: if a list of code lengths asks for no more codes than there are, no symbol's code is the beginning of another's. next_symbol_unique: so bits that begin with a symbol's code begin with no other symbol's, and what follows is the same. Every code that either reading allows meets the condition. This is about one symbol. That a whole stream is read in only one way is the second direction of the theorem about the decoder, which is not proven yet."
 
   [[passage.sentence]]
   text = "We define a prefix code in terms of a binary tree in which the two edges descending from each non-leaf node are labeled 0 and 1 and in which the leaf nodes correspond one-for-one with (are labeled with) the symbols of the alphabet; then the code for a symbol is the sequence of 0's and 1's on the edges leading from the root to the leaf labeled with that symbol."
@@ -378,7 +383,7 @@ after = "3.2.2. Use of Huffman coding in the \"deflate\" format"
     "fvzlib.format.DeflateDecode.read_symbol",
     "fvzlib.format.DeflateDecodeFacts.read_symbol_ok",
   ]
-  note = "The decoder reads a symbol without a tree: it takes the first symbol whose code the bits begin with. The lemma proves that the symbol it gives has such a code. That no other symbol has one is the theorem the first sentence of this passage waits for."
+  note = "The decoder reads a symbol without a tree: it takes the first symbol whose code the bits begin with. The lemma proves that the symbol it gives has such a code. That no other symbol has one is next_symbol_unique of DeflateCodeFacts.v, which nothing about the decoder uses yet."
 
   [[passage.sentence]]
   text = "Given an alphabet with known symbol frequencies, the Huffman algorithm allows the construction of an optimal prefix code (one which represents strings with those symbol frequencies using the fewest bits of any possible prefix codes for that alphabet)."
@@ -434,20 +439,31 @@ after = "3.2.3. Details of block format"
   [[passage.sentence]]
   text = "The Huffman codes used for each alphabet in the \"deflate\" format have two additional rules:"
   sha256 = "cb75834f32032182ceee97bb6df8557e261218cf78b4f3cae96bf593b30c8f91"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the prefix code that a list of code lengths stands for."
+  status = "theorem"
+  covered_by = [
+    "fvzlib.format.Deflate.code",
+    "fvzlib.format.DeflateCodeFacts.range_before",
+  ]
+  note = "The definition is the algorithm of this section, not the two rules. range_before proves that the codes the algorithm gives follow both. See the two entries after this one."
 
   [[passage.sentence]]
   text = "* All codes of a given bit length have lexicographically consecutive values, in the same order as the symbols they represent;"
   sha256 = "17c97822dc76182d96c3968a3f61108981448ad8839fcfe4580e6ed21a6f7a47"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the prefix code that a list of code lengths stands for."
+  status = "theorem"
+  covered_by = [
+    "fvzlib.format.Deflate.code_value",
+    "fvzlib.format.DeflateCodeFacts.range_before",
+  ]
+  note = "code_value gives a symbol the smallest value of its length plus the number of earlier symbols of that length, so the values are consecutive and in the order of the symbols. range_before says the same of the codes: of two symbols of one length, the range of codes that begin with the earlier symbol's code ends where or before the other's begins. The order of those ranges is taken for the lexicographic order of the codes. No order on lists of bits is defined."
 
   [[passage.sentence]]
   text = "* Shorter codes lexicographically precede longer codes."
   sha256 = "d9052512cc8af3c8fa64abb051f4e50102e018f5a11807c66bb705c27851db7a"
-  status = "pending"
-  note = "Milestone 2. To be a definition: the prefix code that a list of code lengths stands for."
+  status = "theorem"
+  covered_by = [
+    "fvzlib.format.DeflateCodeFacts.range_before",
+  ]
+  note = "range_before: of two symbols, the range of codes that begin with the shorter code ends where or before the range of the longer begins. As in the entry before this one, the order of ranges is taken for the lexicographic order."
 
   [[passage.sentence]]
   text = "We could recode the example above to follow this rule as follows, assuming that the order of the alphabet is ABCD: Symbol Code ------ ---- A 10 B 0 C 110 D 111"

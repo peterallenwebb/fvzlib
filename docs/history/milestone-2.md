@@ -562,3 +562,58 @@ Later again the same day, the decoder:
   - **zlib's reading has no rule about a block with no code for its
     end,** and needs none: such a block is in no stream. So the decoder
     under it still answers incomplete where zlib answers invalid.
+- **Criterion 3, the second direction, begun: the codes are prefix
+  codes.** Later again the same day. `spec/format/DeflateCodeFacts.v`,
+  516 lines and 37 lemmas.
+  - **`prefix_free`.** If a list of code lengths asks for no more codes
+    than there are, then no symbol's code is the beginning of another
+    symbol's code. In particular no two symbols share a code.
+  - **`next_symbol_unique`.** So bits that begin with the code of one
+    symbol begin with the code of no other, and what follows the code is
+    the same. This is what RFC 1951 means by a prefix code: "a parser can
+    always parse an encoded string unambiguously symbol-by-symbol".
+  - **The condition is `fits`:** no length is over the longest allowed,
+    and the lengths take up no more than the whole space of codes. A
+    `full` list meets it.
+  - **Every code that either reading allows meets it:** `rfc_codes_fit`
+    and `zlib_codes_fit`. That covers a single code of one bit, zlib's
+    code for the end of the block only, and lengths that are all zero.
+  - **`code_value_bound`.** Under the same condition, the value the
+    RFC's algorithm gives a symbol fits in the symbol's length. Nothing
+    said so before.
+- **Why the definitions did not already say this.** `Deflate.v` gives
+  each symbol the code that the algorithm of section 3.2.2 computes. That
+  those codes can be told apart is a property of the algorithm, and the
+  RFC states it without proof.
+- **How it is proven.** Take the longest length allowed. A code stands
+  for a range of codes of that length: those that begin with it. The
+  algorithm hands out the ranges one after another, shortest codes first,
+  so no two overlap. If one code began another, the range of the second
+  would lie inside the range of the first.
+- **`spec/format/DeflateCodeTests.v` has 11 examples.**
+  - **The fixed codes, tried pair by pair without the theorem:** no code
+    of the 288 literal and length symbols begins another, in 82,944
+    pairs.
+  - **The condition is needed.** With lengths (1, 1, 1) the algorithm
+    gives the first and third symbols the same code. Reading note R1
+    said it would. Until now nothing had computed it.
+- **Four entries of the trace are now covered by a theorem.** The
+  sentence that defines prefix coding, and the three about the two rules
+  for the codes of this format. Of the 101 entries for RFC 1951, 84 are
+  covered and five are pending.
+- **The assumption audit has 32 results for Deflate, all closed.**
+- **Limits.**
+  - **Nothing here is about the decoder.** Criterion 3 is still half
+    met. `next_symbol_unique` says one symbol is read in only one way.
+    That the decoder reads it that way, and that a whole stream is read
+    in only one way, is still to prove.
+  - **What is left of the second direction:** that the decoder's reading
+    of a symbol finds the symbol; that numbers, table rows and stored
+    blocks are read in only one way; that each check says yes whenever
+    its property holds, where today each is proven the other way; and
+    that the decoder's count of steps is enough.
+  - **The two rules for codes are proven as an order of ranges of
+    numbers.** The RFC says "lexicographically". No order on lists of
+    bits is defined, and the trace entries say so.
+  - **The RFC's definition of a prefix code by a tree is not
+    formalized.** Its entry in the trace is still pending.
