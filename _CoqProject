@@ -11,5 +11,8 @@ spec/format/DeflateDecode.v
 spec/format/DeflateDecodeFacts.v
 spec/format/DeflateVectors.v
 spec/format/DeflateDecodeTests.v
+spec/format/DeflateZlib.v
+spec/format/DeflateZlibFacts.v
+spec/format/DeflateZlibTests.v
 spec/api/Adler32.v
 spec/api/Adler32Facts.v

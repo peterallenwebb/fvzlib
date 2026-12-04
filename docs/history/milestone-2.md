@@ -481,3 +481,84 @@ Later again the same day, the decoder:
   - **How much of zlib's inflate code these inputs run was not
     measured.** No input is longer than 2328 bytes.
   - **zlib's streams are still from seventeen settings.**
+- **Criterion 4, begun: what zlib accepts is a second definition.** Later
+  again the same day. The project's owner chose to give the relation a
+  parameter over writing a second relation beside it.
+  - **The relation takes a reading.** A `reading` is a record of four
+    choices: which lists of lengths are a literal and length code, which
+    are a distance code, the most distance codes a dynamic block may
+    declare, and the table of lengths. `compressed`, `dynamic_codes`,
+    `block_body` and `blocks` take one, and `deflate_as` is a stream
+    under a reading. `spec/format/Deflate.v` is 485 lines, and was 441.
+  - **`deflate` means what it meant.** It is `deflate_as rfc_1951`, where
+    `rfc_1951` has the RFC's four choices as the file had them. No name
+    the trace uses changed, and the trace still passes. The three streams
+    derived by hand rule by rule still are.
+  - **zlib's reading is `zlib_1_4`, in `spec/format/DeflateZlib.v`,** 77
+    lines of definitions. `zlib_deflate` is a stream under it. Its source
+    is not a document: it is zlib's code as read, and zlib's answers as
+    tested.
+- **The decoder takes the same four choices,** as `checks`, in a form it
+  can compute with. `inflate` is the decoder with the RFC's, as before,
+  and `zlib_inflate` the decoder with zlib's.
+- **The theorem about the decoder is proven once, for every reading.**
+  `inflate_as_decoded`: if the checks accept nothing the reading does
+  not, then what the decoder decodes is a stream under that reading.
+  `inflate_decoded` follows for the RFC, and `zlib_inflate_decoded` for
+  zlib. It is still one direction only.
+- **How the two readings differ is stated field by field,** in
+  `spec/format/DeflateZlibFacts.v`. Four lemmas, each exact:
+  `literal_codes_differ`, `distance_codes_differ`,
+  `most_distance_codes_differ` and `length_values_differ`.
+- **One theorem about streams.** `common_is_both`: a stream under the
+  RFC's reading with at most 30 distance codes is a stream under both
+  readings, with the same data. That reading is also zlib's without its
+  three leniencies. It follows from `deflate_as_more`: a reading that
+  allows more has more streams.
+- **`spec/format/DeflateZlibTests.v` has 33 examples.** The 17 streams
+  zlib made are streams under zlib's reading. For each of the four
+  differences there are bytes that one reading takes and the other's
+  decoder rejects. Three dynamic blocks made by hand are streams under
+  both.
+- **The assumption audit has 24 results for Deflate, all closed.** It had
+  seven.
+- **In the build, zlib's reading is compared with zlib.** On each of the
+  1267 inputs of the fixed set the decoder under zlib's reading and zlib
+  must agree on whether it is decoded, to what data, and from how many
+  bytes. No case is an exception, and Rocq's kernel checks it. They
+  agree. A self-test puts an answer other than zlib's to the check, and
+  it must be refused.
+- **The explorer now uses the definition.** The decoder with switches
+  that was test code, `DeflateZlibLike.v`, is removed. To account for a
+  disagreement the explorer takes the RFC's checks with one field at a
+  time from zlib's. Seed 1 was run again: the same 35,800 inputs, the
+  same 142 disagreements with the RFC's decoder accounted for the same
+  way, and none with the decoder under zlib's reading.
+- **The table of differences is
+  [docs/design/deflate-differences.md](../design/deflate-differences.md).**
+  It has the four rows, what the manual says of each, where each is
+  stated and what shows it.
+  - **None of the four is in the manual.** For R2 the manual names a
+    build option, `PKZIP_BUG_WORKAROUND`, as a "slightly more permissive
+    inflate", and does not say what the default refuses.
+- **Time.** The model's part of `make differential` takes 63 seconds and
+  took 42, for the second decoder. The whole takes 109 seconds.
+- **Limits.**
+  - **Criterion 4 is not met.** It asks for a ledger entry for each
+    difference the manual does not document, which is all four, and none
+    is written.
+  - **Nothing proven says that any difference is real.** For each there
+    are bytes that one reading takes and that the decoder under the
+    other rejects. That they are not a stream under the other reading
+    needs the second direction of the theorem about the decoder.
+  - **`common_is_both` has no converse yet,** for the same reason.
+  - **That `zlib_deflate` is what zlib accepts is evidence only:** the
+    fixed set in every build, and the exploration outside it. A proof
+    would be about zlib's C.
+  - **The trusted file is harder to read than it was.** A reviewer who
+    compares `Deflate.v` with the RFC now reads four of its rules
+    through a field of `rfc_1951`. The file says how.
+  - **The run with seed 2 was not repeated** with the definition.
+  - **zlib's reading has no rule about a block with no code for its
+    end,** and needs none: such a block is in no stream. So the decoder
+    under it still answers incomplete where zlib answers invalid.

@@ -16,9 +16,13 @@
 
     Where the RFC leaves a question open, this file takes the reading
     closest to its text.  [docs/design/deflate-reading-notes.md] lists the
-    questions, under the names R1 to R10 that the comments here use.  zlib
-    does not follow the RFC's text in every one of those places.  What zlib
-    accepts is specified separately.
+    questions, under the names R1 to R10 that the comments here use.
+
+    zlib does not follow the RFC's text in every one of those places.  So
+    that what zlib accepts can be said with the same definitions, the ones
+    from [compressed] on take a [reading], which fixes the four choices on
+    which the two differ.  [rfc_1951] is the reading of this file, and
+    [deflate] is defined with it.  zlib's reading is in [DeflateZlib.v].
 
     Not covered: preset dictionaries.
 
@@ -211,10 +215,38 @@ Fixpoint copy (out : list Z) (distance count : nat) : list Z :=
   | S c => copy (out ++ [nth (length out - distance) out 0%Z]) distance c
   end.
 
+(** ** Readings
+
+    There are four places where a decoder has to choose and where zlib 1.4
+    does not choose as the text of the RFC reads.  A [reading] says what is
+    chosen in each.  The definitions from here on take one.
+
+    [rfc_1951] is the reading closest to the RFC's text, as reading notes
+    R1, R2 and R4 decided.  To read a definition below as the RFC, put
+    [full 15], [distance_code], 32 and [length_table] where it uses a
+    field of the reading.  Nothing in this file depends on any other
+    reading. *)
+Record reading : Type := {
+  (** Which lists of lengths are a literal and length code. *)
+  is_literal_code : list nat -> Prop;
+  (** Which lists of lengths are a distance code. *)
+  is_distance_code : list nat -> Prop;
+  (** The most distance codes that a dynamic block may declare. *)
+  most_distance_codes : nat;
+  (** The table of lengths. *)
+  length_values : list (nat * nat * Z * Z)
+}.
+
+Definition rfc_1951 : reading :=
+  {| is_literal_code := full 15;
+     is_distance_code := distance_code;
+     most_distance_codes := 32;
+     length_values := length_table |}.
+
 (** ** Compressed data (sections 3.2.3 and 3.2.5)
 
-    [compressed litlen dist bits out out' rest]: read with the literal and
-    length code [litlen] and the distance code [dist], the bits [bits]
+    [compressed r litlen dist bits out out' rest]: read with the literal
+    and length code [litlen] and the distance code [dist], the bits [bits]
     begin with the data of one block, up to and with its end-of-block
     symbol.  [out] is the output before the block and [out'] the output
     after it.  [rest] is the bits that follow.
@@ -223,25 +255,25 @@ Fixpoint copy (out : list Z) (distance count : nat) : list Z :=
     end-of-block, and values 257..285 represent length codes".
 
     "a distance cannot refer past the beginning of the output stream." *)
-Inductive compressed (litlen dist : list nat)
+Inductive compressed (r : reading) (litlen dist : list nat)
   : list bool -> list Z -> list Z -> list bool -> Prop :=
 | end_of_block c out rest :
     code litlen 256 = Some c ->
-    compressed litlen dist (c ++ rest) out out rest
+    compressed r litlen dist (c ++ rest) out out rest
 | literal_byte s c out bits out' rest :
     s < 256 ->
     code litlen s = Some c ->
-    compressed litlen dist bits (out ++ [Z.of_nat s]) out' rest ->
-    compressed litlen dist (c ++ bits) out out' rest
+    compressed r litlen dist bits (out ++ [Z.of_nat s]) out' rest ->
+    compressed r litlen dist (c ++ bits) out out' rest
 | length_and_distance s c lbits len d cd dbits distance out bits out' rest :
     code litlen s = Some c ->
-    table_value length_table s lbits len ->
+    table_value (length_values r) s lbits len ->
     code dist d = Some cd ->
     table_value distance_table d dbits distance ->
     (distance <= Z.of_nat (length out))%Z ->
-    compressed litlen dist bits
+    compressed r litlen dist bits
       (copy out (Z.to_nat distance) (Z.to_nat len)) out' rest ->
-    compressed litlen dist (c ++ lbits ++ cd ++ dbits ++ bits) out out' rest.
+    compressed r litlen dist (c ++ lbits ++ cd ++ dbits ++ bits) out out' rest.
 
 (** ** Non-compressed blocks (section 3.2.4)
 
@@ -369,23 +401,28 @@ Inductive code_lengths (cl : list nat) (total : nat)
     "all code lengths form a single sequence of HLIT + HDIST + 258 values."
 
     Reading note R2: the ranges are the RFC's.  A block may declare up to
-    286 literal and length codes, though the field could say 288, and up
-    to 32 distance codes.
+    286 literal and length codes, though the field could say 288.  How
+    many distance codes it may declare is for the reading to say: in
+    [rfc_1951] it is 32, which is all the field can say.
 
-    Reading note R1: the code-length code and the literal and length code
-    are full.  The distance code is full or one of the two exceptions. *)
-Inductive dynamic_codes : list bool -> list nat -> list nat -> list bool -> Prop :=
+    Reading note R1: the code-length code is full.  Which lengths are a
+    literal and length code, and which a distance code, is for the reading
+    to say: in [rfc_1951] the first is full, and the second is full or one
+    of the two exceptions. *)
+Inductive dynamic_codes (r : reading)
+  : list bool -> list nat -> list nat -> list bool -> Prop :=
 | dynamic_header hlit hdist hclen given bits lens rest :
     hlit + 257 <= 286 ->
     hdist < 2 ^ 5 ->
+    hdist + 1 <= most_distance_codes r ->
     hclen < 2 ^ 4 ->
     length given = hclen + 4 ->
     Forall (fun l => l < 2 ^ 3) given ->
     full 7 (code_length_code given) ->
     code_lengths (code_length_code given) (hlit + hdist + 258) [] bits lens rest ->
-    full 15 (firstn (hlit + 257) lens) ->
-    distance_code (skipn (hlit + 257) lens) ->
-    dynamic_codes
+    is_literal_code r (firstn (hlit + 257) lens) ->
+    is_distance_code r (skipn (hlit + 257) lens) ->
+    dynamic_codes r
       (number_bits 5 hlit ++ number_bits 5 hdist ++ number_bits 4 hclen
          ++ flat_map (number_bits 3) given ++ bits)
       (firstn (hlit + 257) lens) (skipn (hlit + 257) lens) rest.
@@ -399,43 +436,50 @@ Inductive dynamic_codes : list bool -> list nat -> list nat -> list bool -> Prop
        11 - reserved (error)
 >>
 
-    [block_body btype bits out out' rest]: a block of type [btype], after
-    its three header bits.  There is no rule for type 3, so a stream that
-    uses it is not a stream. *)
-Inductive block_body : nat -> list bool -> list Z -> list Z -> list bool -> Prop :=
+    [block_body r btype bits out out' rest]: a block of type [btype],
+    after its three header bits.  There is no rule for type 3, so a stream
+    that uses it is not a stream. *)
+Inductive block_body (r : reading)
+  : nat -> list bool -> list Z -> list Z -> list bool -> Prop :=
 | stored_body bits data out rest :
     stored bits data rest ->
-    block_body 0 bits out (out ++ data) rest
+    block_body r 0 bits out (out ++ data) rest
 | fixed_body bits out out' rest :
-    compressed fixed_litlen fixed_dist bits out out' rest ->
-    block_body 1 bits out out' rest
+    compressed r fixed_litlen fixed_dist bits out out' rest ->
+    block_body r 1 bits out out' rest
 | dynamic_body bits litlen dist middle out out' rest :
-    dynamic_codes bits litlen dist middle ->
-    compressed litlen dist middle out out' rest ->
-    block_body 2 bits out out' rest.
+    dynamic_codes r bits litlen dist middle ->
+    compressed r litlen dist middle out out' rest ->
+    block_body r 2 bits out out' rest.
 
 (** "Each block of compressed data begins with 3 header bits containing the
     following data: first bit BFINAL, next 2 bits BTYPE".  "BFINAL is set
     if and only if this is the last block of the data set."
 
-    [blocks bits out out' rest]: the bits begin with a series of blocks,
+    [blocks r bits out out' rest]: the bits begin with a series of blocks,
     the last of which is the first to have BFINAL set. *)
-Inductive blocks : list bool -> list Z -> list Z -> list bool -> Prop :=
+Inductive blocks (r : reading)
+  : list bool -> list Z -> list Z -> list bool -> Prop :=
 | last_block btype bits out out' rest :
-    block_body btype bits out out' rest ->
-    blocks (true :: number_bits 2 btype ++ bits) out out' rest
+    block_body r btype bits out out' rest ->
+    blocks r (true :: number_bits 2 btype ++ bits) out out' rest
 | block_then_more btype bits out middle remaining out' rest :
-    block_body btype bits out middle remaining ->
-    blocks remaining middle out' rest ->
-    blocks (false :: number_bits 2 btype ++ bits) out out' rest.
+    block_body r btype bits out middle remaining ->
+    blocks r remaining middle out' rest ->
+    blocks r (false :: number_bits 2 btype ++ bits) out out' rest.
 
 (** ** A Deflate stream
 
-    [deflate bytes data]: the bytes are a Deflate stream, and it stands for
-    [data].
+    [deflate_as r bytes data]: under the reading [r], the bytes are a
+    Deflate stream, and it stands for [data].
 
     Reading note R9: the stream ends in the byte in which its last block
     ends.  The bits of that byte after the block may be anything. *)
-Definition deflate (bytes data : list Z) : Prop :=
+Definition deflate_as (r : reading) (bytes data : list Z) : Prop :=
   all_bytes bytes /\
-  exists rest, blocks (bits_of_bytes bytes) [] data rest /\ length rest < 8.
+  exists rest, blocks r (bits_of_bytes bytes) [] data rest /\ length rest < 8.
+
+(** [deflate bytes data]: the bytes are a Deflate stream as RFC 1951 has
+    it, and it stands for [data]. *)
+Definition deflate (bytes data : list Z) : Prop :=
+  deflate_as rfc_1951 bytes data.

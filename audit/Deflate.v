@@ -4,8 +4,11 @@
     context", meaning it depends on no axiom at all.  The build checks
     this.  See tools/check_assumptions.py. *)
 
-From fvzlib.format Require Import DeflateDecodeFacts DeflateDecodeTests.
+From fvzlib.format Require Import DeflateDecodeFacts DeflateDecodeTests
+  DeflateZlibFacts DeflateZlibTests.
 
+Print Assumptions DeflateDecodeFacts.inflate_as_decoded.
+Print Assumptions DeflateDecodeFacts.rfc_checks_follow.
 Print Assumptions DeflateDecodeFacts.inflate_decoded.
 Print Assumptions DeflateDecodeFacts.inflate_decoded_all.
 Print Assumptions DeflateDecodeFacts.inflate_used.
@@ -13,3 +16,18 @@ Print Assumptions DeflateDecodeFacts.blocks_frame.
 Print Assumptions DeflateDecodeTests.zlib_text.
 Print Assumptions DeflateDecodeTests.zlib_skewed.
 Print Assumptions DeflateDecodeTests.beginnings_of_text.
+Print Assumptions DeflateZlibFacts.zlib_checks_follow.
+Print Assumptions DeflateZlibFacts.zlib_inflate_decoded.
+Print Assumptions DeflateZlibFacts.zlib_inflate_decoded_all.
+Print Assumptions DeflateZlibFacts.literal_codes_differ.
+Print Assumptions DeflateZlibFacts.distance_codes_differ.
+Print Assumptions DeflateZlibFacts.most_distance_codes_differ.
+Print Assumptions DeflateZlibFacts.length_values_differ.
+Print Assumptions DeflateZlibFacts.deflate_as_more.
+Print Assumptions DeflateZlibFacts.common_is_both.
+Print Assumptions DeflateZlibTests.zlib_reads_text.
+Print Assumptions DeflateZlibTests.zlib_takes_284_for_258.
+Print Assumptions DeflateZlibTests.zlib_takes_end_only.
+Print Assumptions DeflateZlibTests.zlib_takes_two_zero_distances.
+Print Assumptions DeflateZlibTests.rfc_takes_31_distance_codes.
+Print Assumptions DeflateZlibTests.rfc_takes_32_distance_codes.

@@ -11,6 +11,10 @@
     The decoder follows the relation rule for rule, and was written to be
     proven against it, not to be fast.
 
+    The relation takes a [reading], which fixes four choices.  The decoder
+    takes the same four in a form it can compute with, which is [checks].
+    [inflate] is the decoder with the checks of the RFC's reading.
+
     It answers in one of three ways.
 
     - [Decoded data used]: the first [used] bytes of the input are a
@@ -136,6 +140,20 @@ Definition read_table (table : list (nat * nat * Z * Z)) (symbol : nat)
       if (value <=? last)%Z then Ok (value, bits1) else Bad
   end.
 
+(** ** The four choices of a reading
+
+    The fields are those of [reading] in [Deflate.v], in the same order:
+    which lists of lengths are a literal and length code, which are a
+    distance code, the most distance codes a dynamic block may declare,
+    and the table of lengths.  The first two are functions here, where
+    the reading has properties. *)
+Record checks : Type := {
+  check_literal_code : list nat -> bool;
+  check_distance_code : list nat -> bool;
+  distance_code_limit : nat;
+  length_rows : list (nat * nat * Z * Z)
+}.
+
 (** ** Compressed data
 
     [fuel] bounds the number of symbols read.  Every symbol uses at least
@@ -143,7 +161,7 @@ Definition read_table (table : list (nat * nat * Z * Z)) (symbol : nat)
     That it is enough is not proven yet.  If it were not, the decoder
     would answer [Invalid] for a stream, which the theorem about decoded
     answers does not rule out. *)
-Fixpoint decode_compressed (fuel : nat)
+Fixpoint decode_compressed (how : checks) (fuel : nat)
     (litlen dist : list (nat * option (list bool)))
     (bits : list bool) (out : list Z) : result (list Z * list bool) :=
   match fuel with
@@ -151,14 +169,14 @@ Fixpoint decode_compressed (fuel : nat)
   | S f =>
       let* (s, bits1) := read_symbol litlen bits in
       if s <? 256 then
-        decode_compressed f litlen dist bits1 (out ++ [Z.of_nat s])
+        decode_compressed how f litlen dist bits1 (out ++ [Z.of_nat s])
       else if s =? 256 then Ok (out, bits1)
       else
-        let* (len, bits2) := read_table length_table s bits1 in
+        let* (len, bits2) := read_table (length_rows how) s bits1 in
         let* (d, bits3) := read_symbol dist bits2 in
         let* (distance, bits4) := read_table distance_table d bits3 in
         if (distance <=? Z.of_nat (length out))%Z then
-          decode_compressed f litlen dist bits4
+          decode_compressed how f litlen dist bits4
             (copy out (Z.to_nat distance) (Z.to_nat len))
         else Bad
   end.
@@ -197,6 +215,13 @@ Definition no_codeb (lens : list nat) : bool :=
 
 Definition distance_codeb (lens : list nat) : bool :=
   fullb 15 lens || single_codeb lens || no_codeb lens.
+
+(** The checks of the reading [rfc_1951]. *)
+Definition rfc_checks : checks :=
+  {| check_literal_code := fullb 15;
+     check_distance_code := distance_codeb;
+     distance_code_limit := 32;
+     length_rows := length_table |}.
 
 (** ** The head of a dynamic block *)
 
@@ -247,12 +272,12 @@ Fixpoint read_code_lengths (fuel : nat) (cl : list (nat * option (list bool)))
 
 (** Read the two codes at the head of a dynamic block: the lengths of the
     literal and length code, and those of the distance code. *)
-Definition read_dynamic_codes (bits : list bool)
+Definition read_dynamic_codes (how : checks) (bits : list bool)
   : result (list nat * list nat * list bool) :=
   let* (hlit, bits1) := read_number 5 bits in
   let* (hdist, bits2) := read_number 5 bits1 in
   let* (hclen, bits3) := read_number 4 bits2 in
-  if 286 <? hlit + 257 then Bad
+  if (286 <? hlit + 257) || (distance_code_limit how <? hdist + 1) then Bad
   else
     let* (given, bits4) := read_numbers 3 (hclen + 4) bits3 in
     let cl := code_length_code given in
@@ -262,7 +287,7 @@ Definition read_dynamic_codes (bits : list bool)
           (hlit + hdist + 258) [] bits4 in
       let litlen := firstn (hlit + 257) lens in
       let dist := skipn (hlit + 257) lens in
-      if fullb 15 litlen && distance_codeb dist
+      if check_literal_code how litlen && check_distance_code how dist
       then Ok (litlen, dist, bits5)
       else Bad
     else Bad.
@@ -277,18 +302,18 @@ Definition fixed_litlen_table : list (nat * option (list bool)) :=
 Definition fixed_dist_table : list (nat * option (list bool)) :=
   code_table fixed_dist.
 
-Definition decode_block_body (btype : nat) (bits : list bool) (out : list Z)
-  : result (list Z * list bool) :=
+Definition decode_block_body (how : checks) (btype : nat) (bits : list bool)
+    (out : list Z) : result (list Z * list bool) :=
   match btype with
   | 0 =>
       let* (data, rest) := decode_stored bits in
       Ok (out ++ data, rest)
   | 1 =>
-      decode_compressed (S (length bits))
+      decode_compressed how (S (length bits))
         fixed_litlen_table fixed_dist_table bits out
   | 2 =>
-      let* (codes, middle) := read_dynamic_codes bits in
-      decode_compressed (S (length middle))
+      let* (codes, middle) := read_dynamic_codes how bits in
+      decode_compressed how (S (length middle))
         (code_table (fst codes)) (code_table (snd codes)) middle out
   | _ => Bad
   end.
@@ -296,8 +321,8 @@ Definition decode_block_body (btype : nat) (bits : list bool) (out : list Z)
 (** [fuel] bounds the number of blocks.  Every block uses at least three
     bits, so the number of bits should be enough.  This too is not proven
     yet. *)
-Fixpoint decode_blocks (fuel : nat) (bits : list bool) (out : list Z)
-  : result (list Z * list bool) :=
+Fixpoint decode_blocks (how : checks) (fuel : nat) (bits : list bool)
+    (out : list Z) : result (list Z * list bool) :=
   match fuel with
   | 0 => Bad
   | S f =>
@@ -305,8 +330,8 @@ Fixpoint decode_blocks (fuel : nat) (bits : list bool) (out : list Z)
       | [] => Short
       | final :: bits1 =>
           let* (btype, bits2) := read_number 2 bits1 in
-          let* (out', rest) := decode_block_body btype bits2 out in
-          if final then Ok (out', rest) else decode_blocks f rest out'
+          let* (out', rest) := decode_block_body how btype bits2 out in
+          if final then Ok (out', rest) else decode_blocks how f rest out'
       end
   end.
 
@@ -319,14 +344,17 @@ Inductive outcome : Type :=
 
 Definition is_byteb (z : Z) : bool := ((0 <=? z) && (z <? 256))%Z.
 
-(** Decode a Deflate stream at the beginning of [bytes].  [used] is the
-    number of bytes the stream takes up, counting the byte in which it
-    ends as a whole byte. *)
-Definition inflate (bytes : list Z) : outcome :=
+(** Decode a Deflate stream at the beginning of [bytes], with the checks
+    [how].  [used] is the number of bytes the stream takes up, counting
+    the byte in which it ends as a whole byte. *)
+Definition inflate_as (how : checks) (bytes : list Z) : outcome :=
   if forallb is_byteb bytes then
-    match decode_blocks (S (length bytes * 8)) (bits_of_bytes bytes) [] with
+    match decode_blocks how (S (length bytes * 8)) (bits_of_bytes bytes) [] with
     | Ok (data, rest) => Decoded data (length bytes - length rest / 8)
     | Short => Incomplete
     | Bad => Invalid
     end
   else Invalid.
+
+(** The decoder for Deflate as RFC 1951 has it. *)
+Definition inflate (bytes : list Z) : outcome := inflate_as rfc_checks bytes.

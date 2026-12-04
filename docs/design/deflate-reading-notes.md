@@ -58,6 +58,11 @@ acceptance set of zlib records where zlib differs. The relation is
 The other seven were settled by the reading itself, each as its section
 says.
 
+Since 2026-12-03 the right-hand column is a definition too. The relation
+takes a reading, and `spec/format/DeflateZlib.v` has the one zlib
+follows. [deflate-differences.md](deflate-differences.md) is the table
+of where the two differ.
+
 ## R1. Codes that are not full, and codes that are over-full
 
 **What the RFC says.** Section 3.2.1 calls the codes Huffman codes, which

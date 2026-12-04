@@ -54,7 +54,9 @@ As of 2026-12-02.
   answers. The set shows four places where zlib accepts more or less than
   the RFC as we read it. A run outside the build, on 108,218 streams made
   nearly valid by small changes, found no fifth, and nothing that the
-  address or undefined-behavior checker reports.
+  address or undefined-behavior checker reports. What zlib accepts is
+  now a second definition beside the RFC's, and
+  [a table](docs/design/deflate-differences.md) says where they differ.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md).

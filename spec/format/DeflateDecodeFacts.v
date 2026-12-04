@@ -7,6 +7,10 @@
 
     So an answer of [Decoded] can be trusted without reading the decoder.
 
+    It is proven for every reading at once, as [inflate_as_decoded]: if
+    the checks the decoder is given accept nothing that a reading does
+    not, then what it decodes is a stream under that reading.
+
     What is not proven here:
 
     - that the decoder answers [Decoded] for every stream.  A stream the
@@ -168,14 +172,27 @@ Proof.
   exists width, first, last, extra. repeat split; assumption.
 Qed.
 
+(** ** Checks that follow a reading
+
+    The checks [how] accept nothing that the reading [r] does not. *)
+Definition follows (how : checks) (r : reading) : Prop :=
+  (forall lens, check_literal_code how lens = true -> is_literal_code r lens) /\
+  (forall lens,
+     check_distance_code how lens = true -> is_distance_code r lens) /\
+  distance_code_limit how <= most_distance_codes r /\
+  length_rows how = length_values r.
+
 (** ** Compressed data *)
 
-Lemma decode_compressed_ok (litlen dist : list nat) (fuel : nat) :
+Lemma decode_compressed_ok (how : checks) (r : reading)
+    (litlen dist : list nat) (fuel : nat) :
+  length_rows how = length_values r ->
   forall bits out out' rest,
-    decode_compressed fuel (code_table litlen) (code_table dist) bits out
+    decode_compressed how fuel (code_table litlen) (code_table dist) bits out
       = Ok (out', rest) ->
-    compressed litlen dist bits out out' rest.
+    compressed r litlen dist bits out out' rest.
 Proof.
+  intro Hrows.
   induction fuel as [|f IH]; intros bits out out' rest H;
     cbn [decode_compressed] in H; [discriminate|].
   bind_in H x Hx. destruct x as [s bits1]. cbv beta iota in H.
@@ -192,6 +209,7 @@ Proof.
   destruct (distance <=? Z.of_nat (length out))%Z eqn:E3; [|discriminate].
   apply Z.leb_le in E3. apply IH in H.
   apply read_table_ok in Hlen. destruct Hlen as [lbits [Hlen ->]].
+  rewrite Hrows in Hlen.
   apply read_symbol_ok in Hd. destruct Hd as [cd [Hcd ->]].
   apply read_table_ok in Hdistance. destruct Hdistance as [dbits [Hdistance ->]].
   now apply length_and_distance with (s := s) (len := len) (d := d)
@@ -327,6 +345,16 @@ Proof.
   - right. right. now apply no_codeb_ok.
 Qed.
 
+(** The checks of the RFC's reading follow it. *)
+Lemma rfc_checks_follow : follows rfc_checks rfc_1951.
+Proof.
+  split; [|split; [|split]].
+  - intros lens H. now apply fullb_ok.
+  - intros lens H. now apply distance_codeb_ok.
+  - cbn. lia.
+  - reflexivity.
+Qed.
+
 (** ** The head of a dynamic block *)
 
 Lemma last_one_ok (l : list nat) (x : nat) :
@@ -383,22 +411,27 @@ Proof.
   now split.
 Qed.
 
-Lemma read_dynamic_codes_ok (bits : list bool) (litlen dist : list nat)
-    (rest : list bool) :
-  read_dynamic_codes bits = Ok (litlen, dist, rest) ->
-  dynamic_codes bits litlen dist rest.
+Lemma read_dynamic_codes_ok (how : checks) (r : reading) (bits : list bool)
+    (litlen dist : list nat) (rest : list bool) :
+  follows how r ->
+  read_dynamic_codes how bits = Ok (litlen, dist, rest) ->
+  dynamic_codes r bits litlen dist rest.
 Proof.
+  intros [Hliteral [Hdistance [Hmost _]]].
   unfold read_dynamic_codes. intro H.
   bind_in H x Hlit. destruct x as [hlit bits1]. cbv beta iota in H.
   bind_in H x Hdist. destruct x as [hdist bits2]. cbv beta iota in H.
   bind_in H x Hclen. destruct x as [hclen bits3]. cbv beta iota in H.
-  destruct (286 <? hlit + 257) eqn:E; [discriminate|].
-  apply Nat.ltb_ge in E.
+  destruct ((286 <? hlit + 257) || (distance_code_limit how <? hdist + 1))
+    eqn:E; [discriminate|].
+  apply orb_false_elim in E. destruct E as [E Elimit].
+  apply Nat.ltb_ge in E. apply Nat.ltb_ge in Elimit.
   bind_in H x Hgiven. destruct x as [given bits4]. cbv beta iota zeta in H.
   destruct (fullb 7 (code_length_code given)) eqn:Fcl; [|discriminate].
   bind_in H x Hlens. destruct x as [lens bits5]. cbv beta iota zeta in H.
-  destruct (fullb 15 (firstn (hlit + 257) lens)
-            && distance_codeb (skipn (hlit + 257) lens)) eqn:F; [|discriminate].
+  destruct (check_literal_code how (firstn (hlit + 257) lens)
+            && check_distance_code how (skipn (hlit + 257) lens)) eqn:F;
+    [|discriminate].
   inversion H; subst; clear H.
   apply andb_prop in F. destruct F as [Flit Fdist].
   apply read_number_ok in Hlit. destruct Hlit as [_ ->].
@@ -407,43 +440,50 @@ Proof.
   apply read_numbers_ok in Hgiven. destruct Hgiven as [Hcount [Hgiven ->]].
   apply read_code_lengths_ok in Hlens.
   apply dynamic_header with (hclen := hclen); try assumption.
+  - lia.
   - now apply fullb_ok.
-  - now apply fullb_ok.
-  - now apply distance_codeb_ok.
+  - now apply Hliteral.
+  - now apply Hdistance.
 Qed.
 
 (** ** Blocks *)
 
-Lemma decode_block_body_ok (btype : nat) (bits : list bool)
-    (out out' : list Z) (rest : list bool) :
-  decode_block_body btype bits out = Ok (out', rest) ->
-  block_body btype bits out out' rest.
+Lemma decode_block_body_ok (how : checks) (r : reading) (btype : nat)
+    (bits : list bool) (out out' : list Z) (rest : list bool) :
+  follows how r ->
+  decode_block_body how btype bits out = Ok (out', rest) ->
+  block_body r btype bits out out' rest.
 Proof.
+  intro Hfollows. pose proof Hfollows as [_ [_ [_ Hrows]]].
   destruct btype as [|[|[|btype]]]; cbn [decode_block_body]; intro H.
   - bind_in H x Hx. destruct x as [data rest']. cbv beta iota in H.
     inversion H; subst; clear H. now apply stored_body, decode_stored_ok.
-  - now apply fixed_body, decode_compressed_ok with (fuel := S (length bits)).
+  - apply fixed_body.
+    now apply decode_compressed_ok with (how := how) (fuel := S (length bits)).
   - bind_in H x Hx. destruct x as [[litlen dist] middle].
     cbv beta iota in H. cbn [fst snd] in H.
     apply dynamic_body with (litlen := litlen) (dist := dist)
       (middle := middle).
-    + now apply read_dynamic_codes_ok.
-    + now apply decode_compressed_ok with (fuel := S (length middle)).
+    + now apply read_dynamic_codes_ok with (how := how).
+    + now apply decode_compressed_ok with (how := how)
+        (fuel := S (length middle)).
   - discriminate.
 Qed.
 
-Lemma decode_blocks_ok (fuel : nat) :
+Lemma decode_blocks_ok (how : checks) (r : reading) (fuel : nat) :
+  follows how r ->
   forall bits out out' rest,
-    decode_blocks fuel bits out = Ok (out', rest) ->
-    blocks bits out out' rest.
+    decode_blocks how fuel bits out = Ok (out', rest) ->
+    blocks r bits out out' rest.
 Proof.
+  intro Hfollows.
   induction fuel as [|f IH]; intros bits out out' rest H;
     cbn [decode_blocks] in H; [discriminate|].
   destruct bits as [|final bits1]; [discriminate|].
   bind_in H x Hx. destruct x as [btype bits2]. cbv beta iota in H.
   bind_in H y Hy. destruct y as [middle remaining]. cbv beta iota in H.
   apply read_number_ok in Hx. destruct Hx as [_ ->].
-  apply decode_block_body_ok in Hy.
+  apply decode_block_body_ok with (r := r) in Hy; [|exact Hfollows].
   destruct final.
   - inversion H; subst; clear H. now apply last_block.
   - apply IH in H. now apply block_then_more with (middle := middle)
@@ -458,10 +498,11 @@ Qed.
     which skip to a byte boundary: what follows has to leave the boundaries
     where they were. *)
 
-Lemma compressed_frame (litlen dist : list nat) bits out out' rest :
-  compressed litlen dist bits out out' rest ->
+Lemma compressed_frame (r : reading) (litlen dist : list nat)
+    bits out out' rest :
+  compressed r litlen dist bits out out' rest ->
   exists used, bits = used ++ rest /\
-    forall rest', compressed litlen dist (used ++ rest') out out' rest'.
+    forall rest', compressed r litlen dist (used ++ rest') out out' rest'.
 Proof.
   induction 1 as [c out rest Hc
                  | s c out bits out' rest Hs Hc _ [used [-> IH]]
@@ -516,13 +557,13 @@ Proof.
     now apply zeros_long with (extra := extra).
 Qed.
 
-Lemma dynamic_codes_frame bits litlen dist rest :
-  dynamic_codes bits litlen dist rest ->
+Lemma dynamic_codes_frame (r : reading) bits litlen dist rest :
+  dynamic_codes r bits litlen dist rest ->
   exists used, bits = used ++ rest /\
-    forall rest', dynamic_codes (used ++ rest') litlen dist rest'.
+    forall rest', dynamic_codes r (used ++ rest') litlen dist rest'.
 Proof.
-  intros [hlit hdist hclen given bits' lens rest' Hlit Hdist Hclen Hcount
-            Hgiven Hcl Hlens Hfull Hdistance].
+  intros [hlit hdist hclen given bits' lens rest' Hlit Hdist Hmost Hclen
+            Hcount Hgiven Hcl Hlens Hfull Hdistance].
   apply code_lengths_frame in Hlens. destruct Hlens as [used [-> Hlens]].
   exists (number_bits 5 hlit ++ number_bits 5 hdist ++ number_bits 4 hclen
             ++ flat_map (number_bits 3) given ++ used).
@@ -530,11 +571,11 @@ Proof.
   now apply dynamic_header.
 Qed.
 
-Lemma block_body_frame btype bits out out' rest :
-  block_body btype bits out out' rest ->
+Lemma block_body_frame (r : reading) btype bits out out' rest :
+  block_body r btype bits out out' rest ->
   exists used, bits = used ++ rest /\
     forall rest', length rest' mod 8 = length rest mod 8 ->
-      block_body btype (used ++ rest') out out' rest'.
+      block_body r btype (used ++ rest') out out' rest'.
 Proof.
   intros [bits' data out0 rest' Hstored
          | bits' out0 out0' rest' Hcompressed
@@ -558,11 +599,11 @@ Proof.
       (middle := used2 ++ rest'').
 Qed.
 
-Lemma blocks_frame bits out out' rest :
-  blocks bits out out' rest ->
+Lemma blocks_frame (r : reading) bits out out' rest :
+  blocks r bits out out' rest ->
   exists used, bits = used ++ rest /\
     forall rest', length rest' mod 8 = length rest mod 8 ->
-      blocks (used ++ rest') out out' rest'.
+      blocks r (used ++ rest') out out' rest'.
 Proof.
   induction 1 as [btype bits out out' rest Hbody
                  | btype bits out middle remaining out' rest Hbody _
@@ -615,20 +656,25 @@ Qed.
 
 (** ** The theorem *)
 
-(** If the decoder answers [Decoded data used], then the first [used] bytes
-    of the input are a Deflate stream that stands for [data]. *)
-Theorem inflate_decoded (bytes data : list Z) (used : nat) :
-  inflate bytes = Decoded data used ->
-  deflate (firstn used bytes) data.
+(** If the checks [how] follow the reading [r], and the decoder with those
+    checks answers [Decoded data used], then under [r] the first [used]
+    bytes of the input are a Deflate stream that stands for [data]. *)
+Theorem inflate_as_decoded (how : checks) (r : reading)
+    (bytes data : list Z) (used : nat) :
+  follows how r ->
+  inflate_as how bytes = Decoded data used ->
+  deflate_as r (firstn used bytes) data.
 Proof.
-  unfold inflate. destruct (forallb is_byteb bytes) eqn:B; [|discriminate].
-  destruct (decode_blocks (S (length bytes * 8)) (bits_of_bytes bytes) [])
+  intro Hfollows.
+  unfold inflate_as. destruct (forallb is_byteb bytes) eqn:B; [|discriminate].
+  destruct (decode_blocks how (S (length bytes * 8)) (bits_of_bytes bytes) [])
     as [[data' rest]| |] eqn:D; try discriminate.
   intro H.
   assert (Hdata : data' = data) by congruence.
   assert (Hused : used = length bytes - length rest / 8) by congruence.
   clear H. subst data'.
-  apply decode_blocks_ok, blocks_frame in D.
+  apply decode_blocks_ok with (r := r) in D; [|exact Hfollows].
+  apply blocks_frame in D.
   destruct D as [used_bits [Hbits Hframe]].
   set (left := length rest mod 8).
   assert (Hall : all_bytes bytes).
@@ -655,18 +701,39 @@ Proof.
 Qed.
 
 (** The number of bytes used is never more than there are. *)
-Lemma inflate_used (bytes data : list Z) (used : nat) :
-  inflate bytes = Decoded data used -> used <= length bytes.
+Lemma inflate_as_used (how : checks) (bytes data : list Z) (used : nat) :
+  inflate_as how bytes = Decoded data used -> used <= length bytes.
 Proof.
-  unfold inflate. destruct (forallb is_byteb bytes); [|discriminate].
-  destruct (decode_blocks (S (length bytes * 8)) (bits_of_bytes bytes) [])
+  unfold inflate_as. destruct (forallb is_byteb bytes); [|discriminate].
+  destruct (decode_blocks how (S (length bytes * 8)) (bits_of_bytes bytes) [])
     as [[data' rest]| |]; try discriminate.
   intro H. inversion H. lia.
 Qed.
 
 (** The case in which all of the input is used. *)
+Corollary inflate_as_decoded_all (how : checks) (r : reading)
+    (bytes data : list Z) :
+  follows how r ->
+  inflate_as how bytes = Decoded data (length bytes) -> deflate_as r bytes data.
+Proof.
+  intros Hfollows H. apply inflate_as_decoded with (r := r) in H;
+    [|exact Hfollows].
+  now rewrite firstn_all in H.
+Qed.
+
+(** ** The theorem for RFC 1951
+
+    The same for [inflate] and [deflate], which are the decoder and the
+    relation under the RFC's reading. *)
+Theorem inflate_decoded (bytes data : list Z) (used : nat) :
+  inflate bytes = Decoded data used ->
+  deflate (firstn used bytes) data.
+Proof. apply inflate_as_decoded, rfc_checks_follow. Qed.
+
+Lemma inflate_used (bytes data : list Z) (used : nat) :
+  inflate bytes = Decoded data used -> used <= length bytes.
+Proof. apply inflate_as_used. Qed.
+
 Corollary inflate_decoded_all (bytes data : list Z) :
   inflate bytes = Decoded data (length bytes) -> deflate bytes data.
-Proof.
-  intro H. apply inflate_decoded in H. now rewrite firstn_all in H.
-Qed.
+Proof. apply inflate_as_decoded_all, rfc_checks_follow. Qed.

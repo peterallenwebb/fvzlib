@@ -16,7 +16,10 @@
 # the notes below refer to its questions by the names R1 to R10.
 #
 # The definitions are in spec/format/Deflate.v, which is a relation: it
-# says which bytes are a stream and what data they stand for.  The decoder
+# says which bytes are a stream and what data they stand for.  From
+# `compressed` on, each definition takes a reading, which fixes the four
+# choices on which zlib and the RFC differ.  The entries here are about the
+# reading `rfc_1951`, with which `deflate` is defined.  The decoder
 # is in spec/format/DeflateDecode.v, and is proven to decode only what the
 # relation allows.  An entry that waits for the other direction, or for
 # another theorem about the relation, is still pending.

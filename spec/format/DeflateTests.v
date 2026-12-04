@@ -233,7 +233,7 @@ Proof.
        (repeat false 5 ++ number_bits 16 (List.length (@nil Z))
           ++ number_bits 16 (2 ^ 16 - 1 - List.length (@nil Z))
           ++ bits_of_bytes [] ++ [])).
-  apply last_block. apply (stored_body _ [] [] []). apply stored_block.
+  apply last_block. apply (stored_body _ _ [] [] []). apply stored_block.
   - simpl. lia.
   - exists 0. reflexivity.
   - constructor.
@@ -251,9 +251,9 @@ Proof.
     (true :: number_bits 2 1 ++
        (bits "10010001" ++ (bits "0000000" ++ repeat false 6))).
   apply last_block. apply fixed_body.
-  apply (literal_byte _ _ 97 (bits "10010001") [] _ [97%Z] _);
+  apply (literal_byte _ _ _ 97 (bits "10010001") [] _ [97%Z] _);
     [lia | reflexivity |].
-  apply (end_of_block _ _ (bits "0000000") [97%Z] _). reflexivity.
+  apply (end_of_block _ _ _ (bits "0000000") [97%Z] _). reflexivity.
 Qed.
 
 (** One fixed block holding ten bytes 97.  Two literals, then a length of
@@ -269,16 +269,16 @@ Proof.
           (bits "0000110" ++ [] ++ bits "00000" ++ [] ++
              (bits "0000000" ++ [false; false]))))).
   apply last_block. apply fixed_body.
-  apply (literal_byte _ _ 97 (bits "10010001") [] _ (repeat 97%Z 10) _);
+  apply (literal_byte _ _ _ 97 (bits "10010001") [] _ (repeat 97%Z 10) _);
     [lia | reflexivity |].
-  apply (literal_byte _ _ 97 (bits "10010001") [97%Z] _ (repeat 97%Z 10) _);
+  apply (literal_byte _ _ _ 97 (bits "10010001") [97%Z] _ (repeat 97%Z 10) _);
     [lia | reflexivity |].
-  apply (length_and_distance _ _ 262 (bits "0000110") [] 8%Z 0 (bits "00000")
+  apply (length_and_distance _ _ _ 262 (bits "0000110") [] 8%Z 0 (bits "00000")
            [] 1%Z [97; 97]%Z _ (repeat 97%Z 10) _).
   - reflexivity.
   - exists 0, 8%Z, 8%Z, 0. repeat split; try (simpl; lia). simpl. tauto.
   - reflexivity.
   - exists 0, 1%Z, 1%Z, 0. repeat split; try (simpl; lia). simpl. tauto.
   - simpl. lia.
-  - apply (end_of_block _ _ (bits "0000000") (repeat 97%Z 10) _). reflexivity.
+  - apply (end_of_block _ _ _ (bits "0000000") (repeat 97%Z 10) _). reflexivity.
 Qed.

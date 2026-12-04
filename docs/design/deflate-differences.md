@@ -1,0 +1,137 @@
+# Where zlib 1.4 and RFC 1951 differ: Deflate
+
+Written 2026-12-03, as part of [Milestone 2](milestone-2.md). This is the
+table of differences that section 4 of its specification asks for, as far
+as it goes today.
+
+There are two definitions of which bytes are a Deflate stream:
+
+- **`deflate`,** in `spec/format/Deflate.v`. RFC 1951 as the
+  [reading notes](deflate-reading-notes.md) decided to read it.
+- **`zlib_deflate`,** in `spec/format/DeflateZlib.v`. What zlib 1.4
+  accepts, in its default configuration.
+
+Both are the same relation, `deflate_as`, given a *reading*: a record of
+four choices. The two readings differ in all four, and in nothing else.
+Each row below is one field of the record.
+
+## The table
+
+| | RFC 1951 | zlib 1.4 | So zlib accepts | In the manual |
+|---|---|---|---|---|
+| R1a | The literal and length code is a Huffman code. Read as: its lengths are full, leaving no code unused. The one exception the RFC names is for distance codes. | Also accepts a single code of one bit, when it is the code for the end of the block | More | No |
+| R1b | "One distance code of zero bits means that there are no distance codes used at all (the data is all literals)." Read as: exactly one length, and it is zero. | Accepts any number of distance code lengths that are all zero | More | No |
+| R2 | "5 Bits: HDIST, # of Distance codes - 1 (1 - 32)" | Rejects a dynamic block that declares more than 30, with "too many length or distance symbols" | Less | Not as such. See below. |
+| R4 | Length code 284 has 5 extra bits and stands for 227 to 257. Code 285 stands for 258. | Accepts code 284 with all five extra bits set, as length 258 | More | No |
+
+The specification asks which of the two the acceptance set for zlib
+follows. In every row it follows zlib: `zlib_deflate` is what zlib
+accepts, right or wrong.
+
+**None of the four is a safety matter, as far as was seen.** In R2 zlib
+refuses a stream. In the other three it decodes one more stream, to data
+that `zlib_deflate` defines. The build with the address and
+undefined-behavior checkers reports nothing on any case for them.
+
+### R2 and the manual
+
+`zlib.h` says of the format only that a deflate stream "is itself
+documented in RFC 1951". It does not say that zlib takes fewer distance
+codes than the RFC's field allows.
+
+It does name a build option. Under `zlibCompileFlags`:
+
+> 20: PKZIP_BUG_WORKAROUND -- slightly more permissive inflate
+
+In `inflate.c` the test for more than 30 distance codes, and for more than
+286 literal and length codes, is compiled only when that option is not
+defined. So the manual says that a more permissive inflate can be built.
+It does not say what the default refuses.
+
+## Where each row is stated
+
+| | The field of the reading | The lemma that says exactly how the fields differ |
+|---|---|---|
+| R1a | `is_literal_code` | `literal_codes_differ` |
+| R1b | `is_distance_code` | `distance_codes_differ` |
+| R2 | `most_distance_codes` | `most_distance_codes_differ` |
+| R4 | `length_values` | `length_values_differ` |
+
+The lemmas are in `spec/format/DeflateZlibFacts.v`. Each is an
+equivalence, or for R2 two numbers. For example `length_values_differ`
+says that zlib's table gives a symbol and its extra bits a value exactly
+when the RFC's table does, or when the symbol is 284, the extra bits are
+31 written in five bits, and the value is 258.
+
+## What follows for streams
+
+`common` is the RFC's reading with at most 30 distance codes. It is also
+zlib's reading without its three leniencies. The theorem
+`common_is_both` says that a stream under `common` is a stream under
+both readings, with the same data. In words:
+
+- an RFC stream in which no dynamic block declares more than 30 distance
+  codes is a stream for zlib;
+- a stream for zlib that uses none of the three leniencies is an RFC
+  stream.
+
+It follows from `deflate_as_more`: a reading that allows more, field by
+field, has more streams.
+
+## What shows each row
+
+| | An input, in `tests/differential/deflate_cases.txt` | What the build checks |
+|---|---|---|
+| R1a | `dynamic_end_only` | zlib decodes it. It is a stream under zlib's reading: `zlib_takes_end_only`. The RFC's decoder answers invalid. |
+| R1b | `dynamic_two_distance_lengths_zero` | The same: `zlib_takes_two_zero_distances` |
+| R2 | `dynamic_31_distance_codes`, `dynamic_32_distance_codes` | zlib rejects both. Each is an RFC stream: `rfc_takes_31_distance_codes`, `rfc_takes_32_distance_codes`. The decoder under zlib's reading answers invalid. |
+| R4 | `length_284_all_bits` | zlib decodes it. It is a stream under zlib's reading: `zlib_takes_284_for_258`. The RFC's decoder answers invalid. |
+
+The examples named are in `spec/format/DeflateZlibTests.v`.
+
+## Why this is thought to be the whole list
+
+It is evidence, not proof.
+
+- **In every full build,** the decoder under zlib's reading and zlib
+  itself agree on each of the 1267 inputs of the fixed set, with no
+  exception: on whether the input is decoded, to what data, and from how
+  many bytes.
+- **Outside the build,** `tools/explore_deflate.py` made 108,218 streams
+  by small changes to the seeds of the fixed set. On every one, zlib and
+  a decoder with these four differences agree. That run used a decoder
+  kept as test code. It was repeated on one of the two sets of inputs
+  with the definition of `DeflateZlibFacts.v`, and
+  [the record](../history/milestone-2.md) has the result.
+
+## Not differences
+
+Two places were found where zlib and the RFC's decoder refuse the same
+bytes at different points. Neither changes which bytes are a stream.
+
+- **A block with no code for its end.** zlib rejects it when it has read
+  the code lengths. No rule of the relation rejects it, but such a block
+  cannot end, so no stream has one.
+- **An empty code length code.** The RFC's reading rejects it as not
+  full. zlib reads on, takes every code length to be zero, and then
+  rejects the block for having no code for its end.
+
+## What is missing
+
+- **Ledger entries.** The specification says that a difference the manual
+  does not document is a finding for the ledger. By the table that is all
+  four. None is written yet.
+- **That each difference is real.** For each row the build has bytes that
+  one reading takes and that the *decoder* under the other rejects. That
+  such bytes are not a stream under the other reading is not proven. It
+  needs the second direction of the theorem about the decoder.
+- **The converse of `common_is_both`:** that bytes which are a stream
+  under both readings, for the same data, are a stream under `common`.
+  It needs the same.
+- **A proof that `zlib_deflate` is what zlib accepts.** That would be a
+  proof about zlib's C, which is a later milestone.
+- **The search of the manual was of `zlib.h` only,** for the words that
+  name these things. The FAQ and the other files of zlib's `doc`
+  directory were searched for the same words and say nothing of them.
+- **Windows smaller than 32K, preset dictionaries, and the zlib and gzip
+  wrappers** are outside both definitions.

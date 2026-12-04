@@ -4,23 +4,31 @@
     proven from it.
 
     [tools/deflate_differential.py] gives a fixed set of inputs to the
-    real zlib and to puff, and writes a generated file, [DeflateCases.v],
-    with each input and what the decoder of
-    [spec/format/DeflateDecode.v] must answer for the three to agree.
-    That file ends with
+    real zlib and to puff, and writes generated files with each input and
+    what a decoder must answer.  There are two lists.
+
+    - [cases]: what the decoder of the RFC's reading, [inflate], must
+      answer for it, zlib and puff to agree as each case expects.
+    - [zlib_cases]: what zlib answered.  The decoder of zlib's reading,
+      [zlib_inflate], must agree with it on every input, with no
+      exception.
+
+    A generated file then states
 
       Example all_agree : failures cases = [].
-      Proof. vm_cast_no_check (eq_refl (@nil Z)). Qed.
+      Example zlib_reading_agrees :
+        failures_with zlib_inflate zlib_cases = [].
 
-    So Rocq itself runs the decoder on each input.  The decoder is not
-    extracted or translated.  The evaluation is done by Rocq's virtual
-    machine when the kernel checks the proof at [Qed].
+    and proves each with [vm_cast_no_check (eq_refl (@nil Z))].  So Rocq
+    itself runs the decoders on each input.  They are not extracted or
+    translated.  The evaluation is done by Rocq's virtual machine when the
+    kernel checks the proof at [Qed].
 
     The inputs are held in primitive strings, as in [Adler32Harness.v],
     whose reader of hexadecimal is used here. *)
 
 From Stdlib Require Import ZArith List Uint63 PrimString.
-From fvzlib.format Require Import Bytes Deflate DeflateDecode.
+From fvzlib.format Require Import Bytes Deflate DeflateDecode DeflateZlibFacts.
 From fvzlib.tests.differential Require Import Adler32Harness.
 Import ListNotations.
 Local Open Scope Z_scope.
@@ -45,8 +53,8 @@ Fixpoint same (a b : list Z) : bool :=
   | _, _ => false
   end.
 
-Definition meets (c : case) : bool :=
-  match inflate (bytes_of_hex (fst c)), snd c with
+Definition meets_with (decoder : list Z -> outcome) (c : case) : bool :=
+  match decoder (bytes_of_hex (fst c)), snd c with
   | Decoded data used, Decodes data' used' =>
       same data (bytes_of_hex data') && (Z.of_nat used =? used')
   | Incomplete, Stops => true
@@ -56,16 +64,23 @@ Definition meets (c : case) : bool :=
   | _, _ => false
   end.
 
+Definition meets (c : case) : bool := meets_with inflate c.
+
 (** The positions, counted from 0, of the cases that are not met. *)
-Fixpoint failures_from (position : Z) (cases : list case) : list Z :=
+Fixpoint failures_from (decoder : list Z -> outcome) (position : Z)
+    (cases : list case) : list Z :=
   match cases with
   | [] => []
   | c :: rest =>
-      if meets c then failures_from (position + 1) rest
-      else position :: failures_from (position + 1) rest
+      if meets_with decoder c then failures_from decoder (position + 1) rest
+      else position :: failures_from decoder (position + 1) rest
   end.
 
-Definition failures (cases : list case) : list Z := failures_from 0 cases.
+Definition failures_with (decoder : list Z -> outcome) (cases : list case)
+  : list Z := failures_from decoder 0 cases.
+
+Definition failures (cases : list case) : list Z :=
+  failures_with inflate cases.
 
 (** ** What the decoder answers
 
@@ -121,3 +136,10 @@ Proof. vm_compute. reflexivity. Qed.
 Example answers_example : answers [("4b0400", Fails); ("07", Fails);
                                    ("4b", Fails)] = [0; 1; 2].
 Proof. vm_compute. reflexivity. Qed.
+
+(** Length code 284 with all its extra bits set: the two decoders differ,
+    and each list is about one of them. *)
+Example failures_with_example :
+  failures [("4b1cf90000", Rejects)] = [] /\
+  failures_with zlib_inflate [("4b1cf90000", Rejects)] = [0].
+Proof. vm_compute. split; reflexivity. Qed.

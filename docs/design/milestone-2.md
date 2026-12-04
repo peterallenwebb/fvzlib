@@ -139,6 +139,13 @@ several distance code lengths that are all zero. That file is where the
 table of differences begins. It is not yet the table this section
 promises, which is to come with a theorem.
 
+Later on 2026-12-03 the acceptance set of zlib was written. The relation
+of `spec/format/Deflate.v` takes a *reading*, a record of the four
+choices, and there are two readings: the RFC's, and zlib's in
+`spec/format/DeflateZlib.v`. The table is
+[deflate-differences.md](deflate-differences.md), which also says what
+is proven of it and what is still missing.
+
 Each place where the two do differ becomes a line in a table with three
 columns: what the RFC says, what zlib does, and which of the two the
 acceptance set for zlib follows. A difference that the manual documents
