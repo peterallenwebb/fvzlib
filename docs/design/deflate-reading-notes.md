@@ -261,8 +261,10 @@ section 3. The entries for these sentences in the trace file say so.
 ## RFC 1950 and the manual
 
 Section 2 of RFC 1950 and the manual's text for `uncompress` were read the
-same way on the same day, and are traced in `trace/zlib.toml`. Nothing is
-defined from them yet. Two questions came up.
+same way on the same day, and are traced in `trace/zlib.toml`. The zlib
+stream was defined from section 2 on 2026-12-04, in
+`spec/format/ZlibStream.v`. Nothing is defined from the manual's text yet.
+Two questions came up.
 
 ### Z1. Does the window size in the header limit the distances?
 
@@ -277,7 +279,13 @@ distances with the window size in the header. The comparison is compiled
 only under `INFLATE_STRICT`, which the default configuration does not
 define.
 
-**For the definition.** To be decided when the zlib stream is defined.
+**For the definition.** Decided on 2026-12-04: for now the definition
+does not limit distances by the window in the header, under either
+reading. It then says no more than the RFC says, and agrees with zlib as
+built. `distance_beyond_the_header_window` in `spec/format/ZlibTests.v` is
+a stream whose header names a window of 256 bytes and whose data has a
+distance of 300. The question is to be looked at again when windows
+smaller than 32K are specified.
 
 ### Z2. What `uncompress2` reports when it fails
 

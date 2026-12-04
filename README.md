@@ -54,7 +54,10 @@ As of 2026-12-02.
   have no stream at their start. Its other two answers are proven to
   mean what the specification says: if it answers "invalid", no stream
   begins with the bytes, and every beginning of a stream, short of the
-  whole, is answered "incomplete". The relation holds of seventeen streams
+  whole, is answered "incomplete". The zlib stream of RFC 1950 is defined
+  around it, the header and the Adler-32 of Milestone 1, with a decoder
+  that has the four answers and the same theorems. No test compares that
+  decoder with zlib yet. The Deflate relation holds of seventeen streams
   made by zlib 1.4. Every full build gives a first fixed set of 1267
   inputs to zlib's decoder, to `puff` and to ours, and compares the
   answers. The set shows four places where zlib accepts more or less than
@@ -93,7 +96,8 @@ What stands behind the one file that is done:
 - **Every precondition is reviewed,** and the build fails if one changes
   without its review.
 - **Traceability.** The 31 sentences about Adler-32 in RFC 1950 and the
-  manual are each mapped. One is pending, and belongs to the stream format.
+  manual are each mapped. None is pending. The one that belonged to the
+  stream format was mapped on 2026-12-04.
 - **A statement about executions, for one program.** A client that calls
   all five functions never goes wrong in CompCert's semantics, given two
   hypotheses about external calls. See
@@ -1233,7 +1237,7 @@ Where to read about it:
 | 5. Proofs | VST proofs with no admitted lemmas and the assumption list printed | Met. No admitted lemma. Every result prints what it depends on, and the build fails if a proof of a contract depends on more than six named axioms. |
 | 6. Transformation theorems | The tick instrumentation exists as a Rocq function. Both generic theorems are stated, and each is either proven or has a recorded status. | Met as worded. The first tick theorem is proven. The second is stated and has a recorded status, which is unproven. |
 | 7. Contract transfer answered | Either the contract is carried back to the original code, or we record why not and adopt the fallback. A toy function with a forward goto is included so the answer covers both transformations. | Answered. A VST contract cannot be carried back to a function with a goto, and a statement about executions can. That form is adopted provisionally. |
-| 8. Validation | Mutants of the file each break a proof, and the manual's sentences about Adler-32 are mapped to theorems | Met. Of 525 mutants, 521 break a proof and 4 are explained. All 31 sentences are mapped, 1 of them as pending. |
+| 8. Validation | Mutants of the file each break a proof, and the manual's sentences about Adler-32 are mapped to theorems | Met. Of 525 mutants, 521 break a proof and 4 are explained. All 31 sentences are mapped. One was pending when the milestone ended, and was mapped on 2026-12-04. |
 | 9. Ledger and claim | The findings ledger has its first entries, and the headline claim is written out for this one file | Met. The ledger has four entries, and the claim is written out and checked against the repository. |
 
 Secondary tools were not part of this milestone. The listing of unchecked
@@ -1281,8 +1285,9 @@ Carried forward from this milestone.
 6. **The proofs with ticks and with guards repeat the plain proofs by
    hand.** We cannot yet run one proof script against several forms of a
    function.
-7. **One traceability sentence is pending.** It belongs to the stream
-   format.
+7. **One traceability sentence was pending.** It belonged to the stream
+   format. Closed on 2026-12-04: the zlib stream is defined, and the
+   sentence is mapped to that definition.
 8. **No outside review.** The specification has been read only by its
    author. A review by the project's owner is planned, with
    [a guide](docs/reviews/adler32-specification-guide.md). That is not the

@@ -54,8 +54,12 @@ after = "2.3. Compliance"
   [[passage.sentence]]
   text = "This contains a checksum value of the uncompressed data (excluding any dictionary data) computed according to Adler-32 algorithm."
   sha256 = "c5265110b78d999a10dfc5cd8591ce2540a3d270024f85e786c45f4f274e20ae"
-  status = "pending"
-  note = "Belongs to the zlib stream format, which is specified in a later milestone."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.ZlibStream.zlib_stream_as",
+    "fvzlib.format.Adler32.adler32",
+  ]
+  note = "The last four bytes of a zlib stream stand for the Adler-32 of the data the stream stands for. The words \"excluding any dictionary data\" have nothing to say yet: a stream with a preset dictionary is not defined."
 
   [[passage.sentence]]
   text = "This algorithm is a 32-bit extension and improvement of the Fletcher algorithm, used in the ITU-T X.224 / ISO 8073 standard."
@@ -111,8 +115,10 @@ after = "2.3. Compliance"
   covered_by = [
     "fvzlib.format.Adler32.adler32",
     "fvzlib.format.Adler32Facts.adler32_range",
+    "fvzlib.format.ZlibStream.msb_first",
+    "fvzlib.format.ZlibStream.zlib_stream_as",
   ]
-  note = "Covers the value only. The byte order in which it is stored in a zlib stream belongs to the zlib stream format, a later milestone."
+  note = "adler32 is the value, and adler32_range shows that it fits in four bytes. The order of the bytes is that of msb_first, as zlib_stream_as uses it for the last four bytes of a stream."
 
 [[passage]]
 id = "rfc1950-8.2-rationale"

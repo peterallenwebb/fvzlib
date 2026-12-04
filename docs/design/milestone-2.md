@@ -65,6 +65,13 @@ distances.
 
 This is the trusted reading. It is what a reviewer compares with the RFC.
 
+The zlib wrapper was added on 2026-12-04, in `spec/format/ZlibStream.v`,
+to be read beside section 2 of RFC 1950. The trusted reading is then
+three files: `Deflate.v`, 485 lines, `DeflateZlib.v`, 77, and
+`ZlibStream.v`, 189. They rest on the definitions of a byte and of
+Adler-32 from Milestone 1. The window size that the header names does
+not limit the distances in the compressed data, for now: reading note Z1.
+
 ### 2. An executable decoder
 
 A Layer 1 function that takes bytes and returns one of:

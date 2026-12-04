@@ -848,3 +848,110 @@ Later again the same day, the decoder:
     makes them prefix codes. The decoder checks this of every code it
     builds, under either reading. A decoder with checks that let through
     a code that does not fit is outside the theorem.
+- **The zlib stream is defined: the other half of criterion 1.** Later
+  again the same day. `spec/format/ZlibStream.v`, new and trusted, 189
+  lines and 8 definitions, written to be read beside section 2 of
+  RFC 1950.
+  - **`zlib_stream_as`.** A zlib stream is a header of two bytes with
+    FDICT clear, a Deflate stream, and four bytes that stand for the
+    Adler-32 of the data, most significant first. The Deflate stream is
+    `deflate_as` and the checksum is `adler32` of Milestone 1. Nothing of
+    either was changed.
+  - **`zlib_header`.** CM is 8, CINFO is at most 7, and the two bytes as
+    one number are a multiple of 31. The fields are given by the bits
+    they take up, with the same definition of the bits of a byte as
+    Deflate uses. FLEVEL is read and nothing is asked of it.
+  - **`names_dictionary`.** The bytes begin with a header that has FDICT
+    set, and the next four are the identifier. What such a stream stands
+    for is not defined.
+  - **Two kinds, as for Deflate.** The relation takes a reading of
+    Deflate and passes it on. `zlib_stream` is with the RFC's reading and
+    `zlib_1_4_stream` with zlib's.
+  - **The trusted reading is now three files:** `Deflate.v`, 485 lines,
+    `DeflateZlib.v`, 77, and `ZlibStream.v`, 189.
+- **Reading note Z1 is decided, for now: the window in the header limits
+  nothing.** Peter decided it on this day. RFC 1950 does not say that the
+  window size limits the distances, and zlib 1.4 checks it only under
+  `INFLATE_STRICT`, which the default configuration does not define. So
+  the relation has no such rule, under either reading. A test has a
+  stream whose header names a window of 256 bytes and whose data has a
+  distance of 300.
+- **The decoder has its four answers.** `spec/format/ZlibDecode.v`, 86
+  lines. It checks the header, gives what follows to the Deflate decoder,
+  and compares the four bytes after the Deflate stream with the checksum.
+  For a header with FDICT set it answers that a dictionary is needed,
+  with the identifier, and goes no further.
+- **The theorems, in both directions and for both kinds.**
+  `spec/format/ZlibDecodeFacts.v`, 674 lines and 36 results.
+  - **`decode_zlib_as_exactly`.** The decoder answers decoded, with some
+    data and some count, exactly when that many bytes at the beginning
+    of the input are a zlib stream that stands for that data.
+  - **`decode_zlib_as_dictionary`.** It answers that a dictionary is
+    needed, with an identifier, exactly when the input begins with a
+    header that names one with that identifier.
+  - **`zlib_stream_as_unique`.** A zlib stream stands for one sequence
+    of data only.
+  - **The other answers mean what they mean for Deflate.**
+    `decode_zlib_as_kept`: an answer other than incomplete is final.
+    `invalid_begins_no_zlib_stream`: if the answer is invalid, no zlib
+    stream begins with the bytes. `zlib_stream_beginning_incomplete`:
+    every beginning of a zlib stream, short of the whole, is answered
+    incomplete.
+  - **What RFC 1950 asks of a decompressor.** `bad_header_invalid`,
+    `cm_not_8_invalid` and `wrong_check_invalid`: the decoder answers
+    invalid for two bytes that are not a header, and for a checksum that
+    is not that of the data.
+  - **`flevel_not_needed`.** What a stream stands for does not depend on
+    FLEVEL.
+  - **Nearly all of it was already done.** The proofs take the three
+    theorems about the Deflate decoder and add the header and the
+    checksum. The one new piece of work is `header_ok_iff`: the fields
+    the relation gives by bits are the ones the decoder finds by
+    division.
+- **`spec/format/ZlibTests.v` has 51 examples.** The example of 520 from
+  the RFC. Headers and bytes that are not headers. Streams: by hand for
+  no data, one byte and a short text, and four Deflate streams with the
+  wrapper put on. Each kind of rejection, input that ends too soon, and
+  a header that names a dictionary. One stream each way for the two
+  kinds.
+- **The trace for section 2 of RFC 1950 is filled in.** 22 entries of
+  `trace/zlib.toml` moved from pending. So did the one sentence of
+  `trace/adler32.toml` that waited for the zlib stream, which leaves
+  that file with none pending. Over the three files: 101 by a
+  definition, 16 by a theorem, 12 by a test, 30 not covered, 21 pending.
+  It was 83, 12, 11, 30 and 44. Of the 21, 9 are sentences of RFC 1950
+  about preset dictionaries and about compressors, 8 are the manual's
+  text for `uncompress`, and 4 are in the Deflate file.
+- **A new audit file, `audit/Zlib.v`: 40 results, all closed.** The
+  layer check now covers 24 files.
+- **Criteria 1 and 2 are met, as their rows read.** The relation for
+  Deflate and for the zlib wrapper is in Layer 1, is definitions only,
+  and its size is recorded above. The decoder has the four outcomes and
+  answers for every input. Criterion 3 now holds of the zlib stream too.
+- **Limits.**
+  - **Nothing here was compared with zlib.** `zlib_1_4_stream` says that
+    zlib checks the header and the checksum as the RFC asks and differs
+    only inside the compressed data. That is from reading `inflate.c`.
+    The differential test gives zlib raw Deflate only. A test of zlib
+    streams, through `inflate` with its header and through `uncompress`,
+    is the next step.
+  - **No zlib stream among the examples was made by zlib.** Each is a
+    Deflate stream with the header and checksum put on here. The stream
+    with the distance of 300 was also given, outside the build, to the
+    zlib 1.3.1 of the host, which decoded it. That is not the pinned
+    release and is not evidence kept.
+  - **The new trusted text has not been reviewed.** It is 189 lines.
+    Criterion 11 asks for a guide to it.
+  - **Z1 is decided for now.** If a later milestone gives the window of
+    the header a meaning, `zlib_stream` changes with it.
+  - **A stream with a preset dictionary is not a stream of the
+    relation.** So "no zlib stream begins with these bytes" means none
+    without a dictionary.
+  - **Invalid does not come as early as it could, here either.** The
+    decoder looks at the header when it has both bytes. One byte that
+    could begin no header is answered incomplete.
+  - **Not proven: that every sequence of data has a zlib stream.**
+  - **The 9 pending sentences of RFC 1950 are not for this milestone,**
+    but for the streaming model and for compression. One of them is
+    covered in part: a decompressor "must give an error indication" for
+    an unknown dictionary, where the model says that one is needed.

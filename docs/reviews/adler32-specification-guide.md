@@ -239,7 +239,7 @@ prose, and only a person can find one unconvincing.
 
 | File | Read | Ask |
 |---|---|---|
-| `trace/adler32.toml` | The 9 entries with `status = "not-covered"`, the 1 pending, and the notes on the 2 that name a C proof | Is each sentence of the sources mapped to the right thing? Is each reason for not covering a sentence a good one? |
+| `trace/adler32.toml` | The 9 entries with `status = "not-covered"`, and the notes on the 2 that name a C proof | Is each sentence of the sources mapped to the right thing? Is each reason for not covering a sentence a good one? |
 | `audit/preconditions-adler32.toml` | The 11 clauses with verdict `needed`, `promise` or `limit` | Is each demand on the caller really needed? Could a real caller know it has met it? |
 | `audit/mutants-adler32.toml` | All 4 entries | Is each surviving mutant harmless for the reason given? |
 | `env/build-check-allow.toml` | Both entries. They accept the same difference, once for each system the build check has run on. The Linux one is the one that counts. | Is the accepted difference between the built and the verified source harmless? |

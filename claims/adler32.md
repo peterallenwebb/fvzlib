@@ -4,6 +4,8 @@ Written 2026-11-26, for Milestone 1. Revised 2026-11-27: the step from the
 contracts to executions is now a theorem for whole programs, and the one
 obligation the claim relied on, T0003, is proven. The three sentences of
 the claim are unchanged. What they rest on is stated more exactly.
+Revised 2026-12-04, in one count only: the traceability sentence that was
+pending is now mapped. The claim and what it rests on are unchanged.
 
 This is a claim about one source file of zlib, the smallest of fifteen. It
 is not a claim about zlib. Nothing here says that inflate or deflate is
@@ -271,10 +273,11 @@ None of this is proof. It bears on whether the specifications are right and
 whether the proofs mean what they seem to.
 
 - **Traceability.** The 31 sentences about Adler-32 in RFC 1950 and
-  `zlib.h` are each mapped: 13 to a definition, 7 to a theorem, 1 to a
-  test, 9 marked not covered with a reason, and 1 pending. The pending one
-  belongs to the stream format of a later milestone. Two of the 31 are
-  mapped to items in the C proofs, so they are covered for this
+  `zlib.h` are each mapped: 14 to a definition, 7 to a theorem, 1 to a
+  test, and 9 marked not covered with a reason. None is pending. One was
+  until 2026-12-04, when the stream format it belongs to was defined. It
+  is mapped to that definition, which is outside this claim. Two of the
+  31 are mapped to items in the C proofs, so they are covered for this
   configuration only, and each entry says so.
 - **Two readings of the RFC agree.** Adler-32 is defined once from the
   prose of RFC 1950 and once from its sample code, and the two are proven

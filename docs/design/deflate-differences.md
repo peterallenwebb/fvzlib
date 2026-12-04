@@ -123,6 +123,35 @@ bytes at different points. Neither changes which bytes are a stream.
   full. zlib reads on, takes every code length to be zero, and then
   rejects the block for having no code for its end.
 
+## The zlib stream
+
+The table is about the compressed data. Around it a zlib stream has a
+header of two bytes and a checksum, which RFC 1950 defines. Since
+2026-12-04 there are two definitions of that too, in
+`spec/format/ZlibStream.v`:
+
+- **`zlib_stream`,** the header and checksum of RFC 1950 around a Deflate
+  stream as RFC 1951 has it.
+- **`zlib_1_4_stream`,** the same around a Deflate stream as zlib reads
+  it.
+
+Both are one relation, `zlib_stream_as`, given a reading of Deflate. So
+they differ in the four rows of the table and in nothing else. The
+examples `zlib_1_4_takes_284_for_258` and `rfc_takes_31_distance_codes`
+in `spec/format/ZlibTests.v` show one row each way.
+
+**No difference is known in the header or the checksum.** As `inflate.c`
+reads, zlib asks that the two bytes of the header be a multiple of 31,
+that the method be 8, that the window be no more than 32K, and that the
+last four bytes be the Adler-32 of the data. That is what the RFC asks.
+
+**This rests on reading alone.** No test gives zlib streams to zlib and to
+the decoder for `zlib_1_4_stream` yet.
+
+zlib has one more rule that it does not use as built. Under
+`INFLATE_STRICT` it rejects a distance greater than the window the header
+names. Neither definition has that rule: see reading note Z1.
+
 ## What is missing
 
 - **Ledger entries.** The specification says that a difference the manual
@@ -138,5 +167,7 @@ bytes at different points. Neither changes which bytes are a stream.
 - **The search of the manual was of `zlib.h` only,** for the words that
   name these things. The FAQ and the other files of zlib's `doc`
   directory were searched for the same words and say nothing of them.
-- **Windows smaller than 32K, preset dictionaries, and the zlib and gzip
-  wrappers** are outside both definitions.
+- **A test of the zlib stream against zlib.** The fixed set is raw Deflate
+  only.
+- **Windows smaller than 32K, preset dictionaries, and the gzip wrapper**
+  are outside the definitions.
