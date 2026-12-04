@@ -1,0 +1,902 @@
+#!/usr/bin/env python3
+"""Differential test: the decoders of the zlib stream against zlib.
+
+This is the part of `make differential` that is about the zlib stream of
+RFC 1950.  tools/check_differential.py builds zlib three ways and then
+calls check() here, after the part that is about Deflate.
+
+The fixed set of inputs is
+
+  * every pair of header bytes, 65,536 of them, each with the same six
+    bytes after it: a Deflate stream that stands for no data, and the
+    checksum of no data;
+  * the cases of tests/differential/zlib_cases.txt, written by hand;
+  * streams that zlib's compress2() makes, from the data of each vector of
+    spec/format/DeflateVectors.v at each of the levels LEVELS: whole, with
+    three bytes after it, and cut short.  A stream of at most
+    EVERY_BEGINNING bytes is cut at every byte, a longer one at each of
+    its first three bytes, at every STEP bytes, and at each of its last
+    eight;
+  * each case of tests/differential/deflate_cases.txt with the header
+    120, 156 before it, and, if it is decoded, the checksum of the data
+    after the bytes that are used.
+
+Every input is given to
+
+  * zlib's inflate() after inflateInit(), in each of the three builds,
+    twice: everything in one call, and one byte of input and one byte of
+    room for output at a time;
+  * zlib's uncompress2() and uncompress(), in each of the three builds;
+  * the decoder of the RFCs' reading, `decode_zlib` of
+    spec/format/ZlibDecode.v, which Rocq evaluates;
+  * the decoder of zlib's reading, `decode_zlib_1_4` of
+    spec/format/ZlibDecodeFacts.v, which Rocq evaluates too.
+
+What must hold, or the test fails:
+
+  * the three builds of zlib print the same, and the build with the
+    checkers reports nothing;
+  * inflate() answers the same whether it is given everything at once or
+    a byte at a time;
+  * uncompress2() returns Z_OK, with the same data from the same number
+    of bytes, exactly when inflate() decodes, and Z_DATA_ERROR otherwise.
+    uncompress() returns the same, given room for exactly the data;
+  * for every pair of header bytes, zlib and both decoders answer the
+    same of three: decoded, invalid, or a dictionary is needed;
+  * zlib and the decoder of the RFCs' reading answer what each case
+    expects.  A case written by hand says what, and it is expected
+    exactly.  A stream made by zlib is decoded to its data, with the
+    bytes after it left alone, and every cut of it is answered
+    incomplete.  A case of Deflate with the header before it is answered
+    as that case expects of Deflate, known differences included;
+  * the decoder of zlib's reading agrees with zlib on every input: on
+    whether it is decoded, to what data and from how many bytes, and on
+    whether a dictionary is needed, with what identifier.  Here no case
+    is an exception.  Where zlib does not decode, the two must also agree
+    on invalid or incomplete, except for the cases of Deflate that allow
+    either.
+
+The decoders' answers are checked by Rocq's kernel, which runs them on
+every case, as in tools/deflate_differential.py.
+
+What this does not test: inflateInit2() with a window smaller than 32K
+or with a window of 0, where zlib treats the header otherwise; a preset
+dictionary beyond the answer that one is needed; uncompress() with too
+little room.
+"""
+import dataclasses
+import os
+import pathlib
+import re
+import sys
+import time
+
+import deflate_differential as deflate
+from deflate_differential import Failed, run
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+TESTS = ROOT / "tests" / "differential"
+CASES = TESTS / "zlib_cases.txt"
+HARNESS = "zlib_cases"
+CLASSES = ("decoded", "invalid", "incomplete", "dictionary")
+WHO = ("model", "zlib")
+HEADER = bytes([120, 156])          # before each case of Deflate
+AFTER_HEADER = bytes([3, 0, 0, 0, 0, 1])    # after each pair of bytes
+IDENTIFIER = 0x03000000             # the first four of them, as DICTID
+LEVELS = (0, 1, 5, 6, 9)            # FLEVEL is 0, 0, 1, 2, 3
+EVERY_BEGINNING = 64
+STEP = 128
+AFTER = bytes([1, 2, 3])
+GROUP = 100         # cases in one Rocq definition
+Z_DATA_ERROR = -3
+HEADER_MESSAGES = ("incorrect header check", "unknown compression method",
+                   "invalid window size")
+WRAPPER_MESSAGES = HEADER_MESSAGES + ("incorrect data check",)
+
+
+@dataclasses.dataclass
+class Case:
+    name: str
+    source: str             # hand, wrapped, stream, after, beginning
+    input: bytes = b""
+    kind: str = ""          # decoded, invalid, incomplete, dictionary,
+                            # no-stream, difference
+    data: bytes = b""       # for decoded and difference
+    used: int = None        # for decoded, if not all of the input
+    message: str = None     # for invalid
+    id: int = None          # for dictionary
+    difference: str = None  # for difference
+    loose: bool = False     # our decoders may answer invalid or incomplete
+
+
+@dataclasses.dataclass(frozen=True)
+class Answer:
+    kind: str
+    used: int = None
+    data: bytes = None
+    why: str = None
+    id: int = None
+
+    def __str__(self):
+        if self.kind == "decoded":
+            return (f"decoded, {len(self.data)} bytes of data from "
+                    f"{self.used} of input")
+        if self.kind == "invalid":
+            return f"invalid ({self.why})"
+        if self.kind == "dictionary":
+            return f"dictionary {self.id}"
+        if self.kind == "returns":
+            return f"returns {self.why}"
+        return self.kind
+
+
+def adler32(data):
+    """The Adler-32 of RFC 1950.  Used only to make inputs: zlib and the
+    decoders each check what it makes."""
+    s1, s2 = 1, 0
+    for byte in data:
+        s1 = (s1 + byte) % 65521
+        s2 = (s2 + s1) % 65521
+    return s2 * 65536 + s1
+
+
+def check_bytes(data):
+    return adler32(data).to_bytes(4, "big")
+
+
+# ---- the cases written by hand --------------------------------------------
+
+def bytes_of(words, where):
+    out = bytearray()
+    for word in words:
+        m = re.fullmatch(r"(\d+)(?:(\.\.|x)(\d+))?", word)
+        if not m:
+            raise Failed(f"{where}: cannot read {word}")
+        first, how = int(m.group(1)), m.group(2)
+        second = int(m.group(3)) if how else None
+        if first > 255 or (how == ".." and not first <= second <= 255):
+            raise Failed(f"{where}: {word} is not bytes")
+        if how == "..":
+            out += bytes(range(first, second + 1))
+        else:
+            out += bytes([first]) * (second if how else 1)
+    return bytes(out)
+
+
+def expectation(case, words, where):
+    if case.kind:
+        raise Failed(f"{where}: a second `expect`")
+    if not words:
+        raise Failed(f"{where}: `expect` what?")
+    case.kind, rest = words[0], words[1:]
+    if case.kind == "decoded" and not rest:
+        pass
+    elif (case.kind == "decoded" and len(rest) == 2 and rest[0] == "used"
+          and rest[1].isdigit()):
+        case.used = int(rest[1])
+    elif case.kind == "invalid" and rest:
+        case.message = " ".join(rest)
+    elif case.kind == "incomplete" and not rest:
+        pass
+    elif case.kind == "dictionary" and len(rest) == 1 and rest[0].isdigit():
+        case.id = int(rest[0])
+    else:
+        raise Failed(f"{where}: cannot read `expect {' '.join(words)}`")
+
+
+def read_cases(text):
+    """The cases of zlib_cases.txt."""
+    cases, case = [], None
+
+    def finish():
+        if case is None:
+            return
+        if not case.kind:
+            raise Failed(f"case {case.name}: needs an `expect`")
+        if case.data and case.kind != "decoded":
+            raise Failed(f"case {case.name}: data, and it is not decoded")
+        cases.append(case)
+
+    for number, line in enumerate(text.splitlines(), 1):
+        where = f"{CASES.name}:{number}"
+        words = line.split("#")[0].split()
+        if not words:
+            continue
+        if not line[0].isspace():
+            finish()
+            case = None
+            if (words[0] != "case" or len(words) != 2
+                    or not re.fullmatch(r"\w+", words[1])):
+                raise Failed(f"{where}: cannot read this line")
+            case = Case(words[1], "hand")
+        elif case is None:
+            raise Failed(f"{where}: not in a case")
+        elif words[0] == "expect":
+            expectation(case, words[1:], where)
+        elif words[0] == "bytes":
+            case.input += bytes_of(words[1:], where)
+        elif words[0] == "adler":
+            case.input += check_bytes(bytes_of(words[1:], where))
+        elif words[0] == "data":
+            case.data += bytes_of(words[1:], where)
+        else:
+            raise Failed(f"{where}: cannot read this line")
+    finish()
+    return cases
+
+
+# ---- the cases of Deflate, with a header ----------------------------------
+
+def wrapped():
+    """Each case of deflate_cases.txt as a zlib stream, and the known
+    differences of that file."""
+    differences, cases = deflate.read_cases(deflate.CASES.read_text())
+    out = []
+    for d in cases:
+        case = Case(f"deflate_{d.name}", "wrapped", kind=d.kind)
+        if d.kind == "decoded":
+            count = deflate.used(d)
+            case.input = (HEADER + d.input[:count] + check_bytes(d.data)
+                          + d.input[count:])
+            case.data, case.used = d.data, 2 + count + 4
+        elif d.kind == "difference":
+            case.difference = d.difference
+            case.input = HEADER + d.input
+            if d.data is not None:      # one of them decodes
+                case.input += check_bytes(d.data)
+                case.data = d.data
+        else:
+            case.input = HEADER + d.input
+            case.message = d.message
+            case.loose = d.kind == "invalid"
+        out.append(case)
+    return differences, out
+
+
+# ---- the streams zlib makes -----------------------------------------------
+
+def requests():
+    """(name, level, data) for each stream to ask zlib for: the data of
+    each vector of DeflateVectors.v, once, at each level."""
+    data_of = {}
+    for name, data, _ in deflate.vectors():
+        if data not in data_of.values():
+            data_of[name] = data
+    return [(f"{name}_level_{level}", level, data)
+            for name, data in data_of.items() for level in LEVELS]
+
+
+def cuts(length):
+    if length <= EVERY_BEGINNING:
+        return range(1, length)
+    return sorted(set(range(1, 4)) | set(range(STEP, length, STEP))
+                  | set(range(length - 8, length)))
+
+
+def from_streams(made):
+    """The cases from the streams zlib made: (name, data, stream)."""
+    cases = []
+    for name, data, stream in made:
+        cases.append(Case(f"zlib_{name}", "stream", stream, "decoded",
+                          data=data))
+        cases.append(Case(f"zlib_{name}_and_3_more", "after", stream + AFTER,
+                          "decoded", data=data, used=len(stream)))
+        for count in cuts(len(stream)):
+            cases.append(Case(f"zlib_{name}_first_{count}", "beginning",
+                              stream[:count], "incomplete"))
+    return cases
+
+
+# ---- what a case requires -------------------------------------------------
+
+def allowed(case, differences):
+    """For zlib and for the decoder of the RFCs' reading, the answers the
+    case allows."""
+    if case.kind in ("decoded", "incomplete", "dictionary"):
+        return {who: {case.kind} for who in WHO}
+    if case.kind == "no-stream":
+        return {who: {"invalid", "incomplete"} for who in WHO}
+    if case.kind == "invalid":
+        return {"model": ({"invalid", "incomplete"} if case.loose
+                          else {"invalid"}),
+                "zlib": {"invalid"}}
+    return {who: {differences[case.difference][who]} for who in WHO}
+
+
+def used(case):
+    return len(case.input) if case.used is None else case.used
+
+
+def judge(case, answer, may):
+    """Fail unless zlib's answer is one the case allows."""
+    if answer.kind not in may:
+        raise Failed(f"case {case.name}: zlib answers {answer}, and the "
+                     f"case expects {' or '.join(sorted(may))}")
+    if answer.kind == "decoded" and (answer.data != case.data
+                                     or answer.used != used(case)):
+        raise Failed(f"case {case.name}: zlib answers {answer}, and the "
+                     f"case expects {len(case.data)} bytes of data from "
+                     f"{used(case)} of input"
+                     + ("" if answer.data == case.data
+                        else ", or the data differs"))
+    if answer.kind == "dictionary" and answer.id != case.id:
+        raise Failed(f"case {case.name}: zlib asks for the dictionary "
+                     f"{answer.id}, and the case expects {case.id}")
+    if case.kind == "invalid" and answer.why != case.message:
+        raise Failed(f"case {case.name}: zlib's message is "
+                     f"\"{answer.why}\", and the case expects "
+                     f"\"{case.message}\"")
+
+
+def judge_self_test(cases, zlib, may):
+    """The comparison of zlib's answer with a case can fail: other data,
+    another count of bytes used, another answer, another message, another
+    identifier."""
+    def caught(at, answer):
+        try:
+            judge(cases[at], answer, may[at]["zlib"])
+        except Failed:
+            return True
+        return False
+
+    decoded = next(i for i, c in enumerate(cases)
+                   if c.kind == "decoded" and c.data)
+    invalid = next(i for i, c in enumerate(cases) if c.kind == "invalid")
+    asks = next(i for i, c in enumerate(cases) if c.kind == "dictionary")
+    good = zlib[decoded]
+    trials = [
+        (decoded, dataclasses.replace(
+            good, data=good.data[:-1] + bytes([good.data[-1] ^ 1]))),
+        (decoded, dataclasses.replace(good, data=good.data[:-1])),
+        (decoded, dataclasses.replace(good, used=good.used + 1)),
+        (decoded, Answer("incomplete")),
+        (decoded, Answer("invalid", why="incorrect data check")),
+        (decoded, Answer("dictionary", id=1)),
+        (invalid, dataclasses.replace(zlib[invalid], why="another message")),
+        (invalid, Answer("incomplete")),
+        (invalid, Answer("decoded", used=0, data=b"")),
+        (asks, Answer("dictionary", id=zlib[asks].id + 1)),
+        (asks, Answer("invalid", why="incorrect header check")),
+    ]
+    for at, answer in trials:
+        if caught(at, zlib[at]) or not caught(at, answer):
+            raise Failed(f"self-test: for case {cases[at].name}, the "
+                         f"answer {answer} in place of zlib's was not "
+                         f"caught")
+    return len(trials)
+
+
+def wanted(case, may):
+    """The Rocq term for what the case requires of the decoder of the
+    RFCs' reading."""
+    if may == {"decoded"}:
+        return f'Decodes "{case.data.hex()}" {used(case)}'
+    if may == {"dictionary"}:
+        return f"Asks {case.id}"
+    if may == {"incomplete"}:
+        return "Stops"
+    if may == {"invalid"}:
+        return "Rejects"
+    return "Fails"
+
+
+def as_zlib(case, answer):
+    """The Rocq term for what zlib answered, which the decoder of zlib's
+    reading must answer too."""
+    if answer.kind == "decoded":
+        return f'Decodes "{answer.data.hex()}" {answer.used}'
+    if answer.kind == "dictionary":
+        return f"Asks {answer.id}"
+    if case.loose or case.kind in ("no-stream", "difference"):
+        return "Fails"
+    return "Rejects" if answer.kind == "invalid" else "Stops"
+
+
+# ---- zlib -----------------------------------------------------------------
+
+def build(where, name, cflags):
+    env = dict(os.environ)
+    flags = (cflags or "-O2").split()
+    built = run(["cc", *flags, "-Wall", "-Wextra", "-I", ".",
+                 str(TESTS / f"{HARNESS}.c"), "libz.a", "-o", HARNESS],
+                where, env)
+    if built.returncode != 0 or built.stderr:
+        raise Failed(f"{name}: compiling {HARNESS}.c failed\n"
+                     f"{built.stderr[-4000:]}")
+
+
+def ask(where, name, lines, *arguments):
+    """Give the harness in `where` the lines, and return what it
+    printed."""
+    env = dict(os.environ)
+    env["ASAN_OPTIONS"] = "detect_leaks=0:abort_on_error=0"
+    env["UBSAN_OPTIONS"] = "print_stacktrace=1:halt_on_error=1"
+    out = run([f"./{HARNESS}", *arguments], where, env, lines)
+    if out.returncode != 0 or out.stderr:
+        raise Failed(f"{name}: {HARNESS} exited with status "
+                     f"{out.returncode}\n{out.stderr[-4000:]}")
+    return out.stdout
+
+
+def ask_all(work, variants, lines, what, *arguments):
+    """Ask each build, require the same of each, and return the rows."""
+    outputs = {}
+    for name, _, _ in variants:
+        outputs[name] = ask(work / name, name, lines, *arguments)
+        (work / f"zlib-{what}-{name}.txt").write_text(outputs[name])
+    first = variants[0][0]
+    for name in outputs:
+        if outputs[name] != outputs[first]:
+            raise Failed(f"the {name} build and the {first} build answer "
+                         f"differently; compare build/differential/"
+                         f"zlib-{what}-{name}.txt and zlib-{what}-"
+                         f"{first}.txt")
+    rows = [line.split() for line in outputs[first].splitlines()]
+    names = [line.split()[0] for line in lines.splitlines()]
+    if [r[0] for r in rows] != names:
+        raise Failed(f"{HARNESS} did not print one line for each input")
+    return rows
+
+
+def answer_of(word, where):
+    parts = word.split(":")
+    if parts[0] == "decoded" and len(parts) == 3:
+        return Answer("decoded", used=int(parts[1]),
+                      data=b"" if parts[2] == "-" else bytes.fromhex(parts[2]))
+    if parts[0] == "invalid" and len(parts) == 2:
+        return Answer("invalid", why=parts[1].replace("_", " "))
+    if parts[0] == "dictionary" and len(parts) == 2:
+        return Answer("dictionary", id=int(parts[1]))
+    if parts[0] == "returns" and len(parts) == 2:
+        return Answer("returns", why=parts[1])
+    if word in ("incomplete", "huge"):
+        return Answer(word)
+    raise Failed(f"{where}: cannot read the answer {word[:60]}")
+
+
+def one_answer(row):
+    """zlib's answer for a row of the harness, after requiring that its
+    three answers are one."""
+    name = row[0]
+    if len(row) != 4:
+        raise Failed(f"{name}: {HARNESS} did not print three answers")
+    whole, pieces, by_uncompress = (answer_of(w, name) for w in row[1:])
+    if whole != pieces:
+        raise Failed(f"case {name}: inflate answers {whole} given "
+                     f"everything at once, and {pieces} given a byte at a "
+                     f"time")
+    expected = (whole if whole.kind == "decoded"
+                else Answer("returns", why=str(Z_DATA_ERROR)))
+    if by_uncompress != expected:
+        raise Failed(f"case {name}: inflate answers {whole}, and "
+                     f"uncompress {by_uncompress}")
+    if whole.kind not in CLASSES:
+        raise Failed(f"case {name}: zlib answers {whole}")
+    return whole
+
+
+def one_answer_self_test():
+    """The comparison of the three answers of the harness can fail."""
+    good = ["x", "decoded:9:61", "decoded:9:61", "decoded:9:61"]
+    bad = ["x", "incomplete", "incomplete", f"returns:{Z_DATA_ERROR}"]
+    trials = [
+        [good[0], good[1], "decoded:8:61", good[3]],
+        [good[0], good[1], good[2], "decoded:9:62"],
+        [good[0], good[1], good[2], f"returns:{Z_DATA_ERROR}"],
+        [bad[0], bad[1], "invalid:incorrect_data_check", bad[3]],
+        [bad[0], bad[1], bad[2], "returns:-5"],
+        [bad[0], bad[1], bad[2], "decoded:0:-"],
+        ["x", "huge", "huge", f"returns:{Z_DATA_ERROR}"],
+    ]
+    one_answer(good)
+    one_answer(bad)
+    for row in trials:
+        try:
+            one_answer(row)
+        except Failed:
+            continue
+        raise Failed(f"self-test: the answers {' '.join(row[1:])} were "
+                     f"taken for one")
+    return len(trials)
+
+
+def header_digit(name, answer):
+    """The digit of ZlibHarness.v for zlib's answer to a pair of header
+    bytes."""
+    if answer == Answer("decoded", used=8, data=b""):
+        return "0"
+    if answer.kind == "invalid" and answer.why in HEADER_MESSAGES:
+        return "1"
+    if answer == Answer("dictionary", id=IDENTIFIER):
+        return "3"
+    raise Failed(f"{name}: zlib answers {answer}, which is none of the "
+                 f"three answers there are for a header")
+
+
+# ---- the model ------------------------------------------------------------
+
+PREAMBLE = """(* Generated by tools/zlib_differential.py.  Do not edit. *)
+From Stdlib Require Import ZArith List PrimString.
+From fvzlib.format Require Import ZlibDecode ZlibDecodeFacts.
+From fvzlib.tests.differential Require Import ZlibHarness.
+Import ListNotations.
+Local Open Scope pstring_scope.
+Local Open Scope list_scope.
+Local Open Scope Z_scope.
+"""
+
+
+def case_list(terms, zlib_terms, table=None):
+    """The two lists of ZlibHarness.v, and the table if one is given."""
+    out = [PREAMBLE]
+    for name, items in (("cases", terms), ("zlib_cases", zlib_terms)):
+        groups = [items[i:i + GROUP] for i in range(0, len(items), GROUP)]
+        for n, group in enumerate(groups):
+            out.append(f"Definition {name}_{n} : list case := [\n  "
+                       + ";\n  ".join(group) + "\n].\n")
+        out.append(f"Definition {name} : list case :=\n  "
+                   + " ++ ".join([f"{name}_{n}" for n in range(len(groups))]
+                                 + ["[]"]) + ".\n")
+    if table is not None:
+        out.append(f'Definition table : string :=\n  "{table}".\n')
+    return "\n".join(out)
+
+
+AGREE = """
+Example count : Z.of_nat (List.length cases) = {count}.
+Proof. vm_compute. reflexivity. Qed.
+
+(* The decoders are run on every case when the kernel checks these at
+   Qed. *)
+Example all_agree : failures cases = [].
+Proof. vm_cast_no_check (eq_refl (@nil Z)). Qed.
+
+Example zlib_reading_agrees :
+  failures_with decode_zlib_1_4 zlib_cases = [].
+Proof. vm_cast_no_check (eq_refl (@nil Z)). Qed.
+"""
+
+HEADERS_AGREE = """
+Example headers_agree : header_failures decode_zlib table = [].
+Proof. vm_cast_no_check (eq_refl (@nil Z)). Qed.
+"""
+
+ZLIB_HEADERS_AGREE = """
+Example zlib_reading_headers_agree :
+  header_failures decode_zlib_1_4 table = [].
+Proof. vm_cast_no_check (eq_refl (@nil Z)). Qed.
+"""
+
+PRINT = """
+Set Printing Depth 10000000.
+Set Printing Width 100.
+"""
+
+
+def model(rocq, flags, terms, zlib_terms, table):
+    """Run the decoders on every case and on every header.  The decoder of
+    the RFCs' reading is run once for its answers, which are returned.
+    Then both are run for the kernel to check what is required.  Also
+    returned: the cases that fail for each decoder, and the pairs of
+    header bytes that do."""
+    def compile_file(name):
+        return run(["rocq", "compile", *flags, f"{name}.v"], rocq)
+
+    (rocq / "ZlibCases.v").write_text(case_list(terms, zlib_terms, table))
+    result = compile_file("ZlibCases")
+    if result.returncode != 0:
+        raise Failed("the cases of the zlib stream do not compile\n"
+                     + result.stderr[-4000:])
+    require = ("From fvzlib.tests.differential Require Import "
+               "ZlibCases.\n")
+    (rocq / "ZlibAnswers.v").write_text(
+        PREAMBLE + require + PRINT + "Eval vm_compute in answers cases.\n")
+    answers, = deflate.numbers(compile_file("ZlibAnswers"),
+                               "evaluating the decoder", 1)
+    if len(answers) != len(terms) or not set(answers) <= {0, 1, 2, 3}:
+        raise Failed("Rocq printed something other than one answer for "
+                     "each case")
+    answers = [CLASSES[a] for a in answers]
+    (rocq / "ZlibAgree.v").write_text(
+        PREAMBLE + require + AGREE.format(count=len(terms))
+        + HEADERS_AGREE + ZLIB_HEADERS_AGREE)
+    if compile_file("ZlibAgree").returncode != 0:
+        (rocq / "ZlibFailures.v").write_text(
+            PREAMBLE + require + PRINT
+            + "Eval vm_compute in failures cases.\n"
+            + "Eval vm_compute in failures_with decode_zlib_1_4 "
+              "zlib_cases.\n"
+            + "Eval vm_compute in header_failures decode_zlib table.\n"
+            + "Eval vm_compute in header_failures decode_zlib_1_4 table.\n")
+        found = deflate.numbers(compile_file("ZlibFailures"),
+                                "finding the cases that fail", 4)
+        if not any(found):
+            raise Failed("the kernel refuses the cases of the zlib "
+                         "stream, and no case is found to fail")
+        return answers, found
+    return answers, [[], [], [], []]
+
+
+def self_test(rocq, flags, cases, terms):
+    """The kernel's check can fail: for one case of each kind of
+    requirement, a requirement the decoder does not meet is caught."""
+    def compiles(name, term):
+        (rocq / f"{name}.v").write_text(
+            case_list([term], []) + AGREE.format(count=1))
+        return run(["rocq", "compile", *flags, f"{name}.v"],
+                   rocq).returncode == 0
+
+    wrong = {"Stops": "Rejects", "Rejects": "Stops",
+             "Fails": 'Decodes "" 0'}
+    tried = []
+    for form in ("Decodes", "Asks", "Stops", "Rejects", "Fails"):
+        at = next((i for i, t in enumerate(terms)
+                   if t.split(", ", 1)[1].startswith(form)), None)
+        if at is None:
+            raise Failed(f"self-test: no case requires {form}")
+        source, requirement = terms[at][1:-1].split(", ", 1)
+        if form in ("Decodes", "Asks"):
+            altered = re.sub(r"\d+$", lambda m: str(int(m.group()) + 1),
+                             requirement)
+        else:
+            altered = wrong[form]
+        if not compiles("ZlibOne", f"({source}, {requirement})"):
+            raise Failed(f"self-test: case {cases[at].name} alone does "
+                         f"not compile")
+        if compiles("ZlibAltered", f"({source}, {altered})"):
+            raise Failed(f"self-test: case {cases[at].name} with the "
+                         f"requirement changed from {form} was not caught")
+        tried.append(form)
+    return tried
+
+
+def zlib_self_test(rocq, flags, cases, terms, zlib_terms):
+    """The check of zlib's reading can fail: an answer other than zlib's
+    is caught, for an input zlib decodes and for one it does not."""
+    def compiles(name, zlib_term):
+        (rocq / f"{name}.v").write_text(
+            case_list([terms[0]], [zlib_term]) + AGREE.format(count=1))
+        return run(["rocq", "compile", *flags, f"{name}.v"],
+                   rocq).returncode == 0
+
+    for decoded in (True, False):
+        at = next(i for i, t in enumerate(zlib_terms)
+                  if t.split(", ", 1)[1].startswith("Decodes") == decoded)
+        source, answer = zlib_terms[at][1:-1].split(", ", 1)
+        other = "Fails" if decoded else 'Decodes "" 0'
+        if not compiles("ZlibOne", f"({source}, {answer})"):
+            raise Failed(f"self-test: zlib's answer for {cases[at].name} "
+                         f"alone does not compile")
+        if compiles("ZlibAltered", f"({source}, {other})"):
+            raise Failed(f"self-test: for {cases[at].name}, an answer "
+                         f"other than zlib's was not caught")
+
+
+def header_self_test(rocq, flags, table):
+    """The check of the headers can fail: for one pair of each answer, a
+    table with another answer there is caught, by each decoder."""
+    def compiles(name, changed, statement):
+        (rocq / f"{name}.v").write_text(
+            case_list([], [], changed) + statement)
+        return run(["rocq", "compile", *flags, f"{name}.v"],
+                   rocq).returncode == 0
+
+    other = {"0": "1", "1": "0", "3": "0"}
+    tried = 0
+    for statement in (HEADERS_AGREE, ZLIB_HEADERS_AGREE):
+        if not compiles("ZlibOne", table, statement):
+            raise Failed("self-test: the table of headers alone does not "
+                         "compile")
+        for digit in other:
+            at = table.index(digit)
+            changed = table[:at] + other[digit] + table[at + 1:]
+            if compiles("ZlibAltered", changed, statement):
+                raise Failed(f"self-test: another answer for the header "
+                             f"{at // 256}, {at % 256} was not caught")
+            tried += 1
+    return tried
+
+
+# ---- the check ------------------------------------------------------------
+
+def check(work, variants, rocq, flags, report):
+    """Run the fixed set.  `work` has a built copy of zlib for each of
+    `variants`, and `rocq` is a directory to compile generated files in."""
+    began = time.time()
+    for name, _, cflags in variants:
+        build(work / name, name, cflags)
+
+    # ---- the streams zlib makes ----
+    asked = requests()
+    rows = ask_all(work, variants,
+                   "".join(f"{name} {level} {data.hex() or '-'}\n"
+                           for name, level, data in asked),
+                   "streams", "make")
+    made = []
+    for (name, level, data), row in zip(asked, rows):
+        if len(row) != 2:
+            raise Failed(f"{name}: {HARNESS} did not print a stream")
+        made.append((name, data, bytes.fromhex(row[1])))
+
+    # ---- the fixed set ----
+    differences, from_deflate = wrapped()
+    cases = read_cases(CASES.read_text()) + from_streams(made) + from_deflate
+    names = [c.name for c in cases]
+    if len(set(names)) != len(names):
+        raise Failed("two cases of the zlib stream have the same name")
+
+    # ---- zlib on the cases ----
+    rows = ask_all(work, variants,
+                   "".join(f"{c.name} {c.input.hex() or '-'}\n"
+                           for c in cases), "cases")
+    zlib, terms, zlib_terms, may = [], [], [], []
+    for case, row in zip(cases, rows):
+        answer = one_answer(row)
+        allow = allowed(case, differences)
+        judge(case, answer, allow["zlib"])
+        zlib.append(answer)
+        may.append(allow)
+        terms.append(f'("{case.input.hex()}", '
+                     f'{wanted(case, allow["model"])})')
+        zlib_terms.append(f'("{case.input.hex()}", '
+                          f'{as_zlib(case, answer)})')
+
+    # ---- zlib on every header ----
+    pairs = [(cmf, flg) for cmf in range(256) for flg in range(256)]
+    rows = ask_all(work, variants,
+                   "".join(f"header_{cmf:02x}{flg:02x} "
+                           f"{(bytes([cmf, flg]) + AFTER_HEADER).hex()}\n"
+                           for cmf, flg in pairs), "headers")
+    header_answers = [one_answer(row) for row in rows]
+    table = "".join(header_digit(row[0], answer)
+                    for row, answer in zip(rows, header_answers))
+
+    # ---- the model ----
+    (rocq / "ZlibHarness.v").write_text(
+        (TESTS / "ZlibHarness.v").read_text())
+    built = run(["rocq", "compile", *flags, "ZlibHarness.v"], rocq)
+    if built.returncode != 0:
+        raise Failed("compiling ZlibHarness.v failed\n"
+                     + built.stderr[-4000:])
+    started = time.time()
+    answers, (failing, zlib_failing, headers_failing,
+              zlib_headers_failing) = model(rocq, flags, terms, zlib_terms,
+                                            table)
+    (work / "zlib.txt").write_text("".join(
+        f"{c.name}  model: {a}  zlib: {z}\n"
+        for c, a, z in zip(cases, answers, zlib)))
+    for case, answer, allow in zip(cases, answers, may):
+        if answer not in allow["model"]:
+            raise Failed(f"case {case.name}: the model answers {answer}, "
+                         f"and the case expects "
+                         f"{' or '.join(sorted(allow['model']))}")
+    if failing:
+        raise Failed("the model does not answer these cases of the zlib "
+                     "stream with the data, the number of bytes used or "
+                     "the identifier that the case expects: "
+                     + ", ".join(cases[i].name for i in failing))
+    if zlib_failing:
+        raise Failed("zlib and the decoder of zlib's reading answer these "
+                     "cases of the zlib stream differently: "
+                     + ", ".join(cases[i].name for i in zlib_failing))
+    for who, pairs_failing in (("the RFCs'", headers_failing),
+                               ("zlib's", zlib_headers_failing)):
+        if pairs_failing:
+            raise Failed(f"zlib and the decoder of {who} reading answer "
+                         f"differently for these pairs of header bytes: "
+                         + ", ".join(f"{p // 256} {p % 256}"
+                                     for p in pairs_failing[:40]))
+    seconds = round(time.time() - started)
+
+    # ---- the report ----
+    sources = {}
+    for case in cases:
+        sources[case.source] = sources.get(case.source, 0) + 1
+    report.append(
+        f"zlib stream cases: {len(cases)} inputs, "
+        f"{sum(len(c.input) for c in cases)} bytes: {sources['hand']} made "
+        f"by hand, {sources['stream']} streams made by compress2, the same "
+        f"{sources['after']} with {len(AFTER)} bytes after, "
+        f"{sources['beginning']} beginnings of them, and "
+        f"{sources['wrapped']} cases of Deflate with a header")
+    report.append(
+        f"  streams: compress2 made {len(made)}, from {len(made) // len(LEVELS)}"
+        f" sequences of data at the levels "
+        f"{', '.join(str(level) for level in LEVELS)}, the same in each "
+        f"of the three builds, and uncompress gave the data back")
+    report.append(
+        "  zlib: the three builds answer the same, the checked build "
+        "reports nothing, and inflate answers the same given everything "
+        "at once or a byte at a time")
+    report.append(
+        "  uncompress: uncompress2 returns Z_OK with the same data from "
+        "the same number of bytes where inflate decodes, and Z_DATA_ERROR "
+        "where it does not, and uncompress returns the same, given room "
+        "for exactly the data")
+    report.append(
+        f"  model: Rocq ran both decoders on all {len(cases)} and on "
+        f"every header, and its kernel checked what each requires "
+        f"({seconds} seconds)")
+    report.append(
+        f"  zlib's reading: the decoder of it and zlib agree on all "
+        f"{len(cases)}, on what is decoded, to what data and from how many "
+        f"bytes, and on what dictionary is needed, with no exception")
+    count = {k: sum(a == k for a in answers) for k in CLASSES}
+    report.append(
+        f"  model and zlib answer as each case expects: {count['decoded']} "
+        f"decoded by the model, {count['invalid']} invalid, "
+        f"{count['incomplete']} incomplete, {count['dictionary']} that "
+        f"need a dictionary")
+
+    by_digit = {d: table.count(d) for d in "013"}
+    by_message = {m: sum(a.why == m for a in header_answers)
+                  for m in HEADER_MESSAGES}
+    report.append(
+        f"  headers: zlib and both decoders answer the same for all "
+        f"{len(table)} pairs of bytes: {by_digit['0']} are a header and "
+        f"the stream is decoded, {by_digit['3']} are a header that names a "
+        f"dictionary, and {by_digit['1']} are invalid")
+    report.append("    zlib's messages for those: "
+                  + "; ".join(f"{m}, {by_message[m]}"
+                              for m in HEADER_MESSAGES))
+
+    used_differences = {}
+    for case in cases:
+        if case.difference:
+            used_differences.setdefault(case.difference, []).append(case.name)
+    for key in differences:
+        if key not in used_differences:
+            raise Failed(f"difference {key} has no case of the zlib stream")
+        says = ", ".join(f"{who} {differences[key][who]}" for who in WHO)
+        report.append(f"  known difference {key} ({says}): "
+                      + ", ".join(used_differences[key]))
+
+    soft = [(c.name, a, z.kind) for c, a, z in zip(cases, answers, zlib)
+            if "decoded" not in (a, z.kind) and a != z.kind]
+    report.append(f"  invalid for one and incomplete for the other, which "
+                  f"is reported and not a failure: {len(soft)} cases")
+    for name, a, z in soft:
+        report.append(f"    {name}: model {a}, zlib {z}")
+
+    seen = ({z.why for z in zlib if z.kind == "invalid"}
+            | {a.why for a in header_answers if a.kind == "invalid"})
+    can = deflate.zlib_messages(work / variants[0][0])
+    if not seen <= can:
+        raise Failed(f"zlib gave a message that its source does not have: "
+                     f"{sorted(seen - can)}")
+    missing = [m for m in WRAPPER_MESSAGES if m not in seen]
+    if missing:
+        raise Failed(f"no case draws zlib's message \"{missing[0]}\"")
+    report.append(f"  zlib's inflate has {len(can)} messages for bad data, "
+                  f"and these inputs draw {len(seen)} of them, with all "
+                  f"{len(WRAPPER_MESSAGES)} that are about the header and "
+                  f"the checksum of a zlib stream")
+    report.append("    not drawn: " + "; ".join(sorted(can - seen)))
+
+    tried = self_test(rocq, flags, cases, terms)
+    report.append(f"  self-test: a requirement the decoder does not meet "
+                  f"is caught, for each of {', '.join(tried)}")
+    report.append(f"  self-test: an answer from zlib that a case does not "
+                  f"expect is caught, in {judge_self_test(cases, zlib, may)} "
+                  f"ways")
+    report.append(f"  self-test: answers of inflate and uncompress that "
+                  f"are not one are caught, in {one_answer_self_test()} "
+                  f"ways")
+    zlib_self_test(rocq, flags, cases, terms, zlib_terms)
+    report.append("  self-test: an answer other than zlib's is caught by "
+                  "the check of zlib's reading, for an input zlib decodes "
+                  "and for one it does not")
+    report.append(f"  self-test: another answer for a header is caught, "
+                  f"in {header_self_test(rocq, flags, table)} ways")
+    report.append(f"  time: {round(time.time() - began)} seconds")
+
+
+if __name__ == "__main__":
+    # List the cases written by hand with their bytes, for a reader who
+    # wants to see what the notation comes to.
+    try:
+        for c in read_cases(CASES.read_text()):
+            print(f"{c.name}: {' '.join(str(b) for b in c.input)}")
+    except Failed as e:
+        print(f"zlib_differential: ERROR {e}")
+        sys.exit(1)

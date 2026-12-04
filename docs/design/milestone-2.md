@@ -236,6 +236,14 @@ report from a checker is a finding whatever the model says.
   tied by running the extracted decoder on the fixed set and requiring the
   same answers.
 
+As of 2026-12-04 the fixed set has two parts, 1267 inputs of raw Deflate
+and 889 of the zlib stream, and beside them every pair of header bytes.
+Of the list above, `uncompress2` and `inflate` on a zlib stream are now
+run. The input is still given a byte at a time and not cut at random
+places. The set
+still has no streams with bits flipped or pieces spliced and no generator
+written from the relation, so criterion 7 is not met.
+
 ### 8. Checks on the test itself
 
 A test that never fails proves little. Two measurements say how strong it

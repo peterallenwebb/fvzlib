@@ -1,0 +1,259 @@
+# The zlib stream: the inputs made by hand
+#
+# Each case is a sequence of bytes and what is expected of three decoders:
+# zlib, the decoder of the RFCs' reading (`decode_zlib` of
+# spec/format/ZlibDecode.v), and the decoder of zlib's reading
+# (`decode_zlib_1_4` of spec/format/ZlibDecodeFacts.v).
+# tools/zlib_differential.py reads this file, and `make differential` runs
+# it.
+#
+# These are the cases written out by hand.  They are about the header, the
+# checksum and how the parts are put together.  The fixed set also has
+#
+#   * every pair of header bytes, 65,536 of them;
+#   * streams that zlib's compress2() makes, each one whole, with bytes
+#     after it, and cut short;
+#   * each case of deflate_cases.txt with a header before it, and the
+#     checksum after it if it is decoded.
+#
+# Those are added by the script and are not in this file.
+#
+# How a case is written
+# ---------------------
+#
+#   bytes WORDS     bytes of the input.  A case may have several such
+#                   lines, and they are joined.
+#   adler WORDS     four more bytes of the input: the Adler-32 of the bytes
+#                   WORDS, most significant byte first.  The script works
+#                   it out.  It is not trusted for that: zlib and the
+#                   decoders each check the checksum themselves.
+#   data WORDS      the data expected, for `expect decoded`.  None, if
+#                   there is no such line.
+#   expect ...      what is expected, below.
+#
+# A word is one of
+#
+#   N       a byte, in decimal
+#   A..B    the bytes A, A+1, and so on to B
+#   NxK     the byte N, K times
+#
+# What is expected
+# ----------------
+#
+# Each is expected of all three, exactly.
+#
+#   expect decoded [used N]
+#       The data of the `data` lines, from N bytes of input, or from all
+#       of them if N is not given.
+#   expect invalid MESSAGE
+#       Invalid.  zlib answers with a data error and this message.
+#   expect incomplete
+#       The input ended too soon.
+#   expect dictionary ID
+#       A preset dictionary is needed, and ID is its identifier.
+#
+# For every input, whatever its source, uncompress() must also agree with
+# inflate(): it returns Z_OK with the same data from the same number of
+# bytes if inflate() decodes, and Z_DATA_ERROR if it does not.
+
+# ---------------------------------------------------------------------------
+# Streams.  The first three are examples of spec/format/ZlibTests.v, with
+# the same bytes.
+
+case of_nothing
+  # The header, a fixed block with only the end of block, and the
+  # checksum of no data, which is 1.
+  bytes 120 156  3 0  0 0 0 1
+  expect decoded
+
+case of_one_byte
+  bytes 120 156  75 4 0  0 98 0 98
+  data 97
+  expect decoded
+
+case of_hello
+  bytes 120 156  203 72 205 201 201 215 81 200 192 164 0  124 22 9 53
+  data 104 101 108 108 111 44 32 104 101 108 108 111 44 32 104 101 108 108
+  data 111 44 32 104 101 108 108 111
+  expect decoded
+
+case bytes_after_the_stream
+  # "Any data which may appear after ADLER32 are not part of the zlib
+  # stream."
+  bytes 120 156  75 4 0  0 98 0 98  7 7 7
+  data 97
+  expect decoded used 9
+
+case a_stream_after_the_stream
+  bytes 120 156  75 4 0  0 98 0 98
+  bytes 120 156  3 0  0 0 0 1
+  data 97
+  expect decoded used 9
+
+case stored_block
+  # A stored block of three bytes.
+  bytes 120 1  1 3 0 252 255  1 2 3
+  adler 1 2 3
+  data 1 2 3
+  expect decoded
+
+# ---------------------------------------------------------------------------
+# Reading note Z1: the window size in the header limits no distance.
+
+case distance_beyond_the_header_window
+  # The header 8, 29 names a window of 256 bytes.  A stored block of 300
+  # bytes is followed by a fixed block with a length of 3 at a distance of
+  # 300.
+  bytes 8 29
+  bytes 0 44 1 211 254  0..250 0..48
+  bytes 3 134 21 0
+  adler 0..250 0..48 0 1 2
+  data 0..250 0..48 0 1 2
+  expect decoded
+
+case distance_within_the_header_window
+  # The same with a distance of 256: length 3, distance code 15 with its
+  # six extra bits all set.
+  bytes 8 29
+  bytes 0 44 1 211 254  0..250 0..48
+  bytes 3 250 31 0
+  adler 0..250 0..48 44 45 46
+  data 0..250 0..48 44 45 46
+  expect decoded
+
+# ---------------------------------------------------------------------------
+# The header.  Every pair of bytes is tried by the script.  These few show
+# the messages.
+
+case nothing
+  expect incomplete
+
+case one_byte_of_header
+  bytes 120
+  expect incomplete
+
+case one_byte_that_begins_no_header
+  # CM is 7, and it takes the second byte to answer.
+  bytes 119
+  expect incomplete
+
+case header_alone
+  bytes 120 156
+  expect incomplete
+
+case header_check_fails
+  # 120 * 256 + 157 is not a multiple of 31.
+  bytes 120 157  3 0  0 0 0 1
+  expect invalid incorrect header check
+
+case header_check_fails_alone
+  bytes 120 157
+  expect invalid incorrect header check
+
+case compression_method_7
+  bytes 119 9  3 0  0 0 0 1
+  expect invalid unknown compression method
+
+case compression_method_15
+  # "CM = 15 is reserved."
+  bytes 127 7  3 0  0 0 0 1
+  expect invalid unknown compression method
+
+case window_too_large
+  # CINFO is 8.
+  bytes 136 28  3 0  0 0 0 1
+  expect invalid invalid window size
+
+case raw_deflate
+  # A Deflate stream with no header.
+  bytes 75 4 0
+  expect invalid incorrect header check
+
+case gzip_member
+  # A gzip member that stands for no data.  inflateInit() does not ask
+  # for gzip.
+  bytes 31 139 8 0  0 0 0 0  0 3  3 0  0 0 0 0  0 0 0 0
+  expect invalid incorrect header check
+
+# ---------------------------------------------------------------------------
+# The checksum.
+
+case check_wrong_in_byte_1
+  bytes 120 156  75 4 0  1 98 0 98
+  expect invalid incorrect data check
+
+case check_wrong_in_byte_2
+  bytes 120 156  75 4 0  0 99 0 98
+  expect invalid incorrect data check
+
+case check_wrong_in_byte_3
+  bytes 120 156  75 4 0  0 98 1 98
+  expect invalid incorrect data check
+
+case check_wrong_in_byte_4
+  bytes 120 156  75 4 0  0 98 0 99
+  expect invalid incorrect data check
+
+case check_least_significant_byte_first
+  # The order of RFC 1951, which is not that of RFC 1950.
+  bytes 120 156  75 4 0  98 0 98 0
+  expect invalid incorrect data check
+
+case check_of_other_data
+  # The checksum of no data, after a stream that stands for one byte.
+  bytes 120 156  75 4 0  0 0 0 1
+  expect invalid incorrect data check
+
+case check_wrong_and_more_after
+  bytes 120 156  75 4 0  0 98 0 99  0 98 0 98
+  expect invalid incorrect data check
+
+case byte_before_the_check
+  # The checksum is the four bytes just after the Deflate stream.
+  bytes 120 156  75 4 0  9  0 98 0 98
+  expect invalid incorrect data check
+
+case check_absent
+  bytes 120 156  75 4 0
+  expect incomplete
+
+case check_of_one_byte
+  bytes 120 156  75 4 0  0
+  expect incomplete
+
+case check_of_three_bytes
+  bytes 120 156  75 4 0  0 98 0
+  expect incomplete
+
+case check_wrong_and_cut
+  # The first byte is already wrong.  Nothing is answered until all four
+  # are there.
+  bytes 120 156  75 4 0  1 98 0
+  expect incomplete
+
+# ---------------------------------------------------------------------------
+# A preset dictionary.
+
+case dictionary
+  bytes 120 187  1 2 3 4
+  expect dictionary 16909060
+
+case dictionary_and_more
+  bytes 120 187  1 2 3 4  75 4 0  0 98 0 98
+  expect dictionary 16909060
+
+case dictionary_identifier_255
+  bytes 120 187  255 255 255 255
+  expect dictionary 4294967295
+
+case dictionary_identifier_absent
+  bytes 120 187
+  expect incomplete
+
+case dictionary_identifier_cut
+  bytes 120 187  1 2 3
+  expect incomplete
+
+case dictionary_flag_and_header_check_fails
+  bytes 120 188  1 2 3 4
+  expect invalid incorrect header check

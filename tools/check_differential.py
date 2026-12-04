@@ -37,6 +37,10 @@ It
     puff, and through the reference decoder, and compares the answers.
     That part is tools/deflate_differential.py, which says what it
     requires.
+  * runs the fixed set of zlib streams through zlib's inflate and
+    uncompress and through the decoders of the zlib stream, and compares
+    the answers.  That part is tools/zlib_differential.py, which says
+    what it requires.
 
 Agreement on these inputs is evidence, not proof.  The proofs in proofs/
 are what cover every input.  This test adds two things the proofs do not
@@ -58,6 +62,7 @@ import sys
 import time
 
 import deflate_differential
+import zlib_differential
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
@@ -365,6 +370,9 @@ def main():
 
     # ---- the Deflate decoder ----
     deflate_differential.check(WORK, VARIANTS, rocq, ROCQ_FLAGS, report)
+
+    # ---- the zlib stream ----
+    zlib_differential.check(WORK, VARIANTS, rocq, ROCQ_FLAGS, report)
     report.append(f"time: {round(time.time() - began)} seconds")
 
     (BUILD / "differential.txt").write_text("\n".join(report) + "\n")

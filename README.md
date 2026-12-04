@@ -56,12 +56,14 @@ As of 2026-12-02.
   begins with the bytes, and every beginning of a stream, short of the
   whole, is answered "incomplete". The zlib stream of RFC 1950 is defined
   around it, the header and the Adler-32 of Milestone 1, with a decoder
-  that has the four answers and the same theorems. No test compares that
-  decoder with zlib yet. The Deflate relation holds of seventeen streams
-  made by zlib 1.4. Every full build gives a first fixed set of 1267
-  inputs to zlib's decoder, to `puff` and to ours, and compares the
-  answers. The set shows four places where zlib accepts more or less than
-  the RFC as we read it. A run outside the build, on 108,218 streams made
+  that has the four answers and the same theorems. The Deflate relation
+  holds of seventeen streams made by zlib 1.4. Every full build gives a
+  first fixed set of 1267 inputs to zlib's decoder, to `puff` and to
+  ours, and compares the answers. It gives another 889, which are zlib
+  streams, to zlib's `inflate` and `uncompress` and to ours, and every
+  one of the 65,536 pairs of header bytes. The set shows four places
+  where zlib accepts more or less than the RFC as we read it, and none in
+  the header or the checksum. A run outside the build, on 108,218 streams made
   nearly valid by small changes, found no fifth, and nothing that the
   address or undefined-behavior checker reports. What zlib accepts is
   now a second definition beside the RFC's, and

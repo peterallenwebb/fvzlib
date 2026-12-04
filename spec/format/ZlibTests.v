@@ -15,8 +15,9 @@
     None of the zlib streams here was made by zlib.  Each is a Deflate
     stream with a header put before it and a checksum after it, by hand
     or by [wrap] below.  The Deflate streams of [DeflateVectors.v] were
-    made by zlib.  Whole zlib streams made by zlib are to come with the
-    differential test of this decoder.
+    made by zlib.  Whole zlib streams made by zlib are in the
+    differential test of this decoder, [tools/zlib_differential.py],
+    which has zlib make them in each full build.
 
     This file may depend on the Rocq standard library and Layer 1 only. *)
 

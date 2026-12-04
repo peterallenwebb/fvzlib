@@ -287,6 +287,13 @@ a stream whose header names a window of 256 bytes and whose data has a
 distance of 300. The question is to be looked at again when windows
 smaller than 32K are specified.
 
+**zlib 1.4, as run.** Later on 2026-12-04 that stream was put in the fixed
+set of `make differential`, as `distance_beyond_the_header_window` in
+`tests/differential/zlib_cases.txt`. zlib decodes it, in each of the three
+builds, through `inflate` after `inflateInit` and through `uncompress`.
+Those ask for a window of 32K. What zlib does when the caller asks for a
+smaller window, or for the window of the header, was not run.
+
 ### Z2. What `uncompress2` reports when it fails
 
 The manual says that on return `*sourceLen` "is the number of source bytes
@@ -296,6 +303,15 @@ an error, nor what `*destLen` is then.
 **zlib 1.4, as read.** `uncompr.c` sets both in every case, to what was
 consumed and what was produced up to the point of the error. A stream
 that needs a preset dictionary is reported as a data error.
+
+**zlib 1.4, as run.** Since 2026-12-04 the fixed set of `make
+differential` gives every input of its zlib streams to `uncompress2`,
+with room to spare, and to `uncompress`, with room for exactly the data
+where the input is decoded. They return `Z_OK` exactly where
+`inflate` decodes, with the same data from the same number of bytes, and
+`Z_DATA_ERROR` everywhere else: for invalid input, for input that ends
+too soon, and for a header that names a dictionary. The two values on
+failure are not looked at, and no call has too little room.
 
 **For the definition.** To be decided when `uncompress` is specified. The
 Layer 2 relation can promise the two values on success only, which is all

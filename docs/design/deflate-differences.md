@@ -145,12 +145,31 @@ reads, zlib asks that the two bytes of the header be a multiple of 31,
 that the method be 8, that the window be no more than 32K, and that the
 last four bytes be the Adler-32 of the data. That is what the RFC asks.
 
-**This rests on reading alone.** No test gives zlib streams to zlib and to
-the decoder for `zlib_1_4_stream` yet.
+**A test now bears on this, beside the reading.** Since later on
+2026-12-04 every full build gives zlib streams to zlib and to both
+decoders. The part of `make differential` that does it is
+`tools/zlib_differential.py`.
+
+- **Every pair of header bytes is tried,** all 65,536, each before the
+  same short stream. zlib and both decoders answer the same for every
+  pair: 32 are a header and the stream is decoded, 34 are a header that
+  names a dictionary, and 65,470 are invalid.
+- **On every other input of the set** the decoder for `zlib_1_4_stream`
+  and zlib agree: on whether the bytes are decoded, to what data, from
+  how many bytes, and on what dictionary is needed. No case is an
+  exception.
+- **The four rows of the table are there again,** each as a zlib stream,
+  and zlib and the RFC's reading differ on them as the table says.
+
+That is a test of a fixed set. It is evidence that the reading of
+`inflate.c` is right, and not a proof.
 
 zlib has one more rule that it does not use as built. Under
 `INFLATE_STRICT` it rejects a distance greater than the window the header
 names. Neither definition has that rule: see reading note Z1.
+The test has a stream whose header names a window of 256 bytes and whose
+data has a distance of 300. zlib 1.4, in each of its three builds, decodes
+it, as both definitions say.
 
 ## What is missing
 
@@ -167,7 +186,9 @@ names. Neither definition has that rule: see reading note Z1.
 - **The search of the manual was of `zlib.h` only,** for the words that
   name these things. The FAQ and the other files of zlib's `doc`
   directory were searched for the same words and say nothing of them.
-- **A test of the zlib stream against zlib.** The fixed set is raw Deflate
-  only.
+- **zlib with a window other than 32K.** The test of the zlib stream
+  calls `inflateInit` and `uncompress`, which ask for 32K. With
+  `inflateInit2` and a smaller window, or a window of 0, zlib treats the
+  header otherwise. That is not tested and not specified.
 - **Windows smaller than 32K, preset dictionaries, and the gzip wrapper**
   are outside the definitions.

@@ -34,7 +34,9 @@
     What is not proven here:
 
     - anything about zlib.  [zlib_1_4_stream] is what zlib is read to
-      accept.  No test compares the decoder for it with zlib yet;
+      accept.  [tools/zlib_differential.py] compares the decoder for it
+      with zlib on a fixed set of inputs, which is a test and not a
+      proof;
     - that every sequence of data has a zlib stream.
 
     This file may depend on the Rocq standard library and Layer 1 only. *)

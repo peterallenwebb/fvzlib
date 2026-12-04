@@ -955,3 +955,95 @@ Later again the same day, the decoder:
     but for the streaming model and for compression. One of them is
     covered in part: a decompressor "must give an error indication" for
     an unknown dictionary, where the model says that one is needed.
+- **The zlib stream is compared with zlib.** Later again the same day.
+  `make differential` has a second part, after the one about Deflate. It
+  gives zlib streams to zlib and to the two decoders of the stage above,
+  and compares the answers. It found no disagreement.
+  - **zlib** is run in its three builds, four ways on each input:
+    `inflate` after `inflateInit` with everything in one call, the same
+    with one byte of input and one byte of room at a time, `uncompress2`,
+    and `uncompress`. The three builds must print the same and the build
+    with the checkers must report nothing. They do.
+  - **The decoders** are `decode_zlib`, for the RFCs' reading, and
+    `decode_zlib_1_4`, for zlib's. Rocq's kernel runs both on every
+    input, as it does for Deflate.
+  - The files are `tests/differential/zlib_cases.c`, `ZlibHarness.v` and
+    `zlib_cases.txt`, and `tools/zlib_differential.py`.
+- **The set: 889 inputs, and every header.**
+  - **Every pair of header bytes,** 65,536 of them, each before the same
+    six bytes: a Deflate stream for no data and the checksum of no data.
+    So each pair gets one of three answers, and none is left at
+    incomplete.
+  - **37 inputs made by hand,** in `tests/differential/zlib_cases.txt`:
+    streams, each of zlib's messages about the header, a checksum wrong
+    in each of its four bytes, in the other byte order, and cut short, a
+    header that names a dictionary, a gzip member, and raw Deflate.
+  - **50 streams that zlib made.** `compress2` makes them in each run,
+    from the ten different sequences of data of `DeflateVectors.v`, at
+    levels 0, 1, 5, 6 and 9, which give each value of FLEVEL. The three
+    builds make the same streams. Each is given whole and with three
+    bytes after it, and there are 714 beginnings of them.
+  - **The 38 cases of Deflate made by hand,** each with the header 120,
+    156 before it, and the checksum of its data after it if it is
+    decoded. What each expects of Deflate is expected of the zlib stream.
+- **What was found.**
+  - **Headers.** zlib and both decoders answer the same for all 65,536
+    pairs. 32 are a header and the stream is decoded. 34 are a header
+    that names a dictionary. 65,470 are invalid: zlib says "incorrect
+    header check" for 63,421, "unknown compression method" for 1,983 and
+    "invalid window size" for 66. Those three counts are what arithmetic
+    gives for the checks in the order `inflate.c` makes them.
+  - **zlib's reading.** `decode_zlib_1_4` and zlib agree on all 889: on
+    whether the bytes are decoded, to what data, from how many bytes,
+    and on what dictionary is needed. No case is an exception.
+  - **Reading note Z1, as run.** zlib decodes the stream whose header
+    names a window of 256 bytes and whose data has a distance of 300.
+  - **The four known differences are there again,** in five inputs, each
+    inside a zlib stream, and no other. The wrapper adds none.
+  - **`uncompress2` and `uncompress`** return `Z_OK` exactly where
+    `inflate` decodes, with the same data from the same number of bytes,
+    and `Z_DATA_ERROR` everywhere else, a header that names a dictionary
+    and input that ends too soon included. `uncompress` is given room for
+    exactly the data, and that is enough.
+  - **One input is invalid for zlib and incomplete for the model,**
+    `deflate_dynamic_no_end_of_block`, as it is without the header.
+  - **Nothing for the ledger.** No disagreement, and no report from a
+    checker.
+- **The test can fail.** In each run a requirement the decoder does not
+  meet is put to the kernel in five forms and must be refused. Another
+  answer for a header is put to it in six ways. An answer from zlib that
+  a case does not expect is put to the comparison in eleven ways, and
+  answers of `inflate` and `uncompress` that are not one in seven.
+- **What it costs.** This part takes 94 seconds, about 73 of them in Rocq, and
+  `make differential` goes from between 132 and 146 seconds to 227. A
+  first run cut every long stream at every 16 bytes: 1813 inputs and 204
+  seconds for this part. The long streams are now cut at every 128
+  bytes. The part about Deflate already cuts Deflate streams at every
+  byte.
+- **What this changes in the record above.** "Nothing here was compared
+  with zlib" no longer holds: the reading of `inflate.c` behind
+  `zlib_1_4_stream` now has a test beside it. And both decoders are run
+  on zlib streams that zlib made, in every full build. The examples of
+  `ZlibTests.v` are as they were.
+- **Limits.**
+  - **It is a test of a fixed set.** It is evidence that
+    `zlib_1_4_stream` is what zlib takes. It is not a proof.
+  - **The window is 32K throughout.** `inflateInit` and `uncompress` ask
+    for that. With `inflateInit2` and a smaller window, or a window of 0,
+    zlib treats the header otherwise. None of that is run.
+  - **A dictionary is never given.** The test goes as far as the answer
+    that one is needed, with its identifier.
+  - **`uncompress` is never given too little room,** and what it leaves
+    in `*destLen` and `*sourceLen` when it fails is not looked at. Both
+    belong to criterion 5.
+  - **`puff` is not in this part.** It reads raw Deflate only.
+  - **Criterion 7 is still not met.** There are no streams with bits
+    flipped or pieces spliced and no generator written from the relation.
+    `compress2` takes a level and no strategy, so zlib's streams here are
+    of five levels and the default strategy.
+  - **Beginnings of the longer streams are sparse.** A stream of more
+    than 64 bytes is cut at its first three bytes, at every 128, and at
+    each of its last eight.
+  - **The script computes checksums to make inputs.** It is not trusted
+    for that. If it were wrong, zlib would refuse the input and the case
+    would fail.

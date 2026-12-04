@@ -1,0 +1,267 @@
+/* Give zlib streams to zlib, and print what it answers.
+ *
+ * With no argument, the inputs come on standard input, one to a line: a
+ * name, and the bytes in hexadecimal, or `-` for no bytes.
+ * tools/zlib_differential.py writes them.
+ *
+ * For each input the program prints the name and three answers:
+ *
+ *   whole       inflate(), after inflateInit(), given all the input and
+ *               all the room for output in one call, with Z_FINISH;
+ *   pieces      inflate(), after inflateInit(), given the input one byte
+ *               at a time and room for the output one byte at a time, with
+ *               Z_NO_FLUSH;
+ *   uncompress  uncompress2() and uncompress().
+ *
+ * An answer of inflate() is one of
+ *
+ *   decoded:USED:DATA   the data in hexadecimal, `-` for none, and the
+ *                       number of bytes of input used
+ *   invalid:WHY         zlib's message with `_` for each space
+ *   incomplete          the input ended, and nothing wrong was found
+ *   dictionary:ID       inflate() returned Z_NEED_DICT, and ID is the
+ *                       identifier it left in the stream's adler field
+ *   huge                more output than this program has room for.  The
+ *                       fixed set has no such input, and the test fails
+ *                       if it meets one.
+ *
+ * The answer for uncompress is one of
+ *
+ *   decoded:USED:DATA   uncompress2() returned Z_OK, with USED in
+ *                       *sourceLen
+ *   returns:CODE        it returned CODE, which is not Z_OK
+ *
+ * uncompress2() is given more room than any input needs.  uncompress() is
+ * then called.  If uncompress2() decoded, uncompress() is given a block of
+ * memory of exactly the length of the data, and must return Z_OK and the
+ * same data.  If it did not, uncompress() must return the same code.  The
+ * program fails if it does not, so one answer is printed for the two.
+ *
+ * inflateInit() asks for a zlib stream and a window of 32K, as
+ * uncompress() does.  Each input is in a block of memory of exactly its
+ * length, so that the address checker sees a read past its end.
+ *
+ * With the argument `make`, the program makes zlib streams.  Each line of
+ * standard input is a name, a compression level, and data in hexadecimal.
+ * The program prints the name and what compress2() makes of the data at
+ * that level, after uncompress() has given the data back from it.
+ *
+ * Anything else that happens is a failure of the test, and the program
+ * says what on standard error and stops.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "zlib.h"
+
+/* The most output any input may give. */
+#define ROOM (1UL << 20)
+
+static void fail(const char *name, const char *what) {
+    fprintf(stderr, "zlib_cases: %s: %s\n", name, what);
+    exit(1);
+}
+
+static void print_hex(const unsigned char *data, unsigned long count) {
+    unsigned long i;
+    if (count == 0) printf("-");
+    for (i = 0; i < count; i++) printf("%02x", data[i]);
+}
+
+static void decoded(unsigned long used, const unsigned char *data,
+                    unsigned long count) {
+    printf(" decoded:%lu:", used);
+    print_hex(data, count);
+}
+
+static void invalid(const char *why) {
+    printf(" invalid:");
+    for (; *why != 0; why++) putchar(*why == ' ' ? '_' : *why);
+}
+
+static void start(const char *name, z_stream *z) {
+    memset(z, 0, sizeof *z);
+    if (inflateInit(z) != Z_OK) fail(name, "inflateInit");
+}
+
+static void whole(const char *name, const unsigned char *in, size_t count,
+                  unsigned char *out) {
+    z_stream z;
+    int ret;
+
+    start(name, &z);
+    z.next_in = (unsigned char *)in;
+    z.avail_in = (uInt)count;
+    z.next_out = out;
+    z.avail_out = (uInt)ROOM;
+    ret = inflate(&z, Z_FINISH);
+    if (ret == Z_STREAM_END)
+        decoded(z.total_in, out, z.total_out);
+    else if (ret == Z_DATA_ERROR)
+        invalid(z.msg != Z_NULL ? z.msg : "(no message)");
+    else if (ret == Z_NEED_DICT)
+        printf(" dictionary:%lu", z.adler);
+    else if (ret == Z_BUF_ERROR && z.avail_out != 0)
+        printf(" incomplete");
+    else if (ret == Z_BUF_ERROR)
+        printf(" huge");
+    else
+        fail(name, "inflate with Z_FINISH returned what it should not");
+    if (inflateEnd(&z) != Z_OK) fail(name, "inflateEnd");
+}
+
+static void pieces(const char *name, const unsigned char *in, size_t count,
+                   unsigned char *out) {
+    z_stream z;
+    size_t fed = 0, room = 0, calls = 0;
+    int ret;
+
+    start(name, &z);
+    z.next_in = (unsigned char *)in;
+    z.next_out = out;
+    for (;;) {
+        if (z.avail_in == 0 && fed < count) { z.avail_in = 1; fed++; }
+        if (z.avail_out == 0 && room < ROOM) { z.avail_out = 1; room++; }
+        if (++calls > 4 * (count + ROOM) + 16)
+            fail(name, "inflate a byte at a time does not come to an end");
+        ret = inflate(&z, Z_NO_FLUSH);
+        if (ret == Z_STREAM_END) {
+            decoded(z.total_in, out, z.total_out);
+            break;
+        }
+        if (ret == Z_DATA_ERROR) {
+            invalid(z.msg != Z_NULL ? z.msg : "(no message)");
+            break;
+        }
+        if (ret == Z_NEED_DICT) {
+            printf(" dictionary:%lu", z.adler);
+            break;
+        }
+        if (ret == Z_BUF_ERROR) {
+            /* No progress was possible. */
+            if (z.avail_out == 0) {
+                if (room < ROOM) continue;  /* a byte of room next time */
+                printf(" huge");
+                break;
+            }
+            if (z.avail_in != 0 || fed < count)
+                fail(name, "inflate made no progress with input and room");
+            printf(" incomplete");
+            break;
+        }
+        if (ret != Z_OK)
+            fail(name, "inflate with Z_NO_FLUSH returned what it should not");
+    }
+    if (inflateEnd(&z) != Z_OK) fail(name, "inflateEnd");
+}
+
+static void by_uncompress(const char *name, const unsigned char *in,
+                          size_t count, unsigned char *out) {
+    uLongf got = ROOM, again;
+    uLong used = count;
+    unsigned char *exact;
+    int ret, second;
+
+    ret = uncompress2(out, &got, in, &used);
+    if (ret == Z_OK) {
+        decoded(used, out, got);
+        exact = malloc(got);        /* exactly the data, and no more */
+        if (exact == NULL && got != 0) fail(name, "no memory");
+        again = got;
+        second = uncompress(exact, &again, in, count);
+        if (second != Z_OK)
+            fail(name, "uncompress2 decodes, and uncompress, with room for "
+                       "exactly the data, does not");
+        if (again != got || (got != 0 && memcmp(exact, out, got) != 0))
+            fail(name, "uncompress and uncompress2 give different data");
+        free(exact);
+    } else {
+        printf(" returns:%d", ret);
+        again = ROOM;
+        second = uncompress(out, &again, in, count);
+        if (second != ret)
+            fail(name, "uncompress and uncompress2 return different codes");
+    }
+}
+
+static int digit(const char *name, int c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    fail(name, "not a hexadecimal digit");
+    return 0;
+}
+
+/* The bytes that `hex` writes out, in a block of exactly their length. */
+static unsigned char *bytes_of(const char *name, const char *hex,
+                               size_t *count) {
+    unsigned char *bytes;
+    size_t i;
+
+    if (strcmp(hex, "-") == 0) hex = "";
+    if (strlen(hex) % 2 != 0) fail(name, "half a byte");
+    *count = strlen(hex) / 2;
+    bytes = malloc(*count);
+    if (bytes == NULL && *count != 0) fail(name, "no memory");
+    for (i = 0; i < *count; i++)
+        bytes[i] = (unsigned char)(digit(name, hex[2 * i]) * 16 +
+                                   digit(name, hex[2 * i + 1]));
+    return bytes;
+}
+
+/* One line of `make`: compress the data, and require it back. */
+static void make(const char *name, int level, const unsigned char *data,
+                 size_t count) {
+    uLongf made = compressBound(count), got = count;
+    unsigned char *stream = malloc(made), *back = malloc(count);
+
+    if (stream == NULL || (back == NULL && count != 0))
+        fail(name, "no memory");
+    if (made > ROOM) fail(name, "too much data");
+    if (compress2(stream, &made, data, count, level) != Z_OK)
+        fail(name, "compress2");
+    if (uncompress(back, &got, stream, made) != Z_OK || got != count ||
+        (count != 0 && memcmp(back, data, count) != 0))
+        fail(name, "uncompress does not give the data back");
+    printf("%s ", name);
+    print_hex(stream, made);
+    printf("\n");
+    free(stream);
+    free(back);
+}
+
+int main(int argc, char **argv) {
+    int making = argc == 2 && strcmp(argv[1], "make") == 0;
+    unsigned char *out = malloc(ROOM);
+    char *line = NULL;
+    size_t size = 0;
+
+    if (argc != 1 && !making) fail("(start)", "the only argument is `make`");
+    if (out == NULL) fail("(start)", "no memory");
+    while (getline(&line, &size, stdin) != -1) {
+        char *name = strtok(line, " \n"), *level = NULL, *hex;
+        unsigned char *in;
+        size_t count;
+
+        if (name == NULL) continue;
+        if (making) {
+            level = strtok(NULL, " \n");
+            if (level == NULL) fail(name, "no level");
+        }
+        hex = strtok(NULL, " \n");
+        if (hex == NULL) fail(name, "no bytes");
+        in = bytes_of(name, hex, &count);
+        if (making) {
+            make(name, atoi(level), in, count);
+        } else {
+            printf("%s", name);
+            whole(name, in, count, out);
+            pieces(name, in, count, out);
+            by_uncompress(name, in, count, out);
+            printf("\n");
+        }
+        free(in);
+    }
+    free(line);
+    free(out);
+    return 0;
+}
