@@ -24,20 +24,24 @@
     - [Incomplete]: the input ended before the stream did, and nothing
       wrong was found in the bytes that were there.
 
-    What is proven is about the first answer.  The decoder gives it
-    exactly when the first [used] bytes are a stream that stands for
-    [data]: one direction is in [DeflateDecodeFacts.v] and the other in
-    [DeflateDecodeComplete.v].  So the other two answers both say that
-    no beginning of the input is a stream, which is stated in
-    [DeflateStreamFacts.v].  Nothing proven tells the two apart: not that
-    an input answered [Invalid] cannot be continued into a stream, and
-    not that the beginning of a stream is answered [Incomplete].
+    What is proven of the answers:
+
+    - The decoder answers [Decoded data used] exactly when the first
+      [used] bytes are a stream that stands for [data].  One direction
+      is in [DeflateDecodeFacts.v] and the other in
+      [DeflateDecodeComplete.v].  So the other two answers both say that
+      no beginning of the input is a stream.
+    - [Decoded] and [Invalid] are final: the decoder gives the same
+      answer when bytes are added.  This is in
+      [DeflateDecodeContinued.v].
+    - So if the answer is [Invalid], no stream begins with the input.
+      And every beginning of a stream, short of the whole, is answered
+      [Incomplete].  Both are in [DeflateStreamFacts.v].
 
     [Incomplete] is not meant to say that the input could be continued
     into a stream, and it does not: [DeflateDecodeTests.v] has three
-    inputs that begin no stream and are answered [Incomplete].  What is
-    meant, and not proven yet, is that every beginning of a stream, short
-    of the whole, is answered [Incomplete].
+    inputs that are answered [Incomplete] and are proven to begin no
+    stream.
 
     This file may depend on the Rocq standard library and Layer 1 only. *)
 

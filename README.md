@@ -51,7 +51,10 @@ As of 2026-12-02.
   it answers "decoded" for some bytes and some data when, and only when,
   the relation says those bytes are a stream for that data. So a stream
   stands for one sequence of data only, and bytes the decoder refuses
-  have no stream at their start. The relation holds of seventeen streams
+  have no stream at their start. Its other two answers are proven to
+  mean what the specification says: if it answers "invalid", no stream
+  begins with the bytes, and every beginning of a stream, short of the
+  whole, is answered "incomplete". The relation holds of seventeen streams
   made by zlib 1.4. Every full build gives a first fixed set of 1267
   inputs to zlib's decoder, to `puff` and to ours, and compares the
   answers. The set shows four places where zlib accepts more or less than

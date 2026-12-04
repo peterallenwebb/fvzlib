@@ -13,22 +13,29 @@
     - If the decoder does not answer [Decoded], no beginning of the input
       is a stream: [invalid_no_stream], [incomplete_no_stream].  The
       whole of the input is one of its beginnings.
+    - If the decoder answers [Invalid], no stream begins with the input:
+      however the bytes are continued, the result is not a stream.  This
+      is [invalid_begins_no_stream].
+    - Every beginning of a stream, short of the whole, is answered
+      [Incomplete]: [beginning_incomplete].
     - The two readings differ, and neither has all the streams of the
       other: [zlib_takes_more], [zlib_takes_less].
 
-    The theorems about the decoder's answers ask that the input be bytes.
-    The decoder answers [Invalid] for an input with an integer that is
-    not a byte anywhere in it, even after a stream, so without that the
-    third statement is false.  [DeflateDecodeTests.v] has such an input.
+    The third statement asks that the input be bytes.  The decoder
+    answers [Invalid] for an input with an integer that is not a byte
+    anywhere in it, even after a stream, so without that it is false.
+    [DeflateDecodeTests.v] has such an input.  The fourth does not ask
+    it: what is not bytes begins no stream.
+
+    The fourth and fifth rest on [DeflateDecodeContinued.v], which proves
+    that the answer [Invalid] is kept when more bytes follow.
 
     What is not proven here:
 
-    - anything about bytes that could be continued.  [Invalid] is proven
-      to mean that no beginning of the input is a stream.  That no stream
-      begins with the input, which is what the specification of the
-      milestone says [Invalid] means, is more, and is not proven;
-    - that every beginning of a stream, short of the whole, is answered
-      [Incomplete];
+    - the converse of the fourth.  It is false: [DeflateDecodeTests.v]
+      has bytes that begin no stream and are answered [Incomplete].  The
+      decoder answers [Invalid] when it has read what is wrong, and not
+      before;
     - that bytes which are a stream under both readings are a stream
       under the reading [common].
 
@@ -36,7 +43,8 @@
 
 From Stdlib Require Import ZArith List PeanoNat Bool Lia.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode
-  DeflateDecodeFacts DeflateZlib DeflateZlibFacts DeflateDecodeComplete.
+  DeflateDecodeFacts DeflateZlib DeflateZlibFacts DeflateDecodeComplete
+  DeflateDecodeContinued.
 Import ListNotations.
 
 (** ** For any reading that is read in only one way *)
@@ -92,6 +100,54 @@ Proof.
   apply (proj2 (inflate_as_exactly how r bytes data _
                   Hfollows Hcovers Hun Hall)).
   split; [apply Nat.le_min_r | exact H].
+Qed.
+
+(** If the decoder answers [Invalid], no stream begins with the bytes.
+    Nothing is asked of [more]: with what is not bytes there is no stream
+    either. *)
+Theorem invalid_begins_no_stream_as (how : checks) (r : reading)
+    (bytes : list Z) :
+  follows how r -> covers how r -> unambiguous r ->
+  inflate_as how bytes = Invalid ->
+  forall more data, ~ deflate_as r (bytes ++ more) data.
+Proof.
+  intros Hfollows Hcovers Hun H more data Hstream.
+  pose proof (invalid_kept how r bytes more Hfollows Hun H) as K.
+  pose proof (inflate_as_complete how r (bytes ++ more) data [] Hcovers Hun
+                Hstream (Forall_nil _)) as D.
+  rewrite app_nil_r, K in D. discriminate.
+Qed.
+
+(** Every beginning of a stream, short of the whole, is answered
+    [Incomplete].  It is not [Decoded], because bytes begin with at most
+    one stream.  It is not [Invalid], because a stream begins with it. *)
+Theorem beginning_incomplete_as (how : checks) (r : reading)
+    (stream data : list Z) (count : nat) :
+  follows how r -> covers how r -> unambiguous r ->
+  deflate_as r stream data -> count < length stream ->
+  inflate_as how (firstn count stream) = Incomplete.
+Proof.
+  intros Hfollows Hcovers Hun Hstream Hcount.
+  pose proof Hstream as [Hall _].
+  destruct (inflate_as how (firstn count stream)) as [data' used| |] eqn:E;
+    [exfalso | exfalso | reflexivity].
+  - assert (Hall' : all_bytes (firstn count stream)).
+    { unfold all_bytes in *. rewrite <- (firstn_skipn count stream) in Hall.
+      now apply Forall_app in Hall. }
+    apply (inflate_as_exactly how r _ _ _ Hfollows Hcovers Hun Hall') in E.
+    destruct E as [Hused Hd]. rewrite length_firstn in Hused.
+    rewrite firstn_firstn in Hd.
+    replace (Nat.min used count) with used in Hd by lia.
+    assert (Hwhole : deflate_as r (firstn (length stream) stream) data)
+      by now rewrite firstn_all.
+    assert (Hused' : used <= length stream) by lia.
+    destruct (stream_at_start_unique_as how r stream data' data used
+                (length stream) Hfollows Hcovers Hun Hall Hused'
+                (Nat.le_refl _) Hd Hwhole) as [Eused _].
+    lia.
+  - apply (invalid_begins_no_stream_as how r _ Hfollows Hcovers Hun E
+             (skipn count stream) data).
+    now rewrite firstn_skipn.
 Qed.
 
 (** ** For RFC 1951 *)
@@ -151,6 +207,27 @@ Proof.
   now rewrite firstn_all.
 Qed.
 
+(** If the decoder answers [Invalid], no Deflate stream begins with the
+    bytes.  This is what the specification of the milestone says
+    [Invalid] means. *)
+Theorem invalid_begins_no_stream (bytes : list Z) :
+  inflate bytes = Invalid ->
+  forall more data, ~ deflate (bytes ++ more) data.
+Proof.
+  apply (invalid_begins_no_stream_as rfc_checks);
+    [apply rfc_checks_follow | apply rfc_checks_cover | apply rfc_unambiguous].
+Qed.
+
+(** Every beginning of a Deflate stream, short of the whole, is answered
+    [Incomplete]. *)
+Theorem beginning_incomplete (stream data : list Z) (count : nat) :
+  deflate stream data -> count < length stream ->
+  inflate (firstn count stream) = Incomplete.
+Proof.
+  apply (beginning_incomplete_as rfc_checks);
+    [apply rfc_checks_follow | apply rfc_checks_cover | apply rfc_unambiguous].
+Qed.
+
 (** ** For zlib's reading *)
 
 Theorem zlib_deflate_unique (bytes data data' : list Z) :
@@ -195,6 +272,24 @@ Proof.
     | apply zlib_unambiguous | exact Hall |].
   intros data used E. change (zlib_inflate bytes = Decoded data used) in E.
   rewrite H in E. discriminate.
+Qed.
+
+Theorem zlib_invalid_begins_no_stream (bytes : list Z) :
+  zlib_inflate bytes = Invalid ->
+  forall more data, ~ zlib_deflate (bytes ++ more) data.
+Proof.
+  apply (invalid_begins_no_stream_as zlib_checks);
+    [apply zlib_checks_follow | apply zlib_checks_cover
+    | apply zlib_unambiguous].
+Qed.
+
+Theorem zlib_beginning_incomplete (stream data : list Z) (count : nat) :
+  zlib_deflate stream data -> count < length stream ->
+  zlib_inflate (firstn count stream) = Incomplete.
+Proof.
+  apply (beginning_incomplete_as zlib_checks);
+    [apply zlib_checks_follow | apply zlib_checks_cover
+    | apply zlib_unambiguous].
 Qed.
 
 (** ** The two readings differ

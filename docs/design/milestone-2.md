@@ -88,6 +88,12 @@ Invalid and incomplete do not say the same kind of thing.
 Both statements belong with the second direction of the theorem below,
 and are to be proven with it.
 
+Both were proven on 2026-12-04, of the decoder for the RFC's reading and
+of the one for zlib's: `invalid_begins_no_stream` and
+`beginning_incomplete`, in `spec/format/DeflateStreamFacts.v`. They rest
+on a fact about the decoder alone, that the answers decoded and invalid
+do not change when bytes are added.
+
 So for bytes that begin no stream and that end early, the documents do
 not fix which of the two the answer is. The decoder fixes it, by where it
 looks. zlib does the same, and need not look in the same places.

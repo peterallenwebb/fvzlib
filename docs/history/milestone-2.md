@@ -771,3 +771,80 @@ Later again the same day, the decoder:
   - **Still nothing here is about zlib.** That each difference is real
     is a fact about the two definitions. That zlib behaves as its
     definition says is what the differential test gives evidence for.
+- **Invalid and incomplete mean what the specification says.** Later the
+  same day. The two statements that the entry above lists as not proven
+  are proven, for the RFC's reading and for zlib's, in
+  `spec/format/DeflateStreamFacts.v`, now 327 lines and 21 results.
+  - **`invalid_begins_no_stream`.** If the decoder answers invalid, no
+    stream begins with the bytes: however they are continued, the result
+    is not a stream. It asks nothing of the input, not even that it be
+    bytes.
+  - **`beginning_incomplete`.** Every beginning of a stream, short of
+    the whole, is answered incomplete. It is not decoded, because bytes
+    begin with at most one stream. It is not invalid, because a stream
+    begins with it.
+- **They rest on a fact about the decoder alone: decoded and invalid are
+  final.** `spec/format/DeflateDecodeContinued.v`, new, 508 lines and 25
+  lemmas. If the decoder gives one of those answers for some bytes, it
+  gives the same answer for those bytes with any bytes after them:
+  `invalid_kept`, `decoded_kept`, and for both `answer_kept`. Only
+  incomplete can change when more bytes come.
+  - **Why the earlier theorem did not give it.** That decoded is final
+    followed already. That invalid is final did not: the relation says
+    nothing of bytes that are not a stream. So this is proven of the
+    decoder itself, one lemma for each reader of a part, as the second
+    direction was.
+  - **A symbol.** The reader takes the first symbol of the table whose
+    code the bits begin with. With more bits, a longer code earlier in
+    the table could have matched. It cannot, because the codes are
+    prefix codes. This is the second use of that theorem.
+  - **A stored block.** The reader skips to a byte boundary, which it
+    finds from the number of bits left. So its lemma holds only when
+    the bits added are a whole number of bytes. They always are, since
+    the decoder is given bytes. The lemma says so; the theorem needs no
+    such condition.
+  - **The counts of steps.** A reader that counts its steps answers bad
+    if the count runs out. The lemmas are for any two counts greater
+    than the number of bits, so a bad answer is never from the count.
+- **Nothing failed to prove.** The fact could have been false. A reader
+  that answered bad where it had only run out of input would have
+  broken it, and would have been a defect in the decoder. None does. The
+  decoder did not change.
+- **The three inputs of 2026-12-03 are now proven to begin no stream.**
+  They are answered incomplete, and the record said that no stream
+  begins with them, by argument. `spec/format/DeflateDecodeTests.v`, now
+  60 examples, proves it. The decoder is run on each input with every
+  byte after it, and where the answer is still incomplete, with every
+  two bytes. All of those are answered invalid, and the theorem does the
+  rest. So the converse of `invalid_begins_no_stream` is proven false:
+  bytes that begin no stream need not be answered invalid.
+- **The same file says of one stream what was only run before:**
+  `text_cut_anywhere`. Cut at any byte, the stream of `text_stream` is
+  answered incomplete. The decoder is run once, on the whole stream. The
+  earlier examples run it on every beginning, and stay.
+- **The specification has a dated note** under the table of answers, and
+  the head of the decoder says what is proven of each answer.
+- **The assumption audit has 96 results for Deflate, all closed.** It had
+  76.
+- **Time.** The new examples add about 12 seconds to the build of the
+  test file. The decoder is run 65,793 times for the dynamic block that
+  declares 288 codes, 16,641 times for the fixed block that begins with
+  a length, and 257 times for the stored block.
+- **Limits.**
+  - **This is about our decoder, given its whole input at once.** It
+    says nothing of zlib. zlib's `inflate` is fed in pieces and reports
+    a data error or asks for more input. That it reports a data error
+    only where no stream begins so, and never for the beginning of a
+    stream, is not claimed. The differential test compares the two
+    answers and only reports where they differ.
+  - **Invalid is not proven to come as early as it could.** The decoder
+    answers invalid when it has read what is wrong. The three inputs
+    show that it can answer incomplete for bytes that already begin no
+    stream.
+  - **`decoded_kept` asks that the bytes added be bytes.** With an
+    integer that is not a byte after a stream, the answer changes from
+    decoded to invalid. `invalid_kept` asks nothing.
+  - **The lemmas for the readers ask that the codes fit,** which is what
+    makes them prefix codes. The decoder checks this of every code it
+    builds, under either reading. A decoder with checks that let through
+    a code that does not fit is outside the theorem.

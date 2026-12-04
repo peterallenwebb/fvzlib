@@ -11,15 +11,17 @@
     - An example that ends in [= Invalid] or [= Incomplete] is an answer
       of the decoder.  By [invalid_no_stream] and [incomplete_no_stream]
       of [DeflateStreamFacts.v] it means that no beginning of those bytes
-      is a stream, the whole of them included.  It does not mean that
-      the bytes could not be continued into a stream.  The last section
-      turns some of these answers into statements of the relation.
+      is a stream, the whole of them included.  [= Invalid] means more,
+      by [invalid_begins_no_stream]: the bytes cannot be continued into
+      a stream.  [= Incomplete] does not mean that they can.  The last
+      two sections turn some of these answers into statements of the
+      relation.
 
     This file may depend on the Rocq standard library and Layer 1 only. *)
 
-From Stdlib Require Import ZArith List.
+From Stdlib Require Import ZArith List Lia.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode
-  DeflateDecodeFacts DeflateVectors DeflateStreamFacts.
+  DeflateDecodeFacts DeflateVectors DeflateDecodeComplete DeflateStreamFacts.
 Import ListNotations.
 Local Open Scope Z_scope.
 
@@ -193,7 +195,8 @@ Proof. vm_compute. reflexivity. Qed.
     found in the bytes that were there.  It does not say that the bytes
     can be continued into a stream.  No stream begins with any of the
     three inputs below.  The decoder answers [Incomplete], and answers
-    [Invalid] once it has been given enough to read on. *)
+    [Invalid] once it has been given enough to read on.  That no stream
+    begins with them is proven in the last section. *)
 
 (** A dynamic block that declares 288 literal and length codes, which is
     more than the 286 allowed.  The decoder reads the two other counts
@@ -221,8 +224,11 @@ Proof. vm_compute. reflexivity. Qed.
 
 (** ** Every beginning of a stream
 
-    This is what [Incomplete] is meant to promise, checked on three
-    streams and not proven. *)
+    This is what [Incomplete] promises: every beginning of a stream,
+    short of the whole, is answered [Incomplete].  It is the theorem
+    [beginning_incomplete] of [DeflateStreamFacts.v].  Here it is seen by
+    running the decoder on every beginning of three streams, and then
+    said of one of them with the theorem. *)
 
 (** Is every beginning of [stream], short of the whole, answered
     [Incomplete]? *)
@@ -244,6 +250,14 @@ Proof. vm_compute. reflexivity. Qed.
 
 Example beginnings_of_text : every_beginning_incomplete text_stream = true.
 Proof. vm_compute. reflexivity. Qed.
+
+(** By the theorem.  The decoder is run once, on the whole stream. *)
+Example text_cut_anywhere (count : nat) :
+  (count < length text_stream)%nat ->
+  inflate (firstn count text_stream) = Incomplete.
+Proof.
+  apply beginning_incomplete with (data := text_data). by_decoding.
+Qed.
 
 (** ** What the answers say about the format
 
@@ -316,3 +330,89 @@ Example invalid_for_what_is_not_bytes :
   inflate [75; 4; 0; 256] = Invalid /\
   deflate (firstn 3 [75; 4; 0; 256]) [97].
 Proof. split; [vm_compute; reflexivity | by_decoding]. Qed.
+
+(** ** No stream begins so
+
+    [invalid_no_stream] is about the beginnings of the input.
+    [invalid_begins_no_stream] is about what could follow it: if the
+    decoder answers [Invalid], the bytes are not the beginning of any
+    stream.  This is what the specification of the milestone says
+    [Invalid] means. *)
+
+(** Block type 3. *)
+Example nothing_begins_with_block_type_3 :
+  forall more data, ~ deflate ([7] ++ more) data.
+Proof. apply invalid_begins_no_stream. vm_compute. reflexivity. Qed.
+
+(** A distance that reaches back past the beginning of the output. *)
+Example nothing_begins_with_distance_too_far :
+  forall more data, ~ deflate ([75; 4; 66; 0] ++ more) data.
+Proof. apply invalid_begins_no_stream. vm_compute. reflexivity. Qed.
+
+(** Reading note R4: length code 284 with all five extra bits set. *)
+Example nothing_begins_with_length_284_all_bits :
+  forall more data, ~ deflate ([75; 28; 249; 0; 0] ++ more) data.
+Proof. apply invalid_begins_no_stream. vm_compute. reflexivity. Qed.
+
+(** The same can be proven of bytes that are answered [Incomplete], when
+    the decoder answers [Invalid] for them with any bytes after them, up
+    to some number of bytes.
+
+    [comes_to_invalid depth bytes]: the decoder answers [Invalid] for
+    the bytes, or it answers [Incomplete] and the same holds, with one
+    less for [depth], of the bytes with each of the 256 bytes after
+    them. *)
+Fixpoint comes_to_invalid (depth : nat) (bytes : list Z) : bool :=
+  match inflate bytes with
+  | Invalid => true
+  | Decoded _ _ => false
+  | Incomplete =>
+      match depth with
+      | O => false
+      | S d =>
+          forallb (fun n => comes_to_invalid d (bytes ++ [Z.of_nat n]))
+            (seq 0 256)
+      end
+  end.
+
+Lemma comes_to_invalid_ok (depth : nat) (bytes : list Z) :
+  comes_to_invalid depth bytes = true ->
+  forall more data, ~ deflate (bytes ++ more) data.
+Proof.
+  revert bytes. induction depth as [|d IH]; intros bytes H more data Hstream;
+    cbn [comes_to_invalid] in H; destruct (inflate bytes) eqn:E;
+    try discriminate;
+    try exact (invalid_begins_no_stream bytes E more data Hstream).
+  destruct more as [|x more].
+  - rewrite app_nil_r in Hstream. apply inflate_exactly_all in Hstream.
+    rewrite E in Hstream. discriminate.
+  - pose proof Hstream as [Hall _]. unfold all_bytes in Hall.
+    apply Forall_app in Hall. destruct Hall as [_ Hall].
+    apply Forall_inv in Hall. unfold is_byte in Hall.
+    rewrite forallb_forall in H. specialize (H (Z.to_nat x)).
+    rewrite Z2Nat.id in H by lia.
+    apply (IH (bytes ++ [x])) with (more := more) (data := data).
+    + apply H. apply in_seq. lia.
+    + now rewrite <- app_assoc.
+Qed.
+
+(** A stored block with LEN 0 and the first byte of NLEN wrong.  It is
+    answered [Incomplete] above, and [Invalid] with any one byte more. *)
+Example nothing_begins_with_nlen_begun_wrong :
+  forall more data, ~ deflate ([1; 0; 0; 0] ++ more) data.
+Proof. apply (comes_to_invalid_ok 1). vm_compute. reflexivity. Qed.
+
+(** A dynamic block that declares 288 literal and length codes.  It is
+    answered [Incomplete] above, and with any one byte more, and
+    [Invalid] with any two. *)
+Example nothing_begins_with_288_codes :
+  forall more data, ~ deflate ([253] ++ more) data.
+Proof. apply (comes_to_invalid_ok 2). vm_compute. reflexivity. Qed.
+
+(** A fixed block that begins with a length when there is no output to
+    copy from.  It is answered [Incomplete] above.  Some distance codes
+    take more extra bits than one more byte holds, so [Invalid] comes
+    with two more bytes at the latest. *)
+Example nothing_begins_with_nothing_to_copy :
+  forall more data, ~ deflate ([27; 0] ++ more) data.
+Proof. apply (comes_to_invalid_ok 2). vm_compute. reflexivity. Qed.

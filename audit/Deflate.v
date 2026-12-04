@@ -6,7 +6,7 @@
 
 From fvzlib.format Require Import DeflateDecodeFacts DeflateDecodeTests
   DeflateCodeFacts DeflateCodeTests DeflateZlibFacts DeflateZlibTests
-  DeflateDecodeComplete DeflateStreamFacts.
+  DeflateDecodeComplete DeflateDecodeContinued DeflateStreamFacts.
 
 Print Assumptions DeflateDecodeFacts.inflate_as_decoded.
 Print Assumptions DeflateDecodeFacts.rfc_checks_follow.
@@ -84,3 +84,23 @@ Print Assumptions DeflateZlibTests.zlib_has_no_31_distance_codes.
 Print Assumptions DeflateZlibTests.zlib_has_no_32_distance_codes.
 Print Assumptions DeflateDecodeTests.no_stream_with_length_284_all_bits.
 Print Assumptions DeflateDecodeTests.no_stream_in_stored_cut_short.
+Print Assumptions DeflateDecodeContinued.read_symbol_kept.
+Print Assumptions DeflateDecodeContinued.decode_compressed_kept.
+Print Assumptions DeflateDecodeContinued.decode_stored_kept.
+Print Assumptions DeflateDecodeContinued.read_code_lengths_kept.
+Print Assumptions DeflateDecodeContinued.read_dynamic_codes_kept.
+Print Assumptions DeflateDecodeContinued.decode_block_body_kept.
+Print Assumptions DeflateDecodeContinued.decode_blocks_kept.
+Print Assumptions DeflateDecodeContinued.invalid_kept.
+Print Assumptions DeflateDecodeContinued.decoded_kept.
+Print Assumptions DeflateDecodeContinued.answer_kept.
+Print Assumptions DeflateDecodeContinued.inflate_answer_kept.
+Print Assumptions DeflateDecodeContinued.zlib_inflate_answer_kept.
+Print Assumptions DeflateStreamFacts.invalid_begins_no_stream.
+Print Assumptions DeflateStreamFacts.beginning_incomplete.
+Print Assumptions DeflateStreamFacts.zlib_invalid_begins_no_stream.
+Print Assumptions DeflateStreamFacts.zlib_beginning_incomplete.
+Print Assumptions DeflateDecodeTests.text_cut_anywhere.
+Print Assumptions DeflateDecodeTests.nothing_begins_with_length_284_all_bits.
+Print Assumptions DeflateDecodeTests.nothing_begins_with_288_codes.
+Print Assumptions DeflateDecodeTests.nothing_begins_with_nothing_to_copy.
