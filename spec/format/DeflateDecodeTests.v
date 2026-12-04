@@ -8,15 +8,18 @@
     - An example that ends in [deflate stream data] is about the
       definition of the format.  The decoder computes the answer, and the
       theorem [inflate_decoded] turns the answer into the statement.
-    - An example that ends in [= Invalid] or [= Incomplete] is about the
-      decoder only.  Nothing proven yet says that such bytes are not a
-      stream.
+    - An example that ends in [= Invalid] or [= Incomplete] is an answer
+      of the decoder.  By [invalid_no_stream] and [incomplete_no_stream]
+      of [DeflateStreamFacts.v] it means that no beginning of those bytes
+      is a stream, the whole of them included.  It does not mean that
+      the bytes could not be continued into a stream.  The last section
+      turns some of these answers into statements of the relation.
 
     This file may depend on the Rocq standard library and Layer 1 only. *)
 
 From Stdlib Require Import ZArith List.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode
-  DeflateDecodeFacts DeflateVectors.
+  DeflateDecodeFacts DeflateVectors DeflateStreamFacts.
 Import ListNotations.
 Local Open Scope Z_scope.
 
@@ -136,8 +139,8 @@ Proof. apply inflate_decoded. vm_compute. reflexivity. Qed.
 
 (** ** What the decoder rejects
 
-    These are answers of the decoder.  They are not yet statements about
-    the format. *)
+    These are answers of the decoder.  The last section says what they
+    mean for the format. *)
 
 (** Block type 3. *)
 Example reject_block_type_3 : inflate [7] = Invalid.
@@ -241,3 +244,75 @@ Proof. vm_compute. reflexivity. Qed.
 
 Example beginnings_of_text : every_beginning_incomplete text_stream = true.
 Proof. vm_compute. reflexivity. Qed.
+
+(** ** What the answers say about the format
+
+    The decoder decodes every stream, so bytes it does not decode have no
+    stream at their start.  [invalid_no_stream] and [incomplete_no_stream]
+    say so, and here they are used on answers given above.  Each example
+    says that no beginning of the bytes, the whole of them included, is a
+    Deflate stream, whatever data is put beside it. *)
+
+Lemma these_are_bytes (l : list Z) : forallb is_byteb l = true -> all_bytes l.
+Proof.
+  intro H. apply Forall_forall. intros z Hz. rewrite forallb_forall in H.
+  now apply is_byteb_ok, H.
+Qed.
+
+Ltac no_stream_by_invalid :=
+  apply invalid_no_stream;
+  [apply these_are_bytes; reflexivity | vm_compute; reflexivity].
+
+Ltac no_stream_by_incomplete :=
+  apply incomplete_no_stream;
+  [apply these_are_bytes; reflexivity | vm_compute; reflexivity].
+
+(** Block type 3. *)
+Example no_stream_with_block_type_3 :
+  forall used data, ~ deflate (firstn used [7]) data.
+Proof. no_stream_by_invalid. Qed.
+
+(** Reading note R8: NLEN is not the complement of LEN. *)
+Example no_stream_with_bad_nlen :
+  forall used data, ~ deflate (firstn used [1; 0; 0; 0; 0]) data.
+Proof. no_stream_by_invalid. Qed.
+
+(** A distance that reaches back past the beginning of the output. *)
+Example no_stream_with_distance_too_far :
+  forall used data, ~ deflate (firstn used [75; 4; 66; 0]) data.
+Proof. no_stream_by_invalid. Qed.
+
+(** Reading note R4: length code 284 with all five extra bits set. *)
+Example no_stream_with_length_284_all_bits :
+  forall used data, ~ deflate (firstn used [75; 28; 249; 0; 0]) data.
+Proof. no_stream_by_invalid. Qed.
+
+(** Reading note R7: literal and length value 286, and distance code
+    30. *)
+Example no_stream_with_symbol_286 :
+  forall used data, ~ deflate (firstn used [75; 28; 3; 0]) data.
+Proof. no_stream_by_invalid. Qed.
+
+Example no_stream_with_distance_code_30 :
+  forall used data, ~ deflate (firstn used [75; 4; 62; 0]) data.
+Proof. no_stream_by_invalid. Qed.
+
+(** An input answered [Incomplete]: a stored block that promises five
+    bytes and has two.  No beginning of it is a stream.  That is all the
+    theorem says: with three more bytes it would be one. *)
+Example no_stream_in_stored_cut_short :
+  forall used data, ~ deflate (firstn used [1; 5; 0; 250; 255; 1; 2]) data.
+Proof. no_stream_by_incomplete. Qed.
+
+Example stored_cut_short_continued :
+  deflate [1; 5; 0; 250; 255; 1; 2; 3; 4; 5] [1; 2; 3; 4; 5].
+Proof. by_decoding. Qed.
+
+(** The theorems ask that the input be bytes, and need to.  The decoder
+    answers [Invalid] for an input with an integer that is not a byte
+    anywhere in it.  Here that integer comes after a stream, so the
+    answer is [Invalid] and yet the input begins with a stream. *)
+Example invalid_for_what_is_not_bytes :
+  inflate [75; 4; 0; 256] = Invalid /\
+  deflate (firstn 3 [75; 4; 0; 256]) [97].
+Proof. split; [vm_compute; reflexivity | by_decoding]. Qed.

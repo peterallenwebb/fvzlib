@@ -27,8 +27,11 @@
     What is proven is about the first answer.  The decoder gives it
     exactly when the first [used] bytes are a stream that stands for
     [data]: one direction is in [DeflateDecodeFacts.v] and the other in
-    [DeflateDecodeComplete.v].  What the other two answers say about the
-    bytes follows from that, and is not stated as a theorem yet.
+    [DeflateDecodeComplete.v].  So the other two answers both say that
+    no beginning of the input is a stream, which is stated in
+    [DeflateStreamFacts.v].  Nothing proven tells the two apart: not that
+    an input answered [Invalid] cannot be continued into a stream, and
+    not that the beginning of a stream is answered [Incomplete].
 
     [Incomplete] is not meant to say that the input could be continued
     into a stream, and it does not: [DeflateDecodeTests.v] has three

@@ -82,12 +82,19 @@ field, has more streams.
 
 | | An input, in `tests/differential/deflate_cases.txt` | What the build checks |
 |---|---|---|
-| R1a | `dynamic_end_only` | zlib decodes it. It is a stream under zlib's reading: `zlib_takes_end_only`. The RFC's decoder answers invalid. |
-| R1b | `dynamic_two_distance_lengths_zero` | The same: `zlib_takes_two_zero_distances` |
-| R2 | `dynamic_31_distance_codes`, `dynamic_32_distance_codes` | zlib rejects both. Each is an RFC stream: `rfc_takes_31_distance_codes`, `rfc_takes_32_distance_codes`. The decoder under zlib's reading answers invalid. |
-| R4 | `length_284_all_bits` | zlib decodes it. It is a stream under zlib's reading: `zlib_takes_284_for_258`. The RFC's decoder answers invalid. |
+| R1a | `dynamic_end_only` | zlib decodes it. It is a stream under zlib's reading: `zlib_takes_end_only`. It is not an RFC stream, for any data: `rfc_has_no_end_only`. |
+| R1b | `dynamic_two_distance_lengths_zero` | The same: `zlib_takes_two_zero_distances`, `rfc_has_no_two_zero_distances` |
+| R2 | `dynamic_31_distance_codes`, `dynamic_32_distance_codes` | zlib rejects both. Each is an RFC stream: `rfc_takes_31_distance_codes`, `rfc_takes_32_distance_codes`. Neither is a stream under zlib's reading: `zlib_has_no_31_distance_codes`, `zlib_has_no_32_distance_codes`. |
+| R4 | `length_284_all_bits` | zlib decodes it. It is a stream under zlib's reading: `zlib_takes_284_for_258`. It is not an RFC stream: `rfc_has_no_284_for_258`. |
 
 The examples named are in `spec/format/DeflateZlibTests.v`.
+
+**So each difference is real,** in the definitions: for each row there
+are bytes that are a stream under one reading and proven not to be under
+the other. `zlib_takes_more` and `zlib_takes_less`, in
+`spec/format/DeflateStreamFacts.v`, say that neither reading has all the
+streams of the other. This was added on 2026-12-04, when the second
+direction of the theorem about the decoder was proven.
 
 ## Why this is thought to be the whole list
 
@@ -121,13 +128,11 @@ bytes at different points. Neither changes which bytes are a stream.
 - **Ledger entries.** The specification says that a difference the manual
   does not document is a finding for the ledger. By the table that is all
   four. None is written yet.
-- **That each difference is real.** For each row the build has bytes that
-  one reading takes and that the *decoder* under the other rejects. That
-  such bytes are not a stream under the other reading is not proven. It
-  needs the second direction of the theorem about the decoder.
 - **The converse of `common_is_both`:** that bytes which are a stream
   under both readings, for the same data, are a stream under `common`.
-  It needs the same.
+  The theorem about the decoder is now proven in both directions, and
+  this does not follow from it at once: it needs two runs of the decoder
+  on the same bytes to be compared.
 - **A proof that `zlib_deflate` is what zlib accepts.** That would be a
   proof about zlib's C, which is a later milestone.
 - **The search of the manual was of `zlib.h` only,** for the words that

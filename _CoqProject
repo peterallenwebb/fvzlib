@@ -17,5 +17,6 @@ spec/format/DeflateCodeTests.v
 spec/format/DeflateZlibFacts.v
 spec/format/DeflateZlibTests.v
 spec/format/DeflateDecodeComplete.v
+spec/format/DeflateStreamFacts.v
 spec/api/Adler32.v
 spec/api/Adler32Facts.v

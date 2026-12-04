@@ -365,7 +365,7 @@ after = "3.2.2. Use of Huffman coding in the \"deflate\" format"
     "fvzlib.format.DeflateCodeFacts.next_symbol_unique",
     "fvzlib.format.DeflateCodeTests.fixed_litlen_is_prefix_free",
   ]
-  note = "prefix_free: if a list of code lengths asks for no more codes than there are, no symbol's code is the beginning of another's. next_symbol_unique: so bits that begin with a symbol's code begin with no other symbol's, and what follows is the same. Every code that either reading allows meets the condition. This is about one symbol. For a whole stream, inflate_complete of DeflateDecodeComplete.v proves that the decoder decodes every stream of the relation. That a stream stands for one sequence of data only follows from it and is not stated yet."
+  note = "prefix_free: if a list of code lengths asks for no more codes than there are, no symbol's code is the beginning of another's. next_symbol_unique: so bits that begin with a symbol's code begin with no other symbol's, and what follows is the same. Every code that either reading allows meets the condition. This is about one symbol. For a whole stream, inflate_complete of DeflateDecodeComplete.v proves that the decoder decodes every stream of the relation. That a stream stands for one sequence of data only is deflate_unique of DeflateStreamFacts.v."
 
   [[passage.sentence]]
   text = "We define a prefix code in terms of a binary tree in which the two edges descending from each non-leaf node are labeled 0 and 1 and in which the leaf nodes correspond one-for-one with (are labeled with) the symbols of the alphabet; then the code for a symbol is the sequence of 0's and 1's on the edges leading from the root to the leaf labeled with that symbol."

@@ -3,12 +3,13 @@
     The decoder under zlib's reading, [zlib_inflate], is run on streams,
     and Rocq checks each answer when it compiles this file.
 
-    As in [DeflateDecodeTests.v], the examples do not all weigh the same.
-    One that ends in [zlib_deflate stream data] or [deflate stream data]
-    is about a definition of the format: the decoder computes the answer
-    and a theorem turns it into the statement.  One that ends in
-    [= Invalid] is about a decoder only.  Nothing proven yet says that
-    such bytes are not a stream.
+    Every example here that is about a definition of the format is
+    proven by running a decoder and turning its answer into the statement
+    with a theorem.  For [zlib_deflate stream data] or
+    [deflate stream data] the theorem is one direction of the decoder's.
+    For a statement that some bytes are not a stream it is the other,
+    from [DeflateDecodeComplete.v].  An example that ends in [= Invalid]
+    is the answer of a decoder as it stands.
 
     The bytes of the cases made by hand are those of
     [tests/differential/deflate_cases.txt], where each is written out bit
@@ -18,7 +19,8 @@
 
 From Stdlib Require Import ZArith List.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode
-  DeflateDecodeFacts DeflateVectors DeflateZlib DeflateZlibFacts.
+  DeflateDecodeFacts DeflateVectors DeflateZlib DeflateZlibFacts
+  DeflateDecodeComplete.
 Import ListNotations.
 Local Open Scope Z_scope.
 
@@ -27,6 +29,21 @@ Ltac by_decoding_as_zlib :=
   apply zlib_inflate_decoded_all; vm_compute; reflexivity.
 
 Ltac by_decoding := apply inflate_decoded_all; vm_compute; reflexivity.
+
+(** Prove that some bytes are not an RFC stream, for any data, by running
+    the decoder: it decodes every stream, and does not decode these. *)
+Ltac not_an_rfc_stream :=
+  let data := fresh "data" in
+  let H := fresh "H" in
+  intros data H; apply inflate_exactly_all in H; vm_compute in H;
+  discriminate.
+
+(** The same for zlib's reading. *)
+Ltac not_a_zlib_stream :=
+  let data := fresh "data" in
+  let H := fresh "H" in
+  intros data H; apply zlib_inflate_exactly_all in H; vm_compute in H;
+  discriminate.
 
 (** ** Streams made by zlib
 
@@ -104,8 +121,9 @@ Proof. reflexivity. Qed.
 
 (** ** The four differences, one input for each
 
-    Each input is a stream under one reading.  The decoder under the
-    other answers [Invalid]. *)
+    Each input is a stream under one reading, and is not a stream under
+    the other, whatever data is put beside it.  So each difference is
+    real.  The decoder under the other reading answers [Invalid]. *)
 
 (** Reading note R4: a fixed block with length code 284 and all five
     extra bits set.  Case [length_284_all_bits]. *)
@@ -119,6 +137,10 @@ Example rfc_decoder_rejects_284_for_258 :
   inflate length_284_all_bits = Invalid.
 Proof. vm_compute. reflexivity. Qed.
 
+Example rfc_has_no_284_for_258 :
+  forall data, ~ deflate length_284_all_bits data.
+Proof. not_an_rfc_stream. Qed.
+
 (** Reading note R1: a dynamic block whose literal and length code is one
     code of one bit, for the end of the block.  Case
     [dynamic_end_only]. *)
@@ -130,6 +152,9 @@ Proof. by_decoding_as_zlib. Qed.
 
 Example rfc_decoder_rejects_end_only : inflate end_only_block = Invalid.
 Proof. vm_compute. reflexivity. Qed.
+
+Example rfc_has_no_end_only : forall data, ~ deflate end_only_block data.
+Proof. not_an_rfc_stream. Qed.
 
 (** Reading note R1: a dynamic block with two distance code lengths, both
     zero.  Case [dynamic_two_distance_lengths_zero]. *)
@@ -143,6 +168,10 @@ Proof. by_decoding_as_zlib. Qed.
 Example rfc_decoder_rejects_two_zero_distances :
   inflate two_zero_distances = Invalid.
 Proof. vm_compute. reflexivity. Qed.
+
+Example rfc_has_no_two_zero_distances :
+  forall data, ~ deflate two_zero_distances data.
+Proof. not_an_rfc_stream. Qed.
 
 (** Reading note R2: dynamic blocks that declare 31 and 32 distance
     codes.  Cases [dynamic_31_distance_codes] and
@@ -168,6 +197,14 @@ Proof. vm_compute. reflexivity. Qed.
 Example zlib_decoder_rejects_32_distance_codes :
   zlib_inflate distance_codes_32 = Invalid.
 Proof. vm_compute. reflexivity. Qed.
+
+Example zlib_has_no_31_distance_codes :
+  forall data, ~ zlib_deflate distance_codes_31 data.
+Proof. not_a_zlib_stream. Qed.
+
+Example zlib_has_no_32_distance_codes :
+  forall data, ~ zlib_deflate distance_codes_32 data.
+Proof. not_a_zlib_stream. Qed.
 
 (** ** Blocks that both readings take
 

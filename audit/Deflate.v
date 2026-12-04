@@ -6,7 +6,7 @@
 
 From fvzlib.format Require Import DeflateDecodeFacts DeflateDecodeTests
   DeflateCodeFacts DeflateCodeTests DeflateZlibFacts DeflateZlibTests
-  DeflateDecodeComplete.
+  DeflateDecodeComplete DeflateStreamFacts.
 
 Print Assumptions DeflateDecodeFacts.inflate_as_decoded.
 Print Assumptions DeflateDecodeFacts.rfc_checks_follow.
@@ -65,3 +65,22 @@ Print Assumptions DeflateDecodeComplete.inflate_exactly_all.
 Print Assumptions DeflateDecodeComplete.zlib_inflate_complete.
 Print Assumptions DeflateDecodeComplete.zlib_inflate_exactly.
 Print Assumptions DeflateDecodeComplete.zlib_inflate_exactly_all.
+Print Assumptions DeflateStreamFacts.deflate_as_unique.
+Print Assumptions DeflateStreamFacts.deflate_unique.
+Print Assumptions DeflateStreamFacts.stream_at_start_unique.
+Print Assumptions DeflateStreamFacts.invalid_no_stream.
+Print Assumptions DeflateStreamFacts.incomplete_no_stream.
+Print Assumptions DeflateStreamFacts.invalid_not_a_stream.
+Print Assumptions DeflateStreamFacts.zlib_deflate_unique.
+Print Assumptions DeflateStreamFacts.zlib_stream_at_start_unique.
+Print Assumptions DeflateStreamFacts.zlib_invalid_no_stream.
+Print Assumptions DeflateStreamFacts.zlib_incomplete_no_stream.
+Print Assumptions DeflateStreamFacts.zlib_takes_more.
+Print Assumptions DeflateStreamFacts.zlib_takes_less.
+Print Assumptions DeflateZlibTests.rfc_has_no_284_for_258.
+Print Assumptions DeflateZlibTests.rfc_has_no_end_only.
+Print Assumptions DeflateZlibTests.rfc_has_no_two_zero_distances.
+Print Assumptions DeflateZlibTests.zlib_has_no_31_distance_codes.
+Print Assumptions DeflateZlibTests.zlib_has_no_32_distance_codes.
+Print Assumptions DeflateDecodeTests.no_stream_with_length_284_all_bits.
+Print Assumptions DeflateDecodeTests.no_stream_in_stored_cut_short.

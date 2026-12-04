@@ -40,10 +40,10 @@
     its table of lengths gives each code one meaning.  Both are proven of
     the RFC's reading and of zlib's.
 
-    What follows from the theorem and is not stated here yet: that a
+    What follows from the theorem is in [DeflateStreamFacts.v]: that a
     stream stands for one sequence of data only, what the answers
-    [Invalid] and [Incomplete] say about the bytes, and that each
-    difference between the two readings is real.
+    [Invalid] and [Incomplete] say about the bytes, and that the two
+    readings differ.
 
     This file may depend on the Rocq standard library and Layer 1 only. *)
 

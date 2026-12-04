@@ -714,3 +714,60 @@ Later again the same day, the decoder:
     decoder answers invalid for an input with an integer that is not a
     byte anywhere in it.
   - **Nothing is said of how long the decoder takes.**
+
+## 2026-12-04
+
+- **What follows from the decoder's theorem is stated.**
+  `spec/format/DeflateStreamFacts.v`, 232 lines and 15 results. Each is
+  proven for any reading that is read in only one way, and stated for
+  RFC 1951 and for zlib's reading.
+  - **A stream stands for one sequence of data only:** `deflate_unique`,
+    `zlib_deflate_unique`. Nothing said so before.
+  - **Bytes begin with at most one stream:**
+    `stream_at_start_unique`. Where the stream ends and what it stands
+    for are fixed by the bytes.
+  - **If the decoder does not answer decoded, no beginning of the input
+    is a stream,** the whole of it included: `invalid_no_stream` and
+    `incomplete_no_stream`. This is the first meaning proven for those
+    two answers.
+  - **Neither reading has all the streams of the other:**
+    `zlib_takes_more` and `zlib_takes_less`.
+- **Each of the four differences is proven real.** In
+  `spec/format/DeflateZlibTests.v`, now 38 examples: for each row of the
+  table of differences there are bytes that are a stream under one
+  reading and are not a stream under the other, whatever data is put
+  beside them. Until now the second half rested on a decoder's answer.
+  The table says so, and one item is gone from its list of what is
+  missing.
+- **Answers of the decoder turned into statements of the relation.**
+  `spec/format/DeflateDecodeTests.v`, now 53 examples, ends with a
+  section that does it for seven inputs: block type 3, a wrong NLEN, a
+  distance too far back, length code 284 with all extra bits set, value
+  286, distance code 30, and a stored block cut short.
+- **The condition that the input be bytes is needed, and a test shows
+  it.** The decoder answers invalid for an input with an integer that is
+  not a byte anywhere in it. The input 75, 4, 0, 256 is answered invalid,
+  and its first three bytes are a stream. So "invalid" says that no
+  beginning is a stream only of an input that is bytes.
+- **Comments that said less than was proven are put right:** the heads
+  of the two test files, and of the decoder and its three files of
+  proofs.
+- **The assumption audit has 76 results for Deflate, all closed.**
+- **Limits.**
+  - **Invalid and incomplete are not told apart by any theorem.** Both
+    are proven to mean that no beginning of the input is a stream. The
+    specification of the milestone says more of each: that no stream
+    begins with bytes answered invalid, and that every beginning of a
+    stream, short of the whole, is answered incomplete. Neither is
+    proven. Both are about input cut short, which the theorem does not
+    reach.
+  - **The answer incomplete is given to bytes that no stream begins
+    with.** The tests have three such inputs. That no stream begins with
+    them is argued there, and not proven. So nothing like the first of
+    those two statements can hold of incomplete.
+  - **`common_is_both` still has no converse.** It needs two runs of the
+    decoder on the same bytes to be compared, and does not follow from
+    the theorem at once.
+  - **Still nothing here is about zlib.** That each difference is real
+    is a fact about the two definitions. That zlib behaves as its
+    definition says is what the differential test gives evidence for.

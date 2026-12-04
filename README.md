@@ -49,8 +49,9 @@ As of 2026-12-02.
   begun. The Deflate format is written as a relation, traced to RFC 1951.
   There is a decoder, proven to decode exactly what the relation allows:
   it answers "decoded" for some bytes and some data when, and only when,
-  the relation says those bytes are a stream for that data. The
-  relation holds of seventeen streams
+  the relation says those bytes are a stream for that data. So a stream
+  stands for one sequence of data only, and bytes the decoder refuses
+  have no stream at their start. The relation holds of seventeen streams
   made by zlib 1.4. Every full build gives a first fixed set of 1267
   inputs to zlib's decoder, to `puff` and to ours, and compares the
   answers. The set shows four places where zlib accepts more or less than
@@ -59,6 +60,8 @@ As of 2026-12-02.
   address or undefined-behavior checker reports. What zlib accepts is
   now a second definition beside the RFC's, and
   [a table](docs/design/deflate-differences.md) says where they differ.
+  Each difference is proven real: there are bytes that one definition
+  takes and the other does not.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md).

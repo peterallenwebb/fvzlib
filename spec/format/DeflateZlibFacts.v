@@ -18,12 +18,10 @@
     - the other way round: that bytes which are a stream under both
       readings, for the same data, are a stream under [common];
     - that any of the four differences is real, in the sense that some
-      bytes are a stream under one reading and not under the other.  The
-      tests have such bytes, and the decoders answer as expected.  That
-      bytes are not a stream needs the other direction of the theorem
-      about the decoder.  That direction is now proven, in
-      [DeflateDecodeComplete.v], and these two are still to be stated
-      from it.
+      bytes are a stream under one reading and not under the other.  That
+      needs the other direction of the theorem about the decoder, which
+      comes after this file.  It is proven in [DeflateStreamFacts.v] for
+      the readings, and in [DeflateZlibTests.v] for each of the four.
 
     This file may depend on the Rocq standard library and Layer 1 only. *)
 

@@ -15,8 +15,10 @@
 
     - that the decoder answers [Decoded] for every stream.  That is the
       theorem of [DeflateDecodeComplete.v];
-    - that a stream stands for one sequence of data only;
-    - anything about the answers [Invalid] and [Incomplete].
+    - that a stream stands for one sequence of data only, and what the
+      answers [Invalid] and [Incomplete] say about the bytes.  Both
+      follow from the two directions together, and are in
+      [DeflateStreamFacts.v].
 
     This file may depend on the Rocq standard library and Layer 1 only. *)
 
