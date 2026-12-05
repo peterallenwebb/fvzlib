@@ -19,13 +19,18 @@ The fixed set of inputs is
     eight;
   * each case of tests/differential/deflate_cases.txt with the header
     120, 156 before it, and, if it is decoded, the checksum of the data
-    after the bytes that are used.
+    after the bytes that are used;
+  * those streams of tools/deflate_built.py that ask for it, with the
+    header before and the checksum after.  One of them stands for more
+    data than zlib's window holds.
 
-Every input is given to
+Every input but the pairs of header bytes is given to
 
-  * zlib's inflate() after inflateInit(), in each of the three builds,
-    twice: everything in one call, and one byte of input and one byte of
-    room for output at a time;
+  * zlib's inflate() after inflateInit(), in each of the three builds:
+    everything in one call; one byte of input and one byte of room for
+    output at a time; and with the input and the room cut into pieces, in
+    the ways that tools/deflate_differential.py draws at random for each
+    input and in the ways a built stream names for itself;
   * zlib's uncompress2() and uncompress(), in each of the three builds;
   * the decoder of the RFCs' reading, `decode_zlib` of
     spec/format/ZlibDecode.v;
@@ -33,14 +38,15 @@ Every input is given to
     spec/format/ZlibDecodeFacts.v.
 
 Each of those two is run twice: as the OCaml program that Rocq extracts
-from it, and by Rocq itself.
+from it, and by Rocq itself.  A pair of header bytes is given to all of
+those but inflate() in pieces of other sizes than one byte.
 
 What must hold, or the test fails:
 
   * the three builds of zlib print the same, and the build with the
     checkers reports nothing;
-  * inflate() answers the same whether it is given everything at once or
-    a byte at a time;
+  * inflate() answers the same whether it is given everything at once, a
+    byte at a time, or cut into pieces in any of those ways;
   * uncompress2() returns Z_OK, with the same data from the same number
     of bytes, exactly when inflate() decodes, and Z_DATA_ERROR otherwise.
     uncompress() returns the same, given room for exactly the data;
@@ -97,6 +103,7 @@ import re
 import sys
 import time
 
+import deflate_built
 import deflate_differential as deflate
 from deflate_differential import Failed, run
 
@@ -127,7 +134,8 @@ WRAPPER_MESSAGES = HEADER_MESSAGES + ("incorrect data check",)
 @dataclasses.dataclass
 class Case:
     name: str
-    source: str             # hand, wrapped, stream, after, beginning
+    source: str             # hand, wrapped, stream, after, beginning,
+                            # built
     input: bytes = b""
     kind: str = ""          # decoded, invalid, incomplete, dictionary,
                             # no-stream, difference
@@ -137,6 +145,7 @@ class Case:
     id: int = None          # for dictionary
     difference: str = None  # for difference
     loose: bool = False     # our decoders may answer invalid or incomplete
+    cuts: tuple = ()        # ways of cutting it that it names for itself
 
 
 @dataclasses.dataclass(frozen=True)
@@ -281,6 +290,20 @@ def wrapped():
             case.loose = d.kind == "invalid"
         out.append(case)
     return differences, out
+
+
+def from_built():
+    """The streams of deflate_built.py that ask for it, as zlib streams.
+    The first piece of input a stream names is longer by the header."""
+    cases = []
+    for b in deflate_built.built():
+        if b.wrap:
+            cuts = tuple(([ins[0] + len(HEADER)] + list(ins[1:]), rooms)
+                         for ins, rooms in b.cuts)
+            cases.append(Case(b.name, "built",
+                              HEADER + b.input + check_bytes(b.data),
+                              "decoded", data=b.data, cuts=cuts))
+    return cases
 
 
 # ---- the streams zlib makes -----------------------------------------------
@@ -1031,7 +1054,8 @@ def check(work, variants, rocq, flags, report, decoders):
 
     # ---- the fixed set ----
     differences, from_deflate = wrapped()
-    cases = read_cases(CASES.read_text()) + from_streams(made) + from_deflate
+    cases = (read_cases(CASES.read_text()) + from_streams(made)
+             + from_deflate + from_built())
     names = [c.name for c in cases]
     if len(set(names)) != len(names):
         raise Failed("two cases of the zlib stream have the same name")
@@ -1040,6 +1064,14 @@ def check(work, variants, rocq, flags, report, decoders):
     rows = ask_all(work, variants,
                    "".join(f"{c.name} {c.input.hex() or '-'}\n"
                            for c in cases), "cases")
+    pieces_lines, pieces_asked = deflate.cut_lines(cases)
+    cut_rows = ask_all(work, variants, pieces_lines, "cut", "cut")
+    whole_of = {row[0]: one_answer(row) for row in rows}
+    for row, (case, ins, rooms) in zip(cut_rows, pieces_asked):
+        if len(row) != 2:
+            raise Failed(f"{row[0]}: {HARNESS} did not print one answer")
+        deflate.same_cut(case, whole_of[case.name],
+                         answer_of(row[1], row[0]), ins, rooms)
     extracted = decoders.ask("zlib", [(c.name, c.input) for c in cases])
     took = decoders.took
     zlib, terms, zlib_terms, may = [], [], [], []
@@ -1120,17 +1152,21 @@ def check(work, variants, rocq, flags, report, decoders):
         f"{sum(len(c.input) for c in cases)} bytes: {sources['hand']} made "
         f"by hand, {sources['stream']} streams made by compress2, the same "
         f"{sources['after']} with {len(AFTER)} bytes after, "
-        f"{sources['beginning']} beginnings of them, and "
-        f"{sources['wrapped']} cases of Deflate with a header")
+        f"{sources['beginning']} beginnings of them, "
+        f"{sources['wrapped']} cases of Deflate with a header, and "
+        f"{sources['built']} built by a program")
     report.append(
         f"  streams: compress2 made {len(made)}, from {len(made) // len(LEVELS)}"
         f" sequences of data at the levels "
         f"{', '.join(str(level) for level in LEVELS)}, the same in each "
         f"of the three builds, and uncompress gave the data back")
     report.append(
-        "  zlib: the three builds answer the same, the checked build "
-        "reports nothing, and inflate answers the same given everything "
-        "at once or a byte at a time")
+        f"  zlib: the three builds answer the same, the checked build "
+        f"reports nothing, and inflate answers the same given everything "
+        f"at once, a byte at a time, and with the input and the room for "
+        f"output cut into pieces in {len(pieces_asked)} ways: "
+        f"{deflate.CUTS} drawn at random for each input, and "
+        f"{sum(len(c.cuts) for c in cases)} that the built streams name")
     report.append(
         "  uncompress: uncompress2 returns Z_OK with the same data from "
         "the same number of bytes where inflate decodes, and Z_DATA_ERROR "
@@ -1215,6 +1251,11 @@ def check(work, variants, rocq, flags, report, decoders):
     report.append(f"  self-test: answers of inflate and uncompress that "
                   f"are not one are caught, in {one_answer_self_test()} "
                   f"ways")
+    decoded = next(i for i, c in enumerate(cases)
+                   if c.kind == "decoded" and c.data)
+    report.append(
+        f"  self-test: another answer from inflate given pieces is caught, "
+        f"in {deflate.cut_self_test(cases[decoded], zlib[decoded])} ways")
     zlib_self_test(rocq, flags, cases, terms, zlib_terms)
     report.append("  self-test: an answer other than zlib's is caught by "
                   "the check of zlib's reading, for an input zlib decodes "

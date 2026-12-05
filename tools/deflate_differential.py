@@ -11,12 +11,16 @@ The fixed set of inputs is
   * each stream of spec/format/DeflateVectors.v, which zlib's compressor
     made: whole, with three bytes after it, and cut short.  A stream of at
     most EVERY_BEGINNING bytes is cut at every byte, a longer one at every
-    STEP bytes and at each of its last eight.
+    STEP bytes and at each of its last eight;
+  * the streams of tools/deflate_built.py, built by a program for parts
+    of zlib's inflate code that the others do not reach.
 
 Every input is given to
 
-  * zlib's inflate(), in each of the three builds, twice: everything in one
-    call, and one byte of input and one byte of room for output at a time;
+  * zlib's inflate(), in each of the three builds: everything in one call;
+    one byte of input and one byte of room for output at a time; and with
+    the input and the room cut into pieces, in CUTS ways drawn at random
+    for each input and in the ways a built stream names for itself;
   * puff, from contrib/puff of the same tree;
   * the reference decoder, `inflate` of spec/format/DeflateDecode.v;
   * the decoder under zlib's reading, `zlib_inflate` of
@@ -29,8 +33,8 @@ What must hold, or the test fails:
 
   * the three builds of zlib print the same, and the build with the
     checkers reports nothing;
-  * zlib answers the same whether it is given everything at once or a byte
-    at a time;
+  * zlib answers the same whether it is given everything at once, a byte
+    at a time, or cut into pieces in any of those ways;
   * each of the three decoders answers what the case expects.  A stream
     made by zlib is decoded to its data, with the bytes after it left
     alone, and every cut of it is answered incomplete.  For a case written
@@ -59,10 +63,13 @@ fails the test.  tools/extracted.py says more.
 import dataclasses
 import os
 import pathlib
+import random
 import re
 import subprocess
 import sys
 import time
+
+import deflate_built
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests" / "differential"
@@ -76,6 +83,13 @@ STEP = 16
 AFTER = bytes([1, 2, 3])
 GROUP = 100         # cases in one Rocq definition
 PUFF_ERRORS = range(-11, 0)
+CUTS = 2            # ways of cutting each input that are drawn at random
+# A piece is drawn from one of three ranges of sizes.  zlib's inflate()
+# decodes in inflate_fast() only when it has at least 6 bytes of input and
+# room for at least 258 of output, so the first range of each is too
+# little for that.
+IN_SIZES = ((1, 5), (6, 64), (65, 4096))
+ROOM_SIZES = ((1, 257), (258, 1024), (1025, 70000))
 
 
 class Failed(Exception):
@@ -85,7 +99,7 @@ class Failed(Exception):
 @dataclasses.dataclass
 class Case:
     name: str
-    source: str             # hand, stream, after, beginning
+    source: str             # hand, stream, after, beginning, built
     input: bytes = b""
     kind: str = ""          # decoded, invalid, incomplete, no-stream,
                             # difference
@@ -93,6 +107,7 @@ class Case:
     used: int = None        # for decoded, if not all of the input
     message: str = None     # for invalid
     difference: str = None  # for difference
+    cuts: tuple = ()        # ways of cutting it that it names for itself
 
 
 @dataclasses.dataclass(frozen=True)
@@ -269,9 +284,15 @@ def from_vectors():
     return cases
 
 
+def from_built():
+    return [Case(b.name, "built", b.input, "decoded", data=b.data,
+                 cuts=b.cuts) for b in deflate_built.built()]
+
+
 def fixed_set():
     differences, cases = read_cases(CASES.read_text())
     cases += from_vectors()
+    cases += from_built()
     names = [c.name for c in cases]
     if len(set(names)) != len(names):
         raise Failed("two cases have the same name")
@@ -421,6 +442,66 @@ def tie_self_test(cases, model, under_zlib, zlib, may):
     return len(trials)
 
 
+# ---- the input and the room in pieces --------------------------------------
+
+def drawn_cuts(name):
+    """CUTS ways of cutting the input of the case `name`: for each, the
+    sizes of the pieces of input and the sizes of the pieces of room.
+    They are drawn at random, and are the same on every run."""
+    ways = []
+    for n in range(CUTS):
+        rng = random.Random(f"fvzlib cut {name} {n}")
+
+        def sizes(ranges):
+            return [rng.randint(*rng.choice(ranges))
+                    for _ in range(rng.randint(1, 6))]
+        ways.append((sizes(IN_SIZES), sizes(ROOM_SIZES)))
+    return ways
+
+
+def cuts_of(case):
+    return [(list(i), list(o)) for i, o in case.cuts] + drawn_cuts(case.name)
+
+
+def cut_lines(cases):
+    """The lines for the harness with the argument `cut`, and for each
+    line its case and its way of cutting."""
+    lines, asked = [], []
+    for case in cases:
+        for n, (ins, rooms) in enumerate(cuts_of(case)):
+            lines.append(f"{case.name}@{n} {','.join(map(str, ins))} "
+                         f"{','.join(map(str, rooms))} "
+                         f"{case.input.hex() or '-'}\n")
+            asked.append((case, ins, rooms))
+    return "".join(lines), asked
+
+
+def same_cut(case, whole, answer, ins, rooms):
+    """Fail unless zlib, given the input and the room in pieces, answers
+    as it does given everything at once."""
+    if answer != whole:
+        raise Failed(f"case {case.name}: zlib answers {whole} given "
+                     f"everything at once, and {answer} given the input in "
+                     f"pieces of {ins} bytes and room in pieces of {rooms}")
+
+
+def cut_self_test(case, whole):
+    """The comparison of an answer in pieces can fail."""
+    trials = [dataclasses.replace(whole, used=whole.used + 1),
+              dataclasses.replace(whole, data=whole.data[:-1]),
+              type(whole)("incomplete"),
+              type(whole)("invalid", why="invalid block type")]
+    same_cut(case, whole, whole, [1], [1])
+    for answer in trials:
+        try:
+            same_cut(case, whole, answer, [1], [1])
+        except Failed:
+            continue
+        raise Failed(f"self-test: for case {case.name}, the answer "
+                     f"{answer} in pieces was not caught")
+    return len(trials)
+
+
 # ---- zlib and puff --------------------------------------------------------
 
 def run(cmd, cwd, env=None, text=None, timeout=1800):
@@ -429,24 +510,40 @@ def run(cmd, cwd, env=None, text=None, timeout=1800):
                           stderr=subprocess.PIPE)
 
 
-def harness(where, name, cflags, lines):
-    """Build the harness against the library in `where`, give it the
-    inputs, and return what it printed."""
-    env = dict(os.environ)
+def build(where, name, cflags):
+    """Build the harness against the library in `where`."""
     flags = (cflags or "-O2").split()
     built = run(["cc", *flags, "-Wall", "-Wextra", "-I", ".",
                  "-I", "contrib/puff", str(TESTS / f"{HARNESS}.c"),
-                 "contrib/puff/puff.c", "libz.a", "-o", HARNESS], where, env)
+                 "contrib/puff/puff.c", "libz.a", "-o", HARNESS], where,
+                dict(os.environ))
     if built.returncode != 0:
         raise Failed(f"{name}: compiling {HARNESS}.c failed\n"
                      f"{built.stderr[-4000:]}")
+
+
+def harness(where, name, lines, *arguments):
+    """Give the harness in `where` the inputs, and return what it
+    printed."""
+    env = dict(os.environ)
     env["ASAN_OPTIONS"] = "detect_leaks=0:abort_on_error=0"
     env["UBSAN_OPTIONS"] = "print_stacktrace=1:halt_on_error=1"
-    out = run([f"./{HARNESS}"], where, env, lines)
+    out = run([f"./{HARNESS}", *arguments], where, env, lines)
     if out.returncode != 0 or out.stderr:
         raise Failed(f"{name}: {HARNESS} exited with status "
                      f"{out.returncode}\n{out.stderr[-4000:]}")
     return out.stdout
+
+
+def same_in_each(outputs, variants, what):
+    """Fail unless each build printed the same.  Returns what."""
+    first = variants[0][0]
+    for name in outputs:
+        if outputs[name] != outputs[first]:
+            raise Failed(f"the {name} build and the {first} build answer "
+                         f"differently; compare build/differential/"
+                         f"{what}-{name}.txt and {what}-{first}.txt")
+    return outputs[first]
 
 
 def answer_of(word, where):
@@ -625,20 +722,28 @@ def check(work, variants, rocq, flags, report, decoders):
     lines = "".join(f"{c.name} {c.input.hex() or '-'}\n" for c in cases)
 
     # ---- zlib and puff ----
-    outputs = {}
+    outputs, in_pieces = {}, {}
+    pieces_lines, pieces_asked = cut_lines(cases)
     for name, _, cflags in variants:
-        outputs[name] = harness(work / name, name, cflags, lines)
+        build(work / name, name, cflags)
+        outputs[name] = harness(work / name, name, lines)
         (work / f"deflate-{name}.txt").write_text(outputs[name])
-    first = outputs[variants[0][0]]
-    for name in outputs:
-        if outputs[name] != first:
-            raise Failed(f"the {name} build and the {variants[0][0]} build "
-                         f"answer differently; compare build/differential/"
-                         f"deflate-{name}.txt and deflate-"
-                         f"{variants[0][0]}.txt")
+        in_pieces[name] = harness(work / name, name, pieces_lines, "cut")
+        (work / f"deflate-cut-{name}.txt").write_text(in_pieces[name])
+    first = same_in_each(outputs, variants, "deflate")
     rows = [line.split() for line in first.splitlines()]
     if [r[0] for r in rows] != [c.name for c in cases]:
         raise Failed(f"{HARNESS} did not print one line for each case")
+    cut_rows = [line.split() for line in
+                same_in_each(in_pieces, variants, "deflate-cut").splitlines()]
+    if (len(cut_rows) != len(pieces_asked)
+            or any(len(row) != 2 for row in cut_rows)):
+        raise Failed(f"{HARNESS} did not print one answer for each way of "
+                     f"cutting")
+    whole_of = {row[0]: answer_of(row[1], row[0]) for row in rows}
+    for row, (case, ins, rooms) in zip(cut_rows, pieces_asked):
+        same_cut(case, whole_of[case.name], answer_of(row[1], row[0]),
+                 ins, rooms)
     extracted = decoders.ask("deflate", [(c.name, c.input) for c in cases])
     took = decoders.took
     zlib, puff, terms, zlib_terms, may = [], [], [], [], []
@@ -696,12 +801,16 @@ def check(work, variants, rocq, flags, report, decoders):
         f"Deflate cases: {len(cases)} inputs, {sum(len(c.input) for c in cases)}"
         f" bytes: {sources['hand']} made by hand, {sources['stream']} "
         f"streams made by zlib, the same {sources['after']} with "
-        f"{len(AFTER)} bytes after, and {sources['beginning']} beginnings "
-        f"of them")
+        f"{len(AFTER)} bytes after, {sources['beginning']} beginnings "
+        f"of them, and {sources['built']} built by a program")
+    named = sum(len(c.cuts) for c in cases)
     report.append(
-        "  zlib: the three builds answer the same, the checked build "
-        "reports nothing, and inflate answers the same given everything "
-        "at once or a byte at a time")
+        f"  zlib: the three builds answer the same, the checked build "
+        f"reports nothing, and inflate answers the same given everything "
+        f"at once, a byte at a time, and with the input and the room for "
+        f"output cut into pieces in {len(pieces_asked)} ways: {CUTS} drawn "
+        f"at random for each input, and {named} that the built streams "
+        f"name")
     report.append(
         f"  extracted: the two decoders as an OCaml program answer as "
         f"each case expects, and the one under zlib's reading as zlib "
@@ -763,6 +872,11 @@ def check(work, variants, rocq, flags, report, decoders):
         f"{tie_self_test(cases, model_answers, under_zlib, zlib, may)} ways")
     report.append(f"  self-test: an answer from zlib that a case does not "
                   f"expect is caught, in {judge_self_test(cases, zlib, may)} "
+                  f"ways")
+    decoded = next(i for i, c in enumerate(cases)
+                   if c.kind == "decoded" and c.data)
+    report.append(f"  self-test: another answer from zlib given pieces is "
+                  f"caught, in {cut_self_test(cases[decoded], zlib[decoded])} "
                   f"ways")
     zlib_self_test(rocq, flags, cases, terms, zlib_terms)
     report.append("  self-test: an answer other than zlib's is caught by "

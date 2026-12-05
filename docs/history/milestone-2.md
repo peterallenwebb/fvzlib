@@ -1381,3 +1381,98 @@ Later again the same day, the decoder:
     measured.
   - **The other half of criterion 9, mutants of the model, is not
     begun.**
+- **The three gaps are closed.** Later again the same day. The fixed set
+  now runs every line of zlib's inflate code that its calls were sorted
+  as able to run. Three things were added.
+  - **A third way of calling `inflate`.** The input is given in pieces,
+    and the room for output in pieces, of sizes that the test names.
+    Each input of both parts of the fixed set is cut in two ways drawn at
+    random, the same on every run. zlib must answer as it does given
+    everything at once. The specification asked for this under
+    criterion 7. Each piece of input and each piece of room is a block of
+    memory of exactly its size, so the address checker sees a read past
+    a piece of input and a write past a piece of room.
+  - **Four streams built by a program,** `tools/deflate_built.py`. Each
+    is a list of stored blocks, literals and copies, and the data it
+    stands for is worked out from the list by no decoder. Three have a
+    stored block that fills zlib's window to a chosen byte and then a
+    few copies, and name the pieces to cut them into, so that zlib meets
+    each copy with a chosen amount in its window. The fourth has codes
+    of 15 bits for a length and for a distance. One of the three is also
+    given as a zlib stream, and so to `uncompress`. It stands for 32,802
+    bytes, which is more than the window holds.
+  - **Three cases written by hand,** the old cases for a distance too
+    far back, literal and length value 286, and distance code 30, each
+    with eight bytes after it. With six bytes or more of input left,
+    zlib decodes in `inflate_fast`, which has its own checks.
+- **What the fixed set is now.** 1274 Deflate inputs, cut in 2551 ways,
+  and 893 zlib streams, cut in 1787 ways. 1924 calls of `uncompress`
+  with a given room, on 417 sources. zlib answers the same in every way
+  of cutting, in each of the three builds, and the checkers report
+  nothing. The decoders agree with zlib on all of it as before.
+- **How much is reached now.**
+
+  | | Lines | The fixed set before | Now |
+  |---|---|---|---|
+  | `inflate.c` | 762 | 439 | 447, 58.7% |
+  | `inffast.c` | 146 | 90 | 146, 100% |
+  | `inftrees.c` | 118 | 116 | 116, 98.3% |
+  | All three | 1026 | 645 | 709, 69.1% |
+
+  - **The 317 lines not reached** are the same 317 that were sorted
+    above as code these calls cannot run. No line is on the list that
+    was not on it before, and the 49 are all gone from it.
+  - **Where the code reports bad data:** of the 25 places, the fixed set
+    reaches 19. Four are about gzip and two are not compiled, as before.
+  - **The sample of the campaign adds no line now.**
+- **Which input reaches what.** Measured on the Deflate part alone, by
+  leaving inputs out. The 64 lines are the 49 and the 15 that only the
+  campaign reached.
+  - **The cuts at random, on the inputs there were before,** reach 20 of
+    the 64: the copy from a window that is not yet full.
+  - **Each of the three cases by hand** is the only input to reach its
+    place in `inflate_fast`: 4, 3 and 3 lines.
+  - **The stream that fills the window in one call** is the only one to
+    reach 9 lines, the one that goes past the end of the window 13, and
+    the one with the longest codes 7.
+  - **The fourth built stream, `built_window_begun`, reaches no line
+    that the cuts at random do not.** It is kept, because it reaches
+    them on purpose and not by the luck of a draw.
+  - **With the cuts at random left out, no line is lost.** The pieces
+    that the built streams name are enough. The cuts at random are there
+    as a check on zlib, not for the count.
+- **The decoders on long outputs, measured.** This was open above.
+  - **Data made by copies is slow.** The extracted program, both
+    decoders together, takes 13 seconds for 33,000 zeros and 80 for
+    66,000, and for text of those sizes 24 and 144. So the time grows
+    much faster than the data.
+  - **Data in stored blocks is not.** 33,000 bytes take 0.4 seconds in
+    the extracted program, and 1.6 seconds for one decoder in Rocq's
+    kernel. That is why the long streams here are a stored block and a
+    few copies. The kernel checks them like every other input, and
+    `make differential` takes 194 seconds here, where it took 176.
+  - **The extracted program runs out of stack on a stored block of
+    65,535 bytes,** with the stack of 8 MB that the container gives. It
+    decodes one of 62,000. This is a limit of the test's own program
+    and says nothing of zlib. No input of the fixed set or of the pilot
+    is near it.
+- **Limits.**
+  - **No long output made by compression is in the fixed set.** The
+    streams of 32K are noise in a stored block, with four copies or
+    fewer after it. Data of that size made by copies, as zlib's
+    compressor would make it, costs the decoders ten seconds and more.
+  - **Two ways of cutting for each input is a small sample** of the ways
+    there are. The pairs of header bytes are not cut at all.
+  - **The built streams are few and made on purpose.** They are not the
+    generator written from the relation that criterion 7 asks for, and
+    the fixed set still has no streams with bits flipped or pieces
+    spliced. The three new cases by hand stand in for the campaign's
+    inputs that reached the same three places.
+  - **Which stream reaches which line was measured on the Deflate part
+    only,** with the compiler's count at no optimization.
+  - **The seeds of the campaign have changed.** They are taken from the
+    cases by hand, so there are three more of each kind, and seed 1 no
+    longer gives the pilot's inputs. Commit `25a9223` does.
+  - **As before:** a line reached is a line run once, the sorting of the
+    317 is by reading, the check that criterion 9 asks for is not
+    written, and mutants of the model are not begun.

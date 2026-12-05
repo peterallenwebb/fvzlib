@@ -10,9 +10,10 @@ lines run, and builds the two C programs of tests/differential against
 it.  Then it runs, in two stages,
 
   * the fixed set: every input that `make differential` gives to zlib's
-    inflate and uncompress.  That is the Deflate inputs, the zlib
-    streams, the 65,536 header pairs, the calls of uncompress with a
-    given room, and the streams compress2 makes;
+    inflate and uncompress, in every way it gives it.  That is the
+    Deflate inputs and the zlib streams, each whole, a byte at a time and
+    cut into pieces; the 65,536 header pairs; the calls of uncompress
+    with a given room; and the streams compress2 makes;
   * a sample of the campaign: the inputs of the first --shards shards of
     tools/campaign.py, with the seed --seed.
 
@@ -113,6 +114,9 @@ def fixed_set():
     _, deflate = dd.fixed_set()
     given["Deflate inputs"] = give(
         dd.HARNESS, [line_of(c.name, c.input) for c in deflate])
+    given["ways of cutting the Deflate inputs"] = give(
+        dd.HARNESS, dd.cut_lines(deflate)[0].splitlines(keepends=True),
+        "cut")
 
     asked = zd.requests()
     rows = [line.split() for line in
@@ -123,9 +127,11 @@ def fixed_set():
     made = [(name, data, bytes.fromhex(row[1]))
             for (name, _, data), row in zip(asked, rows)]
     cases = (zd.read_cases(zd.CASES.read_text()) + zd.from_streams(made)
-             + zd.wrapped()[1])
+             + zd.wrapped()[1] + zd.from_built())
     given["zlib streams"] = give(
         zd.HARNESS, [line_of(c.name, c.input) for c in cases])
+    given["ways of cutting the zlib streams"] = give(
+        zd.HARNESS, dd.cut_lines(cases)[0].splitlines(keepends=True), "cut")
     given["header pairs"] = give(
         zd.HARNESS, [line_of(f"header_{cmf:02x}{flg:02x}",
                              bytes([cmf, flg]) + zd.AFTER_HEADER)

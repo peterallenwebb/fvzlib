@@ -101,7 +101,7 @@ direction of the theorem about the decoder was proven.
 It is evidence, not proof.
 
 - **In every full build,** the decoder under zlib's reading and zlib
-  itself agree on each of the 1267 inputs of the fixed set, with no
+  itself agree on each of the 1274 inputs of the fixed set, with no
   exception: on whether the input is decoded, to what data, and from how
   many bytes.
 - **Outside the build,** `tools/explore_deflate.py` made 108,218 streams

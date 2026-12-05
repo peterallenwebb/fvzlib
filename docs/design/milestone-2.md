@@ -251,12 +251,15 @@ report from a checker is a finding whatever the model says.
   tied by running the extracted decoder on the fixed set and requiring the
   same answers.
 
-As of 2026-12-04 the fixed set has two parts, 1267 inputs of raw Deflate
-and 889 of the zlib stream, and beside them every pair of header bytes
-and 1905 calls of `uncompress` with a given amount of room.
-Of the list above, `uncompress2` and `inflate` on a zlib stream are now
-run. The input is still given a byte at a time and not cut at random
-places. The set
+As of 2026-12-05 the fixed set has two parts, 1274 inputs of raw Deflate
+and 893 of the zlib stream, and beside them every pair of header bytes
+and 1924 calls of `uncompress` with a given amount of room.
+Of the list above, `uncompress2` and `inflate` on a zlib stream are
+run. Since 2026-12-05 each input is also cut at places drawn at random,
+with the output buffer cut too, in two ways, and zlib answers the same.
+Four streams are built by a program, `tools/deflate_built.py`, for parts
+of zlib that the others did not reach. They are made on purpose and are
+not a generator written from the relation. The set
 still has no streams with bits flipped or pieces spliced and no generator
 written from the relation, so criterion 7 is not met.
 
@@ -307,9 +310,17 @@ of the 1026 lines of the three files. Of the 381 it does not reach, 317
 are in code that these calls cannot run, and 64 are lines they could run:
 15 that inputs of the campaign reach, among them three places where the
 fast path reports an error, and 49 that neither reaches.
-[The record](../history/milestone-2.md#2026-12-05) has the list. The
-check that this criterion asks for is not written, so criterion 9 is not
-met.
+[The record](../history/milestone-2.md#2026-12-05) has the list.
+
+Later the same day the fixed set was given what it lacked: `inflate`
+called with the input and the room in pieces, streams built to fill the
+window and to use the longest codes, and bad data long enough to be met
+in the fast path. It now reaches 709 lines, and the 317 it does not
+reach are the ones sorted as code these calls cannot run. Of the 25
+places that report bad data it reaches 19. Four are about gzip and two
+are not compiled. The sorting is by reading and is not checked. The
+check that this criterion asks for is not written, and mutants of the
+model are not begun, so criterion 9 is not met.
 
 ## Exit criteria
 

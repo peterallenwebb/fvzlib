@@ -127,6 +127,26 @@ case distance_code_30
   bytes 75 4 62 0
   expect invalid invalid distance code
 
+# The same three with eight bytes after them.  zlib decodes the items of a
+# block in two places.  With at least six bytes of input left and room for
+# at least 258 of output it does so in inflate_fast() of inffast.c, and
+# otherwise in inflate() of inflate.c.  Each place has its own check and
+# sets its own message, with the same words.  The three above are too short
+# for inflate_fast().  Given a byte at a time, these too are met in
+# inflate().
+
+case distance_too_far_with_more
+  bytes 75 4 66 0 0 0 0 0 0 0 0 0
+  expect invalid invalid distance too far back
+
+case symbol_286_with_more
+  bytes 75 28 3 0 0 0 0 0 0 0 0 0
+  expect invalid invalid literal/length code
+
+case distance_code_30_with_more
+  bytes 75 4 62 0 0 0 0 0 0 0 0 0
+  expect invalid invalid distance code
+
 case nothing
   bytes
   expect incomplete

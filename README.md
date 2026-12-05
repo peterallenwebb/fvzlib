@@ -58,16 +58,18 @@ As of 2026-12-02.
   around it, the header and the Adler-32 of Milestone 1, with a decoder
   that has the four answers and the same theorems. The Deflate relation
   holds of seventeen streams made by zlib 1.4. Every full build gives a
-  first fixed set of 1267 inputs to zlib's decoder, to `puff` and to
-  ours, and compares the answers. It gives another 889, which are zlib
+  first fixed set of 1274 inputs to zlib's decoder, to `puff` and to
+  ours, and compares the answers. It gives another 893, which are zlib
   streams, to zlib's `inflate` and `uncompress` and to ours, and every
-  one of the 65,536 pairs of header bytes. The set shows four places
+  one of the 65,536 pairs of header bytes. zlib's `inflate` is given each
+  input whole, a byte at a time, and cut into pieces in two ways drawn at
+  random, and must answer the same. The set shows four places
   where zlib accepts more or less than the RFC as we read it, and none in
   the header or the checksum. `uncompress` and `uncompress2` are specified
   from the manual, as relations in Layer 2, with theorems that the
   specification can be met and that it fixes what a call gives back for a
   source that begins with a stream. Every full build calls zlib's two
-  functions 1905 ways, with more and less room than the data needs, and
+  functions 1924 ways, with more and less room than the data needs, and
   checks what they give back against the specification. Nothing is proven
   of `uncompr.c` yet. Rocq also writes the decoders out as an OCaml
   program, for sets of inputs too large to run inside Rocq. Every full
@@ -77,9 +79,9 @@ As of 2026-12-02.
   largest on one million inputs made nearly valid by small changes, found
   no fifth, and nothing that the address or undefined-behavior checker
   reports. The campaign of ten million that the milestone asks for has
-  not been run. The fixed set runs 645 of the 1026 lines of zlib's
-  inflate code. Most of the rest is code these calls cannot run, and 49
-  lines that they could run are run by nothing yet. What zlib accepts is
+  not been run. The fixed set runs 709 of the 1026 lines of zlib's
+  inflate code. By our reading of the source, which nothing checks, the
+  other 317 are code these calls cannot run. What zlib accepts is
   now a second definition beside the RFC's, and
   [a table](docs/design/deflate-differences.md) says where they differ.
   Each difference is proven real: there are bytes that one definition
