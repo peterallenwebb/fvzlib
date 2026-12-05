@@ -39,8 +39,10 @@ It
     requires.
   * runs the fixed set of zlib streams through zlib's inflate and
     uncompress and through the decoders of the zlib stream, and compares
-    the answers.  That part is tools/zlib_differential.py, which says
-    what it requires.
+    the answers.  It then calls uncompress with several amounts of room
+    and checks what it gives back against the specification of
+    spec/api/Uncompress.v.  That part is tools/zlib_differential.py,
+    which says what it requires.
 
 Agreement on these inputs is evidence, not proof.  The proofs in proofs/
 are what cover every input.  This test adds two things the proofs do not

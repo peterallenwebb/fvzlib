@@ -1047,3 +1047,88 @@ Later again the same day, the decoder:
   - **The script computes checksums to make inputs.** It is not trusted
     for that. If it were wrong, zlib would refuse the input and the case
     would fail.
+- **`uncompress` and `uncompress2` are specified: criterion 5.** Later
+  again the same day. `spec/api/Uncompress.v` is new trusted reading in
+  Layer 2, 152 lines and 8 definitions, from the manual's text for the
+  two functions.
+  - **The relation.** `uncompress_spec` relates the source and the room
+    to what a call gives back: the value returned, the destination, and
+    `*destLen`. `uncompress2_spec` is the same with `*sourceLen`.
+    - If the source begins with a stream and there is room for its data:
+      `Z_OK`, the data, and its length. For `uncompress2`, also the
+      length of the stream.
+    - If the source begins with a stream and there is not room:
+      `Z_BUF_ERROR`, and the destination holds the data as far as there
+      is room.
+    - If the source begins with no stream: `Z_DATA_ERROR` or
+      `Z_BUF_ERROR`.
+    - `Z_MEM_ERROR` is allowed for any call.
+  - **The stream is zlib's,** `zlib_1_4_stream`, as the owner decided.
+    The relation is to be the contract for zlib's function.
+  - **zlib was run first, with too little room,** on 4878 calls outside
+    the build, before the relation was written. Nothing crashed and no
+    checker reported anything. A stream that does not fit always gave
+    `Z_BUF_ERROR` with the buffer filled. A source that is not a stream
+    gave either error, by a rule that reading note Z3 now describes.
+- **`spec/api/UncompressFacts.v`: 23 results.**
+  - **It can be met.** `uncompress2_reference_meets_spec`: a function
+    that runs the decoder meets it for every call, and never returns
+    `Z_MEM_ERROR`.
+  - **It fixes the result.** `uncompress2_spec_deterministic`: for a
+    source that begins with a stream, two calls that do not run out of
+    memory give back the same, in everything the relation speaks of.
+  - **What each code means.** `uncompress2_ok`: `Z_OK` is returned only
+    for a source that begins with a stream, with its data and length.
+    `uncompress_data_error`: a data error only for a source that begins
+    with no stream. `uncompress_buf_error` and `uncompress_codes` for the
+    rest.
+  - **It can be computed.** `uncompress2_check_iff`: a function that says
+    whether what a call gave back meets the relation, proven to say so
+    exactly.
+  - **Streams of the RFCs.** `uncompress_takes_common`: a stream that
+    both readings of Deflate take is decoded.
+- **`spec/api/UncompressTests.v` has 28 examples,** among them a stream
+  only zlib's reading takes, which is decoded, and one only the RFCs'
+  reading takes, for which no call returns `Z_OK`.
+- **zlib's functions are checked against the relation in every full
+  build.** A third part of `make differential` calls `uncompress2` and
+  `uncompress` 1905 ways on 413 sources. For a source that zlib decodes
+  to n bytes the rooms are 0, 1, n/2, n-1, n, n+1 and 65,536. Rocq's
+  kernel runs the computed check on what zlib gave back.
+  - **Every call meets the relation.** 342 calls with room return `Z_OK`
+    and 367 without return `Z_BUF_ERROR`. On sources that begin with no
+    stream, 726 return `Z_DATA_ERROR` and 470 `Z_BUF_ERROR`.
+  - **`uncompress` does what `uncompress2` does,** to the last byte of
+    the destination. The destination is a block of exactly the room, and
+    the address checker reports no write past it.
+  - **zlib never returned `Z_MEM_ERROR`.** The test requires that, since
+    the relation allows it anywhere.
+  - **The test can fail.** Something other than what zlib gave back is
+    put to the kernel in ten ways and must be refused.
+  - It takes 20 seconds.
+- **The trace for the manual's text is filled in.** The 8 pending entries
+  for `uncompress` and `uncompress2` in `trace/zlib.toml` are covered.
+  Over the three files 13 are pending, from 21: 9 sentences of RFC 1950
+  about dictionaries and compressors, and 4 in the Deflate file.
+- **A new audit file, `audit/Uncompress.v`: 27 results, all closed.** The
+  layer check covers 27 files.
+- **Reading notes.** Z2 is decided. Z3 and Z4 are new.
+- **Limits.**
+  - **Nothing is proven about zlib.** That `uncompr.c` meets the relation
+    is tested on 1905 calls. The proof is for a later milestone.
+  - **For bad input the relation promises less than the manual.** The
+    manual says a data error for corrupted or incomplete input. The
+    relation allows a buffer error too, whatever the room. zlib does
+    return a buffer error for bad input with little room, and Layer 1
+    has nothing to measure "enough room" by for input that is not a
+    stream. Reading note Z3.
+  - **Two choices were made in the writing and are for the owner to
+    confirm.** That the relation for bad input is as just described,
+    and, reading note Z4, that a source with bytes after its stream is
+    promised success by `uncompress` as well as by `uncompress2`.
+  - **Nothing is promised of `*destLen` and `*sourceLen` on failure,** by
+    the owner's decision on Z2. zlib sets `*destLen` to the room on every
+    buffer error seen.
+  - **Nothing is said of the destination beyond the data,** or of the
+    arguments as C values. Those are Layer 3 matters.
+  - **The new trusted text has not been reviewed.**

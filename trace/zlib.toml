@@ -14,7 +14,8 @@
 #
 # The zlib stream was defined on 2026-12-04, in spec/format/ZlibStream.v,
 # and the entries for section 2 of RFC 1950 that it covers were filled in
-# then.  The entries for uncompress are still pending.
+# then.  The entries for uncompress were filled in later that day, when
+# spec/api/Uncompress.v was written.
 #
 # Passages traced here:
 #
@@ -425,20 +426,34 @@ after = "*/"
   [[passage.sentence]]
   text = "Decompresses the source buffer into the destination buffer."
   sha256 = "0a3e1a3c8757dd36718fea06a840aeba5031648ae4b0b19331fc44cf1283f030"
-  status = "pending"
-  note = "Milestone 2. To be part of the Layer 2 relation for uncompress."
+  status = "definition"
+  covered_by = [
+    "fvzlib.api.Uncompress.uncompress_spec",
+    "fvzlib.api.Uncompress.begins_with",
+    "fvzlib.api.UncompressFacts.uncompress_ok",
+  ]
+  note = "The source is decompressed as the zlib stream at its beginning, as zlib 1.4 reads one, which is zlib_1_4_stream of Layer 1. Reading note Z4: bytes may follow the stream."
 
   [[passage.sentence]]
   text = "sourceLen is the byte length of the source buffer."
   sha256 = "4a990851200f409f2770e712016b1148b92ef8c50fc06d13802b3394b1656da9"
-  status = "pending"
-  note = "Milestone 2. To be part of the Layer 2 relation for uncompress. The C types of the arguments are a Layer 3 matter."
+  status = "definition"
+  covered_by = [
+    "fvzlib.api.Uncompress.uncompress_spec",
+  ]
+  note = "The argument source of the relation is the bytes source[0..sourceLen-1]. The C types of the arguments are a Layer 3 matter."
 
   [[passage.sentence]]
   text = "On entry, *destLen is the total size of the destination buffer, which must be large enough to hold the entire uncompressed data."
   sha256 = "287f63b29b513235f3e6f6aeb64309af18830a01f6a9117d3f1ab4398e62bd06"
-  status = "pending"
-  note = "Milestone 2. To be part of the Layer 2 relation for uncompress. The words \"must be large enough\" are a condition on the promise of success, not on the call: the next paragraph says what is returned when there is not enough room."
+  status = "definition"
+  covered_by = [
+    "fvzlib.api.Uncompress.uncompress_spec",
+    "fvzlib.api.UncompressFacts.uncompress2_stream_fits",
+    "fvzlib.api.UncompressFacts.uncompress_stream_no_room",
+    "fvzlib.api.UncompressTests.room_for_the_data",
+  ]
+  note = "The argument room of the relation. The words \"must be large enough\" are a condition on the promise of success, not on the call: the next paragraph says what is returned when there is not enough room."
 
   [[passage.sentence]]
   text = "(The size of the uncompressed data must have been saved previously by the compressor and transmitted to the decompressor by some mechanism outside the scope of this compression library.)"
@@ -449,20 +464,42 @@ after = "*/"
   [[passage.sentence]]
   text = "On exit, *destLen is the actual size of the uncompressed data."
   sha256 = "5a659437a2a7b9b867d6b4f05f0c395bb861681c6dd162ba8bf04a5540f5136e"
-  status = "pending"
-  note = "Milestone 2. To be part of the Layer 2 relation for uncompress."
+  status = "definition"
+  covered_by = [
+    "fvzlib.api.Uncompress.uncompress_spec",
+    "fvzlib.api.UncompressFacts.uncompress_ok",
+  ]
+  note = "Promised when the result is Z_OK. Reading note Z2: when it is not, nothing is promised of *destLen."
 
   [[passage.sentence]]
   text = "uncompress returns Z_OK if success, Z_MEM_ERROR if there was not enough memory, Z_BUF_ERROR if there was not enough room in the output buffer, or Z_DATA_ERROR if the input data was corrupted or incomplete."
   sha256 = "78ac6a6218ffc654258e5e9ed9dfc0c19044d8a4f09bd1152e38ed1a523649c9"
-  status = "pending"
-  note = "Milestone 2. To be part of the Layer 2 relation for uncompress. Z_MEM_ERROR depends on the allocator, which Layer 2 does not model. The relation is to allow it for any input."
+  status = "definition"
+  covered_by = [
+    "fvzlib.api.Uncompress.uncompress_spec",
+    "fvzlib.api.Uncompress.Z_OK",
+    "fvzlib.api.Uncompress.Z_MEM_ERROR",
+    "fvzlib.api.Uncompress.Z_BUF_ERROR",
+    "fvzlib.api.Uncompress.Z_DATA_ERROR",
+    "fvzlib.api.UncompressFacts.uncompress_codes",
+    "fvzlib.api.UncompressFacts.uncompress_ok",
+    "fvzlib.api.UncompressFacts.uncompress_data_error",
+    "fvzlib.api.UncompressFacts.uncompress_buf_error",
+    "fvzlib.api.UncompressTests.incomplete",
+    "fvzlib.api.UncompressTests.wrong_checksum",
+  ]
+  note = "Z_MEM_ERROR depends on the allocator, which Layer 2 does not model, so the relation allows it for any call. For a source that begins with a stream the relation says which of Z_OK and Z_BUF_ERROR is returned. Reading note Z3: for a source that begins with no stream it allows Z_DATA_ERROR or Z_BUF_ERROR whatever the room. That is less than this sentence says: the relation does not promise Z_DATA_ERROR for corrupted or incomplete input when there is room."
 
   [[passage.sentence]]
   text = "In the case where there is not enough room, uncompress() will fill the output buffer with the uncompressed data up to that point."
   sha256 = "88c44c6b90e916ef273838753391b6bba4fef649d785e172bdd12dfb37f70bf6"
-  status = "pending"
-  note = "Milestone 2. To be part of the Layer 2 relation for uncompress."
+  status = "definition"
+  covered_by = [
+    "fvzlib.api.Uncompress.uncompress_spec",
+    "fvzlib.api.UncompressFacts.uncompress_stream_no_room",
+    "fvzlib.api.UncompressTests.one_byte_too_little_room",
+  ]
+  note = "For a source that begins with a stream: the destination holds the data as far as there is room. For a source that begins with no stream, Layer 1 has no uncompressed data to speak of, and nothing is promised of the destination."
 
 [[passage]]
 id = "zlib.h-uncompress2"
@@ -474,11 +511,19 @@ after = "*/"
   [[passage.sentence]]
   text = "Same as uncompress, except that sourceLen is a pointer, where the length of the source is *sourceLen."
   sha256 = "99200209851ef9d4dbb3f74e58901bcad2372d5502bf4e2eeb922b61a12261a6"
-  status = "pending"
-  note = "Milestone 2. To be part of the Layer 2 relation for uncompress."
+  status = "definition"
+  covered_by = [
+    "fvzlib.api.Uncompress.uncompress2_spec",
+  ]
+  note = "uncompress2_spec is uncompress_spec and one thing more, the value of *sourceLen on return."
 
   [[passage.sentence]]
   text = "On return, *sourceLen is the number of source bytes consumed."
   sha256 = "f19c67e1de4f02d4507b892443aca42250a3da34fc916975bd02597231257769"
-  status = "pending"
-  note = "Milestone 2. To be part of the Layer 2 relation for uncompress. What it is when the function does not return Z_OK is not said. See the reading notes."
+  status = "definition"
+  covered_by = [
+    "fvzlib.api.Uncompress.uncompress2_spec",
+    "fvzlib.api.UncompressFacts.uncompress2_ok",
+    "fvzlib.api.UncompressTests.bytes_after_the_stream",
+  ]
+  note = "Promised when the result is Z_OK: it is the length of the stream at the beginning of the source. Reading note Z2: when the result is not Z_OK, nothing is promised of it."

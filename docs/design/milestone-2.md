@@ -179,6 +179,21 @@ specified without the streaming state:
 This gives the model a real function of the library to be compared with,
 and gives a later milestone its contract for `uncompr.c`.
 
+Written on 2026-12-04, in `spec/api/Uncompress.v`: 152 lines of trusted
+reading, with two relations, `uncompress_spec` and `uncompress2_spec`.
+Three things about it were not settled by this section:
+
+- **It is stated with zlib's reading of the stream,** `zlib_1_4_stream`,
+  and not the RFCs'. It is to be the contract for zlib's function.
+- **`Z_MEM_ERROR` is allowed for any call.** This layer has no allocator.
+- **For a source that begins with no stream it allows a data error or a
+  buffer error,** whatever the room. Reading notes Z2, Z3 and Z4 say what
+  the manual leaves open and what was chosen.
+
+`spec/api/UncompressFacts.v` has the two theorems the criterion asks for,
+and a function that computes whether what a call gave back meets the
+relation. The differential test runs it on what zlib gives back.
+
 ### 6. Traceability
 
 RFC 1951 is in `references/`. It was copied on 2026-12-02 from the `doc`
@@ -237,7 +252,8 @@ report from a checker is a finding whatever the model says.
   same answers.
 
 As of 2026-12-04 the fixed set has two parts, 1267 inputs of raw Deflate
-and 889 of the zlib stream, and beside them every pair of header bytes.
+and 889 of the zlib stream, and beside them every pair of header bytes
+and 1905 calls of `uncompress` with a given amount of room.
 Of the list above, `uncompress2` and `inflate` on a zlib stream are now
 run. The input is still given a byte at a time and not cut at random
 places. The set

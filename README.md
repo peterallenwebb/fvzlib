@@ -63,7 +63,13 @@ As of 2026-12-02.
   streams, to zlib's `inflate` and `uncompress` and to ours, and every
   one of the 65,536 pairs of header bytes. The set shows four places
   where zlib accepts more or less than the RFC as we read it, and none in
-  the header or the checksum. A run outside the build, on 108,218 streams made
+  the header or the checksum. `uncompress` and `uncompress2` are specified
+  from the manual, as relations in Layer 2, with theorems that the
+  specification can be met and that it fixes what a call gives back for a
+  source that begins with a stream. Every full build calls zlib's two
+  functions 1905 ways, with more and less room than the data needs, and
+  checks what they give back against the specification. Nothing is proven
+  of `uncompr.c` yet. A run outside the build, on 108,218 streams made
   nearly valid by small changes, found no fifth, and nothing that the
   address or undefined-behavior checker reports. What zlib accepts is
   now a second definition beside the RFC's, and

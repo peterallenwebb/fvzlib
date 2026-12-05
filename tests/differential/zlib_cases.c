@@ -46,6 +46,16 @@
  * The program prints the name and what compress2() makes of the data at
  * that level, after uncompress() has given the data back from it.
  *
+ * With the argument `room`, the program calls uncompress2() and
+ * uncompress() with a given amount of room.  Each line of standard input
+ * is a name, the room in bytes, and the source in hexadecimal.  The
+ * destination is a block of memory of exactly that many bytes.  The
+ * program prints the name, the value uncompress2() returned, *destLen and
+ * *sourceLen on return, and bytes of the destination: all of it if the
+ * value is Z_BUF_ERROR, and its first *destLen bytes otherwise.
+ * uncompress() must return the same value and leave the same in *destLen
+ * and in every byte of the destination, or the program fails.
+ *
  * Anything else that happens is a failure of the test, and the program
  * says what on standard error and stops.
  */
@@ -229,29 +239,60 @@ static void make(const char *name, int level, const unsigned char *data,
     free(back);
 }
 
+/* One line of `room`: uncompress2() and uncompress() with this much room. */
+static void with_room(const char *name, size_t room, const unsigned char *in,
+                      size_t count) {
+    unsigned char *dest = malloc(room), *again = malloc(room);
+    uLongf got = room, got_again = room;
+    uLong used = count;
+    int ret, second;
+
+    if ((dest == NULL || again == NULL) && room != 0) fail(name, "no memory");
+    if (room != 0) {
+        memset(dest, 0xa5, room);
+        memset(again, 0xa5, room);
+    }
+    ret = uncompress2(dest, &got, in, &used);
+    second = uncompress(again, &got_again, in, count);
+    if (second != ret || got_again != got ||
+        (room != 0 && memcmp(dest, again, room) != 0))
+        fail(name, "uncompress and uncompress2 do not do the same");
+    if (got > room) fail(name, "*destLen on return is more than the room");
+    if (used > count) fail(name, "*sourceLen on return is more than it was");
+    printf("%s %d %lu %lu ", name, ret, got, used);
+    print_hex(dest, ret == Z_BUF_ERROR ? room : got);
+    printf("\n");
+    free(dest);
+    free(again);
+}
+
 int main(int argc, char **argv) {
     int making = argc == 2 && strcmp(argv[1], "make") == 0;
+    int rooms = argc == 2 && strcmp(argv[1], "room") == 0;
     unsigned char *out = malloc(ROOM);
     char *line = NULL;
     size_t size = 0;
 
-    if (argc != 1 && !making) fail("(start)", "the only argument is `make`");
+    if (argc != 1 && !making && !rooms)
+        fail("(start)", "the argument is `make` or `room`");
     if (out == NULL) fail("(start)", "no memory");
     while (getline(&line, &size, stdin) != -1) {
-        char *name = strtok(line, " \n"), *level = NULL, *hex;
+        char *name = strtok(line, " \n"), *number = NULL, *hex;
         unsigned char *in;
         size_t count;
 
         if (name == NULL) continue;
-        if (making) {
-            level = strtok(NULL, " \n");
-            if (level == NULL) fail(name, "no level");
+        if (making || rooms) {
+            number = strtok(NULL, " \n");
+            if (number == NULL) fail(name, "no level or room");
         }
         hex = strtok(NULL, " \n");
         if (hex == NULL) fail(name, "no bytes");
         in = bytes_of(name, hex, &count);
         if (making) {
-            make(name, atoi(level), in, count);
+            make(name, atoi(number), in, count);
+        } else if (rooms) {
+            with_room(name, strtoul(number, NULL, 10), in, count);
         } else {
             printf("%s", name);
             whole(name, in, count, out);

@@ -25,3 +25,6 @@ spec/format/ZlibDecodeFacts.v
 spec/format/ZlibTests.v
 spec/api/Adler32.v
 spec/api/Adler32Facts.v
+spec/api/Uncompress.v
+spec/api/UncompressFacts.v
+spec/api/UncompressTests.v

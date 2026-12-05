@@ -263,8 +263,10 @@ section 3. The entries for these sentences in the trace file say so.
 Section 2 of RFC 1950 and the manual's text for `uncompress` were read the
 same way on the same day, and are traced in `trace/zlib.toml`. The zlib
 stream was defined from section 2 on 2026-12-04, in
-`spec/format/ZlibStream.v`. Nothing is defined from the manual's text yet.
-Two questions came up.
+`spec/format/ZlibStream.v`, and `uncompress` was specified from the
+manual's text later that day, in `spec/api/Uncompress.v`. Two questions
+came up in the reading, Z1 and Z2, and two more when the specification
+was written, Z3 and Z4.
 
 ### Z1. Does the window size in the header limit the distances?
 
@@ -313,9 +315,78 @@ where the input is decoded. They return `Z_OK` exactly where
 too soon, and for a header that names a dictionary. The two values on
 failure are not looked at, and no call has too little room.
 
-**For the definition.** To be decided when `uncompress` is specified. The
-Layer 2 relation can promise the two values on success only, which is all
-the manual clearly promises.
+**For the definition.** Decided by the project's owner on 2026-12-04,
+when `uncompress` was specified in `spec/api/Uncompress.v`: the relation
+promises the two
+values when the result is `Z_OK`, and nothing of them otherwise. That is
+all the manual clearly promises.
+
+**zlib 1.4, with too little room.** Later the same day the calls were made
+with several amounts of room. On every one of the 837 calls that returned
+`Z_BUF_ERROR`, `*destLen` on return was the room. That is seen and is not
+in the relation.
+
+### Z3. A source that is not a stream, and little room
+
+The manual has `Z_DATA_ERROR` "if the input data was corrupted or
+incomplete" and `Z_BUF_ERROR` "if there was not enough room in the output
+buffer". For a source that is both bad and given little room it does not
+say which is returned. And it does not say how much room is enough for a
+source that has no uncompressed data to measure the room by.
+
+**zlib 1.4, as run.** 1905 different calls on 413 sources, in the fixed
+set of `make differential`. On the sources that begin with no stream, 726
+calls returned `Z_DATA_ERROR` and 470 `Z_BUF_ERROR`. Both happen for input
+that ends too soon and for invalid input:
+
+- **Input that ends too soon.** zlib decodes until it needs room that it
+  does not have. If it stops with input left over it returns
+  `Z_BUF_ERROR`. If it has taken in all the input it returns
+  `Z_DATA_ERROR`, even when the room is full as well.
+- **Invalid input.** zlib returns `Z_BUF_ERROR` if the room runs out
+  before it reaches what is wrong, and `Z_DATA_ERROR` otherwise. Room for
+  everything before the fault is not always enough to reach it. For a
+  distance that goes back too far, zlib needs room for one more byte
+  before it finds the distance wrong: `deflate_distance_at_start` with no
+  room, and `deflate_distance_too_far` with room for one byte, return
+  `Z_BUF_ERROR`.
+- **A header that names a dictionary** is a data error, whatever the room.
+- **With room for 65,536 bytes,** more than any of these sources could
+  need, no call on a source that begins with no stream returned
+  `Z_BUF_ERROR`.
+
+**For the definition.** On 2026-12-04 the project's owner decided the
+rule: the relation is to allow what zlib is seen to do, and to promise no
+more than the manual says. As written under that rule, for a source that
+begins with no stream the relation allows `Z_DATA_ERROR` or `Z_BUF_ERROR`,
+whatever the room, and never `Z_OK`. That allows what is seen. It is less
+than the manual says, since it does not promise a data error for bad input
+when there is plenty of room. Layer 1 has no notion of how much a bad
+input decodes to, so the relation has nothing to measure "enough room"
+by. A stronger rule is possible for input that ends too soon: a data
+error whenever there is room for the data of some stream that the input
+begins. It is not in the relation. Whether this is the right relation
+under the rule, and whether to add the stronger one, are for the owner to
+confirm.
+
+### Z4. Bytes after the stream
+
+The manual says that `uncompress` "decompresses the source buffer". It
+does not say what happens if the source holds a stream and then more
+bytes. For `uncompress2` it says that `*sourceLen` on return "is the
+number of source bytes consumed", which only has a use if that can be
+fewer than all of them. RFC 1950 says that "any data which may appear
+after ADLER32 are not part of the zlib stream."
+
+**zlib 1.4, as run.** Both functions return `Z_OK` for a stream with bytes
+after it, and `uncompress2` reports the length of the stream.
+
+**For the definition.** As written on 2026-12-04, the relation is stated
+for a source that begins with a stream. Bytes after it change nothing.
+For `uncompress` that promises more than the manual clearly does. This
+choice was made in the writing and has not been put to the project's
+owner. The other choice is to promise nothing for `uncompress` when bytes
+follow the stream.
 
 ## What the reading did not question
 
