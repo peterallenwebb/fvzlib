@@ -73,9 +73,11 @@ As of 2026-12-02.
   program, for sets of inputs too large to run inside Rocq. Every full
   build has Rocq's kernel check that, on each input of the fixed set, the
   decoders answer exactly what that program printed. Beyond the fixed set
-  the program is trusted for evidence only. A run outside the build, on 108,218 streams made
-  nearly valid by small changes, found no fifth, and nothing that the
-  address or undefined-behavior checker reports. What zlib accepts is
+  the program is trusted for evidence only. Runs outside the build, the
+  largest on one million inputs made nearly valid by small changes, found
+  no fifth, and nothing that the address or undefined-behavior checker
+  reports. The campaign of ten million that the milestone asks for has
+  not been run. What zlib accepts is
   now a second definition beside the RFC's, and
   [a table](docs/design/deflate-differences.md) says where they differ.
   Each difference is proven real: there are bytes that one definition

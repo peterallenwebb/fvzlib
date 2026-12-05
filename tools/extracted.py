@@ -23,6 +23,7 @@ Nothing is mapped to a type of OCaml.  Rocq's numbers, lists and booleans
 are extracted as data types.
 """
 import dataclasses
+import hashlib
 import pathlib
 import shutil
 import subprocess
@@ -110,6 +111,8 @@ class Decoders:
                 raise Failed(f"{what} failed\n{done.stdout[-2000:]}"
                              f"{done.stderr[-4000:]}")
         self.lines = len((where / "decoders.ml").read_text().splitlines())
+        self.sha256 = hashlib.sha256(
+            (where / PROGRAM).read_bytes()).hexdigest()
         self.took = ""      # how long the last call of ask() took
 
     def ask(self, kind, inputs):

@@ -376,8 +376,9 @@ def main():
 
     # ---- the decoders as an OCaml program ----
     decoders = extracted.Decoders(WORK / "extracted", ROCQ_FLAGS[:6])
-    report.append(f"extracted decoders: Rocq wrote the four decoders as "
-                  f"{decoders.lines} lines of OCaml, which compile")
+    report.append(f"extracted decoders: Rocq wrote the decoders as "
+                  f"{decoders.lines} lines of OCaml, which compile; the "
+                  f"program's SHA-256 is {decoders.sha256}")
 
     # ---- the Deflate decoder ----
     deflate_differential.check(WORK, VARIANTS, rocq, ROCQ_FLAGS, report,

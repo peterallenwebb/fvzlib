@@ -277,6 +277,14 @@ of lists. How the campaign of criterion 8 is to be run is therefore
 open: on several processors, on shorter inputs, or with a faster decoder
 proven equal to this one.
 
+On 2026-12-05 the campaign got its runner, `tools/campaign.py`, which
+uses all the processors, and a pilot of one million inputs was run with
+it. The pilot took 55 minutes, which is 305 inputs a second on a machine
+with 8 cores. Ten million would take about nine hours. The pilot is not
+the recorded run that criterion 8 asks for, and that run has not been
+made. [The record](../history/milestone-2.md#2026-12-05) has what the
+pilot found.
+
 ### 8. Checks on the test itself
 
 A test that never fails proves little. Two measurements say how strong it

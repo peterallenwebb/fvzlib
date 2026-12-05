@@ -1200,3 +1200,99 @@ Later again the same day, the decoder:
     would be new work, and would add nothing to what is trusted.
   - **`uncompress2_reference` is not extracted.** The calls of
     `uncompress` are still checked inside Rocq only.
+
+## 2026-12-05
+
+- **A runner for the campaign, and a pilot of one million inputs.**
+  Toward criterion 8. The pilot found nothing: no input stopped a program
+  of zlib's side, and zlib and the decoder of zlib's reading differed on
+  none. It is not the recorded run of ten million.
+- **`tools/campaign.py`.** It is outside the build, like
+  `tools/explore_deflate.py`, and takes that script's way of making
+  inputs. What is new is that the decoders are run as the extracted
+  program, on every processor, and that zlib streams are in it.
+  - **Seeds.** 54 for raw Deflate, 4053 bytes: the inputs of the fixed
+    set made by hand, and the streams zlib made. 124 for the zlib
+    stream, 18,784 bytes: the cases made by hand, the 50 streams
+    `compress2` made, and the cases of Deflate with a header.
+  - **An input is a seed with one, two or three changes,** each one of
+    seven kinds: a bit flipped, two bits, a byte set, a byte dropped, a
+    byte added, a bit flipped and the end cut off, or the end of another
+    seed joined on. A seed is drawn with a weight that is the square
+    root of its length.
+  - **Half the inputs are raw Deflate and half are zlib streams.** Raw
+    Deflate goes to `inflate` both ways and to `puff`. A zlib stream goes
+    to `inflate` both ways and to `uncompress2` and `uncompress`. All of
+    it in the three builds.
+  - **The work is in shards of 2000 inputs,** each in a process of its
+    own, and each drawn from a generator seeded by the run's seed and
+    the shard's number. So a run can be made again, and so can one
+    shard.
+- **What the program is, and what ties it down.**
+  - **Four more values are extracted,** for the campaign only: the
+    checks of the RFC's reading with one field taken from zlib's, one
+    for each of R1a, R1b, R2 and R4. The driver has two more modes that
+    run the decoders with them. The program is 2084 lines.
+  - **`make differential` now records the SHA-256 of the program** it
+    built and checked, in `build/differential.txt`. The campaign refuses
+    to run a program with another.
+  - **The four with one field are tied to nothing.** They are used only
+    to name the known difference behind a disagreement.
+- **Before the pilot.**
+  - **A trial of 20,000 inputs** took 34 seconds.
+  - **The first trial stopped on a mistake in the script.** An input that
+    a change had emptied was written in a form the C program refuses,
+    and that was taken for an input that stops it. It was a fault in the
+    script and not in zlib, and is put right.
+  - **The script can fail.** With `--swap` it takes the decoder of the
+    RFCs' reading for the decoder of zlib's. On the 20,000 it then
+    reported all 34 known differences as differences that are not known,
+    and 12 inputs that zlib decodes when continued.
+- **The pilot: 1,000,000 inputs, seed 1.**
+  - **836,247 have different bytes.** One in six is a repeat of another.
+  - **None stops a program of zlib's side.** No crash, and no report
+    from the address or undefined-behavior checker.
+  - **The three builds answer the same on all,** `inflate` answers the
+    same both ways, and `uncompress` agrees with `inflate`.
+  - **zlib and the decoder of zlib's reading differ on none.** Not on
+    whether an input is decoded, nor on the data, the count of bytes
+    used, or the dictionary. That is the result the pilot was for.
+  - **zlib and the decoder of the RFCs' reading differ on 1268,** and
+    each is accounted for: 152 by R1a alone, 306 by R1b, 324 by R2, 483
+    by R4, and 3 by more than one together. None by no known difference.
+    So the pilot found no fifth difference.
+  - **zlib and `puff` decode alike on all 500,000 of raw Deflate.**
+  - **2299 inputs that the decoder calls invalid while zlib asks for
+    more** were each continued three ways. zlib decoded none of the 6897.
+    That is `invalid_begins_no_stream` seen in zlib.
+  - **Invalid for one and incomplete for the other,** which is not a
+    failure: between zlib and the decoder of its reading, 2299 where
+    the decoder is the one that says invalid, and 503 the other way.
+  - **What zlib answered.** Of raw Deflate: 136,677 decoded, 217,490
+    invalid, 145,833 incomplete. Of zlib streams: 2566 decoded, 339,882
+    invalid, 154,828 incomplete, 2724 that need a dictionary. 15 of the
+    18 messages of `inflate` were drawn. The other three are about
+    gzip.
+- **The time.** 3282 seconds, which is 305 inputs a second. The decoders
+  took 51,779 processor seconds and zlib's side 464. The laptop has 8
+  cores, each counted twice, so the 16 processes did not go 16 times as
+  fast as one. Ten million inputs would take about nine hours.
+- **Limits.**
+  - **This is a pilot.** Criterion 8 asks for ten million, recorded. That
+    run has not been made.
+  - **Few of the zlib streams are decoded: 2566 of 500,000.** A change
+    nearly always breaks the checksum or the header. So that half tests
+    what zlib refuses far more than what it decodes. Raw Deflate is where
+    decoding is tested: 136,677 decoded.
+  - **The inputs are changes to 178 seeds.** They stay near those seeds.
+    There is no generator written from the relation yet, which criterion
+    7 asks for.
+  - **Outside the fixed set nothing ties the program to the Rocq
+    decoders but extraction.** A disagreement that extraction hid would
+    not be seen. An agreement that it made up would need the program and
+    zlib to be wrong in the same way.
+  - **`uncompress` is given room to spare,** as in the first part of the
+    fixed set. The calls with little room are not in the campaign.
+  - **Nothing from the run is in the build.** Its output is under
+    `build/`, which is not tracked, and no input was added to the fixed
+    set.

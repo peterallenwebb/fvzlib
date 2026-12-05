@@ -15,7 +15,18 @@
      zlib      decode_zlib and decode_zlib_1_4, for the zlib stream
 
    For each input the program prints the name and two answers, that of
-   the RFCs' reading and then that of zlib's reading.  An answer is one of
+   the RFCs' reading and then that of zlib's reading.
+
+   Two more arguments are for tools/campaign.py:
+
+     deflate-fields   for raw Deflate
+     zlib-fields      for the zlib stream
+
+   With these the program prints four answers: those of the RFCs' reading
+   with one field taken from zlib's, for the known differences R1a, R1b,
+   R2 and R4 in that order.  Extract.v says what they are.
+
+   An answer is one of
 
      decoded:USED:DATA   the data in hexadecimal, `-` for none, and the
                          number of bytes of input used
@@ -110,18 +121,34 @@ let zlib_answer name = function
   | Decoders.Zlib_incomplete -> "incomplete"
   | Decoders.Needs_dictionary id -> Printf.sprintf "dictionary:%d" (int_of_z id)
 
+let fields =
+  [ Decoders.only_r1a; Decoders.only_r1b; Decoders.only_r2; Decoders.only_r4 ]
+
 let () =
   let answers =
     match Sys.argv with
     | [| _; "deflate" |] ->
         fun name bytes ->
-          ( deflate_answer name (Decoders.inflate bytes),
-            deflate_answer name (Decoders.zlib_inflate bytes) )
+          [ deflate_answer name (Decoders.inflate bytes);
+            deflate_answer name (Decoders.zlib_inflate bytes) ]
     | [| _; "zlib" |] ->
         fun name bytes ->
-          ( zlib_answer name (Decoders.decode_zlib bytes),
-            zlib_answer name (Decoders.decode_zlib_1_4 bytes) )
-    | _ -> fail "(start)" "the argument is `deflate` or `zlib`"
+          [ zlib_answer name (Decoders.decode_zlib bytes);
+            zlib_answer name (Decoders.decode_zlib_1_4 bytes) ]
+    | [| _; "deflate-fields" |] ->
+        fun name bytes ->
+          List.map
+            (fun how -> deflate_answer name (Decoders.inflate_as how bytes))
+            fields
+    | [| _; "zlib-fields" |] ->
+        fun name bytes ->
+          List.map
+            (fun how -> zlib_answer name (Decoders.decode_zlib_as how bytes))
+            fields
+    | _ ->
+        fail "(start)"
+          "the argument is `deflate`, `zlib`, `deflate-fields` or \
+           `zlib-fields`"
   in
   try
     while true do
@@ -129,12 +156,8 @@ let () =
       match String.split_on_char ' ' (String.trim line) with
       | [ "" ] -> ()
       | [ name; hex ] ->
-          let rfc, zlib = answers name (bytes_of_hex name hex) in
-          print_string name;
-          print_char ' ';
-          print_string rfc;
-          print_char ' ';
-          print_endline zlib
+          print_endline
+            (String.concat " " (name :: answers name (bytes_of_hex name hex)))
       | name :: _ -> fail name "a line is a name and the bytes"
       | [] -> ()
     done
