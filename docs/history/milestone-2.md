@@ -1296,3 +1296,88 @@ Later again the same day, the decoder:
   - **Nothing from the run is in the build.** Its output is under
     `build/`, which is not tracked, and no input was added to the fixed
     set.
+- **Coverage of zlib's inflate code is measured.** Later the same day.
+  Toward criterion 9. `tools/coverage_inflate.py`, outside the build,
+  builds the patched zlib once more with the compiler recording which
+  lines run, and gives it the fixed set and then a sample of the
+  campaign.
+  - **The fixed set here** is everything `make differential` gives to
+    `inflate` and `uncompress`: 1267 Deflate inputs, 889 zlib streams,
+    the 65,536 header pairs, 2189 calls of `uncompress` with a given
+    room, and the 50 streams `compress2` makes.
+  - **The sample** is 80,000 inputs, the first 20 shards of each kind of
+    the campaign with seed 1.
+- **How much is reached.** Lines of code, by the compiler's count, at no
+  optimization.
+
+  | | Lines | The fixed set | With the sample |
+  |---|---|---|---|
+  | `inflate.c` | 762 | 439, 57.6% | 439 |
+  | `inffast.c` | 146 | 90, 61.6% | 105, 71.9% |
+  | `inftrees.c` | 118 | 116, 98.3% | 116 |
+  | All three | 1026 | 645, 62.9% | 660, 64.3% |
+
+- **The 366 lines that neither reaches,** sorted by reading the source.
+  The sorting is a person's and is not checked.
+
+  | Lines | Why not |
+  |---|---|
+  | 158 | Twelve other functions of the interface, never called: `inflateSync`, `inflateCopy`, `inflateSetDictionary` and the rest |
+  | 131 | gzip, inside `inflate`. `inflateInit` does not ask for it. |
+  | 9 | Returns for bad arguments, a wrong version, or a stream that is not one |
+  | 6 | Resetting a stream already in use with another window |
+  | 6 | A failed allocation, and the state after `inflateSync` |
+  | 2 | After a dictionary is given |
+  | 2 | The flush value `Z_TREES` |
+  | 1 | A window of 0, which takes the size from the header |
+  | 2 | Two checks in `inftrees.c` that a table has room. zlib's own analysis is that they cannot fail. |
+  | **49** | **Lines these calls could run, and do not** |
+
+- **The 49 are three gaps.**
+  - **37 lines: the fast path copying from the window.** `inflate_fast`
+    copies from the window only when it is entered with output from an
+    earlier call behind it. The test calls `inflate` in two ways: once
+    with everything, where there is no earlier call, and a byte at a
+    time, where the fast path is never entered. So no input can reach
+    these lines, however it is made. They need a third way of calling,
+    with input and room in pieces of some size. The specification asked
+    for cuts at random places, and this is what their absence costs.
+  - **8 lines: output past the window.** Where the window of 32K wraps
+    round, in `updatewindow` and where `inflate` copies from it. No seed
+    decodes to more than 2000 bytes, so nothing gets there.
+  - **4 lines: two refills of the bit buffer in the fast path,** for the
+    extra bits of a length after a code of the greatest length, and for
+    a distance with the most extra bits. They need streams made for the
+    purpose.
+- **Where the code reports bad data: 25 places.**
+  - **16 are reached by the fixed set.**
+  - **3 are reached by the sample and not by the fixed set:** the three
+    in `inflate_fast`, for a distance too far back, an invalid distance
+    code and an invalid literal or length code. So the fixed set never
+    meets bad data in the fast path, and criterion 9, which asks that
+    every such place be reached, is not met by it. The campaign has
+    inputs that would do.
+  - **4 are not reached, and are all about gzip.**
+  - **2 are not compiled:** the two that compare a distance with the
+    window the header names, under `INFLATE_STRICT`. That is reading
+    note Z1 again, seen in the compiler's output: as built, zlib has no
+    such check.
+- **What the campaign adds: 15 lines,** all in `inflate_fast`, and among
+  them the three places above. It reaches none of the 49.
+- **What this says of the ten million.** Inputs of the kind the pilot
+  used would add next to nothing that the pilot did not reach. A run of
+  that size should wait for the three gaps: a third way of calling,
+  seeds with more than 32K of data, and streams with the longest codes.
+- **Limits.**
+  - **A line reached is a line run once.** Nothing is measured of which
+    ways through a line were taken, or with what values.
+  - **The sorting of the 317 is by reading.** Nothing checks that a line
+    called unreachable is so.
+  - **The check criterion 9 asks for is not written.** Nothing fails if
+    a line stops being reached.
+  - **Long outputs are costly for the decoders.** The extracted program
+    takes longer than in proportion as the data grows, and 32K of data
+    is sixteen times the largest seed. How slow that is has not been
+    measured.
+  - **The other half of criterion 9, mutants of the model, is not
+    begun.**

@@ -77,7 +77,9 @@ As of 2026-12-02.
   largest on one million inputs made nearly valid by small changes, found
   no fifth, and nothing that the address or undefined-behavior checker
   reports. The campaign of ten million that the milestone asks for has
-  not been run. What zlib accepts is
+  not been run. The fixed set runs 645 of the 1026 lines of zlib's
+  inflate code. Most of the rest is code these calls cannot run, and 49
+  lines that they could run are run by nothing yet. What zlib accepts is
   now a second definition beside the RFC's, and
   [a table](docs/design/deflate-differences.md) says where they differ.
   Each difference is proven real: there are bytes that one definition

@@ -301,6 +301,16 @@ is.
   everywhere is either the same function or a hole in the test, and is
   listed with which.
 
+Coverage was first measured on 2026-12-05, with
+`tools/coverage_inflate.py`, outside the build. The fixed set reaches 645
+of the 1026 lines of the three files. Of the 381 it does not reach, 317
+are in code that these calls cannot run, and 64 are lines they could run:
+15 that inputs of the campaign reach, among them three places where the
+fast path reports an error, and 49 that neither reaches.
+[The record](../history/milestone-2.md#2026-12-05) has the list. The
+check that this criterion asks for is not written, so criterion 9 is not
+met.
+
 ## Exit criteria
 
 | | What will exist | How it is checked | Not met if |
