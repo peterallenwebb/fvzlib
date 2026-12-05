@@ -103,6 +103,7 @@ import re
 import sys
 import time
 
+import coverage_differential
 import deflate_built
 import deflate_differential as deflate
 from deflate_differential import Failed, run
@@ -529,6 +530,7 @@ def ask(where, name, lines, *arguments):
 
 def ask_all(work, variants, lines, what, *arguments):
     """Ask each build, require the same of each, and return the rows."""
+    coverage_differential.record(work, HARNESS, list(arguments), lines)
     outputs = {}
     for name, _, _ in variants:
         outputs[name] = ask(work / name, name, lines, *arguments)

@@ -69,6 +69,7 @@ import subprocess
 import sys
 import time
 
+import coverage_differential
 import deflate_built
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -724,6 +725,8 @@ def check(work, variants, rocq, flags, report, decoders):
     # ---- zlib and puff ----
     outputs, in_pieces = {}, {}
     pieces_lines, pieces_asked = cut_lines(cases)
+    coverage_differential.record(work, HARNESS, [], lines)
+    coverage_differential.record(work, HARNESS, ["cut"], pieces_lines)
     for name, _, cflags in variants:
         build(work / name, name, cflags)
         outputs[name] = harness(work / name, name, lines)

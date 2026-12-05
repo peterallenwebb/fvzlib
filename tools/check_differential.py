@@ -45,7 +45,11 @@ It
     the answers.  It then calls uncompress with several amounts of room
     and checks what it gives back against the specification of
     spec/api/Uncompress.v.  That part is tools/zlib_differential.py,
-    which says what it requires.
+    which says what it requires;
+  * builds zlib a fourth time, with the compiler recording which lines
+    run, gives it everything the last two parts gave to zlib, and
+    requires that every line of zlib's inflate code either ran or is
+    listed with a reason.  That part is tools/coverage_differential.py.
 
 Agreement on these inputs is evidence, not proof.  The proofs in proofs/
 are what cover every input.  This test adds two things the proofs do not
@@ -66,6 +70,7 @@ import subprocess
 import sys
 import time
 
+import coverage_differential
 import deflate_differential
 import extracted
 import zlib_differential
@@ -277,6 +282,7 @@ def main():
               "run `make` first")
         return 1
     WORK.mkdir(parents=True, exist_ok=True)
+    coverage_differential.forget(WORK)
     report, began = [], time.time()
     cc = run(["cc", "--version"], ROOT).stdout.splitlines()
     report.append(f"C compiler: {cc[0] if cc else 'unknown'}")
@@ -387,6 +393,9 @@ def main():
     # ---- the zlib stream ----
     zlib_differential.check(WORK, VARIANTS, rocq, ROCQ_FLAGS, report,
                             decoders)
+
+    # ---- how much of zlib's inflate the two parts run ----
+    coverage_differential.check(WORK, report)
     report.append(f"time: {round(time.time() - began)} seconds")
 
     (BUILD / "differential.txt").write_text("\n".join(report) + "\n")
@@ -398,6 +407,7 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (Failed, deflate_differential.Failed, extracted.Failed) as e:
+    except (Failed, deflate_differential.Failed, extracted.Failed,
+            coverage_differential.Failed) as e:
         print(f"differential: ERROR {e}")
         sys.exit(1)

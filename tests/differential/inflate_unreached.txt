@@ -1,0 +1,157 @@
+# zlib's inflate code that the differential test does not run, and why
+#
+# `make differential` builds zlib once more with the compiler recording
+# which lines run, and gives that build everything the test gives to zlib.
+# tools/coverage_differential.py then reads which lines of inflate.c,
+# inffast.c and inftrees.c did not run, and compares them with this file.
+# The test fails if
+#
+#   * a line did not run and is not listed here;
+#   * a line listed here did run;
+#   * a place where the code sets a message for bad data did not run and
+#     is not listed here.
+#
+# So every line of the three files is either run by the test or is here
+# with a reason.  Line numbers are those of the patched tree,
+# build/zlib-patched, which the build makes from the pinned zlib and the
+# project's patches.
+#
+# The reasons are a person's reading of the source.  Nothing checks that a
+# line listed here cannot be reached by the calls the test makes.  What is
+# checked is only that it is not reached, and that it is listed.
+#
+# The calls the test makes, in tests/differential/deflate_cases.c and
+# zlib_cases.c: inflateInit2() with -15 or inflateInit(), then inflate()
+# with Z_FINISH or Z_NO_FLUSH, then inflateEnd(); and uncompress() and
+# uncompress2(), which call inflateInit(), inflate() with Z_NO_FLUSH and
+# inflateEnd().  No pointer is null where bytes are meant, the version is
+# the library's, and no call is made on a stream after inflateEnd().
+#
+# How this file is written
+# ------------------------
+#
+#   why KEY
+#       A reason.  The lines after it, set in, say it in words.
+#   function FILE NAME KEY
+#       A function that is never called.  Every line of it is unreached.
+#   lines FILE FIRST-LAST KEY
+#   lines FILE LINE KEY
+#       Lines that are not reached.  Every line of code from FIRST to LAST
+#       is unreached, and there is at least one.
+#   absent FILE FIRST-LAST KEY
+#       A place that sets a message for bad data and that the compiler
+#       leaves out, so that it cannot be reached.  No line from FIRST to
+#       LAST is a line of code as built.
+
+why other-function
+  A function of zlib's interface that the test never calls, or a function
+  that only such a one calls.  None of them is called by inflateInit(),
+  inflateInit2(), inflate(), inflateEnd() or uncompress().
+
+why gzip
+  The gzip wrapper.  inflate() looks for a gzip header only if the window
+  bits given to inflateInit2() ask for it, with 16 or 32 added.
+  inflateInit() gives 15 and the test gives -15.  The states for the
+  parts of a gzip header are entered only from that place, and the length
+  at the end of a gzip stream is read only after a gzip header.
+
+why get-header
+  A structure for the gzip header, which only inflateGetHeader() gives to
+  the stream.  The test never calls it.
+
+why bad-call
+  A call with arguments or a stream that the test never gives: a null
+  stream, a stream with no state or with the state of another, a version
+  or size of structure that is not the library's, or window bits out of
+  range.  The two lines of inflateInit2_() are run only if
+  inflateReset2() refuses the window bits.
+
+why window-zero
+  Window bits of 0, which ask inflate() to take the size of the window
+  from the zlib header.  Only then can the window bits of a stream come
+  to differ from those asked for.  inflateInit() asks for 15 and the test
+  for -15.  tools/zlib_differential.py says that this is not tested.
+
+why reset-in-use
+  inflateReset2() on a stream that already has a window.  It is called
+  here only from inflateInit2_(), which has just set the window to null.
+
+why dictionary
+  After a preset dictionary is given.  Only inflateSetDictionary() says
+  that there is one, and the test never calls it.  It does reach the
+  answer that a dictionary is needed.
+
+why flush-trees
+  The flush value Z_TREES.  The test gives Z_FINISH and Z_NO_FLUSH, and
+  uncompress() gives Z_NO_FLUSH.
+
+why memory
+  A failed allocation of the window.  The test uses zlib's own
+  allocator, which did not fail.  The state MEM is set only there.
+
+why sync-state
+  The state after inflateSync(), which the test never calls, and a state
+  that is none of those there are.
+
+why enough
+  Two checks in inflate_table() that a table has room.  The sizes of the
+  tables, ENOUGH_LENS and ENOUGH_DISTS, were found by zlib's own
+  examples/enough.c to be the most that any code of the allowed lengths
+  can need.  inftrees.h says so.  We have not checked that.
+
+why strict
+  Compiled only if INFLATE_STRICT is defined, which zlib's configure does
+  not do.  As built, zlib does not compare a distance with the window
+  that the header names.  Reading note Z1 of
+  docs/design/deflate-reading-notes.md.
+
+# ---------------------------------------------------------------------------
+# inflate.c
+
+lines    inflate.c 92          bad-call        # inflateStateCheck()
+lines    inflate.c 96          bad-call
+lines    inflate.c 131-135     window-zero     # inflateReset()
+lines    inflate.c 155         bad-call        # inflateReset2()
+lines    inflate.c 169         bad-call
+lines    inflate.c 171-172     reset-in-use
+lines    inflate.c 188         bad-call        # inflateInit2_()
+lines    inflate.c 216-217     bad-call
+function inflate.c inflatePrime            other-function
+
+# inflate()
+lines    inflate.c 504         bad-call
+lines    inflate.c 522-528     gzip
+lines    inflate.c 531         get-header
+lines    inflate.c 554         window-zero
+lines    inflate.c 563-700     gzip
+lines    inflate.c 714-715     dictionary
+lines    inflate.c 741-742     flush-trees
+absent   inflate.c 1019-1025   strict
+lines    inflate.c 1108-1114   gzip
+lines    inflate.c 1126-1127   memory
+lines    inflate.c 1128-1131   sync-state
+lines    inflate.c 1145-1146   memory
+
+lines    inflate.c 1167        bad-call        # inflateEnd()
+function inflate.c inflateGetDictionary    other-function
+function inflate.c inflateSetDictionary    other-function
+function inflate.c inflateGetHeader        other-function
+function inflate.c syncsearch              other-function
+function inflate.c inflateSync             other-function
+function inflate.c inflateSyncPoint        other-function
+function inflate.c inflateCopy             other-function
+function inflate.c inflateUndermine        other-function
+function inflate.c inflateValidate         other-function
+function inflate.c inflateMark             other-function
+function inflate.c inflateCodesUsed        other-function
+
+# ---------------------------------------------------------------------------
+# inffast.c.  Every line of code is reached.
+
+absent   inffast.c 156-163     strict
+
+# ---------------------------------------------------------------------------
+# inftrees.c
+
+lines    inftrees.c 218        enough
+lines    inftrees.c 287        enough

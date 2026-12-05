@@ -1476,3 +1476,57 @@ Later again the same day, the decoder:
   - **As before:** a line reached is a line run once, the sorting of the
     317 is by reading, the check that criterion 9 asks for is not
     written, and mutants of the model are not begun.
+- **The build now checks the coverage.** Later again the same day. This
+  is the check that criterion 9 asks for, for its first half.
+  - **The list.** `tests/differential/inflate_unreached.txt` has every
+    line of the three files that the fixed set does not run, 317 of
+    them, as lines or as whole functions, each under one of eleven
+    reasons said in words. Until now the sorting was a table of counts
+    in this record.
+  - **The check,** `tools/coverage_differential.py`, a new part of `make
+    differential`. The two parts before it keep every line they give to
+    the two C programs. This part builds zlib a fourth time, with the
+    compiler recording which lines run, gives the programs the same
+    lines again, and compares what did not run with the list. It fails
+    if a line did not run and is not listed, if a listed line did run,
+    or if a place that sets a message for bad data is neither.
+  - **What it reports:** 709 of 1026 lines reached, the 317 others all
+    listed, and no listed line reached. Of the 25 places that set a
+    message, 19 are reached, four are listed, and two are listed as left
+    out by the compiler, which the check confirms.
+  - **By reason:** other functions of the interface 158, gzip 130, a
+    structure that only `inflateGetHeader` gives 1, calls the test never
+    makes 9, a window of 0 taken from the header 5, a reset of a stream
+    in use 2, after a dictionary is given 2, the flush value `Z_TREES`
+    2, a failed allocation 4, the state after `inflateSync` 2, and two
+    checks that a table has room 2.
+  - **The sorting changed a little** when each line had to be named.
+    Four lines of `inflateReset` that were counted under a reset of a
+    stream in use are run only for a window of 0, and one line counted
+    under gzip needs `inflateGetHeader`.
+  - **It can fail.** Ten changes to what ran or to the list are each
+    found, in every run. And outside the build, with inputs taken away:
+    without the case for literal and length value 286 it finds 3 lines,
+    without the stream that goes past the end of the window 13, and
+    without the calls in pieces 40.
+  - **It costs about a second,** in a `make differential` of 195.
+  - **`tools/coverage_inflate.py` stays outside the build,** for what a
+    sample of the campaign adds. It now gives zlib the lines the test
+    kept, where before it made the inputs again by its own means.
+- **Limits.**
+  - **The reasons are a person's reading.** The check shows that a
+    listed line is not reached. It cannot show that it could not be. A
+    line wrongly called unreachable would pass for good.
+  - **Four places that set a message are not reached.** They are about
+    gzip, which these calls never ask for. The specification's words are
+    that every such place "has to be reached". The check asks less: that
+    it is reached or listed with a reason. Whether that meets the
+    criterion is for the owner to say.
+  - **The build measured is a fourth one,** with no optimization, so
+    that the compiler's lines are the source's. The three builds that
+    the test compares are not measured.
+  - **A line reached is a line run once,** as before.
+  - **Line numbers tie the list to this zlib and these patches.** A new
+    patch that moves lines fails the check until the list is moved too.
+  - **The other half of criterion 9, mutants of the model, is not
+    begun,** so the criterion is not met.

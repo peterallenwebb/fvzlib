@@ -318,9 +318,18 @@ window and to use the longest codes, and bad data long enough to be met
 in the fast path. It now reaches 709 lines, and the 317 it does not
 reach are the ones sorted as code these calls cannot run. Of the 25
 places that report bad data it reaches 19. Four are about gzip and two
-are not compiled. The sorting is by reading and is not checked. The
-check that this criterion asks for is not written, and mutants of the
-model are not begun, so criterion 9 is not met.
+are not compiled.
+
+Later again that day the check was written, for coverage:
+`tools/coverage_differential.py`, a part of `make differential`. The 317
+lines are listed in `tests/differential/inflate_unreached.txt`, each with
+a reason, and the build fails if a line is not reached and not listed, or
+is listed and reached. Two things are short of what is written above. The
+reasons are by reading, and nothing checks that a listed line cannot be
+reached. And the four places that report an error only for gzip are
+listed and not reached, where the words above are that every such place
+has to be reached. Mutants of the model are not begun, so criterion 9 is
+not met.
 
 ## Exit criteria
 

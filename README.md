@@ -80,8 +80,10 @@ As of 2026-12-02.
   no fifth, and nothing that the address or undefined-behavior checker
   reports. The campaign of ten million that the milestone asks for has
   not been run. The fixed set runs 709 of the 1026 lines of zlib's
-  inflate code. By our reading of the source, which nothing checks, the
-  other 317 are code these calls cannot run. What zlib accepts is
+  inflate code, and every full build checks that each of the other 317
+  is [listed](tests/differential/inflate_unreached.txt) with a reason why
+  these calls cannot run it. The reasons are our reading of the source,
+  which nothing checks. What zlib accepts is
   now a second definition beside the RFC's, and
   [a table](docs/design/deflate-differences.md) says where they differ.
   Each difference is proven real: there are bytes that one definition
