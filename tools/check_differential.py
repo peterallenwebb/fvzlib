@@ -33,6 +33,9 @@ It
     for byte.  That file is the Deflate streams the reference decoder is
     tested on, and this is what shows that zlib made them.  The program
     also has zlib decode each stream back to its data;
+  * has Rocq write the reference decoders out as an OCaml program, and
+    compiles it.  tools/extracted.py says what that is for and how the
+    program is tied to the decoders that Rocq runs;
   * runs the fixed set of Deflate inputs through zlib's inflate, through
     puff, and through the reference decoder, and compares the answers.
     That part is tools/deflate_differential.py, which says what it
@@ -64,6 +67,7 @@ import sys
 import time
 
 import deflate_differential
+import extracted
 import zlib_differential
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -370,11 +374,18 @@ def main():
                   f"byte ({kept.count('_stream : list Z')} streams), and "
                   f"the checked build reports nothing")
 
+    # ---- the decoders as an OCaml program ----
+    decoders = extracted.Decoders(WORK / "extracted", ROCQ_FLAGS[:6])
+    report.append(f"extracted decoders: Rocq wrote the four decoders as "
+                  f"{decoders.lines} lines of OCaml, which compile")
+
     # ---- the Deflate decoder ----
-    deflate_differential.check(WORK, VARIANTS, rocq, ROCQ_FLAGS, report)
+    deflate_differential.check(WORK, VARIANTS, rocq, ROCQ_FLAGS, report,
+                               decoders)
 
     # ---- the zlib stream ----
-    zlib_differential.check(WORK, VARIANTS, rocq, ROCQ_FLAGS, report)
+    zlib_differential.check(WORK, VARIANTS, rocq, ROCQ_FLAGS, report,
+                            decoders)
     report.append(f"time: {round(time.time() - began)} seconds")
 
     (BUILD / "differential.txt").write_text("\n".join(report) + "\n")
@@ -386,6 +397,6 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (Failed, deflate_differential.Failed) as e:
+    except (Failed, deflate_differential.Failed, extracted.Failed) as e:
         print(f"differential: ERROR {e}")
         sys.exit(1)

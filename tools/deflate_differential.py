@@ -18,10 +18,12 @@ Every input is given to
   * zlib's inflate(), in each of the three builds, twice: everything in one
     call, and one byte of input and one byte of room for output at a time;
   * puff, from contrib/puff of the same tree;
-  * the reference decoder, `inflate` of spec/format/DeflateDecode.v, which
-    Rocq evaluates;
+  * the reference decoder, `inflate` of spec/format/DeflateDecode.v;
   * the decoder under zlib's reading, `zlib_inflate` of
-    spec/format/DeflateZlibFacts.v, which Rocq evaluates too.
+    spec/format/DeflateZlibFacts.v.
+
+Each of those two is run twice: as the OCaml program that Rocq extracts
+from it, and by Rocq itself.
 
 What must hold, or the test fails:
 
@@ -46,11 +48,13 @@ invalid and another incomplete, where the case allows either.  The
 specification of Milestone 2 says why: for bytes that begin no stream and
 end early, the documents do not fix which it is.
 
-The reference decoder's answers are checked twice.  Rocq prints them, and
-this script reads them for the report and for the comparison of invalid
-with incomplete.  Then a generated file states what each case requires of
-each decoder, and Rocq's kernel checks it by running the decoders again.
-Only the second is relied on for the failure conditions above.
+How the two decoders are checked.  The extracted program prints what each
+answers for every input.  This script requires of those answers what is
+said above.  Then a generated file states, for each input and each
+decoder, the exact answer the program printed, and Rocq's kernel checks
+it by running the Rocq decoder.  So the failure conditions rest on the
+kernel: an answer of the program that the Rocq decoder does not give
+fails the test.  tools/extracted.py says more.
 """
 import dataclasses
 import os
@@ -346,15 +350,75 @@ def judge_self_test(cases, zlib, may):
     return len(trials)
 
 
-def wanted(case, may):
-    """The Rocq term for what the case requires of the model."""
-    if may == {"decoded"}:
-        return f'Decodes "{case.data.hex()}" {used(case)}'
-    if may == {"incomplete"}:
-        return "Stops"
-    if may == {"invalid"}:
-        return "Rejects"
-    return "Fails"
+def judge_model(case, answer, may):
+    """Fail unless the answer of the extracted reference decoder is one
+    the case allows."""
+    if answer.kind not in may:
+        raise Failed(f"case {case.name}: the model answers {answer}, and "
+                     f"the case expects {' or '.join(sorted(may))}")
+    if answer.kind == "decoded" and (answer.data != case.data
+                                     or answer.used != used(case)):
+        raise Failed(f"case {case.name}: the model answers {answer}, and "
+                     f"the case expects {len(case.data)} bytes of data "
+                     f"from {used(case)} of input"
+                     + ("" if answer.data == case.data
+                        else ", or the data differs"))
+
+
+def agree(case, answer, zlib):
+    """Fail unless the extracted decoder under zlib's reading and zlib
+    agree: both decode, to the same data from the same number of bytes,
+    or neither does."""
+    if (answer.kind == "decoded") != (zlib.kind == "decoded"):
+        raise Failed(f"case {case.name}: zlib answers {zlib}, and the "
+                     f"decoder under zlib's reading answers {answer}")
+    if answer.kind == "decoded" and (answer.data != zlib.data
+                                     or answer.used != zlib.used):
+        raise Failed(f"case {case.name}: zlib answers {zlib}, and the "
+                     f"decoder under zlib's reading answers {answer}"
+                     + ("" if answer.data == zlib.data
+                        else ", and the data differs"))
+
+
+def tie_self_test(cases, model, under_zlib, zlib, may):
+    """The comparisons of the extracted decoders' answers can fail."""
+    def caught(check, *arguments):
+        try:
+            check(*arguments)
+        except Failed:
+            return True
+        return False
+
+    decoded = next(i for i, c in enumerate(cases)
+                   if c.kind == "decoded" and c.data)
+    stops = next(i for i, c in enumerate(cases) if c.kind == "incomplete")
+    good, other = model[decoded], dataclasses.replace
+    trials = [
+        (judge_model, cases[decoded],
+         other(good, data=good.data[:-1]), may[decoded]["model"]),
+        (judge_model, cases[decoded],
+         other(good, used=good.used + 1), may[decoded]["model"]),
+        (judge_model, cases[decoded],
+         type(good)("incomplete"), may[decoded]["model"]),
+        (judge_model, cases[stops],
+         type(good)("invalid"), may[stops]["model"]),
+        (judge_model, cases[stops], good, may[stops]["model"]),
+        (agree, cases[decoded],
+         other(under_zlib[decoded], data=good.data[:-1]), zlib[decoded]),
+        (agree, cases[decoded],
+         other(under_zlib[decoded], used=good.used + 1), zlib[decoded]),
+        (agree, cases[decoded], type(good)("invalid"), zlib[decoded]),
+        (agree, cases[stops], good, zlib[stops]),
+    ]
+    for check, case, answer, against in trials:
+        if not caught(check, case, answer, against):
+            raise Failed(f"self-test: for case {case.name}, the answer "
+                         f"{answer} of an extracted decoder was not caught")
+    for i in (decoded, stops):
+        if (caught(judge_model, cases[i], model[i], may[i]["model"])
+                or caught(agree, cases[i], under_zlib[i], zlib[i])):
+            raise Failed("self-test: a right answer was caught")
+    return len(trials)
 
 
 # ---- zlib and puff --------------------------------------------------------
@@ -465,10 +529,10 @@ def numbers(result, what, lists):
 
 
 def model(rocq, flags, terms, zlib_terms):
-    """Run the decoders on every case.  The reference decoder is run once
-    for its answers, which are returned.  Then both are run for the kernel
-    to check what is required.  Also returned: the cases that fail for the
-    reference decoder, and for the decoder under zlib's reading."""
+    """Have the kernel run both decoders on every case, and check that
+    each answers exactly what its term says.  Returned: the cases that
+    fail for the reference decoder, and for the decoder under zlib's
+    reading."""
     def compile_file(name):
         return run(["rocq", "compile", *flags, f"{name}.v"], rocq)
 
@@ -479,13 +543,6 @@ def model(rocq, flags, terms, zlib_terms):
                      + result.stderr[-4000:])
     require = ("From fvzlib.tests.differential Require Import "
                "DeflateCases.\n")
-    (rocq / "DeflateAnswers.v").write_text(
-        HEADER + require + PRINT + "Eval vm_compute in answers cases.\n")
-    answers, = numbers(compile_file("DeflateAnswers"),
-                       "evaluating the decoder", 1)
-    if len(answers) != len(terms) or not set(answers) <= {0, 1, 2}:
-        raise Failed("Rocq printed something other than one answer for "
-                     "each case")
     (rocq / "DeflateAgree.v").write_text(
         HEADER + require + AGREE.format(count=len(terms)))
     if compile_file("DeflateAgree").returncode != 0:
@@ -498,8 +555,8 @@ def model(rocq, flags, terms, zlib_terms):
         if not failing and not zlib_failing:
             raise Failed("the kernel refuses the cases, and no case is "
                          "found to fail")
-        return [CLASSES[a] for a in answers], failing, zlib_failing
-    return [CLASSES[a] for a in answers], [], []
+        return failing, zlib_failing
+    return [], []
 
 
 def self_test(rocq, flags, cases, terms):
@@ -512,10 +569,9 @@ def self_test(rocq, flags, cases, terms):
         return run(["rocq", "compile", *flags, f"{name}.v"],
                    rocq).returncode == 0
 
-    wrong = {"Stops": "Rejects", "Rejects": "Stops",
-             "Fails": 'Decodes "" 0'}
+    wrong = {"Stops": "Rejects", "Rejects": "Stops"}
     tried = []
-    for form in ("Decodes", "Stops", "Rejects", "Fails"):
+    for form in ("Decodes", "Stops", "Rejects"):
         at = next((i for i, t in enumerate(terms)
                    if t.split(", ", 1)[1].startswith(form)), None)
         if at is None:
@@ -547,7 +603,7 @@ def zlib_self_test(rocq, flags, cases, terms, zlib_terms):
 
     for decoded in (True, False):
         at = next(i for i, t in enumerate(zlib_terms)
-                  if t.endswith(", Fails)") != decoded)
+                  if t.split(", ", 1)[1].startswith("Decodes") == decoded)
         source, answer = zlib_terms[at][1:-1].split(", ", 1)
         other = "Fails" if decoded else 'Decodes "" 0'
         if not compiles("DeflateOne", f"({source}, {answer})"):
@@ -560,9 +616,10 @@ def zlib_self_test(rocq, flags, cases, terms, zlib_terms):
 
 # ---- the check ------------------------------------------------------------
 
-def check(work, variants, rocq, flags, report):
+def check(work, variants, rocq, flags, report, decoders):
     """Run the fixed set.  `work` has a built copy of zlib for each of
-    `variants`, and `rocq` is a directory to compile generated files in."""
+    `variants`, `rocq` is a directory to compile generated files in, and
+    `decoders` is the extracted program, of tools/extracted.py."""
     began = time.time()
     differences, cases = fixed_set()
     lines = "".join(f"{c.name} {c.input.hex() or '-'}\n" for c in cases)
@@ -582,8 +639,11 @@ def check(work, variants, rocq, flags, report):
     rows = [line.split() for line in first.splitlines()]
     if [r[0] for r in rows] != [c.name for c in cases]:
         raise Failed(f"{HARNESS} did not print one line for each case")
+    extracted = decoders.ask("deflate", [(c.name, c.input) for c in cases])
+    took = decoders.took
     zlib, puff, terms, zlib_terms, may = [], [], [], [], []
-    for case, row in zip(cases, rows):
+    model_answers, under_zlib = [], []
+    for case, row, (by_model, by_zlib_reading) in zip(cases, rows, extracted):
         whole, pieces, by_puff = (answer_of(w, case.name) for w in row[1:])
         if whole != pieces:
             raise Failed(f"case {case.name}: zlib answers {whole} given "
@@ -592,15 +652,16 @@ def check(work, variants, rocq, flags, report):
         allow = allowed(case, differences)
         judge(case, "zlib", whole, allow["zlib"])
         judge(case, "puff", by_puff, allow["puff"])
+        judge_model(case, by_model, allow["model"])
+        agree(case, by_zlib_reading, whole)
         zlib.append(whole)
         puff.append(by_puff)
         may.append(allow)
-        terms.append(f'("{case.input.hex()}", '
-                     f'{wanted(case, allow["model"])})')
+        model_answers.append(by_model)
+        under_zlib.append(by_zlib_reading)
+        terms.append(f'("{case.input.hex()}", {by_model.term()})')
         zlib_terms.append(
-            f'("{case.input.hex()}", '
-            + (f'Decodes "{whole.data.hex()}" {whole.used}'
-               if whole.kind == "decoded" else "Fails") + ")")
+            f'("{case.input.hex()}", {by_zlib_reading.term()})')
 
     # ---- the model ----
     (rocq / "DeflateHarness.v").write_text(
@@ -610,23 +671,20 @@ def check(work, variants, rocq, flags, report):
         raise Failed("compiling DeflateHarness.v failed\n"
                      + built.stderr[-4000:])
     started = time.time()
-    answers, failing, zlib_failing = model(rocq, flags, terms, zlib_terms)
+    failing, zlib_failing = model(rocq, flags, terms, zlib_terms)
+    answers = [a.kind for a in model_answers]
     table = "".join(
         f"{c.name}  model: {a}  zlib: {z}  puff: {p}\n"
         for c, a, z, p in zip(cases, answers, zlib, puff))
     (work / "deflate.txt").write_text(table)
-    for case, answer, allow in zip(cases, answers, may):
-        if answer not in allow["model"]:
-            raise Failed(f"case {case.name}: the model answers {answer}, "
-                         f"and the case expects "
-                         f"{' or '.join(sorted(allow['model']))}")
     if failing:
-        raise Failed("the model decodes these cases, but not to the data "
-                     "or the number of bytes used that the case expects: "
-                     + ", ".join(cases[i].name for i in failing))
+        raise Failed("the reference decoder, as Rocq runs it, does not "
+                     "answer these cases as the program extracted from it "
+                     "does: " + ", ".join(cases[i].name for i in failing))
     if zlib_failing:
-        raise Failed("zlib and the decoder under zlib's reading do not "
-                     "both decode these cases, or decode them differently: "
+        raise Failed("the decoder under zlib's reading, as Rocq runs it, "
+                     "does not answer these cases as the program extracted "
+                     "from it does: "
                      + ", ".join(cases[i].name for i in zlib_failing))
     seconds = round(time.time() - started)
 
@@ -645,8 +703,13 @@ def check(work, variants, rocq, flags, report):
         "reports nothing, and inflate answers the same given everything "
         "at once or a byte at a time")
     report.append(
-        f"  model: Rocq ran both decoders on all {len(cases)} and its "
-        f"kernel checked what each case requires ({seconds} seconds)")
+        f"  extracted: the two decoders as an OCaml program answer as "
+        f"each case expects, and the one under zlib's reading as zlib "
+        f"does ({took})")
+    report.append(
+        f"  model: Rocq's kernel ran both decoders on all {len(cases)} and "
+        f"checked that each answers exactly as the program extracted from "
+        f"it ({seconds} seconds)")
     report.append(
         f"  zlib's reading: the decoder under it and zlib agree on all "
         f"{len(cases)}, on what is decoded, to what data and from how many "
@@ -692,8 +755,12 @@ def check(work, variants, rocq, flags, report):
                   + (f"; not drawn: {', '.join(missing)}" if missing else ""))
 
     tried = self_test(rocq, flags, cases, terms)
-    report.append(f"  self-test: a requirement the decoder does not meet "
-                  f"is caught, for each of {', '.join(tried)}")
+    report.append(f"  self-test: an answer the decoder does not give is "
+                  f"caught by the kernel, for each of {', '.join(tried)}")
+    report.append(
+        f"  self-test: an answer of an extracted decoder that a case or "
+        f"zlib does not allow is caught, in "
+        f"{tie_self_test(cases, model_answers, under_zlib, zlib, may)} ways")
     report.append(f"  self-test: an answer from zlib that a case does not "
                   f"expect is caught, in {judge_self_test(cases, zlib, may)} "
                   f"ways")

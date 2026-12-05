@@ -4,14 +4,16 @@
     proven from it.
 
     [tools/deflate_differential.py] gives a fixed set of inputs to the
-    real zlib and to puff, and writes generated files with each input and
-    what a decoder must answer.  There are two lists.
+    real zlib, to puff, and to the OCaml program that Rocq extracts from
+    the two decoders.  It requires of the program's answers that they are
+    what each case expects, and that under zlib's reading they are what
+    zlib answers.  Then it writes generated files with each input and the
+    exact answer the program printed.  There are two lists.
 
-    - [cases]: what the decoder of the RFC's reading, [inflate], must
-      answer for it, zlib and puff to agree as each case expects.
-    - [zlib_cases]: what zlib answered.  The decoder of zlib's reading,
-      [zlib_inflate], must agree with it on every input, with no
-      exception.
+    - [cases]: what the program printed for the decoder of the RFC's
+      reading, [inflate].
+    - [zlib_cases]: what it printed for the decoder of zlib's reading,
+      [zlib_inflate].
 
     A generated file then states
 
@@ -20,9 +22,11 @@
         failures_with zlib_inflate zlib_cases = [].
 
     and proves each with [vm_cast_no_check (eq_refl (@nil Z))].  So Rocq
-    itself runs the decoders on each input.  They are not extracted or
-    translated.  The evaluation is done by Rocq's virtual machine when the
-    kernel checks the proof at [Qed].
+    itself runs the decoders on each input, and checks that each gives
+    the answer the extracted program gave.  The evaluation is done by
+    Rocq's virtual machine when the kernel checks the proof at [Qed].
+    The extracted program is not relied on: an answer of its own that the
+    Rocq decoder does not give fails the check.
 
     The inputs are held in primitive strings, as in [Adler32Harness.v],
     whose reader of hexadecimal is used here. *)

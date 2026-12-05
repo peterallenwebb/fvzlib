@@ -260,6 +260,23 @@ places. The set
 still has no streams with bits flipped or pieces spliced and no generator
 written from the relation, so criterion 7 is not met.
 
+The extracted decoder exists since later on 2026-12-04, in
+`tests/extracted/`, and the two tiers are tied as said above, in every
+full build. The tie is made the strong way round. The extracted program
+is run on every input of the fixed set, and Rocq's kernel then checks
+that the Rocq decoder gives the exact answer the program printed. So the
+tier inside Rocq does not rest on extraction.
+
+It is slower than was hoped: between about 0.3 and 50 milliseconds for an
+input, and 146 inputs a second on the Deflate part of the fixed set, which
+is about six times as fast as inside Rocq. Ten
+million inputs of that kind would take about 19 hours on one processor.
+Mapping Rocq's numbers to machine integers was tried outside the build
+and gains a factor of two. The time goes into the decoder's own handling
+of lists. How the campaign of criterion 8 is to be run is therefore
+open: on several processors, on shorter inputs, or with a faster decoder
+proven equal to this one.
+
 ### 8. Checks on the test itself
 
 A test that never fails proves little. Two measurements say how strong it

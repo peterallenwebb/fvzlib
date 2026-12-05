@@ -4,15 +4,17 @@
     proven from it.
 
     [tools/zlib_differential.py] gives a fixed set of inputs to the real
-    zlib, through [inflate] and through [uncompress], and writes generated
-    files with each input and what a decoder must answer.  There are two
-    lists and a table.
+    zlib, through [inflate] and through [uncompress], and to the OCaml
+    program that Rocq extracts from the two decoders.  It requires of the
+    program's answers that they are what each case expects, and that
+    under zlib's reading they are what zlib answers.  Then it writes
+    generated files with each input and the exact answer the program
+    printed.  There are two lists and a table.
 
-    - [cases]: what the decoder of the RFCs' reading, [decode_zlib], must
-      answer for it and zlib to agree as each case expects.
-    - [zlib_cases]: what zlib answered.  The decoder of zlib's reading,
-      [decode_zlib_1_4], must agree with it on every input, with no
-      exception.
+    - [cases]: what the program printed for the decoder of the RFCs'
+      reading, [decode_zlib].
+    - [zlib_cases]: what it printed for the decoder of zlib's reading,
+      [decode_zlib_1_4].
     - [table]: what zlib answered for each of the 65,536 pairs of header
       bytes, with the same few bytes after each.  Both decoders must
       answer the same as zlib for every pair.
@@ -27,9 +29,12 @@
         header_failures decode_zlib_1_4 table = [].
 
     and proves each with [vm_cast_no_check (eq_refl (@nil Z))].  So Rocq
-    itself runs the decoders on each input.  They are not extracted or
-    translated.  The evaluation is done by Rocq's virtual machine when the
-    kernel checks the proof at [Qed].
+    itself runs the decoders on each input, and checks that each gives
+    the answer the extracted program gave, and the answer zlib gave for
+    each header.  The evaluation is done by Rocq's virtual machine when
+    the kernel checks the proof at [Qed].  The extracted program is not
+    relied on: an answer of its own that the Rocq decoder does not give
+    fails the check.
 
     The inputs are held in primitive strings, as in [Adler32Harness.v],
     whose reader of hexadecimal is used here. *)

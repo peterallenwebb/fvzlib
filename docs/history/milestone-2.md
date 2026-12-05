@@ -1132,3 +1132,71 @@ Later again the same day, the decoder:
   - **Nothing is said of the destination beyond the data,** or of the
     arguments as C values. Those are Layer 3 matters.
   - **The new trusted text has not been reviewed.**
+- **The decoders are extracted to OCaml, and tied to the fixed set.**
+  Later again the same day. This is the tool for criterion 8, not the
+  campaign.
+  - **What is extracted.** `tests/extracted/Extract.v` has Rocq write
+    out the four decoders, `inflate`, `zlib_inflate`, `decode_zlib` and
+    `decode_zlib_1_4`, as 2055 lines of OCaml. `driver.ml`, 141 lines
+    written by hand, reads inputs and prints answers in the form the C
+    programs use.
+  - **Nothing is mapped to a type of OCaml.** Numbers, lists and booleans
+    come out as the data types Rocq defines. So what is trusted is
+    extraction, the OCaml compiler, and the driver.
+  - **OCaml 4.14.3 and `ocamlfind` were already in the container** and
+    are pinned in `env/packages.lock`. Nothing was installed.
+- **The tie, in every full build.** `make differential` runs the program
+  on every input of the fixed set: the 1267 of Deflate, the 889 of the
+  zlib stream, and the 65,536 header pairs.
+  - **The script requires of the program's answers** what it used to
+    require of Rocq's: that they are what each case expects, and that
+    under zlib's reading they are what zlib answers.
+  - **Then Rocq's kernel checks that the Rocq decoder gives the exact
+    answer the program printed,** for each input and each of the four
+    decoders: the same of decoded, invalid, incomplete and needs a
+    dictionary, the same data, the same count of bytes used, the same
+    identifier. For the headers it checks both Rocq decoders against
+    zlib's answers as before, and the script checks the program against
+    the same.
+  - **So the test inside Rocq does not rest on extraction.** If the
+    program gave an answer the Rocq decoder does not give, the kernel
+    would refuse it.
+  - **The kernel's check is stronger than it was.** It used to accept
+    either of invalid and incomplete where a case allowed either. Now it
+    checks which one, on every input.
+  - **The pass in which Rocq printed its answers is gone.** The answers
+    for the report come from the program, now that the kernel checks
+    them. The Deflate part takes 66 seconds, from 84, and the zlib part
+    77, from 94. `make differential` takes 212 seconds, from 246.
+  - **The test can fail.** An answer the decoder does not give is put to
+    the kernel in three forms for Deflate and four for the zlib stream.
+    An answer of the program that a case or zlib does not allow is put to
+    the script in 9 and 15 ways.
+- **How fast it is.** Slower than was hoped.
+  - **146 inputs a second on the Deflate part of the fixed set,** 1267
+    inputs and 211,448 bytes in 8.7 seconds, each input through both
+    decoders. Inside Rocq the same takes 51 seconds, so the program is
+    about six times faster, not a thousand.
+  - **Between 0.3 and 50 milliseconds for an input,** through both
+    decoders. A stream of three
+    bytes takes 0.4. A dynamic block costs about 7 before its first
+    symbol, and a stored block about 6. 1000 bytes copied at distance 1
+    take 6.
+  - **Ten million inputs like those of the fixed set would take about 19
+    hours** on one processor. The laptop has 16.
+  - **Mapping numbers to machine integers gains a factor of two.** That
+    was tried outside the build, with Rocq's own extraction libraries,
+    and not kept: it adds to what is trusted and does not change the
+    order of magnitude. The time goes into the decoder's handling of
+    lists, which is written to be proven and not to be fast.
+- **Limits.**
+  - **Outside the fixed set nothing ties the program to the decoders but
+    extraction.** That is what "trusted for evidence only" means here.
+  - **No campaign was run,** and no input was added to the fixed set.
+    Criteria 7, 8 and 9 are as they were.
+  - **How to run ten million inputs is open.** On the 16 processors it
+    is a matter of hours. Shorter inputs would be faster and would test
+    less. A decoder written to be fast and proven equal to this one
+    would be new work, and would add nothing to what is trusted.
+  - **`uncompress2_reference` is not extracted.** The calls of
+    `uncompress` are still checked inside Rocq only.

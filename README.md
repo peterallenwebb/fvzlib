@@ -69,7 +69,11 @@ As of 2026-12-02.
   source that begins with a stream. Every full build calls zlib's two
   functions 1905 ways, with more and less room than the data needs, and
   checks what they give back against the specification. Nothing is proven
-  of `uncompr.c` yet. A run outside the build, on 108,218 streams made
+  of `uncompr.c` yet. Rocq also writes the decoders out as an OCaml
+  program, for sets of inputs too large to run inside Rocq. Every full
+  build has Rocq's kernel check that, on each input of the fixed set, the
+  decoders answer exactly what that program printed. Beyond the fixed set
+  the program is trusted for evidence only. A run outside the build, on 108,218 streams made
   nearly valid by small changes, found no fifth, and nothing that the
   address or undefined-behavior checker reports. What zlib accepts is
   now a second definition beside the RFC's, and
@@ -171,6 +175,7 @@ Mutation testing is separate, since it takes most of an hour:
 | `patches/` | The patch sequence: one file per patch, and the `sequence` file that orders them. It holds one patch. |
 | `tests/witness/` | Programs that fail on pristine zlib and pass once patched |
 | `tests/differential/` | The differential test of the reference model against zlib: a C program that records what zlib returns, and the Rocq file that compares the model with it |
+| `tests/extracted/` | The reference decoders written out by Rocq as an OCaml program, and the driver that runs it. For evidence only. |
 | `references/` | Source documents, unmodified |
 | `tools/` | Checks run by the build, `bootstrap.sh`, which installs the pinned toolchain, and `in-container.sh`, which runs a command in the toolchain container |
 | `env/` | The pinned package versions, the `Containerfile` that defines the toolchain container, and the list of accepted differences for the build check |
