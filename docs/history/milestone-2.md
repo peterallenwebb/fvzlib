@@ -1530,3 +1530,29 @@ Later again the same day, the decoder:
     patch that moves lines fails the check until the list is moved too.
   - **The other half of criterion 9, mutants of the model, is not
     begun,** so the criterion is not met.
+- **The owner changed the wording of criterion 9.** Later again the same
+  day. This answers the question left open just above.
+  - **Before:** every place where the three files report an error "has
+    to be reached", and only other lines could be listed with a reason
+    instead.
+  - **Now:** every such place is either reached or listed with the
+    reason these calls cannot reach it, as every other line is. The
+    table of exit criteria says the same.
+  - **Why.** Six of the 25 places cannot be reached by the calls this
+    milestone covers. Four are for gzip, which the specification leaves
+    out, and which `inflate` looks for only if the window bits ask for
+    it. Two are compiled only with `INFLATE_STRICT`, so no call reaches
+    them in zlib as built. The other way to meet the old words for the
+    four was a call for gzip and a few gzip inputs made by hand. That
+    would run the lines with no model of gzip to compare zlib's answers
+    with.
+  - **Nothing else changed.** The check already asked for exactly this,
+    so no tool, list or count is different.
+  - **What the change costs.** The old words needed no reading of the
+    source to be judged: a place was reached or it was not. The new
+    words rest on the reasons in
+    `tests/differential/inflate_unreached.txt`, and for the four, on one
+    condition in `inflate.c`: the test for a gzip header, which needs 16
+    or 32 added to the window bits. That reading is ours, and no check
+    shows it.
+  - **Criterion 9 is still not met,** for want of the mutants.

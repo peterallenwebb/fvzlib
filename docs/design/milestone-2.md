@@ -295,14 +295,26 @@ is.
 
 - **Coverage of zlib.** The fixed set is run against a build of zlib that
   records which lines ran. Every place where `inflate.c`, `inffast.c` or
-  `inftrees.c` reports an error has to be reached, and every line of
-  those three files that these calls can reach is either reached or
-  listed with the reason it is not.
+  `inftrees.c` reports an error is either reached or listed with the
+  reason these calls cannot reach it, and so is every other line of
+  those three files.
 - **Mutants of the model.** Small changes are made to the decoder: a
   table entry, a bound, a comparison. Each changed decoder has to disagree
   with zlib on at least one input of the fixed set. A mutant that agrees
   everywhere is either the same function or a hole in the test, and is
   listed with which.
+
+As first written, every place that reports an error had to be reached,
+and only other lines could be listed with a reason instead. The owner
+changed that on 2026-12-05. Of the 25 such places, six cannot be reached
+by the calls this milestone covers. Four are for gzip, which is
+[out of scope](#out-and-why): `inflate` looks for a gzip header only if
+the window bits ask for one, and `inflateInit`, `uncompress` and the test
+never do. Two are compiled only if `INFLATE_STRICT` is defined, and are
+not in zlib as built. To reach the four the test would have to call
+`inflate` for gzip, with no model of gzip to compare its answers with.
+What the change costs: that a listed place cannot be reached is a
+person's reading of the source, and no check shows it.
 
 Coverage was first measured on 2026-12-05, with
 `tools/coverage_inflate.py`, outside the build. The fixed set reaches 645
@@ -324,12 +336,11 @@ Later again that day the check was written, for coverage:
 `tools/coverage_differential.py`, a part of `make differential`. The 317
 lines are listed in `tests/differential/inflate_unreached.txt`, each with
 a reason, and the build fails if a line is not reached and not listed, or
-is listed and reached. Two things are short of what is written above. The
-reasons are by reading, and nothing checks that a listed line cannot be
-reached. And the four places that report an error only for gzip are
-listed and not reached, where the words above are that every such place
-has to be reached. Mutants of the model are not begun, so criterion 9 is
-not met.
+is listed and reached. The reasons are by reading, and nothing checks
+that a listed line cannot be reached. The four places that report an
+error only for gzip are listed and not reached. As the criterion was
+first written that fell short of it. As it was changed the same day, it
+does not. Mutants of the model are not begun, so criterion 9 is not met.
 
 ## Exit criteria
 
@@ -343,7 +354,7 @@ not met.
 | 6 | The traceability file for RFC 1951 section 3, RFC 1950 section 2, and the manual's text for the two functions | `check_trace.py`, with no entry pending except for a stated later milestone | A sentence of those passages has no entry |
 | 7 | The fixed set, and the harness that runs it on three builds of zlib and on `puff` | `make full`. Zero disagreements that are not in the table of differences. Zero reports from the checkers. | A disagreement is waived without a ledger entry |
 | 8 | A campaign of at least ten million inputs through the extracted decoder | A recorded run: the count, the sources, the time, and every disagreement | The run is shorter, or a disagreement is unexplained |
-| 9 | The coverage report and the list of surviving mutants of the model | A check that fails if an error site is unreached or a survivor is unlisted | |
+| 9 | The coverage report and the list of surviving mutants of the model | A check that fails if an error site or any other line is neither reached nor listed with a reason, or a survivor is unlisted | |
 | 10 | Every disagreement found, classified | The ledger | |
 | 11 | A review guide for the new specification text | It exists before the milestone closes | |
 
