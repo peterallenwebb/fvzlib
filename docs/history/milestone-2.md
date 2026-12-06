@@ -1556,3 +1556,105 @@ Later again the same day, the decoder:
     or 32 added to the window bits. That reading is ours, and no check
     shows it.
   - **Criterion 9 is still not met,** for want of the mutants.
+- **Mutants of the model, a first run.** Later again the same day. This
+  is the other half of criterion 9.
+  - **The tool** is `tools/check_model_mutants.py`, which is `make
+    model-mutants`. It makes small changes to the Rocq definitions that
+    the four extracted decoders are computed with, one at a time: a
+    number raised or lowered by one, a comparison or an operator
+    replaced by a near one, the condition of an `if` negated, invalid
+    answered for incomplete or the other way. It changes only what
+    follows the `:=` of a `Definition` or `Fixpoint`, in the files that
+    the extraction needs. Some of those definitions are trusted reading
+    that the relation uses too, the two tables among them.
+  - **What killed means.** The tool extracts each mutant to OCaml and
+    runs the program on the fixed set. It then makes the comparisons
+    that the differential test makes on the real program's answers: the
+    decoder of the RFCs' reading answers as each case expects, the
+    decoder of zlib's reading agrees with zlib, and both answer as zlib
+    for all 65,536 pairs of header bytes. It runs no zlib. It reads the
+    answers that `make differential` left.
+  - **The numbers.** 1024 mutants in 13 files. Rocq refuses 22. For 124
+    it writes the same OCaml, so the change is not in the decoders.
+    That leaves 878. The fixed set kills 602, which is 68.6%: 597 by an
+    answer, 3 by an error of the program, 2 by running out of time.
+    276 survive.
+  - **By file,** killed and surviving: `Deflate.v` 332 and 207,
+    `DeflateDecode.v` 177 and 53, `ZlibDecode.v` 61 and 4,
+    `DeflateZlibFacts.v` 14 and 6, `Adler32.v` 9 and 4, `DeflateZlib.v`
+    5 and 2, `ZlibStream.v` 4 and 0.
+  - **The list,** `audit/mutants-model.toml`, has all 276, each as the
+    same decoders written another way or as a hole in the test. The
+    tool fails if a survivor is not listed, or if a listed mutant no
+    longer survives.
+  - **96 are the same decoders.** 58 raise the last value of a row of a
+    table by one, which no value read can reach. The rest: answers for
+    fuel running out, which it does not; an equality made into at-most
+    after the smaller values were dealt with; branches never taken;
+    defaults for places past the end of a list that is never read past
+    its end; and a few more. The list gives the argument for each.
+  - **180 are holes.** What the fixed set lacks, by the count of mutants
+    that show it:
+    - **142, rows of the two tables.** No input uses a length from code
+      266 or from codes 270 to 280. No input uses a distance from codes
+      22 to 27 or from code 29, which are 2049 to 16384 and 24577 to
+      32768. Of several other rows the largest value is not used.
+    - **22, invalid or incomplete.** For raw Deflate the test lets the
+      reference decoder answer either to a case that expects invalid,
+      and compares the decoder of zlib's reading with zlib only on
+      whether the input is decoded and to what. A mutant that answers
+      incomplete for a bad block type, or for a distance too far back,
+      passes.
+    - **5, numbers that are not bytes.** The test writes inputs in
+      hexadecimal and cannot give one. Inputs will not close this.
+    - **1, the literal 255.** No input has that byte as a literal in
+      compressed data. The mutant refuses it.
+    - **4, a repeat that ends exactly at the last code length,** for
+      codes 16 and 17. There is one for code 18.
+    - **3, a dynamic block that declares 287 literal and length codes**
+      and is a stream apart from that.
+    - **1, a code of seven bits in the code length code.**
+    - **1, a distance code with one length of 1 and some of 2.**
+    - **1, a literal and length code that zlib's reading must refuse:**
+      the mutant takes any single code, and any in which the end of the
+      block has one bit.
+  - **How a mutant is built.** The files are compiled with `rocq compile
+    -vos`, which skips proofs, since a mutant need not keep them. Rocq
+    does not extract from files compiled so. The tool gives them the
+    names of fully compiled files, and then it does. On every run the
+    tool checks that, for the unchanged files, this gives byte for byte
+    the OCaml that the fully compiled files give.
+  - **It took 37 minutes, and 41 in a second run,** eight mutants at a
+    time on sixteen processors. The second run was against the list,
+    gave every mutant the same outcome as the first, and passed. The
+    pilot, on the 243 mutants of `DeflateDecode.v`, took eight minutes.
+    So the check is outside `make full`, as the mutants of `adler32.c`
+    are.
+  - **Two changes to the test's own code,** neither to what it does.
+    `tools/extracted.py` has extraction and compilation as two steps,
+    and `tools/zlib_differential.py` gives its fixed set from a
+    function, so that the new tool uses the same cases.
+- **Limits.**
+  - **The holes are listed, not mended.** The fixed set is as it was.
+    A wrong decoder that refuses the literal 255 passes the test today.
+  - **Same or hole is our reading.** Nothing checks the 96 arguments. A
+    mutant wrongly called the same would hide a hole for good. Three of
+    them, about fuel, rest on a count that is not proven: that the
+    shortest block takes ten bits.
+  - **A kill trusts extraction.** For the real decoders Rocq's kernel
+    ties the extracted program to the Rocq functions on every input.
+    For a mutant only the program is run.
+  - **The trick with the file names is not in Rocq's manual.** It is
+    checked on the unchanged files each run, and on no mutant.
+  - **Small changes of six kinds are not all wrong decoders.** A
+    missing check, or two changes that hide each other, is not tried.
+  - **A mutant that Rocq refuses in a file that depends on the changed
+    one** would be dropped though the decoders were fine. It did not
+    happen: all 22 are refused in the changed file itself.
+  - **Two mutants are killed by time alone.** Each is stopped after 121
+    seconds on inputs that take the real decoders about six. What they
+    would answer in the end was not seen.
+  - **What the campaign's inputs would kill was not tried.**
+  - **Criterion 9 is not recorded as met.** The check exists for both
+    halves. The words of the criterion would be met by a list of holes
+    of any length, and 180 is too many to call the test checked.

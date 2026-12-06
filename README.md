@@ -83,7 +83,14 @@ As of 2026-12-02.
   inflate code, and every full build checks that each of the other 317
   is [listed](tests/differential/inflate_unreached.txt) with a reason why
   these calls cannot run it. The reasons are our reading of the source,
-  which nothing checks. What zlib accepts is
+  which nothing checks. A check outside the build makes 1024 small
+  changes to the definitions the decoders are made of, one at a time, and
+  asks whether the fixed set notices. Of the 878 that change the
+  decoders it catches 602. The other 276 are
+  [listed](audit/mutants-model.toml): 96 as the same decoders written
+  another way, and 180 as holes in the fixed set, which are not yet
+  mended. Most of the holes are rows of the tables of lengths and
+  distances that no input of the set uses. What zlib accepts is
   now a second definition beside the RFC's, and
   [a table](docs/design/deflate-differences.md) says where they differ.
   Each difference is proven real: there are bytes that one definition
@@ -166,7 +173,9 @@ against both trees. Last, it checks that the review of preconditions lists
 every clause of every contract.
 
 Mutation testing is separate, since it takes most of an hour:
-`tools/in-container.sh make mutants JOBS=14`.
+`tools/in-container.sh make mutants JOBS=14`. So is mutation testing of
+the reference decoders, which takes about 40 minutes and needs `make
+differential` first: `tools/in-container.sh make model-mutants`.
 
 ## What is in the repository
 
@@ -210,6 +219,7 @@ What is in `audit/`:
 | `semantics-parameters.txt` | Two names CompCert leaves undefined, which a result about executions may mention |
 | `preconditions-adler32.toml` | The review of every precondition of the Adler-32 contracts |
 | `mutants-adler32.toml` | The mutants of `adler32.c` that survive mutation testing, each with its reason |
+| `mutants-model.toml` | The mutants of the reference decoders that the differential test does not catch, each as the same decoders or as a hole in the test, with its reason |
 
 This layout is provisional until the open decision about it is settled.
 

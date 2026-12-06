@@ -64,10 +64,43 @@ class Answer:
         return "Rejects" if self.kind == "invalid" else "Stops"
 
 
-def run(cmd, cwd, text=None, timeout=1800):
+def run(cmd, cwd, text=None, timeout=1800, before=None):
     return subprocess.run(cmd, cwd=cwd, input=text, text=True,
                           timeout=timeout, stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE)
+                          stderr=subprocess.PIPE, preexec_fn=before)
+
+
+def steps(todo, where):
+    for cmd, what in todo:
+        done = run(cmd, where)
+        if done.returncode != 0 or done.stderr.strip():
+            raise Failed(f"{what} failed\n{done.stdout[-2000:]}"
+                         f"{done.stderr[-4000:]}")
+
+
+def extract(where, flags):
+    """Have Rocq write decoders.ml and decoders.mli in a new directory
+    `where`.  `flags` are those of `rocq compile` for the
+    specifications."""
+    if where.exists():
+        shutil.rmtree(where)
+    where.mkdir(parents=True)
+    for name in ("Extract.v", "driver.ml"):
+        shutil.copy(SOURCES / name, where)
+    steps([(["rocq", "compile", *flags, "Extract.v"], "extraction")], where)
+
+
+def compile_program(where):
+    """Compile what extract() wrote, with driver.ml, to the program."""
+    steps([
+        # What Rocq wrote is compiled with warnings off: it is not
+        # written to please a reader.  driver.ml is compiled with the
+        # compiler's usual warnings, and must draw none.
+        (["ocamlfind", "ocamlopt", "-w", "-a", "-c", "decoders.mli",
+          "decoders.ml"], "compiling the extracted decoders"),
+        (["ocamlfind", "ocamlopt", "decoders.cmx", "driver.ml",
+          "-o", PROGRAM], "compiling driver.ml"),
+    ], where)
 
 
 def answer_of(word, where):
@@ -86,44 +119,30 @@ def answer_of(word, where):
 class Decoders:
     """The extracted program, built in a directory of its own."""
 
-    def __init__(self, where, flags):
+    def __init__(self, where, flags, extracted=False):
         """Extract and compile.  `where` is a directory to build in, and
-        `flags` are those of `rocq compile` for the specifications."""
+        `flags` are those of `rocq compile` for the specifications.  With
+        `extracted`, extract() has been called for `where` already."""
         self.where = where
-        if where.exists():
-            shutil.rmtree(where)
-        where.mkdir(parents=True)
-        for name in ("Extract.v", "driver.ml"):
-            shutil.copy(SOURCES / name, where)
-        steps = [
-            (["rocq", "compile", *flags, "Extract.v"], "extraction"),
-            # What Rocq wrote is compiled with warnings off: it is not
-            # written to please a reader.  driver.ml is compiled with the
-            # compiler's usual warnings, and must draw none.
-            (["ocamlfind", "ocamlopt", "-w", "-a", "-c", "decoders.mli",
-              "decoders.ml"], "compiling the extracted decoders"),
-            (["ocamlfind", "ocamlopt", "decoders.cmx", "driver.ml",
-              "-o", PROGRAM], "compiling driver.ml"),
-        ]
-        for cmd, what in steps:
-            done = run(cmd, where)
-            if done.returncode != 0 or done.stderr.strip():
-                raise Failed(f"{what} failed\n{done.stdout[-2000:]}"
-                             f"{done.stderr[-4000:]}")
+        if not extracted:
+            extract(where, flags)
+        compile_program(where)
         self.lines = len((where / "decoders.ml").read_text().splitlines())
         self.sha256 = hashlib.sha256(
             (where / PROGRAM).read_bytes()).hexdigest()
         self.took = ""      # how long the last call of ask() took
 
-    def ask(self, kind, inputs):
+    def ask(self, kind, inputs, timeout=1800, before=None):
         """The two answers, of the RFCs' reading and of zlib's, for each
-        (name, bytes) of `inputs`."""
+        (name, bytes) of `inputs`.  `before` is called in the program's
+        process before it starts, to set limits."""
         if kind not in KINDS:
             raise Failed(f"no extracted decoders for {kind}")
         text = "".join(f"{name} {data.hex() or '-'}\n"
                        for name, data in inputs)
         began = time.time()
-        out = run([f"./{PROGRAM}", kind], self.where, text)
+        out = run([f"./{PROGRAM}", kind], self.where, text, timeout,
+                  before)
         seconds = max(time.time() - began, 0.001)
         self.took = (f"{len(inputs)} inputs, "
                      f"{sum(len(data) for _, data in inputs)} bytes, in "

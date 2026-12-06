@@ -17,6 +17,15 @@
 #                 46 minutes in three runs with JOBS=14 on sixteen
 #                 processors, so `make full` does not run it.
 #                 JOBS sets how many mutants are checked at once.
+#   make model-mutants
+#                 mutation testing of the reference decoders: change the
+#                 Rocq definitions they are made of in about a thousand
+#                 small ways and check that the differential test fails
+#                 for each, or that the mutant is listed in
+#                 audit/mutants-model.toml.  Needs `make` and `make
+#                 differential` first.  Took 37 and 41 minutes in two
+#                 runs, eight at a time on sixteen processors, so `make
+#                 full` does not run it.  JOBS sets how many at a time.
 #   make clean    remove build products
 #
 # tools/bootstrap.sh installs the pinned toolchain.
@@ -28,7 +37,7 @@ ROCQ_MAKEFILE := Makefile.rocq
 UPSTREAM ?= upstream/zlib
 
 .PHONY: all check clean full env-check build-check differential proofs \
-        spikes claim mutants
+        spikes claim mutants model-mutants
 
 all: $(ROCQ_MAKEFILE)
 	$(MAKE) -f $(ROCQ_MAKEFILE)
@@ -67,6 +76,9 @@ claim:
 
 mutants:
 	python3 -B tools/check_mutants.py $(if $(JOBS),--jobs $(JOBS))
+
+model-mutants:
+	python3 -B tools/check_model_mutants.py $(if $(JOBS),--jobs $(JOBS))
 
 # In this order: a wrong toolchain stops the run at once, and `check` makes
 # the patched tree that the later steps read.

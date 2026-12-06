@@ -340,7 +340,30 @@ is listed and reached. The reasons are by reading, and nothing checks
 that a listed line cannot be reached. The four places that report an
 error only for gzip are listed and not reached. As the criterion was
 first written that fell short of it. As it was changed the same day, it
-does not. Mutants of the model are not begun, so criterion 9 is not met.
+does not.
+
+The mutants were first run that evening, with
+`tools/check_model_mutants.py`, which is `make model-mutants` and is not
+a part of `make full`: it takes about 40 minutes. It changes the definitions
+the four decoders are computed with, in the seven files that have any,
+tables and codes of `Deflate.v` among them. It extracts each changed set
+to OCaml and judges the program's answers on the fixed set as the
+differential test judges those of the real one. Of 1024 mutants, Rocq
+refuses 22 and writes the same program for 124. Of the 878 left, the
+fixed set kills 602 and 276 survive.
+[`audit/mutants-model.toml`](../../audit/mutants-model.toml) lists the
+276: 96 as the same decoders and 180 as holes, and the check fails if a
+survivor is not listed or a listed mutant is killed.
+
+So the check that criterion 9 asks for exists, for both halves. We do
+not record the criterion as met. Its words ask that a survivor be listed
+as the same function or as a hole, and a list of holes of any length
+would meet them. The 180 holes are faults of the fixed set that are
+known and not mended: rows of the two tables that no input uses, the
+literal 255, a dynamic block with 287 literal and length codes, and
+more. [The record](../history/milestone-2.md#2026-12-05) has them. And
+which survivors are the same decoders is our reading, which nothing
+checks.
 
 ## Exit criteria
 

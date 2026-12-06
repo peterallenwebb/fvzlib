@@ -341,6 +341,29 @@ def from_streams(made):
     return cases
 
 
+def made_of(asked, rows):
+    """(name, data, stream) for each stream asked for, from the rows that
+    the harness printed."""
+    made = []
+    for (name, level, data), row in zip(asked, rows):
+        if len(row) != 2:
+            raise Failed(f"{name}: {HARNESS} did not print a stream")
+        made.append((name, data, bytes.fromhex(row[1])))
+    return made
+
+
+def fixed_set(made):
+    """The differences and the cases, given the streams that compress2
+    made."""
+    differences, from_deflate = wrapped()
+    cases = (read_cases(CASES.read_text()) + from_streams(made)
+             + from_deflate + from_built())
+    names = [c.name for c in cases]
+    if len(set(names)) != len(names):
+        raise Failed("two cases of the zlib stream have the same name")
+    return differences, cases
+
+
 # ---- what a case requires -------------------------------------------------
 
 def allowed(case, differences):
@@ -1048,19 +1071,10 @@ def check(work, variants, rocq, flags, report, decoders):
                    "".join(f"{name} {level} {data.hex() or '-'}\n"
                            for name, level, data in asked),
                    "streams", "make")
-    made = []
-    for (name, level, data), row in zip(asked, rows):
-        if len(row) != 2:
-            raise Failed(f"{name}: {HARNESS} did not print a stream")
-        made.append((name, data, bytes.fromhex(row[1])))
+    made = made_of(asked, rows)
 
     # ---- the fixed set ----
-    differences, from_deflate = wrapped()
-    cases = (read_cases(CASES.read_text()) + from_streams(made)
-             + from_deflate + from_built())
-    names = [c.name for c in cases]
-    if len(set(names)) != len(names):
-        raise Failed("two cases of the zlib stream have the same name")
+    differences, cases = fixed_set(made)
 
     # ---- zlib on the cases ----
     rows = ask_all(work, variants,
