@@ -15,6 +15,11 @@ The fixed set of inputs is
   * the streams of tools/deflate_built.py, built by a program for parts
     of zlib's inflate code, and of our decoders, that the others do not
     reach;
+  * the streams of tools/deflate_generated.py, which makes them by
+    following the rules of the relation with random choices: streams,
+    streams cut short, streams that break one rule, and streams that
+    show one of the known differences.  They are the same in every
+    build;
   * CHANGED of the streams of DeflateVectors.v with small changes made
     to them by tools/nearly_valid.py: bits flipped, bytes set, dropped
     and put in, the end cut off, the end of another stream joined on.
@@ -86,6 +91,7 @@ import time
 
 import coverage_differential
 import deflate_built
+import deflate_generated
 import nearly_valid
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -118,7 +124,7 @@ class Failed(Exception):
 class Case:
     name: str
     source: str             # hand, stream, after, beginning, built,
-                            # changed
+                            # generated, changed
     input: bytes = b""
     kind: str = ""          # decoded, invalid, incomplete, no-stream,
                             # difference; found, until settle() has
@@ -130,7 +136,8 @@ class Case:
                             # reference decoders answer
     difference: str = None  # for difference
     cuts: tuple = ()        # ways of cutting it that it names for itself
-    made: str = ""          # for changed: the stream and the changes
+    made: str = ""          # for changed: the stream and the changes;
+                            # for generated: what it is, and its blocks
 
 
 @dataclasses.dataclass(frozen=True)
@@ -318,6 +325,17 @@ def from_built():
                  cuts=b.cuts) for b in deflate_built.built()]
 
 
+def from_generated():
+    """The streams of tools/deflate_generated.py, which makes them by
+    following the rules of the relation: streams, streams cut short,
+    streams that break one rule, and streams that show one of the known
+    differences.  Each says what it expects."""
+    return [Case(m.name, "generated", m.input, m.kind, data=m.data,
+                 used=m.used, message=m.message, difference=m.difference,
+                 made=f"{m.what}: {m.shape}")
+            for m in deflate_generated.generated()]
+
+
 def from_changed():
     """The streams zlib made, with small changes: input that is nearly
     valid.  tools/nearly_valid.py makes the changes, the same ones every
@@ -349,6 +367,7 @@ def fixed_set():
     differences, cases = read_cases(CASES.read_text())
     cases += from_vectors()
     cases += from_built()
+    cases += from_generated()
     cases += from_changed()
     names = [c.name for c in cases]
     if len(set(names)) != len(names):
@@ -881,8 +900,31 @@ def check(work, variants, rocq, flags, report, decoders):
         f" bytes: {sources['hand']} made by hand, {sources['stream']} "
         f"streams made by zlib, the same {sources['after']} with "
         f"{len(AFTER)} bytes after, {sources['beginning']} beginnings "
-        f"of them, {sources['built']} built by a program, and "
-        f"{sources['changed']} of the streams with small changes")
+        f"of them, {sources['built']} built by a program, "
+        f"{sources['generated']} made by following the rules of the "
+        f"relation, and {sources['changed']} of the streams with small "
+        f"changes")
+    made = deflate_generated.generated()
+    whats = [m.what for m in made]
+    (work / "deflate-generated.txt").write_text("".join(
+        f"{c.name}  {c.made}  zlib: {z}  {c.input.hex() or '-'}\n"
+        for c, z in zip(cases, zlib) if c.source == "generated"))
+    report.append(
+        f"  generated streams: {whats.count('valid')} that are streams "
+        f"under both readings, and every decoder decodes each to the data "
+        f"the generator worked out; {whats.count('cut')} of those cut "
+        f"short, which every decoder answers incomplete; "
+        f"{sum(w in deflate_generated.RULES for w in whats)} that break "
+        f"one rule, {len(deflate_generated.RULES)} rules in all, which no "
+        f"decoder decodes, and for "
+        f"{len(deflate_generated.MESSAGES)} of the rules zlib gives the "
+        f"message that names the rule and our decoders answer invalid; "
+        f"{sum(w in deflate_generated.DIFFERENCES for w in whats)} that "
+        f"show one of the {len(deflate_generated.DIFFERENCES)} known "
+        f"differences, and the decoders differ as it says")
+    report.append("    the valid ones come to these corners: " + "; ".join(
+        f"{note}, {count}" for note, count
+        in deflate_generated.corners(made).items()))
     (work / "deflate-changed.txt").write_text("".join(
         f"{c.name}  {c.made}  {c.input.hex() or '-'}\n" for c in cases
         if c.source == "changed"))

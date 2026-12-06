@@ -251,7 +251,7 @@ report from a checker is a finding whatever the model says.
   tied by running the extracted decoder on the fixed set and requiring the
   same answers.
 
-As of 2026-12-06 the fixed set has two parts, 1587 inputs of raw Deflate
+As of 2026-12-06 the fixed set has two parts, 1851 inputs of raw Deflate
 and 1109 of the zlib stream, and beside them every pair of header bytes
 and 3070 calls of `uncompress` with a given amount of room.
 Of the list above, `uncompress2` and `inflate` on a zlib stream are
@@ -275,8 +275,31 @@ levels and one strategy. The beginnings of the new streams are left out,
 to keep the time down. The streams of raw Deflate are the seventeen of
 `DeflateVectors.v` as before, at three levels and four strategies.
 
-The set still has no generator written from the relation, so criterion 7
-is not met.
+Later again that day the set got the third row, the generator:
+`tools/deflate_generated.py`. It makes a stream by taking the rules of
+`Deflate.v` one at a time and choosing at random wherever a rule leaves a
+choice, and it works out the data from the same choices, by no decoder.
+The fixed set has 264 of its streams, the same in every build: 96 that
+are streams under both readings, 16 of those cut short, 120 that break
+one rule each, of fifteen rules, and 32 that show one of the four known
+differences. zlib, `puff` and both of our decoders answer every one as
+the generator expects. So the generator found no fifth difference. It is
+Python that follows the Rocq rules as we read them. Nothing derives it
+from the relation, and nothing proves that it makes only streams or can
+make every stream. The test ties it down: the reference decoder is
+proven to decode exactly the streams of the relation, and it answers
+each generated stream as the generator says.
+
+Whether criterion 7 is met is for the owner to say. By its words it is:
+the fixed set has inputs from each of the four sources, the harness runs
+it on three builds of zlib and on `puff`, no decoder disagrees outside
+the table of differences, and the checkers report nothing. What the
+words do not show: the streams "at every level and strategy" are those
+of the zlib stream, and raw Deflate has the seventeen of
+`DeflateVectors.v`. The generator is by our reading of the rules. It
+makes nothing large, so the edge of the window is reached only by the
+streams built on purpose. And the set is 1851 and 1109 inputs, which is
+a few thousand as the text above says, and no more.
 
 The extracted decoder exists since later on 2026-12-04, in
 `tests/extracted/`, and the two tiers are tied as said above, in every
@@ -400,8 +423,9 @@ mutant is listed as the same function or as a hole. Three things are
 known that the words do not show. The reasons a line cannot be reached,
 and the arguments that 96 mutants are the same decoders, are our reading
 and nothing checks them. And the check of the mutants is outside `make
-full`, since it takes half an hour, so a change to the decoders or to
-the fixed set can leave the list stale until someone runs it.
+full`, since it takes 80 minutes with the fixed set as it is now, so a
+change to the decoders or to the fixed set can leave the list stale
+until someone runs it.
 
 ## Exit criteria
 

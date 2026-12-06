@@ -8,8 +8,9 @@ from them.
 
 The inputs are made from seeds by small changes.  The seeds are
 
-  * for raw Deflate, the inputs of the fixed set that are made by hand or
-    are streams zlib made (tools/deflate_differential.py);
+  * for raw Deflate, the inputs of the fixed set that are made by hand,
+    are streams zlib made, or are valid streams made by following the
+    rules of the relation (tools/deflate_differential.py);
   * for the zlib stream, the cases made by hand, the streams compress2
     made, and the cases of Deflate with a header
     (tools/zlib_differential.py).
@@ -136,7 +137,8 @@ def seeds_of(kind):
     """(name, bytes) for each seed of a kind of input."""
     if kind == "deflate":
         _, fixed = dd.fixed_set()
-        cases = [c for c in fixed if c.source in ("hand", "stream")]
+        cases = [c for c in fixed if c.source in ("hand", "stream")
+                 or c.source == "generated" and c.kind == "decoded"]
     else:
         rows = [line.split() for line in
                 (WORK / "zlib-streams-pristine.txt").read_text().splitlines()]

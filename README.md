@@ -58,14 +58,17 @@ As of 2026-12-02.
   around it, the header and the Adler-32 of Milestone 1, with a decoder
   that has the four answers and the same theorems. The Deflate relation
   holds of seventeen streams made by zlib 1.4. Every full build gives a
-  first fixed set of 1587 inputs to zlib's decoder, to `puff` and to
+  first fixed set of 1851 inputs to zlib's decoder, to `puff` and to
   ours, and compares the answers. It gives another 1109, which are zlib
   streams, to zlib's `inflate` and `uncompress` and to ours, and every
   one of the 65,536 pairs of header bytes. zlib's `inflate` is given each
   input whole, a byte at a time, and cut into pieces in two ways drawn at
   random, and must answer the same. Of the inputs, 450 are streams that
   zlib made with a few bits or bytes changed. zlib still decodes 114 of
-  them, and the other decoders must decode those to the same data. The
+  them, and the other decoders must decode those to the same data.
+  Another 264 are made by a program that follows the rules of the
+  definition with random choices: streams, streams that break one rule,
+  and streams that show one of the known differences. The
   set shows four places
   where zlib accepts more or less than the RFC as we read it, and none in
   the header or the checksum. `uncompress` and `uncompress2` are specified
@@ -179,7 +182,7 @@ every clause of every contract.
 
 Mutation testing is separate, since it takes most of an hour:
 `tools/in-container.sh make mutants JOBS=14`. So is mutation testing of
-the reference decoders, which takes 30 to 46 minutes and needs `make
+the reference decoders, which takes about 80 minutes and needs `make
 differential` first: `tools/in-container.sh make model-mutants`.
 
 ## What is in the repository

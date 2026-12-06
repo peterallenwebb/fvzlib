@@ -1804,3 +1804,98 @@ Later again the same day, the decoder:
     zlib stream only.
   - **Criterion 7 is not met.** There is no generator written from the
     relation. The eight built streams are made one by one.
+- **A generator written from the relation.** Later again the same day.
+  The third row of criterion 7's table of sources, and the last that was
+  missing.
+  - **`tools/deflate_generated.py`** makes a stream by following the
+    rules of `Deflate.v` with random choices: how many blocks and of
+    which kind, what a stored block holds and what bits pad it, which
+    symbols a dynamic block gives codes to and of what lengths, how the
+    code lengths are written, with the repeat codes or without, how
+    many of each the block declares, and which literals and copies it
+    holds. It works out the data from the same choices, by no decoder.
+    Each stream has a number, and the same number gives the same stream.
+  - **It makes four kinds,** by a fixed plan, 264 in the fixed set:
+    - **96 valid,** streams under both readings. Every decoder must
+      decode each to the generator's data, from the generator's count
+      of bytes. Some have bytes after them.
+    - **16 cut short.** Every decoder must answer incomplete.
+    - **120 that break one rule each,** eight for each of fifteen
+      rules: a wrong `NLEN`, block type 3, 287 or 288 literal and
+      length codes, each of the three codes with codes left over and
+      with too many, a repeat with nothing before it, a repeat past the
+      last length, the values 286 and 287, distance codes 30 and 31, a
+      distance past the beginning of the output, and a block whose code
+      cannot end it. No decoder may decode one. For fourteen of the
+      rules zlib must answer with the message that names the rule, and
+      our decoders must answer invalid.
+    - **32 that show a known difference,** eight for each of R1a, R1b,
+      R2 and R4, in blocks made at random around the place. The
+      decoders must differ exactly as the table of differences says.
+  - **Every one is answered as the generator expects,** by zlib in all
+    three builds, by `puff`, and by both of our decoders, and the
+    checked build reports nothing. It was so on the first run of the
+    test. So the generator found no fifth difference, and no fault in
+    the decoders.
+  - **The corners the 96 valid streams come to,** by count of streams:
+    a code of 15 bits 15, a code of 7 bits in the code length code 28,
+    a distance code with one symbol 26, no distance code 12, 286
+    literal and length codes 32, 30 distance codes 25, all 19 lengths
+    of the code length code 40, the longest repeat by code 16, 17 and
+    18 in 39, 41 and 7, a repeat from one code into the other 6, a copy
+    from the first byte there is 32, a copy that overlaps itself 48, a
+    stored block of no bytes 12, more than one block 59.
+  - **The block that cannot end** is the one rule with no message
+    required. zlib says at once that the end-of-block code is missing.
+    Our decoders read on, and answer incomplete for seven of the eight
+    and invalid for one, as the bytes after it fall. And `puff` answers
+    incomplete, where zlib answers invalid, for four of the eight
+    streams with distance code 30 or 31. Neither is a failure.
+  - **The campaign's seeds now include the 96 valid streams.**
+  - **The fixed set now:** 1851 inputs of raw Deflate. The zlib stream
+    is as it was, 1109.
+  - **The mutants of the model were run again on this set.** What is
+    killed is the same: of the 878 that change the decoders, 777 are
+    killed and 101 survive, the same mutants as before, and every
+    survivor is listed. Three are killed in another way. Two that ran
+    out of time now give a wrong answer first, and `Deflate.bl_count 1:
+    0 to 1` now stops the program with a stack overflow, where it gave
+    a wrong answer.
+- **Limits.**
+  - **"Written from the relation" is our reading.** The generator is
+    Python that follows the Rocq rules as we read them. Nothing derives
+    it from them, and nothing proves that it makes only streams, or
+    that it can make every stream. What ties it down is the test: the
+    reference decoder is proven to decode exactly the streams of the
+    relation, and it answers each generated stream as the generator
+    says. A stream the generator cannot make is a stream it does not
+    test.
+  - **It makes nothing large.** No generated stream stands for more
+    than about a thousand bytes, so no copy of its reaches the edge of
+    zlib's window. The streams built on purpose do that.
+  - **It makes raw Deflate only.** The zlib stream has no generator.
+  - **Eight streams for a rule is few.** Each rule is broken in one way
+    that we chose.
+  - **The generated streams kill no mutant that survived before.**
+  - **`make differential` takes 351 seconds, where it took 293,** and
+    201 at the start of the day.
+  - **The mutant run takes 80 minutes, where it took 46.** The
+    reference decoder is slow to take in a code with many long codes.
+    We built blocks to measure it: a block whose code has 256 codes of
+    15 bits takes it 1.05 seconds, one with 128 takes 0.53, one with 64
+    takes 0.27, and one with 256 codes of 8 bits takes 0.02. That is
+    about four milliseconds for each code of 15 bits, and it is the
+    same with one literal in the block or with 200. zlib's own output
+    has few such codes and the generator makes many. Five of the 264
+    generated streams take about a second each. The 264 take the
+    decoders 10.4 seconds, and the other 1490 short inputs of raw
+    Deflate take 8.8. Every mutant that is tried pays that, which by
+    our arithmetic is about 19 of the 34 minutes. We did not trace the
+    rest, and we did not look in the definitions for the cause. It is
+    the decoder's speed and not its answers.
+  - **The campaign may be slower for the same reason.** A campaign of
+    4000 inputs took 29 seconds before the new seeds and 29 after, and
+    the shard that finished first took 19 seconds, where it took 16.
+    That is too small a run to say what ten million will take.
+  - **Whether criterion 7 is met is for the owner to say.** By its
+    words it is. The specification says what the words do not show.
