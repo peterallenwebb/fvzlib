@@ -30,9 +30,17 @@
 #       All three decode to DATA, and use N bytes of input, or all of them
 #       if N is not given.
 #   expect invalid MESSAGE
-#       zlib answers with a data error and this message.  The model and
-#       puff do not decode.  If either answers incomplete, not invalid,
-#       the test reports it and does not fail.
+#       zlib answers with a data error and this message.  The model
+#       answers invalid, and so does the decoder under zlib's reading.
+#       puff does not decode.  If it answers incomplete, not invalid, the
+#       test reports it and does not fail.
+#   model incomplete
+#       After `expect invalid`: here the model and the decoder under
+#       zlib's reading answer incomplete, not invalid, and the test fails
+#       if they do not.  The documents do not say which of the two a
+#       decoder must answer for bytes that begin no stream.  What ours
+#       answers is fixed here case by case, so that a change to it is
+#       noticed.
 #   expect incomplete
 #       All three answer that the input ended too soon.
 #   expect no-stream
@@ -369,6 +377,7 @@ case dynamic_no_end_of_block
   10                   # 0, for the one distance code
   0 1 0 1
   expect invalid invalid code -- missing end-of-block
+  model incomplete
 
 case dynamic_31_distance_codes
   # Reading note R2: 31 distance codes, of which only the first has a
@@ -440,3 +449,129 @@ case dynamic_repeat_into_distances
   11 00                # length 3, distance 1
   10                   # end of block
   expect decoded 61616161
+
+# ---------------------------------------------------------------------------
+# Cases that the mutants of the model asked for.  tools/check_model_mutants.py
+# changes the reference decoders a little, and each case here is an input
+# that a changed decoder answered as the right one did until the case was
+# added.  docs/history/milestone-2.md has the list, under 2026-12-05.
+
+case dynamic_repeat_to_the_end
+  # A repeat of the last length that ends exactly at the last code
+  # length.  As dynamic_repeat_into_distances, with one repeat more.
+  1 2/2
+  1/5 3/5 14/4         # 258 literal and length codes, 4 distance codes
+  2/3 0/3 2/3 0/3  0/3x11  2/3 0/3 2/3
+                       # 1: 00, 2: 01, 16: 10, 18: 11
+  11 86/7  00  11 127/7 11 9/7  01
+                       # 97: 1 bit, 256: 2 bits
+  10 2/2               # 16, five times: 2 for 257 and for the four
+                       # distance codes
+  0                    # 97
+  11 00                # length 3, distance 1
+  10                   # end of block
+  expect decoded 61616161
+
+case dynamic_zeros_to_the_end
+  # A run of zeros by code 17 that ends exactly at the last code length.
+  # Distance code 0 has one bit and the other three have none.
+  1 2/2
+  1/5 3/5 14/4         # 258 literal and length codes, 4 distance codes
+  0/3 2/3 2/3 0/3  0/3x11  2/3 0/3 2/3
+                       # 1: 00, 2: 01, 17: 10, 18: 11
+  11 86/7  00  11 127/7 11 9/7  01 01
+                       # so 97: 0, 256: 10, 257: 11
+  00                   # 1, for distance code 0
+  10 0/3               # 17: three zeros, for distance codes 1 to 3
+  0                    # 97
+  11 0                 # length 3, distance 1
+  10                   # end of block
+  expect decoded 61616161
+
+# The next three end one code length past what the block declares, and the
+# input ends with the last bit of the repeat.  A decoder that let the
+# repeat pass would ask for more input.
+
+case dynamic_repeat_one_past_end
+  # Code 16 gives 259 lengths where 258 are declared.
+  1 2/2
+  0/5 0/5 0/4
+  1/3 0/3 1/3 0/3      # for 16, 17, 18, 0: so 16: 0, 18: 1
+  1 127/7              # 18: 138 zeros
+  1 105/7              # 18: 116 more, which makes 254
+  0 2/2                # 16: the last length five times more
+  expect invalid invalid bit length repeat
+
+case dynamic_zeros_17_one_past_end
+  # Code 17 gives 259 lengths where 258 are declared.
+  1 2/2
+  0/5 0/5 1/4          # 5 lengths for the code length code
+  0/3 1/3 1/3 0/3 0/3  # for 16, 17, 18, 0, 8: so 17: 0, 18: 1
+  1 127/7              # 18: 138 zeros
+  0 0/3                # 17: 3 more
+  1 103/7              # 18: 114 more, which makes 255
+  0 1/3                # 17: 4 more
+  expect invalid invalid bit length repeat
+
+case dynamic_zeros_18_one_past_end
+  # Code 18 gives 259 lengths where 258 are declared.
+  1 2/2
+  0/5 0/5 1/4          # 5 lengths for the code length code
+  0/3 0/3 1/3 1/3 0/3  # for 16, 17, 18, 0, 8: so 0: 0, 18: 1
+  1 127/7              # 18: 138 zeros
+  1 110/7              # 18: 121 more
+  expect invalid invalid bit length repeat
+
+case dynamic_287_codes
+  # A block that declares 287 literal and length codes, one more than
+  # there are, and is as dynamic_literals apart from that.
+  1 2/2
+  30/5 0/5 14/4        # 287 literal and length codes, 1 distance code
+  0/3 0/3 1/3 2/3  0/3x13  2/3    # 18: 0, 0: 10, 1: 11
+  0 86/7  11  0 127/7 0 9/7  11   # 97: 0, 256: 1
+  0 19/7               # 18: 30 zeros, for 257 to 286
+  10                   # 0, for the one distance code
+  0 0 0                # 97 three times
+  1                    # end of block
+  expect invalid too many length or distance symbols
+
+case dynamic_distance_lengths_1_and_2
+  # Two distance codes, of one bit and of two, which leaves one code of
+  # four unused.  It is not the single code of one bit that RFC 1951
+  # allows.
+  1 2/2
+  1/5 1/5 14/4         # 258 literal and length codes, 2 distance codes
+  0/3 0/3 1/3 0/3  0/3x11  2/3 0/3 2/3      # 18: 0, 1: 10, 2: 11
+  0 86/7  10  0 127/7 0 9/7  11 11          # 97: 0, 256: 10, 257: 11
+  10 11                # 1 and 2, for the two distance codes
+  0  10
+  expect invalid invalid distances set
+
+case dynamic_end_of_block_one_bit_not_full
+  # The end of the block has a code of one bit, as in dynamic_end_only,
+  # and one literal has a code of two, which leaves one code of four
+  # unused.  zlib's leniency for a code with one symbol does not reach
+  # this.
+  1 2/2
+  0/5 0/5 14/4
+  0/3 0/3 1/3 0/3  0/3x11  2/3 0/3 2/3      # 18: 0, 1: 10, 2: 11
+  0 86/7               # 18: 97 zeros
+  11                   # 2, for literal 97
+  0 127/7 0 9/7        # 18 twice: 158 zeros
+  10                   # 1, for 256
+  10                   # 1, for the one distance code
+  10 0                 # 97, and the end of the block
+  expect invalid invalid literal/lengths set
+
+case dynamic_single_literal_code
+  # A literal and length code with one symbol, which is not the end of
+  # the block.  zlib's leniency is for the end of the block alone.
+  1 2/2
+  0/5 0/5 14/4
+  0/3 0/3 1/3 2/3  0/3x13  2/3    # 18: 0, 0: 10, 1: 11
+  0 86/7               # 18: 97 zeros, for literals 0 to 96
+  11                   # 1, for literal 97
+  0 127/7 0 10/7       # 18 twice: 159 zeros, for 98 to 256
+  10                   # 0, for the one distance code
+  0 0 0
+  expect invalid invalid code -- missing end-of-block

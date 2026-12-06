@@ -251,14 +251,16 @@ report from a checker is a finding whatever the model says.
   tied by running the extracted decoder on the fixed set and requiring the
   same answers.
 
-As of 2026-12-05 the fixed set has two parts, 1274 inputs of raw Deflate
-and 893 of the zlib stream, and beside them every pair of header bytes
-and 1924 calls of `uncompress` with a given amount of room.
+As of 2026-12-06 the fixed set has two parts, 1287 inputs of raw Deflate
+and 902 of the zlib stream, and beside them every pair of header bytes
+and 1966 calls of `uncompress` with a given amount of room.
 Of the list above, `uncompress2` and `inflate` on a zlib stream are
 run. Since 2026-12-05 each input is also cut at places drawn at random,
 with the output buffer cut too, in two ways, and zlib answers the same.
-Four streams are built by a program, `tools/deflate_built.py`, for parts
-of zlib that the others did not reach. They are made on purpose and are
+Eight streams are built by a program, `tools/deflate_built.py`: four for
+parts of zlib that the others did not reach, and four, since 2026-12-06,
+for parts of the reference decoders that the mutants of section 8 showed
+no input to pin down. They are made on purpose and are
 not a generator written from the relation. The set
 still has no streams with bits flipped or pieces spliced and no generator
 written from the relation, so criterion 7 is not met.
@@ -364,6 +366,29 @@ literal 255, a dynamic block with 287 literal and length codes, and
 more. [The record](../history/milestone-2.md#2026-12-05) has them. And
 which survivors are the same decoders is our reading, which nothing
 checks.
+
+On 2026-12-06 the holes were mended. The fixed set got four built
+streams, which use every literal, every row of the two tables at its
+smallest and its largest value, and a code length code with codes of
+seven bits, and nine cases written by hand. And the test now fixes what
+our decoders answer where an input is not decoded: a case that expects
+invalid has both answer invalid, unless it says that they answer
+incomplete. Before, such a case let them answer either. The fixed set
+now kills 777 of the 878 and 101 survive. 96 are the ones listed as the
+same decoders. The other 5 differ only for input with a number in it
+that is not a byte. The test writes its inputs in hexadecimal and cannot
+give one. The build catches all five without it: with each in place, a
+proof or a test vector of `spec/format` fails.
+[The record](../history/milestone-2.md#2026-12-06) has the detail.
+
+Whether criterion 9 is met is for the owner to say. By its words it is:
+every line of the three files is reached or listed, and every surviving
+mutant is listed as the same function or as a hole. Three things are
+known that the words do not show. The reasons a line cannot be reached,
+and the arguments that 96 mutants are the same decoders, are our reading
+and nothing checks them. And the check of the mutants is outside `make
+full`, since it takes half an hour, so a change to the decoders or to
+the fixed set can leave the list stale until someone runs it.
 
 ## Exit criteria
 

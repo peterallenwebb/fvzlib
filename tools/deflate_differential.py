@@ -45,12 +45,20 @@ What must hold, or the test fails:
     exactly as that difference says;
   * the decoder under zlib's reading agrees with zlib on every input: on
     whether it is decoded, to what data, and from how many bytes.  Here
-    no case is an exception.
+    no case is an exception;
+  * where an input is not decoded, both of our decoders answer invalid
+    or incomplete as the case says.  A case that expects invalid has
+    them answer invalid, unless it says `model incomplete`.  Only a case
+    that expects no stream leaves it open.
 
-What is reported and is not a failure: an input that one decoder answers
-invalid and another incomplete, where the case allows either.  The
-specification of Milestone 2 says why: for bytes that begin no stream and
-end early, the documents do not fix which it is.
+What is reported and is not a failure: an input that puff answers
+incomplete where zlib answers invalid, or the other way, and a case that
+expects no stream.  The specification of Milestone 2 says why: for bytes
+that begin no stream and end early, the documents do not fix which it is.
+What our decoders answer is fixed all the same, case by case, so that a
+change to it is noticed.  tools/check_model_mutants.py showed that it was
+not: until 2026-12-06 a case that expected invalid let them answer
+either.
 
 How the two decoders are checked.  The extracted program prints what each
 answers for every input.  This script requires of those answers what is
@@ -107,6 +115,8 @@ class Case:
     data: bytes = None      # for decoded and difference
     used: int = None        # for decoded, if not all of the input
     message: str = None     # for invalid
+    model: str = None       # for invalid: "incomplete" if that is what the
+                            # reference decoders answer
     difference: str = None  # for difference
     cuts: tuple = ()        # ways of cutting it that it names for itself
 
@@ -226,6 +236,12 @@ def read_cases(text):
             raise Failed(f"{where}: not in a case")
         elif words[0] == "expect":
             expectation(case, words[1:], differences, where)
+        elif words[0] == "model":
+            if (case.kind != "invalid" or case.model
+                    or words[1:] != ["incomplete"]):
+                raise Failed(f"{where}: `model incomplete` comes once, "
+                             f"after `expect invalid`")
+            case.model = "incomplete"
         elif words[0] == "bytes":
             if how is not None:
                 raise Failed(f"{where}: the bytes are given twice")
@@ -311,7 +327,7 @@ def allowed(case, differences):
     if case.kind == "no-stream":
         return {who: {"invalid", "incomplete"} for who in WHO}
     if case.kind == "invalid":
-        return {"model": {"invalid", "incomplete"}, "zlib": {"invalid"},
+        return {"model": {case.model or "invalid"}, "zlib": {"invalid"},
                 "puff": {"invalid", "incomplete"}}
     return {who: {differences[case.difference][who]} for who in WHO}
 
@@ -390,10 +406,19 @@ def judge_model(case, answer, may):
 def agree(case, answer, zlib):
     """Fail unless the extracted decoder under zlib's reading and zlib
     agree: both decode, to the same data from the same number of bytes,
-    or neither does."""
+    or neither does.  Where neither does, the decoder has to answer
+    incomplete as zlib does, and invalid as zlib does, unless the case
+    says that our decoders answer incomplete there.  Only a case that
+    expects no stream leaves it open."""
     if (answer.kind == "decoded") != (zlib.kind == "decoded"):
         raise Failed(f"case {case.name}: zlib answers {zlib}, and the "
                      f"decoder under zlib's reading answers {answer}")
+    want = case.model if case.kind == "invalid" and case.model else zlib.kind
+    if (answer.kind != "decoded" and case.kind != "no-stream"
+            and answer.kind != want):
+        raise Failed(f"case {case.name}: zlib answers {zlib}, the decoder "
+                     f"under zlib's reading answers {answer}, and the case "
+                     f"expects it to answer {want}")
     if answer.kind == "decoded" and (answer.data != zlib.data
                                      or answer.used != zlib.used):
         raise Failed(f"case {case.name}: zlib answers {zlib}, and the "
@@ -414,8 +439,18 @@ def tie_self_test(cases, model, under_zlib, zlib, may):
     decoded = next(i for i, c in enumerate(cases)
                    if c.kind == "decoded" and c.data)
     stops = next(i for i, c in enumerate(cases) if c.kind == "incomplete")
+    bad = next(i for i, c in enumerate(cases)
+               if c.kind == "invalid" and not c.model)
+    late = next(i for i, c in enumerate(cases) if c.model)
     good, other = model[decoded], dataclasses.replace
     trials = [
+        (judge_model, cases[bad], type(good)("incomplete"),
+         may[bad]["model"]),
+        (judge_model, cases[late], type(good)("invalid"),
+         may[late]["model"]),
+        (agree, cases[bad], type(good)("incomplete"), zlib[bad]),
+        (agree, cases[late], type(good)("invalid"), zlib[late]),
+        (agree, cases[stops], type(good)("invalid"), zlib[stops]),
         (judge_model, cases[decoded],
          other(good, data=good.data[:-1]), may[decoded]["model"]),
         (judge_model, cases[decoded],
@@ -436,7 +471,7 @@ def tie_self_test(cases, model, under_zlib, zlib, may):
         if not caught(check, case, answer, against):
             raise Failed(f"self-test: for case {case.name}, the answer "
                          f"{answer} of an extracted decoder was not caught")
-    for i in (decoded, stops):
+    for i in (decoded, stops, bad, late):
         if (caught(judge_model, cases[i], model[i], may[i]["model"])
                 or caught(agree, cases[i], under_zlib[i], zlib[i])):
             raise Failed("self-test: a right answer was caught")

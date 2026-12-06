@@ -62,8 +62,10 @@ What must hold, or the test fails:
     whether it is decoded, to what data and from how many bytes, and on
     whether a dictionary is needed, with what identifier.  Here no case
     is an exception.  Where zlib does not decode, the two must also agree
-    on invalid or incomplete, except for the cases of Deflate that allow
-    either.
+    on invalid or incomplete.  A case of Deflate may say that our
+    decoders answer incomplete where zlib answers invalid, and then that
+    is required.  A case that expects no stream, or names a difference,
+    leaves it open.
 
 How the two decoders are checked is as in tools/deflate_differential.py.
 The extracted program prints what each answers, and this script requires
@@ -145,7 +147,8 @@ class Case:
     message: str = None     # for invalid
     id: int = None          # for dictionary
     difference: str = None  # for difference
-    loose: bool = False     # our decoders may answer invalid or incomplete
+    model: str = None       # for invalid: "incomplete" if that is what
+                            # our decoders answer
     cuts: tuple = ()        # ways of cutting it that it names for itself
 
 
@@ -288,7 +291,7 @@ def wrapped():
         else:
             case.input = HEADER + d.input
             case.message = d.message
-            case.loose = d.kind == "invalid"
+            case.model = d.model
         out.append(case)
     return differences, out
 
@@ -374,9 +377,7 @@ def allowed(case, differences):
     if case.kind == "no-stream":
         return {who: {"invalid", "incomplete"} for who in WHO}
     if case.kind == "invalid":
-        return {"model": ({"invalid", "incomplete"} if case.loose
-                          else {"invalid"}),
-                "zlib": {"invalid"}}
+        return {"model": {case.model or "invalid"}, "zlib": {"invalid"}}
     return {who: {differences[case.difference][who]} for who in WHO}
 
 
@@ -466,13 +467,17 @@ def agree(case, answer, zlib):
     """Fail unless the extracted decoder of zlib's reading and zlib
     agree: on whether the input is decoded, to what data and from how many
     bytes, on whether a dictionary is needed and which, and on invalid or
-    incomplete, except for a case of Deflate that allows either."""
-    same = answer.kind == zlib.kind
+    incomplete.  There are two exceptions.  A case of Deflate may say that
+    our decoders answer incomplete where zlib answers invalid, and then
+    that is required.  And a case that expects no stream, or names a
+    difference, leaves open which of the two it is."""
+    want = case.model if case.kind == "invalid" and case.model else zlib.kind
+    same = answer.kind == want
     if answer.kind == "decoded":
         same = same and (answer.data, answer.used) == (zlib.data, zlib.used)
     elif answer.kind == "dictionary":
         same = same and answer.id == zlib.id
-    elif case.loose or case.kind in ("no-stream", "difference"):
+    elif case.kind in ("no-stream", "difference"):
         same = zlib.kind in ("invalid", "incomplete")
     if not same:
         raise Failed(f"case {case.name}: zlib answers {zlib}, and the "
@@ -492,7 +497,10 @@ def tie_self_test(cases, model, of_zlib, zlib, may):
                    if c.kind == "decoded" and c.data)
     stops = next(i for i, c in enumerate(cases) if c.kind == "incomplete")
     asks = next(i for i, c in enumerate(cases) if c.kind == "dictionary")
-    loose = next(i for i, c in enumerate(cases) if c.loose)
+    bad = next(i for i, c in enumerate(cases)
+               if c.kind == "invalid" and c.source == "wrapped"
+               and not c.model)
+    late = next(i for i, c in enumerate(cases) if c.model)
     good, other = model[decoded], dataclasses.replace
     make = type(good)
     trials = [
@@ -509,8 +517,12 @@ def tie_self_test(cases, model, of_zlib, zlib, may):
         (agree, stops, make("invalid")),
         (agree, stops, good),
         (agree, asks, other(of_zlib[asks], id=of_zlib[asks].id + 1)),
-        (agree, loose, good),
-        (agree, loose, make("dictionary", id=1)),
+        (agree, late, good),
+        (agree, late, make("dictionary", id=1)),
+        (agree, late, make("invalid")),
+        (judge_model, late, make("invalid")),
+        (agree, bad, make("incomplete")),
+        (judge_model, bad, make("incomplete")),
     ]
     against = lambda check, i: (may[i]["model"] if check is judge_model
                                 else zlib[i])
@@ -518,7 +530,7 @@ def tie_self_test(cases, model, of_zlib, zlib, may):
         if not caught(check, cases[i], answer, against(check, i)):
             raise Failed(f"self-test: for case {cases[i].name}, the answer "
                          f"{answer} of an extracted decoder was not caught")
-    for i in (decoded, stops, asks, loose):
+    for i in (decoded, stops, asks, bad, late):
         if (caught(judge_model, cases[i], model[i], may[i]["model"])
                 or caught(agree, cases[i], of_zlib[i], zlib[i])):
             raise Failed("self-test: a right answer was caught")

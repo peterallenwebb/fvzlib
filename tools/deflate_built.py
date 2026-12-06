@@ -2,10 +2,16 @@
 """Deflate streams built by a program, for the differential test.
 
 The streams that zlib's compressor makes of the short data of
-spec/format/DeflateVectors.v, and the cases written by hand, leave parts
-of zlib's inflate code unreached.  tools/coverage_inflate.py measured
-which, and docs/history/milestone-2.md has the list under 2026-12-05.
-Each stream here is built for one of those parts, and says which.
+spec/format/DeflateVectors.v, and the cases written by hand, leave two
+kinds of gap, and each stream here is built for one gap and says which.
+
+  * Parts of zlib's inflate code that no input reached.
+    tools/coverage_inflate.py measured which.
+  * Parts of the reference decoders that could be wrong with no input
+    showing it.  tools/check_model_mutants.py found which: rows of the
+    tables of lengths and distances that no input used, among others.
+
+docs/history/milestone-2.md has both lists, under 2026-12-05.
 
 A stream is a list of blocks.  A block is one of
 
@@ -13,9 +19,12 @@ A stream is a list of blocks.  A block is one of
     ("fixed", items)
     ("dynamic", lengths of the literal and length code,
                 lengths of the distance code, items)
+    ("dynamic", the same three, lengths of the code length code)
 
 and an item is a byte, for a literal, or (length, distance), for a copy.
-The last block is marked as the last.
+The last block is marked as the last.  A dynamic block writes every code
+length out, with no repeats.  If it gives no code length code, the code
+for a length is the length in four bits.
 
 The data a stream stands for is worked out here from the same list, by
 copying bytes as RFC 1951 says, and by no decoder.  The test then
@@ -168,21 +177,31 @@ def stream(blocks):
             items(bits, block[1], codes_of(FIXED_LITERAL),
                   codes_of(FIXED_DISTANCE))
         elif block[0] == "dynamic":
-            _, literal, distance, inside = block
+            _, literal, distance, inside = block[:4]
             if not (257 <= len(literal) <= 286 and 1 <= len(distance) <= 30
                     and full(literal) and full(distance)):
                 raise Failed("the lengths do not make two full codes")
+            # The code length code.  If none is given: four bits for each
+            # of 0 to 15, and no code for 16, 17 and 18, so that the code
+            # for the length n is n in four bits.
+            given = (block[4] if len(block) > 4
+                     else [4] * 16 + [0] * 3)
+            if (len(given) != len(ORDER) or max(given) > 7
+                    or sum(2 ** (7 - n) for n in given if n) != 2 ** 7):
+                raise Failed("the lengths do not make a full code length "
+                             "code")
+            lengths = codes_of(given)
             bits.number(2, 2)
             bits.number(len(literal) - 257, 5)
             bits.number(len(distance) - 1, 5)
-            # The code length code: four bits for each of 0 to 15, and no
-            # code for 16, 17 and 18.  So every length is written out, and
-            # the code for the length n is n in four bits.
             bits.number(len(ORDER) - 4, 4)
             for symbol in ORDER:
-                bits.number(4 if symbol < 16 else 0, 3)
+                bits.number(given[symbol], 3)
             for length in tuple(literal) + tuple(distance):
-                bits.code((length, 4))
+                if length not in lengths:
+                    raise Failed(f"the code length code has no code for "
+                                 f"{length}")
+                bits.code(lengths[length])
             items(bits, inside, codes_of(literal), codes_of(distance))
         else:
             raise Failed(f"no block of kind {block[0]}")
@@ -196,7 +215,7 @@ def data_of(blocks):
         if block[0] == "stored":
             out += block[1]
             continue
-        for item in block[-1]:
+        for item in block[1 if block[0] == "fixed" else 3]:
             if isinstance(item, int):
                 out.append(item)
                 continue
@@ -253,6 +272,69 @@ def longest_codes():
                                            inside)]
 
 
+def every_length():
+    """Each row of the table of lengths, by its smallest value and by its
+    largest, as RFC 1951 has it.  The rows are in order, so a mutant that
+    moves a row's edge gives another length."""
+    inside = list(noise(24, 5))
+    for at, (first, extra) in enumerate(zip(LENGTH_BASE, LENGTH_EXTRA)):
+        last = first + 2 ** extra - 1
+        if first == 227:
+            last = 257          # code 284: reading note R4
+        for length in (first, last):
+            inside += [(length, 5 + at % 7), 33 + at]
+    return [("fixed", inside + TAIL)]
+
+
+def copied(out, length, back):
+    """The bytes that a copy adds to `out`."""
+    grown = bytearray(out)
+    for _ in range(length):
+        grown.append(grown[-back])
+    return bytes(grown[len(out):])
+
+
+def every_distance():
+    """Each row of the table of distances, by its smallest value and by
+    its largest.  The data before a copy has no pattern, so a copy from
+    one byte nearer or further gives other bytes, which is checked.  Two
+    literals come between copies to keep it so."""
+    stored = noise(WINDOW - 4, 6)
+    between = noise(4 * len(DISTANCE_BASE), 7)
+    inside, out = [], bytearray(stored)
+    for at, (first, extra) in enumerate(zip(DISTANCE_BASE, DISTANCE_EXTRA)):
+        for back in (first, first + 2 ** extra - 1):
+            two = [between[len(inside) % len(between)],
+                   between[(len(inside) + 1) % len(between)]]
+            inside += two
+            out += bytes(two)
+            if back > len(out):
+                raise Failed(f"no {back} bytes to go back over")
+            for other in (back - 1, back + 1):
+                if (1 <= other <= len(out)
+                        and copied(out, 3, other) == copied(out, 3, back)):
+                    raise Failed(f"a copy from {back} back and one from "
+                                 f"{other} give the same bytes")
+            inside.append((3, back))
+            out += copied(out, 3, back)
+    return [("stored", stored), ("fixed", inside + TAIL)]
+
+
+def seven_bit_lengths():
+    """A dynamic block whose code length code has codes of every length
+    from one bit to seven, and uses each."""
+    given = [0] * len(ORDER)
+    for n in range(7):
+        given[n] = n + 1        # the length n has a code of n + 1 bits
+    given[7] = 7                # and 7 has the other code of seven bits
+    literal = [0] * 258
+    for n in range(6):
+        literal[97 + n] = n + 1
+    literal[END] = literal[257] = 7
+    return [("dynamic", literal, [1, 1],
+             [97, 98, 99, 100, 101, 102, (3, 2), (3, 1), 97], given)]
+
+
 def built():
     big = 2 * WINDOW
     return [
@@ -279,6 +361,22 @@ def built():
               "inffast.c: more bits are fetched for a length and twice for "
               "a distance, which needs the longest codes",
               longest_codes()),
+        Built("built_every_literal",
+              "the decoders: each of the 256 literals, in a block of the "
+              "fixed codes",
+              [("fixed", list(range(256)))]),
+        Built("built_every_length",
+              "the decoders: each row of the table of lengths, by its "
+              "smallest and its largest value",
+              every_length()),
+        Built("built_every_distance",
+              "the decoders: each row of the table of distances, by its "
+              "smallest and its largest value",
+              every_distance()),
+        Built("built_seven_bit_lengths",
+              "the decoders: a code length code with codes of every "
+              "length up to seven bits",
+              seven_bit_lengths()),
     ]
 
 

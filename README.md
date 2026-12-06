@@ -58,8 +58,8 @@ As of 2026-12-02.
   around it, the header and the Adler-32 of Milestone 1, with a decoder
   that has the four answers and the same theorems. The Deflate relation
   holds of seventeen streams made by zlib 1.4. Every full build gives a
-  first fixed set of 1274 inputs to zlib's decoder, to `puff` and to
-  ours, and compares the answers. It gives another 893, which are zlib
+  first fixed set of 1287 inputs to zlib's decoder, to `puff` and to
+  ours, and compares the answers. It gives another 902, which are zlib
   streams, to zlib's `inflate` and `uncompress` and to ours, and every
   one of the 65,536 pairs of header bytes. zlib's `inflate` is given each
   input whole, a byte at a time, and cut into pieces in two ways drawn at
@@ -69,7 +69,7 @@ As of 2026-12-02.
   from the manual, as relations in Layer 2, with theorems that the
   specification can be met and that it fixes what a call gives back for a
   source that begins with a stream. Every full build calls zlib's two
-  functions 1924 ways, with more and less room than the data needs, and
+  functions 1966 ways, with more and less room than the data needs, and
   checks what they give back against the specification. Nothing is proven
   of `uncompr.c` yet. Rocq also writes the decoders out as an OCaml
   program, for sets of inputs too large to run inside Rocq. Every full
@@ -86,11 +86,13 @@ As of 2026-12-02.
   which nothing checks. A check outside the build makes 1024 small
   changes to the definitions the decoders are made of, one at a time, and
   asks whether the fixed set notices. Of the 878 that change the
-  decoders it catches 602. The other 276 are
-  [listed](audit/mutants-model.toml): 96 as the same decoders written
-  another way, and 180 as holes in the fixed set, which are not yet
-  mended. Most of the holes are rows of the tables of lengths and
-  distances that no input of the set uses. What zlib accepts is
+  decoders it catches 777. The first run caught 602, and showed among
+  other things that no input used twelve rows of the table of lengths or
+  seven of the table of distances. Inputs were added for what it showed.
+  The 101 that are left are [listed](audit/mutants-model.toml): 96 as the
+  same decoders written another way, which is our reading and which
+  nothing checks, and 5 that differ only for input that is not bytes,
+  which the test cannot give and the proofs catch. What zlib accepts is
   now a second definition beside the RFC's, and
   [a table](docs/design/deflate-differences.md) says where they differ.
   Each difference is proven real: there are bytes that one definition
@@ -174,7 +176,7 @@ every clause of every contract.
 
 Mutation testing is separate, since it takes most of an hour:
 `tools/in-container.sh make mutants JOBS=14`. So is mutation testing of
-the reference decoders, which takes about 40 minutes and needs `make
+the reference decoders, which takes 30 to 40 minutes and needs `make
 differential` first: `tools/in-container.sh make model-mutants`.
 
 ## What is in the repository

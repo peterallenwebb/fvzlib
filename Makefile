@@ -23,9 +23,10 @@
 #                 small ways and check that the differential test fails
 #                 for each, or that the mutant is listed in
 #                 audit/mutants-model.toml.  Needs `make` and `make
-#                 differential` first.  Took 37 and 41 minutes in two
-#                 runs, eight at a time on sixteen processors, so `make
-#                 full` does not run it.  JOBS sets how many at a time.
+#                 differential` first.  Took between 30 and 41 minutes
+#                 in four runs, eight at a time on sixteen processors, so
+#                 `make full` does not run it.  JOBS sets how many at a
+#                 time.
 #   make clean    remove build products
 #
 # tools/bootstrap.sh installs the pinned toolchain.

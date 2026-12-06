@@ -1658,3 +1658,84 @@ Later again the same day, the decoder:
   - **Criterion 9 is not recorded as met.** The check exists for both
     halves. The words of the criterion would be met by a list of holes
     of any length, and 180 is too many to call the test checked.
+
+## 2026-12-06
+
+- **The holes that the mutants showed are mended.** The first run of
+  `make model-mutants`, the evening before, left 180 mutants that change
+  the decoders and that the fixed set did not catch. It now catches 175
+  of them.
+  - **Four streams more are built by `tools/deflate_built.py`:**
+    - `built_every_literal`: the 256 literals, in a block of the fixed
+      codes. No input had the byte 255 as a literal.
+    - `built_every_length`: each of the 29 rows of the table of lengths,
+      by its smallest value and by its largest. No input had used twelve
+      of the rows: code 266, and codes 270 to 280.
+    - `built_every_distance`: each of the 30 rows of the table of
+      distances, the same way, after 32,764 bytes with no pattern. No
+      input had used seven of the rows. The program checks that each
+      copy would give other bytes from one byte nearer or further.
+    - `built_seven_bit_lengths`: a dynamic block whose code length code
+      has codes of every length from one bit to seven. For this the
+      program can now be given the code length code of a block.
+  - **Nine cases more are written by hand,** at the end of
+    `tests/differential/deflate_cases.txt`: a repeat by code 16, and a
+    run of zeros by code 17, that end exactly at the last code length;
+    for each of the codes 16, 17 and 18, a repeat that goes one length
+    past the end, with the input ending there; a block that declares
+    287 literal and length codes; a distance code of one bit beside one
+    of two; and two literal and length codes that zlib's leniency for a
+    single code must not reach.
+  - **The test fixes what our decoders answer where nothing is
+    decoded.** Until now a case that expected invalid let the reference
+    decoder answer invalid or incomplete, and the decoder under zlib's
+    reading was compared with zlib only on what is decoded. So 22
+    mutants that answered incomplete for bad data passed. Now such a
+    case requires invalid of both decoders. One case,
+    `dynamic_no_end_of_block`, says `model incomplete`, because there
+    ours read on to the end of the input where zlib sees at once that
+    the block cannot end, and then that is what is required. A case
+    that expects no stream still leaves it open, and so does puff's
+    answer.
+  - **zlib, puff and both decoders agree on every new input.** No
+    disagreement was found, and the checked build reports nothing.
+  - **The fixed set now:** 1287 inputs of raw Deflate, of which 50 by
+    hand and 8 built, cut in 2577 ways; 902 zlib streams, cut in 1805
+    ways; 1966 calls of `uncompress` on 426 sources. `make differential`
+    takes 201 seconds, where it took 194. zlib's coverage is as it was,
+    709 of 1026 lines.
+  - **The mutants now.** Of the 878 that change the decoders the fixed
+    set kills 777, which is 88.5%, where it killed 602. 101 survive.
+    The run took 30 minutes.
+  - **96 of the 101 are the ones listed as the same decoders.** Every
+    one of them still survives, which is what the listing claims. It
+    does not show the claim: a mutant that is another decoder would
+    survive too if no input told it apart.
+  - **5 are holes that inputs cannot mend.** They differ only for input
+    with a number that is not a byte: three changes to `is_byteb`, and
+    the answer for such input in `inflate_as` and in `decode_zlib_as`.
+    The test writes its inputs in hexadecimal. We compiled
+    `spec/format` with each of the five in place, by hand, once. Each
+    time a file fails: the proof of `is_byteb_ok` for the three, the
+    theorem `invalid_kept` for the fourth, and the test vector
+    `reject_not_a_byte` for the fifth. So the build catches them, and
+    the differential test does not.
+- **Limits.**
+  - **Same or hole is still our reading,** for the 96. Three of the
+    arguments rest on a count that is not proven.
+  - **The check is still outside `make full`.** If the decoders or the
+    fixed set change and nobody runs it, the list goes stale unseen.
+  - **The new inputs were chosen to kill these mutants.** A set made to
+    catch six kinds of small change is not thereby shown to catch other
+    wrong decoders.
+  - **The largest value of code 284 is 257 in the stream of lengths,**
+    as the RFC has it. That it is 258 for zlib is the known difference
+    R4, which has its own case.
+  - **That the proofs catch the five was tried once and is in no
+    check.**
+  - **Seed 1 of the campaign gives other inputs again,** since its
+    seeds come from the fixed set. Commit `25a9223` gives the pilot's.
+  - **Criterion 7 is as it was:** no streams with bits flipped or
+    pieces spliced, and no generator written from the relation.
+  - **Whether criterion 9 is met is for the owner to say.** By its
+    words it is. The specification says what the words do not show.

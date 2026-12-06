@@ -11,9 +11,11 @@
 #          them apart, so no test can kill them.
 #   hole   Other decoders, which the fixed set does not tell from the
 #          right ones.  The reason says what input is missing.  A hole is
-#          a fault of the test that is known and not yet mended.  When it
-#          is mended the mutant is killed, and its name has to leave this
-#          file.
+#          a fault of the test that is known and not mended.  When it is
+#          mended the mutant is killed, and its name has to leave this
+#          file.  The first run, on 2026-12-05, listed 180.  175 were
+#          mended the next day, with inputs added to the fixed set and a
+#          stricter rule for invalid and incomplete.
 #
 # Which of the two a mutant is, is our reading.  Nothing checks it.  A
 # mutant wrongly called the same would hide a hole for good.
@@ -260,43 +262,15 @@ names = [
 [[survivors]]
 kind = "hole"
 reason = """\
-The mutant answers incomplete, or goes on to do so, where the decoder \
-answers invalid. It decodes nothing more and nothing less. For raw \
-Deflate the test lets the reference decoder answer either invalid or \
-incomplete to a case that expects invalid, and compares the decoder of \
-zlib's reading with zlib only on whether the input is decoded and to \
-what. So the fixed set does not fix that these places answer invalid."""
-names = [
-  "DeflateDecode.begins_a_code 1: false to true",
-  "DeflateDecode.read_symbol 4: Bad to Short",
-  "DeflateDecode.read_table 2: Bad to Short",
-  "DeflateDecode.decode_compressed 11: Bad to Short",
-  "DeflateDecode.decode_stored 19: Bad to Short",
-  "DeflateDecode.read_code_lengths 14: Bad to Short",
-  "DeflateDecode.read_code_lengths 23: Bad to Short",
-  "DeflateDecode.read_code_lengths 36: Bad to Short",
-  "DeflateDecode.read_code_lengths 49: Bad to Short",
-  "DeflateDecode.read_code_lengths 17: + to -",
-  "DeflateDecode.read_code_lengths 19: + to -",
-  "DeflateDecode.read_code_lengths 29: + to -",
-  "DeflateDecode.read_code_lengths 31: + to -",
-  "DeflateDecode.read_code_lengths 42: + to -",
-  "DeflateDecode.read_code_lengths 44: + to -",
-  "DeflateDecode.read_code_lengths 18: 3 to 2",
-  "DeflateDecode.read_code_lengths 30: 3 to 2",
-  "DeflateDecode.read_code_lengths 43: 11 to 10",
-  "DeflateDecode.read_dynamic_codes 13: Bad to Short",
-  "DeflateDecode.read_dynamic_codes 29: Bad to Short",
-  "DeflateDecode.decode_block_body 4: Bad to Short",
-  "DeflateZlibFacts.end_onlyb 4: =? to <=?",
-]
-
-[[survivors]]
-kind = "hole"
-reason = """\
 The mutant differs only for input that has a number outside 0 to 255 in \
-it. The test writes its inputs in hexadecimal, so it cannot give one. \
-More inputs would not close this."""
+it. The test writes its inputs in hexadecimal, so it cannot give one, and \
+more inputs would not close this. It is a hole in the differential test \
+and not in the build: with each of these five in place, a file of \
+spec/format no longer compiles. For the three of is_byteb it is the proof \
+of is_byteb_ok in DeflateDecodeFacts.v, for inflate_as a theorem of \
+DeflateDecodeContinued.v, and for decode_zlib_as a test vector of \
+ZlibTests.v. That was tried once, by hand, on 2026-12-06. This tool does \
+not run the proofs."""
 names = [
   "DeflateDecode.is_byteb 3: && to ||",
   "DeflateDecode.is_byteb 4: <? to <=?",
@@ -305,227 +279,3 @@ names = [
   "ZlibDecode.decode_zlib_as 28: Zlib_invalid to Zlib_incomplete",
 ]
 
-[[survivors]]
-kind = "hole"
-reason = """\
-The mutant refuses the literal 255. No input of the fixed set has the \
-byte 255 as a literal in a block of compressed data."""
-names = [
-  "DeflateDecode.decode_compressed 5: 256 to 255",
-]
-
-[[survivors]]
-kind = "hole"
-reason = """\
-The mutant takes for a single code a list of lengths with one 1 in it \
-and some 2s. No input of the fixed set has such a distance code."""
-names = [
-  "DeflateDecode.single_codeb 6: 1 to 2",
-]
-
-[[survivors]]
-kind = "hole"
-reason = """\
-The mutant refuses a repeat of the last length, or of nought by code 17, \
-that ends exactly at the last code length of the block. No input of the \
-fixed set has one. It has one for code 18, and that mutant is killed."""
-names = [
-  "DeflateDecode.read_code_lengths 18: 3 to 4",
-  "DeflateDecode.read_code_lengths 30: 3 to 4",
-  "DeflateDecode.read_code_lengths 20: <=? to <?",
-  "DeflateDecode.read_code_lengths 32: <=? to <?",
-]
-
-[[survivors]]
-kind = "hole"
-reason = """\
-The mutant takes a dynamic block that declares 287 literal and length \
-codes. No input of the fixed set declares 287 and is a stream apart from \
-that."""
-names = [
-  "DeflateDecode.read_dynamic_codes 5: 286 to 287",
-  "DeflateDecode.read_dynamic_codes 7: + to -",
-  "DeflateDecode.read_dynamic_codes 8: 257 to 256",
-]
-
-[[survivors]]
-kind = "hole"
-reason = """\
-The mutant refuses a code length code that has a code of seven bits. No \
-input of the fixed set has one."""
-names = [
-  "DeflateDecode.read_dynamic_codes 18: 7 to 6",
-]
-
-[[survivors]]
-kind = "hole"
-reason = """\
-The mutant has zlib's reading take any literal and length code that is a \
-single code, and any in which the end of the block has a code of one \
-bit. The fixed set has no input that this decodes and zlib does not."""
-names = [
-  "DeflateZlibFacts.end_onlyb 1: && to ||",
-]
-
-[[survivors]]
-kind = "hole"
-reason = """\
-A row of the table of lengths, in a way that would show if some input \
-used the row, or its largest value. The fixed set uses no length from \
-code 266, none from codes 270 to 280, and not the largest of several \
-other rows. For code 284 the mutant reads six more bits where there are \
-five, and no input that uses the code shows it."""
-names = [
-  "Deflate.length_table 37: 266 to 265",
-  "Deflate.length_table 38: 1 to 2",
-  "Deflate.length_table 38: 1 to 0",
-  "Deflate.length_table 39: 13 to 14",
-  "Deflate.length_table 39: 13 to 12",
-  "Deflate.length_table 40: 14 to 13",
-  "Deflate.length_table 44: 16 to 15",
-  "Deflate.length_table 52: 22 to 21",
-  "Deflate.length_table 53: 270 to 271",
-  "Deflate.length_table 53: 270 to 269",
-  "Deflate.length_table 54: 2 to 3",
-  "Deflate.length_table 54: 2 to 1",
-  "Deflate.length_table 55: 23 to 24",
-  "Deflate.length_table 55: 23 to 22",
-  "Deflate.length_table 56: 26 to 25",
-  "Deflate.length_table 57: 271 to 272",
-  "Deflate.length_table 57: 271 to 270",
-  "Deflate.length_table 58: 2 to 3",
-  "Deflate.length_table 58: 2 to 1",
-  "Deflate.length_table 59: 27 to 28",
-  "Deflate.length_table 59: 27 to 26",
-  "Deflate.length_table 60: 30 to 29",
-  "Deflate.length_table 61: 272 to 273",
-  "Deflate.length_table 61: 272 to 271",
-  "Deflate.length_table 62: 2 to 3",
-  "Deflate.length_table 62: 2 to 1",
-  "Deflate.length_table 63: 31 to 32",
-  "Deflate.length_table 63: 31 to 30",
-  "Deflate.length_table 64: 34 to 33",
-  "Deflate.length_table 65: 273 to 274",
-  "Deflate.length_table 65: 273 to 272",
-  "Deflate.length_table 66: 3 to 4",
-  "Deflate.length_table 66: 3 to 2",
-  "Deflate.length_table 67: 35 to 36",
-  "Deflate.length_table 67: 35 to 34",
-  "Deflate.length_table 68: 42 to 41",
-  "Deflate.length_table 69: 274 to 275",
-  "Deflate.length_table 69: 274 to 273",
-  "Deflate.length_table 70: 3 to 4",
-  "Deflate.length_table 70: 3 to 2",
-  "Deflate.length_table 71: 43 to 44",
-  "Deflate.length_table 71: 43 to 42",
-  "Deflate.length_table 72: 50 to 49",
-  "Deflate.length_table 73: 275 to 276",
-  "Deflate.length_table 73: 275 to 274",
-  "Deflate.length_table 74: 3 to 4",
-  "Deflate.length_table 74: 3 to 2",
-  "Deflate.length_table 75: 51 to 52",
-  "Deflate.length_table 75: 51 to 50",
-  "Deflate.length_table 76: 58 to 57",
-  "Deflate.length_table 77: 276 to 277",
-  "Deflate.length_table 77: 276 to 275",
-  "Deflate.length_table 78: 3 to 4",
-  "Deflate.length_table 78: 3 to 2",
-  "Deflate.length_table 79: 59 to 60",
-  "Deflate.length_table 79: 59 to 58",
-  "Deflate.length_table 80: 66 to 65",
-  "Deflate.length_table 81: 277 to 278",
-  "Deflate.length_table 81: 277 to 276",
-  "Deflate.length_table 82: 4 to 5",
-  "Deflate.length_table 82: 4 to 3",
-  "Deflate.length_table 83: 67 to 68",
-  "Deflate.length_table 83: 67 to 66",
-  "Deflate.length_table 84: 82 to 81",
-  "Deflate.length_table 85: 278 to 279",
-  "Deflate.length_table 85: 278 to 277",
-  "Deflate.length_table 86: 4 to 5",
-  "Deflate.length_table 86: 4 to 3",
-  "Deflate.length_table 87: 83 to 84",
-  "Deflate.length_table 87: 83 to 82",
-  "Deflate.length_table 88: 98 to 97",
-  "Deflate.length_table 89: 279 to 280",
-  "Deflate.length_table 89: 279 to 278",
-  "Deflate.length_table 90: 4 to 5",
-  "Deflate.length_table 90: 4 to 3",
-  "Deflate.length_table 91: 99 to 100",
-  "Deflate.length_table 91: 99 to 98",
-  "Deflate.length_table 92: 114 to 113",
-  "Deflate.length_table 93: 280 to 279",
-  "Deflate.length_table 94: 4 to 5",
-  "Deflate.length_table 94: 4 to 3",
-  "Deflate.length_table 95: 115 to 116",
-  "Deflate.length_table 95: 115 to 114",
-  "Deflate.length_table 96: 130 to 129",
-  "Deflate.length_table 100: 162 to 161",
-  "Deflate.length_table 104: 194 to 193",
-  "Deflate.length_table 108: 226 to 225",
-  "Deflate.length_table 110: 5 to 6",
-]
-
-[[survivors]]
-kind = "hole"
-reason = """\
-A row of the table of distances, in the same way. The fixed set uses no \
-distance from codes 22 to 27 or from code 29, which are the distances \
-2049 to 16384 and 24577 to 32768, and not the largest of several other \
-rows."""
-names = [
-  "Deflate.distance_table 56: 128 to 127",
-  "Deflate.distance_table 76: 768 to 767",
-  "Deflate.distance_table 80: 1024 to 1023",
-  "Deflate.distance_table 84: 1536 to 1535",
-  "Deflate.distance_table 88: 2048 to 2047",
-  "Deflate.distance_table 89: 22 to 23",
-  "Deflate.distance_table 89: 22 to 21",
-  "Deflate.distance_table 90: 10 to 11",
-  "Deflate.distance_table 90: 10 to 9",
-  "Deflate.distance_table 91: 2049 to 2050",
-  "Deflate.distance_table 91: 2049 to 2048",
-  "Deflate.distance_table 92: 3072 to 3071",
-  "Deflate.distance_table 93: 23 to 24",
-  "Deflate.distance_table 93: 23 to 22",
-  "Deflate.distance_table 94: 10 to 11",
-  "Deflate.distance_table 94: 10 to 9",
-  "Deflate.distance_table 95: 3073 to 3074",
-  "Deflate.distance_table 95: 3073 to 3072",
-  "Deflate.distance_table 96: 4096 to 4095",
-  "Deflate.distance_table 97: 24 to 25",
-  "Deflate.distance_table 97: 24 to 23",
-  "Deflate.distance_table 98: 11 to 12",
-  "Deflate.distance_table 98: 11 to 10",
-  "Deflate.distance_table 99: 4097 to 4098",
-  "Deflate.distance_table 99: 4097 to 4096",
-  "Deflate.distance_table 100: 6144 to 6143",
-  "Deflate.distance_table 101: 25 to 26",
-  "Deflate.distance_table 101: 25 to 24",
-  "Deflate.distance_table 102: 11 to 12",
-  "Deflate.distance_table 102: 11 to 10",
-  "Deflate.distance_table 103: 6145 to 6146",
-  "Deflate.distance_table 103: 6145 to 6144",
-  "Deflate.distance_table 104: 8192 to 8191",
-  "Deflate.distance_table 105: 26 to 27",
-  "Deflate.distance_table 105: 26 to 25",
-  "Deflate.distance_table 106: 12 to 13",
-  "Deflate.distance_table 106: 12 to 11",
-  "Deflate.distance_table 107: 8193 to 8194",
-  "Deflate.distance_table 107: 8193 to 8192",
-  "Deflate.distance_table 108: 12288 to 12287",
-  "Deflate.distance_table 109: 27 to 26",
-  "Deflate.distance_table 110: 12 to 13",
-  "Deflate.distance_table 110: 12 to 11",
-  "Deflate.distance_table 111: 12289 to 12290",
-  "Deflate.distance_table 111: 12289 to 12288",
-  "Deflate.distance_table 112: 16384 to 16383",
-  "Deflate.distance_table 116: 24576 to 24575",
-  "Deflate.distance_table 117: 29 to 30",
-  "Deflate.distance_table 117: 29 to 28",
-  "Deflate.distance_table 118: 13 to 14",
-  "Deflate.distance_table 118: 13 to 12",
-  "Deflate.distance_table 119: 24577 to 24578",
-  "Deflate.distance_table 119: 24577 to 24576",
-  "Deflate.distance_table 120: 32768 to 32767",
-]
