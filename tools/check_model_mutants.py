@@ -275,8 +275,10 @@ def requirements():
                  "Deflate")
     deflate = {}
     for case, row in zip(cases, rows):
+        zlib = dd.answer_of(row[1], case.name)
+        dd.settle(case, zlib)
         deflate[case.name] = (case, dd.allowed(case, differences)["model"],
-                              dd.answer_of(row[1], case.name))
+                              zlib)
 
     def judge_deflate(name, by_model, by_zlib_reading):
         case, may, zlib = deflate[name]
@@ -292,8 +294,10 @@ def requirements():
                  [c.name for c in zcases], "the zlib stream")
     stream = {}
     for case, row in zip(zcases, rows):
+        zlib = zd.one_answer(row)
+        zd.settle(case, zlib)
         stream[case.name] = (case, zd.allowed(case, differences)["model"],
-                             zd.one_answer(row))
+                             zlib)
 
     def judge_stream(name, by_model, by_zlib_reading):
         case, may, zlib = stream[name]

@@ -323,7 +323,7 @@ all the manual clearly promises.
 
 **zlib 1.4, with too little room.** Later the same day the calls were made
 with several amounts of room. On every one of the calls that returned
-`Z_BUF_ERROR`, 853 of them in the set as it is on 2026-12-06, `*destLen`
+`Z_BUF_ERROR`, 1551 of them in the set as it is on 2026-12-06, `*destLen`
 on return was the room. That is seen and is not
 in the relation.
 
@@ -335,9 +335,9 @@ buffer". For a source that is both bad and given little room it does not
 say which is returned. And it does not say how much room is enough for a
 source that has no uncompressed data to measure the room by.
 
-**zlib 1.4, as run.** 1966 different calls on 426 sources, in the fixed
+**zlib 1.4, as run.** 3070 different calls on 648 sources, in the fixed
 set of `make differential` as it is on 2026-12-06. On the sources that
-begin with no stream, 762 calls returned `Z_DATA_ERROR` and 474
+begin with no stream, 952 calls returned `Z_DATA_ERROR` and 884
 `Z_BUF_ERROR`. Both happen for input
 that ends too soon and for invalid input:
 

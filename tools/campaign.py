@@ -25,6 +25,7 @@ An input is a seed with one, two or three changes, each one of
     join    the beginning of the input and the end of another seed
 
 A seed is drawn with a weight that is the square root of its length.
+tools/nearly_valid.py makes the changes.
 Everything is drawn with generators seeded from --seed, so a run can be
 made again.  The work is done in shards of SHARD inputs, half of them raw
 Deflate and half zlib streams, each shard in a process of its own.
@@ -95,6 +96,7 @@ import time
 
 import deflate_differential as dd
 import extracted
+import nearly_valid
 import zlib_differential as zd
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -104,8 +106,7 @@ BUILDS = ("pristine", "patched", "checked")
 PROGRAM = WORK / "extracted" / extracted.PROGRAM
 KINDS = ("deflate", "zlib")
 HARNESS = {"deflate": dd.HARNESS, "zlib": zd.HARNESS}
-CHANGES = ("flip", "flip2", "set", "drop", "add", "cut", "join")
-HOW_MANY = (1, 1, 1, 2, 2, 3)   # changes in an input, drawn from these
+CHANGES = nearly_valid.CHANGES
 SHARD = 2000            # inputs in one shard
 MOST_DATA = 20000       # the decoders are not run where zlib gives more
 CONTINUED = 600         # bytes put after an input, to continue it
@@ -151,59 +152,12 @@ def seeds_of(kind):
     return [(c.name, c.input) for c in cases if c.input]
 
 
-def flipped(data, bit):
-    out = bytearray(data)
-    out[bit // 8] ^= 1 << (bit % 8)
-    return bytes(out)
-
-
-def changed(rng, data, seeds):
-    """One change to `data`, which is not empty: its name, and the bytes."""
-    how = rng.choice(CHANGES)
-    bits = 8 * len(data)
-    if how == "flip":
-        return how, flipped(data, rng.randrange(bits))
-    if how == "flip2":
-        return how, flipped(flipped(data, rng.randrange(bits)),
-                            rng.randrange(bits))
-    if how == "set":
-        at = rng.randrange(len(data))
-        return how, data[:at] + bytes([rng.randrange(256)]) + data[at + 1:]
-    if how == "drop":
-        at = rng.randrange(len(data))
-        return how, data[:at] + data[at + 1:]
-    if how == "add":
-        at = rng.randrange(len(data) + 1)
-        return how, data[:at] + bytes([rng.randrange(256)]) + data[at:]
-    if how == "cut":
-        return how, flipped(data, rng.randrange(bits))[
-            :rng.randrange(1, len(data) + 1)]
-    other = rng.choice(seeds)[1]
-    return how, (data[:rng.randrange(1, len(data) + 1)]
-                 + other[rng.randrange(len(other)):])
-
-
 def inputs_of(kind, seed, shard, count, seeds):
     """The inputs of one shard: name -> (how it was made, bytes).  No two
     have the same bytes, and none is a seed."""
     rng = random.Random(f"{seed}:{kind}:{shard}")
-    weights = [math.sqrt(len(data)) for _, data in seeds]
-    seen = {data for _, data in seeds}
-    made = {}
-    for _ in range(20 * count):
-        if len(made) == count:
-            break
-        name, data = rng.choices(seeds, weights)[0]
-        made_by = [name]
-        for _ in range(rng.choice(HOW_MANY)):
-            if not data:
-                break
-            how, data = changed(rng, data, seeds)
-            made_by.append(how)
-        if data not in seen:
-            seen.add(data)
-            made[f"{kind[0]}{shard}_{len(made)}"] = ("~".join(made_by), data)
-    return made
+    return {f"{kind[0]}{shard}_{n}": one
+            for n, one in enumerate(nearly_valid.draw(rng, count, seeds))}
 
 
 # ---- zlib's side ----------------------------------------------------------

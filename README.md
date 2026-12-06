@@ -58,18 +58,21 @@ As of 2026-12-02.
   around it, the header and the Adler-32 of Milestone 1, with a decoder
   that has the four answers and the same theorems. The Deflate relation
   holds of seventeen streams made by zlib 1.4. Every full build gives a
-  first fixed set of 1287 inputs to zlib's decoder, to `puff` and to
-  ours, and compares the answers. It gives another 902, which are zlib
+  first fixed set of 1587 inputs to zlib's decoder, to `puff` and to
+  ours, and compares the answers. It gives another 1109, which are zlib
   streams, to zlib's `inflate` and `uncompress` and to ours, and every
   one of the 65,536 pairs of header bytes. zlib's `inflate` is given each
   input whole, a byte at a time, and cut into pieces in two ways drawn at
-  random, and must answer the same. The set shows four places
+  random, and must answer the same. Of the inputs, 450 are streams that
+  zlib made with a few bits or bytes changed. zlib still decodes 114 of
+  them, and the other decoders must decode those to the same data. The
+  set shows four places
   where zlib accepts more or less than the RFC as we read it, and none in
   the header or the checksum. `uncompress` and `uncompress2` are specified
   from the manual, as relations in Layer 2, with theorems that the
   specification can be met and that it fixes what a call gives back for a
   source that begins with a stream. Every full build calls zlib's two
-  functions 1966 ways, with more and less room than the data needs, and
+  functions 3070 ways, with more and less room than the data needs, and
   checks what they give back against the specification. Nothing is proven
   of `uncompr.c` yet. Rocq also writes the decoders out as an OCaml
   program, for sets of inputs too large to run inside Rocq. Every full
@@ -176,7 +179,7 @@ every clause of every contract.
 
 Mutation testing is separate, since it takes most of an hour:
 `tools/in-container.sh make mutants JOBS=14`. So is mutation testing of
-the reference decoders, which takes 30 to 40 minutes and needs `make
+the reference decoders, which takes 30 to 46 minutes and needs `make
 differential` first: `tools/in-container.sh make model-mutants`.
 
 ## What is in the repository

@@ -1739,3 +1739,68 @@ Later again the same day, the decoder:
     pieces spliced, and no generator written from the relation.
   - **Whether criterion 9 is met is for the owner to say.** By its
     words it is. The specification says what the words do not show.
+- **Nearly valid streams, and every level and strategy, in the fixed
+  set.** Later the same day. Toward criterion 7, whose table of sources
+  has four rows. This fills the second and completes the first.
+  - **`tools/nearly_valid.py`** now has the code that makes the
+    campaign's inputs: a stream with one, two or three changes, each a
+    bit or two flipped, a byte set, dropped or put in, the end cut off,
+    or the end of another stream joined on. The campaign draws exactly
+    the inputs it drew before, which was checked.
+  - **300 changed streams of raw Deflate,** from the seventeen that
+    zlib made, and **150 changed zlib streams,** from the 85 below. They
+    are drawn once, from a generator with a fixed seed, so every build
+    has the same ones.
+  - **What such an input expects is what zlib answers.** Nobody can say
+    beforehand. If zlib decodes it, the case requires the same data
+    from the same number of bytes of puff and of both of our decoders.
+    If zlib does not, none may decode it, and which of invalid and
+    incomplete each answers is left open. Rocq's kernel ties the
+    extracted program to the Rocq decoders on these as on the rest.
+  - **Of the 300 of raw Deflate, zlib decodes 114.** Three of them to
+    the data of the stream they were made from, and 111 to other data.
+    puff and both decoders decode all 114 to the same. zlib answers
+    invalid for 102 and incomplete for 84, and no decoder decodes
+    those. On none of the 186 does one of the three say invalid where
+    another says incomplete.
+  - **Of the 150 zlib streams, zlib decodes none.** The checksum sees
+    to that: 72 are answered `incorrect data check`, 44 are invalid
+    before the checksum is reached, and 34 are incomplete. So these
+    show only that our decoders refuse what zlib refuses.
+  - **Every level and strategy.** `zlib_cases.c` can now make a stream
+    with a strategy, by `deflateInit2` and `deflate`. zlib makes 500
+    streams, from the ten sequences of data at each level from 0 to 9
+    with each of the five strategies. 85 are different streams. The
+    set had 50, from five levels and the default strategy, and two of
+    those were the same bytes. Each of the 85 is in the set once, whole
+    and with three bytes after it.
+  - **No disagreement, and no report from the checkers,** on any new
+    input, in any of the three builds.
+  - **The fixed set now:** 1587 inputs of raw Deflate, cut in 3177
+    ways; 1109 zlib streams, cut in 2219 ways; 3070 calls of
+    `uncompress` on 648 sources.
+  - **The mutants are as they were.** `make model-mutants` was run on
+    the new set: 777 of 878 killed and 101 surviving, each mutant with
+    the outcome it had. So the list is current, and the 450 changed
+    streams kill no mutant that the set did not kill already. The run
+    took 46 minutes, where it took 30, since a survivor is run on the
+    whole set.
+- **Limits.**
+  - **`make differential` takes 293 seconds, where it took 201.** A
+    first try took 437. To bring it down, the beginnings of the 36 new
+    streams were left out, and the changed zlib streams were made 150
+    and not 300.
+  - **A changed stream cannot show that zlib is wrong.** Its
+    expectation is zlib's answer. It shows where zlib and the other
+    decoders differ, and a report from a checker.
+  - **A changed stream that met a known difference would fail the
+    test,** since zlib and the decoder of the RFCs' reading would
+    answer differently and the case names no difference. None of the
+    450 does. In the pilot of the campaign about one input in 660 did.
+    If the draw ever changes and one does, the case has to be written
+    by hand with its difference.
+  - **The streams of raw Deflate are still the seventeen,** at three
+    levels and four strategies. Every level and strategy is for the
+    zlib stream only.
+  - **Criterion 7 is not met.** There is no generator written from the
+    relation. The eight built streams are made one by one.

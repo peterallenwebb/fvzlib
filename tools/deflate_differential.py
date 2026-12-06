@@ -13,7 +13,14 @@ The fixed set of inputs is
     most EVERY_BEGINNING bytes is cut at every byte, a longer one at every
     STEP bytes and at each of its last eight;
   * the streams of tools/deflate_built.py, built by a program for parts
-    of zlib's inflate code that the others do not reach.
+    of zlib's inflate code, and of our decoders, that the others do not
+    reach;
+  * CHANGED of the streams of DeflateVectors.v with small changes made
+    to them by tools/nearly_valid.py: bits flipped, bytes set, dropped
+    and put in, the end cut off, the end of another stream joined on.
+    They are drawn once and are the same in every build.  Nobody says
+    beforehand what such an input is.  It expects what zlib answers:
+    settle() below.
 
 Every input is given to
 
@@ -79,6 +86,7 @@ import time
 
 import coverage_differential
 import deflate_built
+import nearly_valid
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests" / "differential"
@@ -93,6 +101,7 @@ AFTER = bytes([1, 2, 3])
 GROUP = 100         # cases in one Rocq definition
 PUFF_ERRORS = range(-11, 0)
 CUTS = 2            # ways of cutting each input that are drawn at random
+CHANGED = 300       # streams with small changes made to them
 # A piece is drawn from one of three ranges of sizes.  zlib's inflate()
 # decodes in inflate_fast() only when it has at least 6 bytes of input and
 # room for at least 258 of output, so the first range of each is too
@@ -108,10 +117,12 @@ class Failed(Exception):
 @dataclasses.dataclass
 class Case:
     name: str
-    source: str             # hand, stream, after, beginning, built
+    source: str             # hand, stream, after, beginning, built,
+                            # changed
     input: bytes = b""
     kind: str = ""          # decoded, invalid, incomplete, no-stream,
-                            # difference
+                            # difference; found, until settle() has
+                            # made it one of the others
     data: bytes = None      # for decoded and difference
     used: int = None        # for decoded, if not all of the input
     message: str = None     # for invalid
@@ -119,6 +130,7 @@ class Case:
                             # reference decoders answer
     difference: str = None  # for difference
     cuts: tuple = ()        # ways of cutting it that it names for itself
+    made: str = ""          # for changed: the stream and the changes
 
 
 @dataclasses.dataclass(frozen=True)
@@ -306,10 +318,38 @@ def from_built():
                  cuts=b.cuts) for b in deflate_built.built()]
 
 
+def from_changed():
+    """The streams zlib made, with small changes: input that is nearly
+    valid.  tools/nearly_valid.py makes the changes, the same ones every
+    time.  What such a case expects is what zlib answers, and settle()
+    says how."""
+    seeds = [(f"zlib_{name}", stream) for name, _, stream in vectors()]
+    return [Case(f"changed_{n}", "changed", data, "found", made=made)
+            for n, (made, data) in enumerate(
+                nearly_valid.fixed("Deflate", CHANGED, seeds))]
+
+
+def settle(case, zlib):
+    """A changed stream expects what zlib answers for it.  If zlib decodes
+    it, it becomes a case that expects that data, from that many bytes,
+    of all three decoders.  If zlib does not, it becomes a case that
+    expects no stream: none of the three may decode it, and which of
+    invalid and incomplete each answers is left open."""
+    if case.kind != "found":
+        return
+    if zlib.kind == "decoded":
+        case.kind, case.data, case.used = "decoded", zlib.data, zlib.used
+    elif zlib.kind in ("invalid", "incomplete"):
+        case.kind = "no-stream"
+    else:
+        raise Failed(f"case {case.name}: zlib answers {zlib}")
+
+
 def fixed_set():
     differences, cases = read_cases(CASES.read_text())
     cases += from_vectors()
     cases += from_built()
+    cases += from_changed()
     names = [c.name for c in cases]
     if len(set(names)) != len(names):
         raise Failed("two cases have the same name")
@@ -792,6 +832,7 @@ def check(work, variants, rocq, flags, report, decoders):
             raise Failed(f"case {case.name}: zlib answers {whole} given "
                          f"everything at once, and {pieces} given a byte "
                          f"at a time")
+        settle(case, whole)
         allow = allowed(case, differences)
         judge(case, "zlib", whole, allow["zlib"])
         judge(case, "puff", by_puff, allow["puff"])
@@ -840,7 +881,23 @@ def check(work, variants, rocq, flags, report, decoders):
         f" bytes: {sources['hand']} made by hand, {sources['stream']} "
         f"streams made by zlib, the same {sources['after']} with "
         f"{len(AFTER)} bytes after, {sources['beginning']} beginnings "
-        f"of them, and {sources['built']} built by a program")
+        f"of them, {sources['built']} built by a program, and "
+        f"{sources['changed']} of the streams with small changes")
+    (work / "deflate-changed.txt").write_text("".join(
+        f"{c.name}  {c.made}  {c.input.hex() or '-'}\n" for c in cases
+        if c.source == "changed"))
+    of_changed = [z.kind for c, z in zip(cases, zlib)
+                  if c.source == "changed"]
+    report.append(
+        f"  changed streams: one to three changes to a stream zlib made, "
+        f"each a bit or two flipped, a byte set, dropped or put in, the "
+        f"end cut off, or the end of another stream joined on; zlib "
+        f"decodes {of_changed.count('decoded')}, and the model and puff "
+        f"must decode them to the same; zlib answers invalid for "
+        f"{of_changed.count('invalid')} and incomplete for "
+        f"{of_changed.count('incomplete')}, and neither of the others may "
+        f"decode those; how each was made is in "
+        f"build/differential/deflate-changed.txt")
     named = sum(len(c.cuts) for c in cases)
     report.append(
         f"  zlib: the three builds answer the same, the checked build "
@@ -882,10 +939,14 @@ def check(work, variants, rocq, flags, report, decoders):
             for c, a, z, p in zip(cases, answers, zlib, puff)
             if "decoded" not in (a, z.kind, p.kind)
             and len({a, z.kind, p.kind}) > 1]
+    changed = {c.name for c in cases if c.source == "changed"}
     report.append(f"  invalid for one and incomplete for another, which is "
-                  f"reported and not a failure: {len(soft)} cases")
+                  f"reported and not a failure: {len(soft)} cases, of which "
+                  f"{sum(name in changed for name, _, _, _ in soft)} are "
+                  f"changed streams and are not named here")
     for name, a, z, p in soft:
-        report.append(f"    {name}: model {a}, zlib {z}, puff {p}")
+        if name not in changed:
+            report.append(f"    {name}: model {a}, zlib {z}, puff {p}")
 
     can = zlib_messages(work / variants[0][0])
     seen = {z.why for z in zlib if z.kind == "invalid"}

@@ -11,12 +11,18 @@ The fixed set of inputs is
     bytes after it: a Deflate stream that stands for no data, and the
     checksum of no data;
   * the cases of tests/differential/zlib_cases.txt, written by hand;
-  * streams that zlib's compress2() makes, from the data of each vector of
-    spec/format/DeflateVectors.v at each of the levels LEVELS: whole, with
-    three bytes after it, and cut short.  A stream of at most
-    EVERY_BEGINNING bytes is cut at every byte, a longer one at each of
-    its first three bytes, at every STEP bytes, and at each of its last
-    eight;
+  * streams that zlib makes, from the data of each vector of
+    spec/format/DeflateVectors.v at each level from 0 to 9 with each of
+    its five strategies, by compress2() for the default strategy and by
+    deflate() for the others.  Many of them are the same bytes, and each
+    different stream is in the set once: whole, and with three bytes
+    after it.  A stream at one of the levels LEVELS with the default
+    strategy is also cut short.  One of at most EVERY_BEGINNING bytes is
+    cut at every byte, a longer one at each of its first three bytes, at
+    every STEP bytes, and at each of its last eight;
+  * CHANGED of those streams with small changes made to them by
+    tools/nearly_valid.py, as tools/deflate_differential.py has them for
+    Deflate.  Each expects what zlib answers: settle() below;
   * each case of tests/differential/deflate_cases.txt with the header
     120, 156 before it, and, if it is decoded, the checksum of the data
     after the bytes that are used;
@@ -108,6 +114,7 @@ import time
 import coverage_differential
 import deflate_built
 import deflate_differential as deflate
+import nearly_valid
 from deflate_differential import Failed, run
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -120,6 +127,8 @@ HEADER = bytes([120, 156])          # before each case of Deflate
 AFTER_HEADER = bytes([3, 0, 0, 0, 0, 1])    # after each pair of bytes
 IDENTIFIER = 0x03000000             # the first four of them, as DICTID
 LEVELS = (0, 1, 5, 6, 9)            # FLEVEL is 0, 0, 1, 2, 3
+STRATEGIES = ("", "filtered", "huffman", "rle", "fixed")    # zlib's 0 to 4
+CHANGED = 150       # streams with small changes made to them
 EVERY_BEGINNING = 64
 STEP = 128
 AFTER = bytes([1, 2, 3])
@@ -150,6 +159,7 @@ class Case:
     model: str = None       # for invalid: "incomplete" if that is what
                             # our decoders answer
     cuts: tuple = ()        # ways of cutting it that it names for itself
+    made: str = ""          # for changed: the stream and the changes
 
 
 @dataclasses.dataclass(frozen=True)
@@ -313,14 +323,27 @@ def from_built():
 # ---- the streams zlib makes -----------------------------------------------
 
 def requests():
-    """(name, level, data) for each stream to ask zlib for: the data of
-    each vector of DeflateVectors.v, once, at each level."""
+    """(name, number, data) for each stream to ask zlib for: the data of
+    each vector of DeflateVectors.v, once, at each level from 0 to 9 with
+    each of zlib's five strategies.  The number is the level, and ten
+    times the strategy more, as tests/differential/zlib_cases.c reads it.
+    The levels of LEVELS with the default strategy come first.  They are
+    the ones the set had before the others, and their names are as they
+    were."""
     data_of = {}
     for name, data, _ in deflate.vectors():
         if data not in data_of.values():
             data_of[name] = data
-    return [(f"{name}_level_{level}", level, data)
-            for name, data in data_of.items() for level in LEVELS]
+    asked = [(f"{name}_level_{level}", level, data)
+             for name, data in data_of.items() for level in LEVELS]
+    for strategy, word in enumerate(STRATEGIES):
+        for name, data in data_of.items():
+            for level in range(10):
+                if strategy or level not in LEVELS:
+                    asked.append((f"{name}_level_{level}"
+                                  + (f"_{word}" if word else ""),
+                                  level + 10 * strategy, data))
+    return asked
 
 
 def cuts(length):
@@ -333,15 +356,62 @@ def cuts(length):
 def from_streams(made):
     """The cases from the streams zlib made: (name, data, stream)."""
     cases = []
-    for name, data, stream in made:
+    for name, data, stream in different(made):
         cases.append(Case(f"zlib_{name}", "stream", stream, "decoded",
                           data=data))
         cases.append(Case(f"zlib_{name}_and_3_more", "after", stream + AFTER,
                           "decoded", data=data, used=len(stream)))
+        if not re.search(rf"_level_[{''.join(map(str, LEVELS))}]$", name):
+            # A stream at one of the other levels, or with a strategy.
+            # Its beginnings are left out: they would double the time
+            # the test takes, and the beginnings of the streams at the
+            # levels of LEVELS are already there.
+            continue
         for count in cuts(len(stream)):
             cases.append(Case(f"zlib_{name}_first_{count}", "beginning",
                               stream[:count], "incomplete"))
     return cases
+
+
+def different(made):
+    """The streams zlib made, without those that have the bytes of an
+    earlier one.  Many levels and strategies give the same stream for
+    short data."""
+    seen, kept = set(), []
+    for name, data, stream in made:
+        if stream not in seen:
+            seen.add(stream)
+            kept.append((name, data, stream))
+    return kept
+
+
+def from_changed(made):
+    """The streams zlib made, with small changes: input that is nearly
+    valid.  tools/nearly_valid.py makes the changes, the same ones every
+    time.  What such a case expects is what zlib answers, and settle()
+    says how."""
+    seeds = [(f"zlib_{name}", stream) for name, _, stream in different(made)]
+    return [Case(f"changed_{n}", "changed", data, "found", made=how)
+            for n, (how, data) in enumerate(
+                nearly_valid.fixed("zlib stream", CHANGED, seeds))]
+
+
+def settle(case, zlib):
+    """A changed stream expects what zlib answers for it.  If zlib decodes
+    it, or asks for a dictionary, it becomes a case that expects exactly
+    that of our decoders.  If zlib does neither, it becomes a case that
+    expects no stream: our decoders may not decode it, and which of
+    invalid and incomplete each answers is left open."""
+    if case.kind != "found":
+        return
+    if zlib.kind == "decoded":
+        case.kind, case.data, case.used = "decoded", zlib.data, zlib.used
+    elif zlib.kind == "dictionary":
+        case.kind, case.id = "dictionary", zlib.id
+    elif zlib.kind in ("invalid", "incomplete"):
+        case.kind = "no-stream"
+    else:
+        raise Failed(f"case {case.name}: zlib answers {zlib}")
 
 
 def made_of(asked, rows):
@@ -360,7 +430,7 @@ def fixed_set(made):
     made."""
     differences, from_deflate = wrapped()
     cases = (read_cases(CASES.read_text()) + from_streams(made)
-             + from_deflate + from_built())
+             + from_deflate + from_built() + from_changed(made))
     names = [c.name for c in cases]
     if len(set(names)) != len(names):
         raise Failed("two cases of the zlib stream have the same name")
@@ -1106,6 +1176,7 @@ def check(work, variants, rocq, flags, report, decoders):
     model_answers, of_zlib = [], []
     for case, row, (by_model, by_zlib_reading) in zip(cases, rows, extracted):
         answer = one_answer(row)
+        settle(case, answer)
         allow = allowed(case, differences)
         judge(case, answer, allow["zlib"])
         judge_model(case, by_model, allow["model"])
@@ -1178,16 +1249,34 @@ def check(work, variants, rocq, flags, report, decoders):
     report.append(
         f"zlib stream cases: {len(cases)} inputs, "
         f"{sum(len(c.input) for c in cases)} bytes: {sources['hand']} made "
-        f"by hand, {sources['stream']} streams made by compress2, the same "
+        f"by hand, {sources['stream']} streams made by zlib, the same "
         f"{sources['after']} with {len(AFTER)} bytes after, "
         f"{sources['beginning']} beginnings of them, "
-        f"{sources['wrapped']} cases of Deflate with a header, and "
-        f"{sources['built']} built by a program")
+        f"{sources['wrapped']} cases of Deflate with a header, "
+        f"{sources['built']} built by a program, and "
+        f"{sources['changed']} of the streams with small changes")
     report.append(
-        f"  streams: compress2 made {len(made)}, from {len(made) // len(LEVELS)}"
-        f" sequences of data at the levels "
-        f"{', '.join(str(level) for level in LEVELS)}, the same in each "
-        f"of the three builds, and uncompress gave the data back")
+        f"  streams: zlib made {len(made)}, from "
+        f"{len(made) // (10 * len(STRATEGIES))} sequences of data at each "
+        f"level from 0 to 9 with each of its {len(STRATEGIES)} strategies, "
+        f"by compress2 for the default strategy and by deflate for the "
+        f"others, the same in each of the three builds, and uncompress "
+        f"gave the data back; {sources['stream']} of them are different "
+        f"streams, and those are in the set")
+    (work / "zlib-changed.txt").write_text("".join(
+        f"{c.name}  {c.made}  {c.input.hex() or '-'}\n" for c in cases
+        if c.source == "changed"))
+    of_changed = [z.kind for c, z in zip(cases, zlib)
+                  if c.source == "changed"]
+    report.append(
+        f"  changed streams: one to three changes to a stream zlib made, "
+        f"as for Deflate; zlib decodes {of_changed.count('decoded')} and "
+        f"asks for a dictionary for {of_changed.count('dictionary')}, and "
+        f"our decoders must answer the same; zlib answers invalid for "
+        f"{of_changed.count('invalid')} and incomplete for "
+        f"{of_changed.count('incomplete')}, and ours may not decode "
+        f"those; how each was made is in "
+        f"build/differential/zlib-changed.txt")
     report.append(
         f"  zlib: the three builds answer the same, the checked build "
         f"reports nothing, and inflate answers the same given everything "
@@ -1246,10 +1335,14 @@ def check(work, variants, rocq, flags, report, decoders):
 
     soft = [(c.name, a, z.kind) for c, a, z in zip(cases, answers, zlib)
             if "decoded" not in (a, z.kind) and a != z.kind]
+    changed = {c.name for c in cases if c.source == "changed"}
     report.append(f"  invalid for one and incomplete for the other, which "
-                  f"is reported and not a failure: {len(soft)} cases")
+                  f"is reported and not a failure: {len(soft)} cases, of "
+                  f"which {sum(name in changed for name, _, _ in soft)} are "
+                  f"changed streams and are not named here")
     for name, a, z in soft:
-        report.append(f"    {name}: model {a}, zlib {z}")
+        if name not in changed:
+            report.append(f"    {name}: model {a}, zlib {z}")
 
     seen = ({z.why for z in zlib if z.kind == "invalid"}
             | {a.why for a in header_answers if a.kind == "invalid"})

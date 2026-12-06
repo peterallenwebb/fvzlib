@@ -251,9 +251,9 @@ report from a checker is a finding whatever the model says.
   tied by running the extracted decoder on the fixed set and requiring the
   same answers.
 
-As of 2026-12-06 the fixed set has two parts, 1287 inputs of raw Deflate
-and 902 of the zlib stream, and beside them every pair of header bytes
-and 1966 calls of `uncompress` with a given amount of room.
+As of 2026-12-06 the fixed set has two parts, 1587 inputs of raw Deflate
+and 1109 of the zlib stream, and beside them every pair of header bytes
+and 3070 calls of `uncompress` with a given amount of room.
 Of the list above, `uncompress2` and `inflate` on a zlib stream are
 run. Since 2026-12-05 each input is also cut at places drawn at random,
 with the output buffer cut too, in two ways, and zlib answers the same.
@@ -261,9 +261,22 @@ Eight streams are built by a program, `tools/deflate_built.py`: four for
 parts of zlib that the others did not reach, and four, since 2026-12-06,
 for parts of the reference decoders that the mutants of section 8 showed
 no input to pin down. They are made on purpose and are
-not a generator written from the relation. The set
-still has no streams with bits flipped or pieces spliced and no generator
-written from the relation, so criterion 7 is not met.
+not a generator written from the relation.
+
+Since later on 2026-12-06 the set has the second row of the table above:
+300 of the Deflate streams and 150 of the zlib streams with small
+changes, drawn once by `tools/nearly_valid.py`, which also makes the
+campaign's inputs. Such an input expects what zlib answers. If zlib
+decodes it, the other decoders must decode it to the same data from the
+same number of bytes, and if not, none may decode it. And the first row
+is now as written, for the zlib stream: zlib makes the streams at each
+level from 0 to 9 with each of its five strategies, where it was five
+levels and one strategy. The beginnings of the new streams are left out,
+to keep the time down. The streams of raw Deflate are the seventeen of
+`DeflateVectors.v` as before, at three levels and four strategies.
+
+The set still has no generator written from the relation, so criterion 7
+is not met.
 
 The extracted decoder exists since later on 2026-12-04, in
 `tests/extracted/`, and the two tiers are tied as said above, in every

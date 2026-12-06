@@ -42,9 +42,15 @@
  * length, so that the address checker sees a read past its end.
  *
  * With the argument `make`, the program makes zlib streams.  Each line of
- * standard input is a name, a compression level, and data in hexadecimal.
- * The program prints the name and what compress2() makes of the data at
- * that level, after uncompress() has given the data back from it.
+ * standard input is a name, a number, and data in hexadecimal.  The last
+ * digit of the number is the compression level, 0 to 9, and what is
+ * before it is the strategy: 0 for Z_DEFAULT_STRATEGY, which may be left
+ * out, 1 for Z_FILTERED, 2 for Z_HUFFMAN_ONLY, 3 for Z_RLE and 4 for
+ * Z_FIXED.  With the default strategy the program calls compress2().
+ * With another it calls deflateInit2(), with the window and the memory
+ * level that compress2() uses, and deflate() once with Z_FINISH.  It
+ * prints the name and the stream, after uncompress() has given the data
+ * back from it.
  *
  * With the argument `room`, the program calls uncompress2() and
  * uncompress() with a given amount of room.  Each line of standard input
@@ -333,16 +339,33 @@ static unsigned char *bytes_of(const char *name, const char *hex,
 }
 
 /* One line of `make`: compress the data, and require it back. */
-static void make(const char *name, int level, const unsigned char *data,
-                 size_t count) {
+static void make(const char *name, int level, int strategy,
+                 const unsigned char *data, size_t count) {
     uLongf made = compressBound(count), got = count;
     unsigned char *stream = malloc(made), *back = malloc(count);
 
     if (stream == NULL || (back == NULL && count != 0))
         fail(name, "no memory");
     if (made > ROOM) fail(name, "too much data");
-    if (compress2(stream, &made, data, count, level) != Z_OK)
-        fail(name, "compress2");
+    if (strategy == Z_DEFAULT_STRATEGY) {
+        if (compress2(stream, &made, data, count, level) != Z_OK)
+            fail(name, "compress2");
+    } else {
+        z_stream z;
+
+        memset(&z, 0, sizeof z);
+        if (deflateInit2(&z, level, Z_DEFLATED, MAX_WBITS, 8, strategy)
+                != Z_OK)
+            fail(name, "deflateInit2");
+        z.next_in = (Bytef *)data;
+        z.avail_in = (uInt)count;
+        z.next_out = stream;
+        z.avail_out = (uInt)made;
+        if (deflate(&z, Z_FINISH) != Z_STREAM_END)
+            fail(name, "deflate did not finish");
+        made = z.total_out;
+        if (deflateEnd(&z) != Z_OK) fail(name, "deflateEnd");
+    }
     if (uncompress(back, &got, stream, made) != Z_OK || got != count ||
         (count != 0 && memcmp(back, data, count) != 0))
         fail(name, "uncompress does not give the data back");
@@ -412,7 +435,7 @@ int main(int argc, char **argv) {
         if (hex == NULL) fail(name, "no bytes");
         in = bytes_of(name, hex, &count);
         if (making) {
-            make(name, atoi(number), in, count);
+            make(name, atoi(number) % 10, atoi(number) / 10, in, count);
         } else if (rooms) {
             with_room(name, strtoul(number, NULL, 10), in, count);
         } else if (cutting) {
