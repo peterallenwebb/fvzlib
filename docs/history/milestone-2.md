@@ -1899,3 +1899,32 @@ Later again the same day, the decoder:
     That is too small a run to say what ten million will take.
   - **Whether criterion 7 is met is for the owner to say.** By its
     words it is. The specification says what the words do not show.
+- **A guide to reviewing the new specification text.** Later again the
+  same day, while the campaign of ten million inputs was running.
+  Criterion 11.
+  - **`docs/reviews/deflate-specification-guide.md`,** on the pattern of
+    the guide to the Adler-32 specification, which it does not repeat.
+  - **What it asks a reviewer to read:** 903 lines in four files, which
+    are `Deflate.v`, `ZlibStream.v`, `Uncompress.v` and
+    `DeflateZlib.v`; the statements of 26 theorems; and six records,
+    for their reasons. It says what not to read: the proofs, the
+    decoders, and the tools.
+  - **It treats `DeflateZlib.v` apart.** That file's source is zlib's
+    code and not a document. The guide names the lines of `inflate.c`
+    and `inftrees.c` that each of the four fields rests on, and says
+    that "only four" cannot be settled by reading.
+  - **It ends with 37 questions of the author's,** to be read after the
+    reviewer's own first pass.
+  - **What was checked in it.** The file of examples was run as it
+    stands in the guide, and prints what the guide says. The line
+    numbers in the RFCs, the manual and zlib's source were looked up.
+    The names of the theorems were taken from their files. The claim
+    that the last column of the two tables is needed for code 284 only
+    was computed.
+- **Limits.**
+  - **No one has read it but its author,** and no one has made the
+    review.
+  - **Its author wrote the specification.** Its questions are the ones
+    the author can see.
+  - **The times it gives are guesses.**
+  - **The criterion asks only that the guide exist.**

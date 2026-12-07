@@ -105,7 +105,9 @@ As of 2026-12-02.
   takes and the other does not.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
-  [docs/reviews](docs/reviews/adler32-specification-guide.md).
+  [docs/reviews](docs/reviews/adler32-specification-guide.md), and
+  [a second](docs/reviews/deflate-specification-guide.md) for the text
+  that Milestone 2 added. No one has made the review it describes.
 
 Each function ends in one of three states: proven as is, proven after a
 named patch, or excluded with a stated reason.

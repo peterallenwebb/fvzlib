@@ -453,6 +453,14 @@ one of four things, and each has a place:
 | A place where zlib departs from the RFC | A row in the table of differences, and a ledger entry if the manual does not document it |
 | A defect in zlib | A ledger entry with the input as witness. If it may bear on security, the rule under [Findings that may bear on security](#findings-that-may-bear-on-security) applies first. |
 
+Criterion 11 is the last. The guide was written on 2026-12-06:
+[docs/reviews/deflate-specification-guide.md](../reviews/deflate-specification-guide.md).
+It covers the 903 lines of trusted reading in `Deflate.v`,
+`ZlibStream.v`, `Uncompress.v` and `DeflateZlib.v`, the statements of
+the theorems that the tests lean on, and the records that a tool keeps
+in step but does not judge. The criterion asks that it exist. It does
+not ask that anyone has reviewed anything, and no one has.
+
 ## What is not promised
 
 - **That zlib decodes correctly.** That is what the C proofs are for.
