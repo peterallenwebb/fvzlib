@@ -1928,3 +1928,115 @@ Later again the same day, the decoder:
     the author can see.
   - **The times it gives are guesses.**
   - **The criterion asks only that the guide exist.**
+
+## 2026-12-07
+
+- **The campaign of ten million inputs was run.** Criterion 8. It found
+  nothing. No input stopped a program of zlib's side. zlib and the
+  decoder of zlib's reading differed on none. Every difference from the
+  RFCs' reading is accounted for by the four that are known. One input in
+  five has the same bytes as another, so the inputs that differ are
+  fewer than ten million.
+- **The run.**
+  - **10,000,000 inputs, seed 1,** in 5000 shards of 2000, on 16
+    processes. `tools/campaign.py` at commit `83d50f8`, with no change
+    in the tree. The extracted program is the one that `make
+    differential` built and checked, by its SHA-256.
+  - **It began on 2026-12-06 at 16:08 and ended on 2026-12-07 at
+    05:07,** local time. It was run once, from beginning to end.
+  - **7,971,108 have different bytes.** No two inputs of one shard are
+    the same, but an input of one shard can be the input of another.
+- **The sources.** They are those of the campaign as it stood on
+  2026-12-06.
+  - **162 seeds of raw Deflate, 11,918 bytes:** 49 inputs of the fixed
+    set made by hand, the 17 streams zlib made, and the 96 valid streams
+    made by following the rules of the relation.
+  - **171 seeds of the zlib stream, 39,833 bytes:** 36 cases made by
+    hand, the 85 streams `compress2` made, and the 50 cases of Deflate
+    with a header.
+  - **An input is a seed with one, two or three changes,** each a bit or
+    two flipped, a byte set, dropped or put in, the end cut off, or the
+    end of another seed joined on. Half the inputs are raw Deflate and
+    half are zlib streams: 742 million bytes and 2911 million.
+- **What it found.**
+  - **None stops a program of zlib's side.** No crash, and no report
+    from the address or undefined-behavior checker. The directory for
+    such inputs is empty.
+  - **The three builds answer the same on all,** `inflate` answers the
+    same with everything at once and a byte at a time, and `uncompress`
+    agrees with `inflate`.
+  - **zlib and the decoder of zlib's reading differ on none.** Not on
+    whether an input is decoded, nor on the data, the count of bytes
+    used, or the dictionary.
+  - **zlib and the decoder of the RFCs' reading differ on 3974,** and
+    each is accounted for: 491 by R1a alone, 1069 by R1b, 1058 by R2,
+    1341 by R4, and 15 by more than one together. None by no known
+    difference. So ten million inputs found no fifth.
+  - **zlib and `puff` decode alike on all 5,000,000 of raw Deflate.**
+  - **11,009 inputs that the decoder calls invalid while zlib asks for
+    more** were each continued three ways. zlib decoded none of the
+    33,027.
+  - **Invalid for one and incomplete for the other,** which is not a
+    failure: between zlib and the decoder of its reading, 11,009 where
+    the decoder is the one that says invalid, and 5114 the other way.
+  - **No input was left out.** None had too much data for the decoders,
+    and the decoders finished in time on every one.
+  - **What zlib answered.** Of raw Deflate: 679,936 decoded, 3,102,613
+    invalid, 1,217,451 incomplete. Of zlib streams: 17,104 decoded,
+    3,620,109 invalid, 1,347,694 incomplete, 15,093 that need a
+    dictionary. 15 of the 18 messages of `inflate` were drawn, as in the
+    pilot. The other three are about gzip.
+- **Before the run, a pilot of 200,000 inputs,** on 2026-12-06, with the
+  same seed, so they are the first 200,000 of the run. It took 462
+  seconds and found nothing: no input stopped a program, and the 78
+  differences from the RFCs' reading were each accounted for.
+- **The time.** 46,765 seconds, which is 13 hours, and 214 inputs a
+  second. The decoders took 743,215 processor seconds, 74 milliseconds
+  an input, and zlib's side 4069.
+  - **It was expected to take half that.** The pilot of 200,000 went at
+    433 inputs a second, and from it the run was said to need six and a
+    half hours. The pilot of one million on 2026-12-05 went at 305, and
+    this document then said nine hours. Both were wrong.
+  - **The pace was even from the start.** Each half million took between
+    2224 and 2510 seconds. So the run did not slow down as it went.
+  - **The inputs are not the cause.** After the run, on 2026-12-07, its
+    first 400,000 inputs were run again. They took 1499 seconds, 267 a
+    second. The first hundred shards, which are the pilot's inputs, were
+    done after 778 seconds, where the pilot took 462. The decoders took
+    35 milliseconds an input in the pilot, 59 in this run of 400,000,
+    and 74 in the long run.
+  - **So it is the machine, and what in the machine was not found.** The
+    command and the program were the same. The laptop was on its
+    charger, set for performance, with nothing else large running.
+    During the 400,000 the cores ran at 3.9 GHz on average and the
+    hottest sensor stood at 88 degrees. The clock was not recorded
+    during the pilot, so there is nothing to compare that with. That a
+    laptop gives less after some minutes of full work is a guess.
+- **Limits.**
+  - **7,971,108 inputs with different bytes is fewer than ten million.**
+    Criterion 8 fails if the run is shorter than ten million, and does
+    not say whether a repeat counts. The share of repeats grows with the
+    run: one in 24 of the 200,000, one in six of the million on
+    2026-12-05, one in five here.
+  - **Few of the zlib streams are decoded: 17,104 of 5,000,000,** as in
+    the pilot of 2026-12-05. That half tests what zlib refuses far more
+    than what it decodes. Raw Deflate is where decoding is tested.
+  - **The inputs are changes to 333 seeds,** and stay near them. The
+    longest seed is 2011 bytes. Nothing in the run is large.
+  - **The inputs behind the 3974 differences are not in the tracked
+    tree.** They are in the run's output under `build/`, with the
+    report. This record has their counts. To check it, the run must be
+    made again, which takes 13 hours.
+  - **The run was made once.** That seed 1 gives the same counts again
+    was not tried on the whole of it. The script cannot take up a run
+    that stopped.
+  - **The tree changed while it ran.** The guide of 2026-12-06 was
+    written in it, and its examples were compiled on the same machine.
+    The run reads none of the files that changed.
+  - **Outside the fixed set nothing ties the program to the Rocq
+    decoders but extraction,** as before.
+  - **`uncompress` is given room to spare.** The calls with little room
+    are not in the campaign.
+  - **Nothing from the run is in the build,** and no input was added to
+    the fixed set.
+  - **Whether criterion 8 is met is for the owner to say.**

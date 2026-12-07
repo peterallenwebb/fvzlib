@@ -321,10 +321,30 @@ proven equal to this one.
 On 2026-12-05 the campaign got its runner, `tools/campaign.py`, which
 uses all the processors, and a pilot of one million inputs was run with
 it. The pilot took 55 minutes, which is 305 inputs a second on a machine
-with 8 cores. Ten million would take about nine hours. The pilot is not
-the recorded run that criterion 8 asks for, and that run has not been
-made. [The record](../history/milestone-2.md#2026-12-05) has what the
-pilot found.
+with 8 cores. [The record](../history/milestone-2.md#2026-12-05) has
+what the pilot found.
+
+The recorded run that criterion 8 asks for was made on 2026-12-06 and
+2026-12-07: ten million inputs, with seed 1, in 46,765 seconds. That is
+13 hours, and 214 inputs a second. No input stopped a program of zlib's
+side. zlib and the decoder of zlib's reading differed on none. Each of
+the 3974 differences between zlib and the decoder of the RFCs' reading
+is accounted for by R1a, R1b, R2 or R4, so the run found no fifth.
+[The record](../history/milestone-2.md#2026-12-07) has the count, the
+sources, the time and the disagreements.
+
+Whether criterion 8 is met is for the owner to say. Ten million inputs
+went through the extracted decoder, the run is recorded, and no
+disagreement is unexplained. But 7,971,108 of the inputs have different
+bytes and the rest repeat one of those. The criterion fails if the run
+is shorter than ten million, and it does not say whether a repeat
+counts. Four more things the words do not show. The inputs are changes
+to 333 seeds and stay near them. Of the five million zlib streams zlib
+decoded 17,104, since a change nearly always breaks the header or the
+checksum. The inputs behind the 3974 differences are in the run's
+output under `build/`, which is not tracked, and the record has only
+their counts. And outside the fixed set nothing ties the program to the
+Rocq decoders but extraction.
 
 ### 8. Checks on the test itself
 

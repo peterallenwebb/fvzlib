@@ -81,11 +81,11 @@ As of 2026-12-02.
   program, for sets of inputs too large to run inside Rocq. Every full
   build has Rocq's kernel check that, on each input of the fixed set, the
   decoders answer exactly what that program printed. Beyond the fixed set
-  the program is trusted for evidence only. Runs outside the build, the
-  largest on one million inputs made nearly valid by small changes, found
-  no fifth, and nothing that the address or undefined-behavior checker
-  reports. The campaign of ten million that the milestone asks for has
-  not been run. The fixed set runs 709 of the 1026 lines of zlib's
+  the program is trusted for evidence only. A campaign outside the build
+  gave zlib and the program ten million inputs made nearly valid by
+  small changes, of which eight million differ from one another. It
+  found no fifth, and nothing that the address or undefined-behavior
+  checker reports. The fixed set runs 709 of the 1026 lines of zlib's
   inflate code, and every full build checks that each of the other 317
   is [listed](tests/differential/inflate_unreached.txt) with a reason why
   these calls cannot run it. The reasons are our reading of the source,
