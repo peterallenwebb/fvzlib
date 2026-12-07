@@ -2040,3 +2040,37 @@ Later again the same day, the decoder:
   - **Nothing from the run is in the build,** and no input was added to
     the fixed set.
   - **Whether criterion 8 is met is for the owner to say.**
+- **Where each exit criterion stands, written out.** Later the same day.
+  It is in the README, under Milestone 2, on the pattern of the table
+  that Milestone 1 got when it closed. This milestone is not closed, and
+  the account does not close it.
+  - **Five are met as worded:** 1, 2, 3, 5 and 11.
+  - **Three are for the owner to say:** 7, 8 and 9, as recorded before.
+  - **Three are not met as worded:** 4, 6 and 10.
+  - **Criteria 4 and 10 lack the four ledger entries,** one for each
+    difference the manual does not document. That was recorded on
+    2026-12-03 and is still so. The ledger has no entry from this
+    milestone.
+  - **Criterion 6 lacks two entries.** `trace/deflate.toml` has two
+    sentences of section 3.2.1 of RFC 1951 marked pending for this
+    milestone: the definition of a prefix code by a binary tree, and the
+    example beside it. The head of the file says such an entry is to be
+    covered before the milestone closes. The check passes with them, and
+    until today they were in no record but the file. The other eleven
+    pending entries each name a later milestone.
+  - **One note is out of date.** In `trace/zlib.toml`, for the sentence
+    about a header that names an unknown dictionary, the note says that
+    what zlib reports is to be compared in Milestone 2. The fixed set
+    has compared it since 2026-12-04. The note was not changed today.
+  - **What was checked for the account.** The imports and the sizes of
+    the trusted files, the statements of the theorems it names, that
+    each is in the assumption audit, the count and the note of every
+    pending entry, the files of the ledger, and the lines of the last
+    full check.
+- **Limits.**
+  - **It is the author's account of the author's work.**
+  - **"Met as worded" is said of the words.** Each criterion that is met
+    has limits, and the table gives the ones we know.
+  - **It decides nothing.** The four ledger entries, the two
+    traceability entries, the three criteria left to the owner and the
+    two choices of reading notes Z3 and Z4 are as open as they were.

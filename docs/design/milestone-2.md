@@ -463,6 +463,11 @@ until someone runs it.
 | 10 | Every disagreement found, classified | The ledger | |
 | 11 | A review guide for the new specification text | It exists before the milestone closes | |
 
+Where each of the eleven stood on 2026-12-07 is in
+[the README](../../README.md#where-each-exit-criterion-stands). Five are
+met as worded. Criteria 4, 6 and 10 are not, and 7, 8 and 9 are for the
+owner to say.
+
 Criterion 10 needs a word. A disagreement between zlib and the model is
 one of four things, and each has a place:
 
