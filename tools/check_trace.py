@@ -12,12 +12,20 @@ For every file trace/*.toml this checks that:
     a directory of C proofs, `fvzlib.proofs.<directory>.`;
   * `definition`, `theorem`, and `test` entries name at least one item, and
     `pending` and `not-covered` entries give a reason;
+  * each `pending` entry names, in `waits_for`, a piece of work listed in
+    trace/waits.toml, and that work is not closed.  No other entry has
+    `waits_for`.  So a sentence cannot be left waiting for a milestone
+    that has closed, and the count of entries that wait for each piece of
+    work is printed;
   * an entry that names an item in the C proofs has a note.  Such an item
     holds for the configuration the proofs are about, not for every one,
     and rests on axioms where the specification layers rest on none.  The
     note is where the entry says what that leaves out.
 
 This reads source text only, so it runs before the proofs are built.
+
+In each run the rule about `waits_for` is given entries that break it,
+and must refuse each.
 
 Sources that live in the upstream zlib tree are read from the directory
 given by --upstream.  Without it those passages are skipped and reported.
@@ -36,6 +44,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 STATUSES = {"definition", "theorem", "test", "pending", "not-covered"}
 NEEDS_ITEMS = {"definition", "theorem", "test"}
 NEEDS_NOTE = {"pending", "not-covered"}
+WAITS = ROOT / "trace" / "waits.toml"
+STATES = {"later", "open", "closed"}
 DEFINING = r"(?:Definition|Fixpoint|Theorem|Lemma|Example|Inductive|Record)"
 
 
@@ -89,6 +99,74 @@ def resolve(name, roots):
     return f"{name}: no logical root matches"
 
 
+def works_listed(text):
+    """The pieces of work a pending entry may wait for: name -> state,
+    and the errors in the list itself."""
+    works, errors = {}, []
+    for work in tomllib.loads(text).get("work", []):
+        name, state = work.get("name"), work.get("state")
+        if not name or not work.get("what"):
+            errors.append("a piece of work needs a name and what it is")
+        elif name in works:
+            errors.append(f"{name!r} is listed twice")
+        elif state not in STATES:
+            errors.append(f"{name!r}: unknown state {state!r}")
+        else:
+            works[name] = state
+    return works, errors
+
+
+def waiting(sentence, works):
+    """Return an error string, or None if the entry's `waits_for` is as
+    the rule asks."""
+    status, waits = sentence.get("status"), sentence.get("waits_for")
+    if status != "pending":
+        if waits is not None:
+            return f"status {status} has waits_for, which is for pending"
+        return None
+    if waits is None:
+        return "status pending needs waits_for"
+    if waits not in works:
+        return f"waits for {waits!r}, which trace/waits.toml does not list"
+    if works[waits] == "closed":
+        return f"waits for {waits!r}, which is closed"
+    return None
+
+
+def self_test():
+    """Entries that break the rule about `waits_for` must be refused, and
+    entries that keep it must not.  Return the number of ways tried."""
+    works = {"done": "closed", "now": "open", "next": "later"}
+    bad = [
+        {"status": "pending"},
+        {"status": "pending", "waits_for": "nothing listed"},
+        {"status": "pending", "waits_for": "done"},
+        {"status": "definition", "waits_for": "now"},
+        {"status": "not-covered", "waits_for": "next"},
+    ]
+    good = [
+        {"status": "pending", "waits_for": "now"},
+        {"status": "pending", "waits_for": "next"},
+        {"status": "theorem"},
+    ]
+    for entry in bad:
+        if waiting(entry, works) is None:
+            raise SystemExit(f"trace: ERROR self-test: {entry} is not refused")
+    for entry in good:
+        if waiting(entry, works) is not None:
+            raise SystemExit(f"trace: ERROR self-test: {entry} is refused")
+    listed = ('[[work]]\nname = "a"\nwhat = "x"\nstate = "open"\n',
+              ['[[work]]\nname = "a"\nwhat = "x"\nstate = "done"\n',
+               '[[work]]\nname = "a"\nstate = "open"\n',
+               '[[work]]\nname = "a"\nwhat = "x"\nstate = "open"\n' * 2])
+    if works_listed(listed[0])[1]:
+        raise SystemExit("trace: ERROR self-test: a good list is refused")
+    for text in listed[1]:
+        if not works_listed(text)[1]:
+            raise SystemExit("trace: ERROR self-test: a bad list is not refused")
+    return len(bad) + len(listed[1])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--upstream", help="directory holding the upstream zlib tree")
@@ -96,11 +174,16 @@ def main():
                     help="treat a skipped passage as an error")
     args = ap.parse_args()
 
+    ways = self_test()
     roots = logical_roots()
     errors, skipped, counts, in_proofs = [], [], {}, 0
-    files = sorted((ROOT / "trace").glob("*.toml"))
+    files = sorted(f for f in (ROOT / "trace").glob("*.toml") if f != WAITS)
     if not files:
         errors.append("no files in trace/")
+    works, problems = works_listed(WAITS.read_text()) if WAITS.exists() \
+        else ({}, ["no such file"])
+    errors += [f"{WAITS.relative_to(ROOT)}: {p}" for p in problems]
+    waits = {name: 0 for name in works}
 
     for file in files:
         rel = file.relative_to(ROOT)
@@ -146,6 +229,11 @@ def main():
                     errors.append(f"{where}: status {status} needs covered_by")
                 if status in NEEDS_NOTE and not s.get("note"):
                     errors.append(f"{where}: status {status} needs a note")
+                problem = waiting(s, works)
+                if problem:
+                    errors.append(f"{where}: {problem}")
+                elif status == "pending":
+                    waits[s["waits_for"]] += 1
                 for name in items:
                     problem = resolve(name, roots)
                     if problem:
@@ -180,6 +268,10 @@ def main():
     print(f"trace: {total} sentences in {len(files)} file(s): {summary}")
     if in_proofs:
         print(f"trace: {in_proofs} of them name an item in the C proofs")
+    print("trace: pending entries wait for: " + "; ".join(
+        f"{name} ({works[name]}), {waits[name]}" for name in works))
+    print(f"trace: self-test: an entry or a list that breaks the rule about "
+          f"waits_for is refused, in {ways} ways")
     for item in skipped:
         print(f"trace: SKIPPED {item} (needs --upstream)")
     for e in errors:

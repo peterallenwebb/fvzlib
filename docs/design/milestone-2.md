@@ -224,6 +224,13 @@ says which bytes are a stream. `full_code_is_a_tree`, in
 code lengths are the codes of such a tree. The eleven entries still
 pending each name a later milestone.
 
+Later that day the check was made to enforce the clause of criterion 6
+that it had not tested. Every pending entry now names what it waits for,
+from a list in `trace/waits.toml`, and `check_trace.py` fails if that
+work is closed. Each run prints how many entries wait for each piece of
+work. So closing this milestone includes marking it closed in that list,
+and the check then fails if a sentence still waits for it.
+
 ### 7. A differential test against zlib
 
 The harness of Milestone 1, extended. A C program runs zlib on each input

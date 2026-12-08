@@ -277,18 +277,21 @@ after = "ADLER32 (Adler-32 checksum)"
   text = "The dictionary is a sequence of bytes which are initially fed to the compressor without producing any compressed output."
   sha256 = "41970c1659da2a36fce236561f283f78633f8a569dabf2612ed19c2fe5cc18d7"
   status = "pending"
+  waits_for = "the streaming model"
   note = "Preset dictionaries are outside Milestone 2, apart from the header saying that one is needed. To be covered with the streaming model."
 
   [[passage.sentence]]
   text = "DICT is the Adler-32 checksum of this sequence of bytes (see the definition of ADLER32 below)."
   sha256 = "cfed03e7887d4bcc547f14adfd59a18b94dcb66f78ecc7c083ab2d1826a4217c"
   status = "pending"
+  waits_for = "the streaming model"
   note = "Preset dictionaries are outside Milestone 2, apart from the header saying that one is needed. To be covered with the streaming model."
 
   [[passage.sentence]]
   text = "The decompressor can use this identifier to determine which dictionary has been used by the compressor."
   sha256 = "26d4b82e77cbff98e24ec7637e3271a955ef87f28c00ddd71f6c48f356e4ce25"
   status = "pending"
+  waits_for = "the streaming model"
   note = "Preset dictionaries are outside Milestone 2, apart from the header saying that one is needed. To be covered with the streaming model."
 
   [[passage.sentence]]
@@ -350,18 +353,21 @@ after = "3. References"
   text = "A compliant compressor must produce streams with correct CMF, FLG and ADLER32, but need not support preset dictionaries."
   sha256 = "90a3d8901f51361b409b443e9ead5f43eac7bf81ac3e99ae423f6c734901c74b"
   status = "pending"
+  waits_for = "compression"
   note = "About what a compressor must or may do. To be covered by the milestone that specifies compression."
 
   [[passage.sentence]]
   text = "When the zlib data format is used as part of another standard data format, the compressor may use only preset dictionaries that are specified by this other data format."
   sha256 = "f9322e8c79bfcf7b833f8986696430810d1a22f9d3eebf545a2c09261a581882"
   status = "pending"
+  waits_for = "compression"
   note = "About what a compressor must or may do. To be covered by the milestone that specifies compression."
 
   [[passage.sentence]]
   text = "If this other format does not use the preset dictionary feature, the compressor must not set the FDICT flag."
   sha256 = "4f5e3a908590aef21e264476410c71468e890eedb9ddea30bb2d22049b7fa62b"
   status = "pending"
+  waits_for = "compression"
   note = "About what a compressor must or may do. To be covered by the milestone that specifies compression."
 
   [[passage.sentence]]
@@ -390,6 +396,7 @@ after = "3. References"
   text = "A compliant decompressor must give an error indication if FDICT is set and DICTID is not the identifier of a known preset dictionary."
   sha256 = "738b036a84da7399e6b1605fb2ef787f789e056aa3d59668f83afdbe15defea3"
   status = "pending"
+  waits_for = "the streaming model"
   covered_by = [
     "fvzlib.format.ZlibDecodeFacts.decode_zlib_dictionary",
   ]
@@ -408,12 +415,14 @@ after = "3. References"
   text = "When the zlib data format is being used as a part of another standard format, a compliant decompressor must support all the preset dictionaries specified by the other format."
   sha256 = "222d411cc411ecb6d60a015245ac5c0337b6b47cce70111ae17e5bfe8cd05d0b"
   status = "pending"
+  waits_for = "the streaming model"
   note = "Preset dictionaries are outside Milestone 2, apart from the header saying that one is needed. To be covered with the streaming model."
 
   [[passage.sentence]]
   text = "When the other format does not use the preset dictionary feature, a compliant decompressor must reject any stream in which the FDICT flag is set."
   sha256 = "cd8a3f66396dbfee75563f68fab8c1cc67387e50e124548cb476ebcbea8ee5a6"
   status = "pending"
+  waits_for = "the streaming model"
   note = "Preset dictionaries are outside Milestone 2, apart from the header saying that one is needed. To be covered with the streaming model."
 
 [[passage]]

@@ -2191,3 +2191,34 @@ Later again the same day, the decoder:
     wrong is what the author saw go wrong.
   - **It adds no result and decides nothing.**
   - **Its recommendations are opinions.** None has been taken up.
+- **The traceability check tells the milestones apart.** Later again the
+  same day. It is the second recommendation of the retrospective.
+  - **`trace/waits.toml`** lists what a pending entry may wait for, each
+    with a state: Milestone 1, closed; Milestone 2, open; the streaming
+    model and compression, later.
+  - **Every pending entry has a field `waits_for`** that names one of
+    them. Seven wait for the streaming model and four for compression.
+    None waits for Milestone 2.
+  - **`tools/check_trace.py` fails** if a pending entry names nothing,
+    names work that is not listed, or names work that is closed, and if
+    an entry that is not pending has the field. It prints how many
+    entries wait for each piece of work.
+  - **The rule has a test of itself.** Each run gives it five entries
+    and three lists that break it, and requires that each be refused.
+    It was also run once by hand with the streaming model marked
+    closed, and failed for the seven entries.
+  - **The note that said only "a later milestone"** now names the
+    streaming model.
+- **Limits.**
+  - **It does not fail for the milestone being worked on.** That was
+    what we said beforehand, and it would be wrong: entries wait for a
+    milestone from its first day. The two entries of criterion 6 would
+    have been in the printed count every day, and would have failed the
+    check only at closing.
+  - **Closing a milestone must now include marking it closed in the
+    list.** Nothing makes anyone do that.
+  - **What an entry waits for is by the author's reading of its note.**
+    The streaming model and compression are not specified yet, so
+    nothing says they will cover these sentences.
+  - **The check still does not judge a reason,** for an entry that is
+    pending or not covered.

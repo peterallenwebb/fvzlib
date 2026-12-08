@@ -1,0 +1,35 @@
+# What a pending entry of a traceability file may wait for.
+#
+# This is not a traceability file.  An entry with status "pending" in one
+# of the others names a piece of work listed here, in its `waits_for`.
+# tools/check_trace.py requires that, and fails if the work named is
+# closed.  So when a milestone is closed here, no sentence may still be
+# waiting for it, and the check prints in every run how many wait for
+# each.
+#
+# state is one of:
+#   later    not specified yet.  Entries may wait for it.
+#   open     specified and not closed.  Entries may wait for it.
+#   closed   done.  No entry may wait for it.
+#
+# Changing a state to closed is part of closing that work.
+
+[[work]]
+name = "Milestone 1"
+what = "Adler-32, end to end.  Closed on 2026-11-26."
+state = "closed"
+
+[[work]]
+name = "Milestone 2"
+what = "The inflate reference model, docs/design/milestone-2.md."
+state = "open"
+
+[[work]]
+name = "the streaming model"
+what = "Calling inflate piece by piece, and preset dictionaries.  docs/design/milestone-2.md names it as the milestone after Milestone 2.  It is not specified yet."
+state = "later"
+
+[[work]]
+name = "compression"
+what = "What a compressor must or may do.  docs/design/milestone-2.md puts it after inflate.  It is not specified yet."
+state = "later"

@@ -281,3 +281,21 @@ transformation theorems, and what client each file gets. The
 specification of Milestone 2 said this milestone "would be a good time
 to do the second of them alongside". It was not done. We recommend that
 the plan for the next milestone say when each of the three is settled.
+
+## Follow-up on 2026-12-07
+
+The text above is left as written. This section records what came of its
+recommendations.
+
+- **Item 2, done the same day, and not quite as recommended.** Every
+  pending entry now names what it waits for, in a field `waits_for`,
+  from a list in `trace/waits.toml`. `check_trace.py` fails if the work
+  named is closed there. The recommendation was a check that fails for
+  the current milestone. That would be wrong while a milestone is being
+  worked on: on its first day 86 entries waited for Milestone 2, as
+  they should. So the check fails for work that is closed, and prints in
+  every run how many entries wait for each piece of work that is not.
+  The two entries would have shown in that line every day. They would
+  have failed the check only when the milestone was marked closed.
+
+Still open: items 1 and 3 to 7.

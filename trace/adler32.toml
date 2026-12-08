@@ -9,7 +9,9 @@
 #   definition   formalized by the named definitions
 #   theorem      follows from the named theorems
 #   test         illustrated by the named tests only
-#   pending      to be covered by a later layer or milestone, as the note says
+#   pending      to be covered by a later layer or milestone, as the note says.
+#                `waits_for` names the work it waits for, which must be
+#                listed in trace/waits.toml and not be closed there
 #   not-covered  deliberately not covered, for the reason in the note
 #
 # A name in covered_by is in a specification layer, fvzlib.format. or

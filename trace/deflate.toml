@@ -10,8 +10,10 @@
 # the head of trace/adler32.toml.
 #
 # This file was begun on 2026-12-02, as the first step of Milestone 2,
-# before any definition was written.  An entry marked pending with a note
-# that begins "Milestone 2" is to be covered before that milestone closes.
+# before any definition was written.  An entry marked pending says in
+# `waits_for` what it waits for, as trace/adler32.toml describes.  While
+# the milestone was worked on, an entry to be covered before it closes had
+# a note that began "Milestone 2".  None is left.
 # docs/design/deflate-reading-notes.md lists what the reading found, and
 # the notes below refer to its questions by the names R1 to R10.
 #
@@ -64,6 +66,7 @@ after = "1.5. Definitions of terms and conventions used"
   text = "Unless otherwise indicated below, a compliant decompressor must be able to accept and decompress any data set that conforms to all the specifications presented here; a compliant compressor must produce data sets that conform to all the specifications presented here."
   sha256 = "ca165ba6c02ba491e933af35d5736e3799e31ca3808ac0d6a434482005a737d4"
   status = "pending"
+  waits_for = "compression"
   covered_by = [
     "fvzlib.format.DeflateDecodeComplete.inflate_complete",
   ]
@@ -694,7 +697,8 @@ after = "3.2.4. Non-compressed blocks (BTYPE=00)"
   text = "(An application using a preset dictionary might discard part of the output stream; a distance can refer to that part of the output stream anyway)"
   sha256 = "beef2a32ae8843521ec3305d4e18858031ac46766136de14755f44ab5abdc91a"
   status = "pending"
-  note = "A later milestone. Preset dictionaries are outside Milestone 2."
+  waits_for = "the streaming model"
+  note = "Preset dictionaries are outside Milestone 2. To be covered with the streaming model."
 
   [[passage.sentence]]
   text = "Note also that the referenced string may overlap the current position; for example, if the last 2 bytes decoded have values X and Y, a string reference with <length = 5, distance = 2> adds X,Y,X,Y,X to the output stream."
