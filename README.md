@@ -1343,10 +1343,13 @@ them up is among the [open decisions](#open-decisions).
 
 ### Milestone 2: the inflate reference model
 
-Specified and begun on 2026-12-02. The specification is
+Specified and begun on 2026-12-02. Not closed. The specification is
 [docs/design/milestone-2.md](docs/design/milestone-2.md), and this is a
 summary of it. What has been done so far is in
-[docs/history/milestone-2.md](docs/history/milestone-2.md).
+[docs/history/milestone-2.md](docs/history/milestone-2.md). What went
+well and badly, and the lessons, are in
+[docs/retrospectives/milestone-2.md](docs/retrospectives/milestone-2.md),
+written on 2026-12-07 for the decision to close.
 
 **The question it answers:** for every sequence of bytes, what should
 decompressing it give? The answer has to be exact, has to come from the

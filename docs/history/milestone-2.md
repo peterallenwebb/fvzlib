@@ -2171,3 +2171,23 @@ Later again the same day, the decoder:
     before the work and the owner said to start.
   - **"Met as worded" for criteria 4 and 10 is by the author's
     reading.** The milestone is not closed.
+- **A retrospective is written,** in
+  [docs/retrospectives/milestone-2.md](../retrospectives/milestone-2.md),
+  on the pattern of the one for Milestone 1. Later again the same day.
+  It is written before the closing, to be beside that decision, where
+  the first was written on the day of closing.
+  - **What it has.** What the milestone was, day by day and in lines.
+    How far its question is answered, in our reading. What went well.
+    Twelve things that went wrong, each with what caught it. What the
+    milestone did not exercise. Seven recommendations, and twelve
+    lessons.
+  - **What was checked for it.** The dates and what was done on each
+    are from this record. The counts of lines and of commits were
+    computed. That all four differences were read from zlib's source on
+    the first day was looked up in the commit of that day. The largest
+    output in the fixed set was computed.
+- **Limits.**
+  - **It is the author looking back at the author's work.** What went
+    wrong is what the author saw go wrong.
+  - **It adds no result and decides nothing.**
+  - **Its recommendations are opinions.** None has been taken up.
