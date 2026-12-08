@@ -378,10 +378,11 @@ is shorter than ten million, and it does not say whether a repeat
 counts. Four more things the words do not show. The inputs are changes
 to 333 seeds and stay near them. Of the five million zlib streams zlib
 decoded 17,104, since a change nearly always breaks the header or the
-checksum. The inputs behind the 3974 differences are in the run's
-output under `build/`, which is not tracked, and the record has only
-their counts. And outside the fixed set nothing ties the program to the
-Rocq decoders but extraction.
+checksum. The two reports and the inputs behind the 3974 differences
+are kept in `tests/campaign` since 2026-12-08, and a full build checks
+that those files agree with one another, but nothing in a build gives
+those inputs to zlib or to the decoders again. And outside the fixed set
+nothing ties the program to the Rocq decoders but extraction.
 
 ### 8. Checks on the test itself
 

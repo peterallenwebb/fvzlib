@@ -1,0 +1,57 @@
+seed 1: 5000 shards of 2000 inputs, on 16 processors
+the extracted program's SHA-256 is 0624b5b727a40eabfb5a933a268150437875d3d2d96c511e318ccd4f430c283d, as in build/differential.txt
+deflate: 162 seeds, 11918 bytes
+zlib: 171 seeds, 39833 bytes
+inputs: 10000000, of which 7971108 have different bytes, in 46765 seconds
+inputs that stop a program of zlib's side, by a crash or a report from a checker: 0
+deflate: 5000000 inputs, 741719051 bytes, 5000000 given to the decoders
+        331 accounted for by R1a alone
+        924 accounted for by R1b alone
+        798 accounted for by R2 alone
+       1142 accounted for by R4 alone
+          0 accounted for by no known difference
+         15 accounted for by several known differences together
+       6918 continued, where the decoder says invalid and zlib asks for more
+          0 not given to the decoders, for too much data
+          0 stop a program of zlib's side
+          0 the decoders did not finish in time
+          0 the three builds answer differently
+          0 the two ways of calling inflate answer differently
+          0 zlib and puff decode differently
+       3210 zlib and the decoder of the RFCs' reading differ
+          0 zlib and the decoder of zlib's reading differ
+          0 zlib decodes a continuation of what the decoder calls invalid
+       8791 zlib incomplete, the decoder of the RFCs' reading invalid
+       6918 zlib incomplete, the decoder of zlib's reading invalid
+      13358 zlib invalid, the decoder of the RFCs' reading incomplete
+       4480 zlib invalid, the decoder of zlib's reading incomplete
+     679936 zlib: decoded
+    1217451 zlib: incomplete
+    3102613 zlib: invalid
+  zlib's messages: invalid bit length repeat, 747437; invalid code lengths set, 648987; invalid distance too far back, 482520; invalid literal/lengths set, 388649; invalid stored block lengths, 278166; invalid code -- missing end-of-block, 228111; invalid block type, 82333; invalid distance code, 72845; too many length or distance symbols, 68721; invalid distances set, 67279; invalid literal/length code, 37565
+zlib: 5000000 inputs, 2911144448 bytes, 5000000 given to the decoders
+        160 accounted for by R1a alone
+        145 accounted for by R1b alone
+        260 accounted for by R2 alone
+        199 accounted for by R4 alone
+          0 accounted for by no known difference
+       4091 continued, where the decoder says invalid and zlib asks for more
+          0 inflate and uncompress answer differently
+          0 not given to the decoders, for too much data
+          0 stop a program of zlib's side
+          0 the decoders did not finish in time
+          0 the three builds answer differently
+          0 the two ways of calling inflate answer differently
+        764 zlib and the decoder of the RFCs' reading differ
+          0 zlib and the decoder of zlib's reading differ
+          0 zlib decodes a continuation of what the decoder calls invalid
+       6095 zlib incomplete, the decoder of the RFCs' reading invalid
+       4091 zlib incomplete, the decoder of zlib's reading invalid
+       3633 zlib invalid, the decoder of the RFCs' reading incomplete
+        634 zlib invalid, the decoder of zlib's reading incomplete
+      17104 zlib: decoded
+      15093 zlib: dictionary
+    1347694 zlib: incomplete
+    3620109 zlib: invalid
+  zlib's messages: incorrect data check, 1836741; invalid distance too far back, 807733; incorrect header check, 359233; invalid code lengths set, 177968; invalid bit length repeat, 111695; invalid stored block lengths, 80260; invalid distance code, 58842; invalid literal/length code, 33289; too many length or distance symbols, 31608; invalid literal/lengths set, 29877; invalid block type, 28350; invalid distances set, 24161; invalid code -- missing end-of-block, 21961; unknown compression method, 13225; invalid window size, 5166
+time: 46765 seconds; in programs of zlib's side 4069 processor seconds, in the decoders 743215

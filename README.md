@@ -85,7 +85,9 @@ As of 2026-12-02.
   gave zlib and the program ten million inputs made nearly valid by
   small changes, of which eight million differ from one another. It
   found no fifth, and nothing that the address or undefined-behavior
-  checker reports. The fixed set runs 709 of the 1026 lines of zlib's
+  checker reports. Its reports and the 3974 inputs behind the four
+  differences are [kept](tests/campaign), and every full build checks
+  that they agree with one another. The fixed set runs 709 of the 1026 lines of zlib's
   inflate code, and every full build checks that each of the other 317
   is [listed](tests/differential/inflate_unreached.txt) with a reason why
   these calls cannot run it. The reasons are our reading of the source,
@@ -190,6 +192,12 @@ Mutation testing is separate, since it takes most of an hour:
 the reference decoders, which takes about 45 minutes and needs `make
 differential` first: `tools/in-container.sh make model-mutants`.
 
+A campaign is run by hand, after `make differential`:
+`tools/in-container.sh python3 -B tools/campaign.py --inputs 10000000`.
+Ten million inputs took four and a half hours. It writes under `build/`,
+which `make clean` removes, so what the record cites of a run is copied
+to `tests/campaign`.
+
 ## What is in the repository
 
 | Path | Contents |
@@ -206,6 +214,7 @@ differential` first: `tools/in-container.sh make model-mutants`.
 | `tests/witness/` | Programs that fail on pristine zlib and pass once patched |
 | `tests/differential/` | The differential test of the reference model against zlib: a C program that records what zlib returns, and the Rocq file that compares the model with it |
 | `tests/extracted/` | The reference decoders written out by Rocq as an OCaml program, and the driver that runs it. For evidence only. |
+| `tests/campaign/` | What is kept of the campaigns: the report of each run, and the inputs on which zlib and the decoder of the RFCs' reading differed. `make full` checks that they agree with one another. It does not run them. |
 | `references/` | Source documents, unmodified |
 | `tools/` | Checks run by the build, `bootstrap.sh`, which installs the pinned toolchain, and `in-container.sh`, which runs a command in the toolchain container |
 | `env/` | The pinned package versions, the `Containerfile` that defines the toolchain container, and the list of accepted differences for the build check |
@@ -1456,9 +1465,11 @@ day.
    first took 13. It ran the program with the faster table, and eight
    processes where the first ran sixteen. Those two account for a
    factor of about 1.4 of the 2.8.
-8. **A campaign writes where the one before it wrote,** if the seed and
-   the count are the same. The first run's output was copied aside by
-   hand before the second. Neither run's output is in the tracked tree.
+8. **Nothing in a build runs the inputs kept from the campaigns.** The
+   two reports and the 3974 inputs behind the differences are in
+   `tests/campaign`, and a full build checks that those files agree
+   with one another. It does not give the inputs to zlib or to the
+   decoders again.
 
 No criterion is now unmet as it is worded. Items 1, 2 and 3 are
 decisions. The others would be carried forward.

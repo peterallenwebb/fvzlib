@@ -327,8 +327,13 @@ Still open: items 1, 3 and 5 to 7, and the mending under item 4.
 - **The campaign was run again with the program as it now is.** The
   same ten million inputs gave the same counts, in 4 hours and 37
   minutes where the first run took 13. This run kept the pace of its
-  pilot. Why the first did not is still not found. And item 5 has one
-  more thing to give the runner: a run writes where the run before it
-  wrote, and the first run's output had to be copied aside by hand.
+  pilot. Why the first did not is still not found. A run wrote where
+  the run before it had written, and the first run's output had to be
+  copied aside by hand.
+- **Item 5, in part.** The runner no longer writes over a report, and
+  names its output by the program too. The two reports and the inputs
+  behind the 3974 differences are kept in `tests/campaign`, and a full
+  build checks that they agree with one another. Not done: taking up a
+  run that stopped, and counting different inputs across runs.
 
-Still open: items 1, 3 and 5 to 7.
+Still open: items 1, 3, 6 and 7, and the rest of item 5.

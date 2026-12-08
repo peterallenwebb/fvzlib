@@ -6,8 +6,9 @@
 #   make full     everything: the toolchain and target check, `make check`,
 #                 the check that the verified source is the built source,
 #                 the differential test of the reference model against
-#                 zlib, every proof, and the check of what the claim
-#                 refers to.  Run it inside the pinned switch:
+#                 zlib, the check of the kept record of the campaigns,
+#                 every proof, and the check of what the claim refers
+#                 to.  Run it inside the pinned switch:
 #                   opam exec --switch=fvzlib -- make full
 #                 It fails anywhere but the project's first target, x86-64
 #                 Linux.  Elsewhere use `make full EXPLORATORY=1`.
@@ -38,7 +39,7 @@ ROCQ_MAKEFILE := Makefile.rocq
 UPSTREAM ?= upstream/zlib
 
 .PHONY: all check clean full env-check build-check differential proofs \
-        spikes claim mutants model-mutants
+        spikes claim mutants model-mutants campaign-record
 
 all: $(ROCQ_MAKEFILE)
 	$(MAKE) -f $(ROCQ_MAKEFILE)
@@ -61,6 +62,12 @@ build-check:
 
 differential:
 	python3 -B tools/check_differential.py
+
+# A campaign is run by hand: tools/campaign.py.  This checks what is kept
+# of the runs, in tests/campaign.  It runs after the differential test, to
+# say whether a kept report is of the program that test extracted.
+campaign-record:
+	python3 -B tools/check_campaign.py
 
 proofs:
 	$(MAKE) -C proofs/lib
@@ -88,6 +95,7 @@ full:
 	$(MAKE) check
 	$(MAKE) build-check
 	$(MAKE) differential
+	$(MAKE) campaign-record
 	$(MAKE) proofs
 	$(MAKE) spikes
 	$(MAKE) claim

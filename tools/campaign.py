@@ -75,6 +75,19 @@ Run it inside the toolchain container, after `make differential`:
 
     tools/in-container.sh python3 -B tools/campaign.py --inputs 1000000
 
+What a run writes.  A directory under build/campaign, named by the seed,
+the number of inputs and the first twelve characters of the extracted
+program's SHA-256: the report, the inputs of each event in the files
+events-deflate.txt and events-zlib.txt, in the order of the events' names
+and then of the inputs' shards and numbers, and the inputs that stop a
+program.  So two runs of the same inputs write the same events files,
+byte for byte, if they find the same.  If there is a report in that
+directory already the script stops, unless it is given --replace.
+
+build/ is not tracked, and `make clean` removes it.  The reports of the
+runs that the record cites, and the inputs behind their differences, are
+kept in tests/campaign, which tools/check_campaign.py checks.
+
 With --swap the script takes the decoder of the RFCs' reading for the
 decoder of zlib's reading.  That is for testing the script: the known
 differences must then be reported as differences that are not known.
@@ -152,6 +165,13 @@ def seeds_of(kind):
                  + [c for c in zd.from_streams(made) if c.source == "stream"]
                  + zd.wrapped()[1])
     return [(c.name, c.input) for c in cases if c.input]
+
+
+def place(name):
+    """Where an input is in a run, from its name: its shard and its
+    number in the shard."""
+    shard, _, number = name[1:].partition("_")
+    return int(shard), int(number)
 
 
 def inputs_of(kind, seed, shard, count, seeds):
@@ -435,6 +455,9 @@ def main():
     parser.add_argument("--jobs", type=int,
                         default=max(1, (os.cpu_count() or 2) // 2))
     parser.add_argument("--swap", action="store_true")
+    parser.add_argument("--replace", action="store_true",
+                        help="write over the report of an earlier run of "
+                             "the same seed, inputs and program")
     args = parser.parse_args()
     for build in BUILDS:
         for kind in KINDS:
@@ -451,7 +474,13 @@ def main():
         return 1
     self_test()
     where = BUILD / "campaign" / (f"seed-{args.seed}-n{args.inputs}"
+                                  f"-{digest[:12]}"
                                   + ("-swap" if args.swap else ""))
+    if (where / "report.txt").exists() and not args.replace:
+        print(f"campaign: ERROR there is a report of such a run already, "
+              f"in {where.relative_to(ROOT)}; move it away, or give "
+              f"--replace to write over it")
+        return 1
     (where / "findings").mkdir(parents=True, exist_ok=True)
     for old in list((where / "findings").iterdir()):
         old.unlink()
@@ -525,7 +554,8 @@ def main():
                         in messages[kind].most_common()))
         lines = []
         for what in sorted(events[kind]):
-            for name, made_by, data, said in events[kind][what]:
+            for name, made_by, data, said in sorted(
+                    events[kind][what], key=lambda e: place(e[0])):
                 lines.append(f"{what}\n  {name}: {made_by}\n  {said}\n"
                              f"  {data}\n")
         (where / f"events-{kind}.txt").write_text("".join(lines))

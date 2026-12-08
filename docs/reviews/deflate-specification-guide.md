@@ -345,7 +345,9 @@ None of this is proof. It is what there is.
   small changes to the decoders it notices. Section 8 of the
   specification has both, with their limits.
 - **The campaign.** Many more inputs, made from the fixed set by small
-  changes. [The record](../history/milestone-2.md) has what was run.
+  changes. [The record](../history/milestone-2.md) has what was run, and
+  `tests/campaign` has the reports and the inputs on which zlib and the
+  decoder of the RFCs' reading differed.
 
 What to ask of it: what kind of difference between zlib and
 `DeflateZlib.v` could all of this have missed? A difference that shows

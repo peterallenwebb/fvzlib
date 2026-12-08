@@ -2509,3 +2509,78 @@ Later again the same day, the decoder:
     the run is in the build.
   - **Whether criterion 8 is met is for the owner to say,** as before.
     The question of the repeated inputs is the same.
+- **What the record cites of the campaigns is now kept in the tracked
+  tree, and the runner no longer writes over a run.** Later again the
+  same day. No definition and no proof is changed. No campaign was run
+  for it but two short ones to try the runner.
+- **Why.** A campaign writes under `build/`, which is not tracked, and
+  `make clean` removes all of `build/`. So the two runs that criterion
+  8 rests on were one command from being lost, with only the counts in
+  this document left. And the second run would have replaced the
+  first, as the entry above says.
+- **`tests/campaign` has four files.**
+  - **`report-2026-12-07.txt` and `report-2026-12-08.txt`:** the report
+    of each run of ten million, as the run wrote it.
+  - **`differences-deflate.txt` and `differences-zlib.txt`:** the 3210
+    and 764 inputs on which zlib and the decoder of the RFCs' reading
+    differed. Each has the known difference that accounts for it, the
+    seed and the changes it was made from, what zlib and the decoder
+    answered, and its bytes. The longest is 1867 bytes. Together the
+    two files are 962,274 bytes.
+  - **One pair of files serves both runs.** Each run's own files were
+    put in one order, and gave the same bytes.
+- **`tools/check_campaign.py`, in every full build,** after the
+  differential test. It fails unless
+  - the reports say the same in every line but the count of processes,
+    the program's SHA-256 and the times;
+  - each report counts as none: inputs that stop a program of zlib's
+    side, inputs on which zlib and the decoder of zlib's reading
+    differ, differences that no known difference accounts for, and
+    seven more things that would be failures;
+  - the files of differences are in order, name no input twice, and
+    hold bytes that can be read;
+  - they hold, for each known difference, as many inputs as each
+    report counts.
+
+  It is given a record that is wrong in each of 11 ways in every run,
+  and must refuse each. It also says whether a kept report is of the
+  program the build has just extracted. Today it says the report of
+  2026-12-08 is. When the decoders change it will say that none is,
+  and that is not a failure: the build cannot make a campaign.
+- **`tools/campaign.py` is changed in three ways.**
+  - **A run's directory is named by the program too:** the seed, the
+    count, and the first twelve characters of the extracted program's
+    SHA-256.
+  - **It stops if that directory has a report,** unless it is given
+    `--replace`.
+  - **It writes the inputs of its events in a fixed order,** by the
+    event, then the shard and the number of the input. So two runs of
+    the same inputs write the same files, if they find the same.
+- **The changed runner was tried.** On the 200,000 inputs of the
+  pilots: it wrote to the new directory, its report is the earlier
+  pilot's but for the times, and its two files of inputs are byte for
+  byte the earlier pilot's put in order. Run again, it stopped. On
+  4000 inputs it stopped the second time and ran the third, with
+  `--replace`.
+- **Limits.**
+  - **The check reads text.** It runs no zlib and no decoder. It shows
+    that the kept files agree with one another. It does not show that
+    an input in them still differs as the file says, nor that it is the
+    input the generator makes under that name.
+  - **The kept files of differences were not written by the changed
+    runner.** They are the two runs' files put in order by a small
+    script that is not kept. That the changed runner writes the same
+    was tried on 200,000 inputs, not on ten million.
+  - **Only the inputs behind the differences are kept.** What each of
+    the other ten million was answered is in no file. The 11,009 inputs
+    that were continued are not kept either.
+  - **The check holds the reports to the form they have now.** A change
+    to what the runner reports would need a change to it.
+  - **The older outputs under `build/` are as they were,** in
+    directories named the old way. Nothing was moved or removed.
+  - **Taking up a run that stopped, and counting different inputs
+    across runs, are not done.**
+  - **These inputs are now public.** Each is an instance of one of the
+    four differences that the ledger already describes, D0001 to D0004.
+    None stopped zlib or drew a report from a checker. That they bear
+    on nothing else is our reading.
