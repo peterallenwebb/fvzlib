@@ -9,7 +9,8 @@
     this decoder returns as decoded, the relation holds of it.
 
     The decoder follows the relation rule for rule, and was written to be
-    proven against it, not to be fast.
+    proven against it, not to be fast.  In one place it does not compute
+    as the relation's definitions do: the table of codes, [code_table].
 
     The relation takes a [reading], which fixes four choices.  The decoder
     takes the same four in a form it can compute with, which is [checks].
@@ -107,9 +108,39 @@ Fixpoint starts_with (prefix bits : list bool) : bool :=
   | p :: prefix', b :: bits' => Bool.eqb p b && starts_with prefix' bits'
   end.
 
-(** Every symbol of a code with its code, computed once for a block. *)
+(** Every symbol of a code with its code, computed once for a block.
+
+    The table is what [Deflate.code] gives each symbol:
+    [code_table_is] in [DeflateDecodeFacts.v] proves that.  It is not
+    computed by calling [Deflate.code].  That function works with natural
+    numbers, which are held as a count, and the value of a code of 15
+    bits can be 32,767.  Here the values are binary numbers, and the
+    smallest code of each length is worked out once for the table and not
+    again for every symbol. *)
+
+(** [next_code] of [Deflate.v], as a binary number. *)
+Fixpoint next_code_N (lens : list nat) (bits : nat) : N :=
+  match bits with
+  | 0 => 0%N
+  | S b => (2 * (next_code_N lens b + N.of_nat (bl_count lens b)))%N
+  end.
+
+(** [code_bits] of [Deflate.v], for a value that is a binary number. *)
+Definition code_bits_N (len : nat) (value : N) : list bool :=
+  rev (map (fun i => N.testbit value (N.of_nat i)) (seq 0 len)).
+
 Definition code_table (lens : list nat) : list (nat * option (list bool)) :=
-  map (fun s => (s, code lens s)) (seq 0 (length lens)).
+  let starts := map (next_code_N lens) (seq 0 (S (list_max lens))) in
+  map (fun s =>
+         (s, match nth s lens 0 with
+             | 0 => None
+             | len =>
+                 Some (code_bits_N len
+                         (nth len starts 0%N
+                          + N.of_nat (count_occ Nat.eq_dec (firstn s lens)
+                                        len)))
+             end))
+      (seq 0 (length lens)).
 
 Definition code_starts (bits : list bool) (entry : nat * option (list bool))
   : bool :=

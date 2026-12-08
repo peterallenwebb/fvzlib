@@ -353,7 +353,12 @@ side. zlib and the decoder of zlib's reading differed on none. Each of
 the 3974 differences between zlib and the decoder of the RFCs' reading
 is accounted for by R1a, R1b, R2 or R4, so the run found no fifth.
 [The record](../history/milestone-2.md#2026-12-07) has the count, the
-sources, the time and the disagreements.
+sources, the time and the disagreements. The run was made with the
+extracted program as it was on that day. On 2026-12-08 the
+decoder's table of codes was made faster, with a proof that it is the
+same table. So the Rocq decoders are the same functions as the ones the
+campaign's program was extracted from, and the program is another. The
+campaign was not run again.
 
 Whether criterion 8 is met is for the owner to say. Ten million inputs
 went through the extracted decoder, the run is recorded, and no
@@ -459,13 +464,27 @@ give one. The build catches all five without it: with each in place, a
 proof or a test vector of `spec/format` fails.
 [The record](../history/milestone-2.md#2026-12-06) has the detail.
 
+On 2026-12-08 the decoder's table of codes was changed. It had called
+`Deflate.code` for every symbol, which works in numbers held as a count
+and took two milliseconds for a code of 15 bits. It now works in binary
+numbers, in `DeflateDecode.v`, and `code_table_is` proves that the table
+is the one `Deflate.code` gives. `Deflate.v` did not change, and no
+theorem's statement did. The mutants were run again: of 1036, Rocq
+refuses 23 and writes the same program for 133, and of the 880 left the
+fixed set kills 779. The 101 that survive are 96 listed as the same
+decoders and the same 5 holes. One thing is lost and one gained. A
+change to `next_code`, `code_value` or `code` of `Deflate.v` no longer
+changes the decoders, so the fixed set no longer tests those three
+definitions through the mutants. And the codes are now computed in two
+ways, which a proof ties and of which one is tested against zlib.
+
 Whether criterion 9 is met is for the owner to say. By its words it is:
 every line of the three files is reached or listed, and every surviving
 mutant is listed as the same function or as a hole. Three things are
 known that the words do not show. The reasons a line cannot be reached,
 and the arguments that 96 mutants are the same decoders, are our reading
 and nothing checks them. And the check of the mutants is outside `make
-full`, since it takes 80 minutes with the fixed set as it is now, so a
+full`, since it takes about 45 minutes with the fixed set as it is now, so a
 change to the decoders or to the fixed set can leave the list stale
 until someone runs it.
 

@@ -105,7 +105,7 @@ Qed.
 Lemma code_in_table (lens : list nat) (s : nat) (c : list bool) :
   code lens s = Some c -> In (s, Some c) (code_table lens).
 Proof.
-  intro H. unfold code_table. apply in_map_iff. exists s.
+  intro H. rewrite code_table_is. apply in_map_iff. exists s.
   split; [now rewrite H|]. apply in_seq.
   apply code_some in H. destruct H as [H _].
   apply symbol_in_list in H. lia.

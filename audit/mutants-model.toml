@@ -20,6 +20,15 @@
 # Which of the two a mutant is, is our reading.  Nothing checks it.  A
 # mutant wrongly called the same would hide a hole for good.
 #
+# Since 2026-12-08 the decoder computes its table of codes in
+# DeflateDecode.v, with binary numbers, and no longer by calling
+# Deflate.code.  A change to next_code, code_value or code of Deflate.v
+# then leaves the decoders as they are, and is not a mutant of them.
+# What catches such a change is the proof that the table is what
+# Deflate.code gives, code_table_is, and not the fixed set.  Three
+# survivors in those definitions left this file, and the three that
+# took their place are in the definitions of DeflateDecode.v.
+#
 # A name is the file and the definition, then the place among the places
 # of that definition that can be changed, counted from 1, then the
 # change.  `tools/check_model_mutants.py --list` gives the line and the
@@ -183,14 +192,16 @@ names = [
 kind = "same"
 reason = """\
 The value given for a place past the end of a list, where the place is \
-never past the end: a symbol is below the number of lengths, a copy \
+never past the end: a symbol is below the number of lengths, the length \
+of a code is no more than the longest length and the list of smallest \
+codes has a place for each length up to that, a copy \
 reaches back no further than the output goes, the literal and length \
 code has more than 256 lengths, and each symbol of the code length code \
 is in the list that orders them. code_length_code with 20 for 19 gives \
 one more symbol, which has no code."""
 names = [
-  "Deflate.code_value 1: 0 to 1",
-  "Deflate.code 1: 0 to 1",
+  "DeflateDecode.code_table 2: 0 to 1",
+  "DeflateDecode.code_table 4: 0 to 1",
   "Deflate.copy 3: 0 to 1",
   "Deflate.position 1: 0 to 1",
   "DeflateZlibFacts.end_onlyb 3: 0 to 1",
@@ -201,11 +212,11 @@ names = [
 kind = "same"
 reason = """\
 The first value of each length of code becomes the old one plus two to \
-the power of the length. code_bits writes only the low bits of a value, \
-as many as the code is long, so the codes are the same."""
+the power of the length. code_bits_N writes only the low bits of a \
+value, as many as the code is long, so the codes are the same."""
 names = [
   "Deflate.bl_count 2: 0 to 1",
-  "Deflate.next_code 2: 0 to 1",
+  "DeflateDecode.next_code_N 2: 0 to 1",
 ]
 
 [[survivors]]

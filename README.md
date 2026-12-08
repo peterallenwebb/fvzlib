@@ -89,10 +89,10 @@ As of 2026-12-02.
   inflate code, and every full build checks that each of the other 317
   is [listed](tests/differential/inflate_unreached.txt) with a reason why
   these calls cannot run it. The reasons are our reading of the source,
-  which nothing checks. A check outside the build makes 1024 small
+  which nothing checks. A check outside the build makes 1036 small
   changes to the definitions the decoders are made of, one at a time, and
-  asks whether the fixed set notices. Of the 878 that change the
-  decoders it catches 777. The first run caught 602, and showed among
+  asks whether the fixed set notices. Of the 880 that change the
+  decoders it catches 779. The first run caught 602, and showed among
   other things that no input used twelve rows of the table of lengths or
   seven of the table of distances. Inputs were added for what it showed.
   The 101 that are left are [listed](audit/mutants-model.toml): 96 as the
@@ -187,7 +187,7 @@ every clause of every contract.
 
 Mutation testing is separate, since it takes most of an hour:
 `tools/in-container.sh make mutants JOBS=14`. So is mutation testing of
-the reference decoders, which takes about 80 minutes and needs `make
+the reference decoders, which takes about 45 minutes and needs `make
 differential` first: `tools/in-container.sh make model-mutants`.
 
 ## What is in the repository
@@ -1414,7 +1414,7 @@ day.
 | 6. Traceability | An entry for every sentence of section 3 of RFC 1951, section 2 of RFC 1950, and the manual's text for the two functions. No entry pending except for a stated later milestone. | Met. Every sentence has an entry, which the check enforces: 101 for RFC 1951, and 48 for RFC 1950 and the manual. Eleven are pending, each for a later milestone that its note states: compression, or the streaming model with its preset dictionaries. The last two that were pending for this milestone are done: the RFC's definition of a prefix code by a binary tree is written down in `PrefixTree.v`, the theorem `full_code_is_a_tree` ties it to the codes of the relation, and the RFC's example is a test vector. The theorem is proven in one direction, from a full list of lengths to a tree. Since later that day each pending entry names what it waits for, and the check fails if that work is marked closed in `trace/waits.toml`. |
 | 7. A differential test in every full build | The fixed set, and the harness that runs it on three builds of zlib and on `puff`. No disagreement outside the table of differences, and no report from the checkers. | For the owner to say. By its words it is met: the set has inputs from each of the four sources named, 1851 of raw Deflate and 1109 of the zlib stream, and no decoder disagrees outside the table. What the words do not show: the streams of raw Deflate that zlib made are seventeen, the generator follows the rules as we read them, and no input is large. |
 | 8. A campaign of at least ten million inputs | A recorded run: the count, the sources, the time, and every disagreement. Not met if the run is shorter, or a disagreement is unexplained. | For the owner to say. Ten million inputs were run, no input stopped a program of zlib's side, and no disagreement is unexplained. But 7,971,108 of them have different bytes, and the criterion does not say whether a repeat counts. |
-| 9. Two checks on the test itself | Coverage of zlib's inflate code and the surviving mutants of the model, with a check that fails if a line is neither reached nor listed with a reason, or a survivor is unlisted. | For the owner to say. By its words it is met: of 1026 lines 709 are reached and 317 are listed, and all 101 surviving mutants are listed. What the words do not show: the reasons, and the arguments that 96 survivors are the same decoders, are our reading. And the check of the mutants is outside `make full`, since it takes 80 minutes. |
+| 9. Two checks on the test itself | Coverage of zlib's inflate code and the surviving mutants of the model, with a check that fails if a line is neither reached nor listed with a reason, or a survivor is unlisted. | For the owner to say. By its words it is met: of 1026 lines 709 are reached and 317 are listed, and all 101 surviving mutants are listed. What the words do not show: the reasons, and the arguments that 96 survivors are the same decoders, are our reading. And the check of the mutants is outside `make full`, since it takes about 45 minutes. |
 | 10. Every disagreement found, classified | Checked by the ledger. | Met. What was found is four places where zlib departs from the RFC as we read it, and each is a row of the table of differences and an entry of the ledger, D0001 to D0004. What the RFCs and the manual leave open is in the reading notes. No defect in zlib was found, so the ledger has no new finding. The entries record differences. They do not say whether zlib or the RFC is at fault, and nothing has been reported upstream. |
 | 11. A review guide | It exists before the milestone closes. | Met. [The guide](docs/reviews/deflate-specification-guide.md) exists. No one has made the review. |
 
@@ -1450,15 +1450,15 @@ day.
    runs it.
 6. **No review.** The 903 lines of trusted reading have been read only
    by their author.
-7. **The reference decoder is slow on long codes, and the cause is
-   known and not mended.** A code of 15 bits costs two milliseconds in
-   each decoder, because the codes are worked out in numbers held as a
-   count. A faster table of codes was tried outside the build and is
-   not proven.
-8. **The campaign ran at half the speed of its pilot on the same
+7. **The campaign ran at half the speed of its pilot on the same
    inputs,** and that is not explained. One thing was found since:
    sixteen copies of the extracted program at once do no more work than
-   eight.
+   eight. The runner now starts one process for each core.
+8. **The campaign of ten million was run with the extracted program as
+   it was then.** On 2026-12-08 the decoder's table of codes was made
+   faster, with a proof that it is the same table, so the Rocq decoders
+   are the same functions and the program is another. The campaign was
+   not run again.
 
 No criterion is now unmet as it is worded. Items 1, 2 and 3 are
 decisions. The others would be carried forward.

@@ -23,8 +23,8 @@
 #                 small ways and check that the differential test fails
 #                 for each, or that the mutant is listed in
 #                 audit/mutants-model.toml.  Needs `make` and `make
-#                 differential` first.  Took between 30 and 80 minutes
-#                 in six runs, eight at a time on sixteen processors, so
+#                 differential` first.  Takes about 45 minutes, and took
+#                 up to 80, eight at a time on sixteen processors, so
 #                 `make full` does not run it.  JOBS sets how many at a
 #                 time.
 #   make clean    remove build products

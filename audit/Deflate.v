@@ -9,6 +9,7 @@ From fvzlib.format Require Import DeflateDecodeFacts DeflateDecodeTests
   DeflateDecodeComplete DeflateDecodeContinued DeflateStreamFacts
   PrefixTreeFacts PrefixTreeTests.
 
+Print Assumptions DeflateDecodeFacts.code_table_is.
 Print Assumptions DeflateDecodeFacts.inflate_as_decoded.
 Print Assumptions DeflateDecodeFacts.rfc_checks_follow.
 Print Assumptions DeflateDecodeFacts.inflate_decoded.

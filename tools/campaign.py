@@ -428,7 +428,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--inputs", type=int, default=20000)
     parser.add_argument("--seed", type=int, default=1)
-    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    # Half the processors the system counts, as tools/check_model_mutants.py
+    # takes.  On the laptop that counts each of its 8 cores twice, 16 copies
+    # of the extracted program at once were measured on 2026-12-07 to do no
+    # more work than 8.
+    parser.add_argument("--jobs", type=int,
+                        default=max(1, (os.cpu_count() or 2) // 2))
     parser.add_argument("--swap", action="store_true")
     args = parser.parse_args()
     for build in BUILDS:
@@ -459,8 +464,8 @@ def main():
 
     shards = [(KINDS[n % 2], args.seed, n // 2, SHARD, args.swap)
               for n in range(math.ceil(args.inputs / SHARD))]
-    say(f"seed {args.seed}: {len(shards)} shards of {SHARD} inputs, on "
-        f"{args.jobs} processors")
+    say(f"seed {args.seed}: {len(shards)} shards of {SHARD} inputs, "
+        f"{args.jobs} processes at a time")
     if args.swap:
         say("A TEST OF THE SCRIPT: the decoder of the RFCs' reading is "
             "taken for the decoder of zlib's reading")

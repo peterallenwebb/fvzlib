@@ -2299,3 +2299,69 @@ Later again the same day, the decoder:
     not taken apart: shared cores, the cache, memory, or the clock.
   - **It does not explain why the long run went at half the pace of its
     pilot.** Both ran 16 processes.
+
+## 2026-12-08
+
+- **The decoder's table of codes is made faster, with a proof that it is
+  the same table.** Begun late on 2026-12-07, after the look of that day
+  found the cause. `Deflate.v` is not changed, and no theorem's
+  statement is.
+  - **`code_table`, in `DeflateDecode.v`,** no longer calls
+    `Deflate.code` for each symbol. It works the values out in binary
+    numbers, and the smallest code of each length once for the table.
+  - **`code_table_is`, in `DeflateDecodeFacts.v`,** proves that the
+    table is what `Deflate.code` gives each symbol, for every list of
+    lengths. It and the three lemmas under it are about fifty lines. It
+    depends on no axiom. The two proofs that had unfolded the table,
+    `code_table_ok` and `code_in_table`, use it.
+  - **`make differential` passes with it.** Rocq's kernel checks the
+    changed decoders on every input of the fixed set as before, and
+    every answer is as it was required to be.
+  - **What it gains,** for the extracted program in one process:
+
+    | Inputs | Before | After |
+    |---|---|---|
+    | The 264 generated streams of the fixed set | 10.1 s | 1.4 s |
+    | 1583 other inputs of the fixed set | 11.1 s | 10.9 s |
+    | 4000 inputs of the campaign, raw Deflate | 38.5 s | 18.1 s |
+    | 4000 inputs of the campaign, zlib streams | 52.8 s | 51.9 s |
+
+    `make differential` takes 290 seconds, where it took 356.
+  - **The extracted program is another program.** 2220 lines, where it
+    was 2084, and another SHA-256. Binary numbers are extracted as the
+    data type Rocq defines, like everything else in it.
+  - **The mutants were run twice.** 1036 mutants, where there were
+    1024. Rocq refuses 23 and writes the same program for 133. Of the
+    880 left the fixed set kills 779: 774 by an answer, 3 by an error
+    of the program and 2 by time. 101 survive, 96 listed as the same
+    decoders and the 5 holes that inputs cannot mend. The first run
+    took 46 minutes and failed, as it should: three survivors were new
+    and three listed ones were gone. The second, against the list as
+    changed, took 42 minutes and passed. The run took 80 minutes
+    before.
+  - **Three survivors took the place of three.** A change to
+    `next_code`, `code_value` or `code` of `Deflate.v` now leaves the
+    decoders as they are, so it is no mutant of them. The three in the
+    new definitions are the same kinds: a first value that is one too
+    large and falls outside the bits written, and two values for places
+    past the end of a list that is never read past its end.
+  - **The campaign's runner starts one process for each core,** and not
+    for each of the two that the system counts in a core, after what
+    was measured on 2026-12-07.
+- **Limits.**
+  - **The fixed set no longer tests three definitions of `Deflate.v`
+    through the mutants:** `next_code`, `code_value` and `code`. Before,
+    six changes to them were killed by the fixed set. Now such a change
+    breaks the proof of `code_table_is`, which the build would refuse.
+    That was not tried.
+  - **The campaign of ten million is a record of the program as it
+    was.** The Rocq decoders are the same functions, by the lemma. The
+    program is not the same program, and the campaign was not run
+    again.
+  - **The three new survivors are the same decoders by our reading,**
+    as the 93 others are. Two of the three arguments are what the proof
+    of `code_table_is` shows, and nothing states them as theorems.
+  - **Where the rest of the decoders' time goes is still not known.**
+    The zlib streams of the campaign take as long as they did.
+  - **Half the processors is right for this laptop.** On a machine that
+    counts each core once it would use half of them.

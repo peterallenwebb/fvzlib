@@ -311,3 +311,17 @@ recommendations.
   with eight cores.
 
 Still open: items 1, 3 and 5 to 7, and the mending under item 4.
+
+## Follow-up on 2026-12-08
+
+- **Item 4, mended.** The decoder's table of codes works in binary
+  numbers, and `code_table_is` proves it is the table `Deflate.code`
+  gives. The lemma and what it needs are about fifty lines. The
+  generated streams of the fixed set decode in 1.4 seconds where they
+  took 10.1, the mutant run takes about 45 minutes where it took 80, and
+  a sample of the campaign takes 23% less. One thing was given up for
+  it: changes to three definitions of `Deflate.v` no longer change the
+  decoders, so the mutants no longer test those through the fixed set.
+  The proof does.
+
+Still open: items 1, 3 and 5 to 7.

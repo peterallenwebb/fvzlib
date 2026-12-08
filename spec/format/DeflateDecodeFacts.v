@@ -22,7 +22,7 @@
 
     This file may depend on the Rocq standard library and Layer 1 only. *)
 
-From Stdlib Require Import ZArith List PeanoNat Bool Lia.
+From Stdlib Require Import ZArith NArith List PeanoNat Bool Lia.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode.
 Import ListNotations.
 
@@ -129,10 +129,62 @@ Proof.
   cbn [length skipn app]. f_equal. now apply IH.
 Qed.
 
+(** ** The table of codes
+
+    The decoder computes the table with binary numbers.  It is the table
+    that [Deflate.code] gives, which computes with natural numbers. *)
+
+(** A bit of a natural number is the same bit of it as a binary number. *)
+Lemma testbit_of_nat (i : nat) :
+  forall a, N.testbit (N.of_nat a) (N.of_nat i) = Nat.testbit a i.
+Proof.
+  induction i as [|i IH]; intro a.
+  - change (N.of_nat 0) with 0%N. cbn [Nat.testbit].
+    pose proof (Nat.div2_odd a) as H.
+    assert (E : N.of_nat a
+                = (2 * N.of_nat (Nat.div2 a) + N.b2n (Nat.odd a))%N).
+    { destruct (Nat.odd a); cbn [Nat.b2n N.b2n] in *; lia. }
+    rewrite E. apply N.testbit_0_r.
+  - rewrite Nat2N.inj_succ, <- N.testbit_div2, <- Nat2N.inj_div2.
+    cbn [Nat.testbit]. apply IH.
+Qed.
+
+Lemma next_code_N_is (lens : list nat) (bits : nat) :
+  next_code_N lens bits = N.of_nat (next_code lens bits).
+Proof.
+  induction bits as [|b IH]; cbn [next_code_N next_code]; [reflexivity|].
+  rewrite IH. lia.
+Qed.
+
+Lemma code_bits_N_is (len value : nat) :
+  code_bits_N len (N.of_nat value) = code_bits len value.
+Proof.
+  unfold code_bits_N, code_bits, number_bits. f_equal.
+  apply map_ext. intro i. apply testbit_of_nat.
+Qed.
+
+(** The table the decoder computes is the code of each symbol, as
+    [Deflate.code] has it. *)
+Lemma code_table_is (lens : list nat) :
+  code_table lens = map (fun s => (s, code lens s)) (seq 0 (length lens)).
+Proof.
+  unfold code_table. apply map_ext_in. intros s Hs.
+  apply in_seq in Hs. f_equal. unfold code, code_value.
+  destruct (nth s lens 0) as [|l] eqn:E; [reflexivity|].
+  assert (Hmax : S l <= list_max lens).
+  { assert (H : Forall (fun k => k <= list_max lens) lens)
+      by (apply list_max_le, Nat.le_refl).
+    rewrite Forall_forall in H. rewrite <- E. apply H, nth_In. lia. }
+  rewrite (nth_indep _ 0%N (next_code_N lens 0))
+    by (rewrite length_map, length_seq; lia).
+  rewrite map_nth, seq_nth by lia. cbn [Nat.add].
+  rewrite next_code_N_is, <- Nat2N.inj_add, code_bits_N_is. reflexivity.
+Qed.
+
 Lemma code_table_ok (lens : list nat) (s : nat) (c : option (list bool)) :
   In (s, c) (code_table lens) -> c = code lens s.
 Proof.
-  unfold code_table. rewrite in_map_iff. intros [x [E _]].
+  rewrite code_table_is, in_map_iff. intros [x [E _]].
   now inversion E.
 Qed.
 
