@@ -164,6 +164,11 @@ columns: what the RFC says, what zlib does, and which of the two the
 acceptance set for zlib follows. A difference that the manual documents
 is a leniency. One that it does not is a finding for the ledger.
 
+On 2026-12-07 the ledger got its four entries, D0001 to D0004, one for
+each row of the table. They are of a class of their own, for
+differences, beside the findings: none of the four is known to be a
+fault of zlib, and the entries do not say that one is.
+
 ### 5. A specification of `uncompress`
 
 A Layer 2 relation for `uncompress` and `uncompress2`, in terms of the
@@ -474,9 +479,8 @@ until someone runs it.
 | 11 | A review guide for the new specification text | It exists before the milestone closes | |
 
 Where each of the eleven stood on 2026-12-07 is in
-[the README](../../README.md#where-each-exit-criterion-stands). Six are
-met as worded. Criteria 4 and 10 are not, and 7, 8 and 9 are for the
-owner to say.
+[the README](../../README.md#where-each-exit-criterion-stands). Eight
+are met as worded, and 7, 8 and 9 are for the owner to say.
 
 Criterion 10 needs a word. A disagreement between zlib and the model is
 one of four things, and each has a place:

@@ -267,6 +267,15 @@ as follows.
 - **[T0001](../ledger/T0001-goto-elimination.md), not relied on.** It is
   about goto, and `adler32.c` has none.
 
+The ledger also holds four differences between zlib's `inflate` and RFC
+1951, recorded on 2026-12-07:
+[D0001](../ledger/D0001-inflate-literal-code-of-end-of-block-only.md),
+[D0002](../ledger/D0002-inflate-distance-code-lengths-all-zero.md),
+[D0003](../ledger/D0003-inflate-more-than-30-distance-codes.md) and
+[D0004](../ledger/D0004-inflate-length-code-284-as-258.md). Each is about
+which Deflate streams `inflate` accepts. `adler32.c` reads no Deflate
+stream, and the claim does not rely on any of them.
+
 ## Evidence beside the proofs
 
 None of this is proof. It bears on whether the specifications are right and

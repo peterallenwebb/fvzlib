@@ -104,8 +104,8 @@ As of 2026-12-02.
   Each difference is proven real: there are bytes that one definition
   takes and the other does not. The milestone is not closed.
   [Where each of its eleven exit criteria stands](#where-each-exit-criterion-stands)
-  is set out below: six are met as worded, two are not, and three are
-  for the owner to say.
+  is set out below: eight are met as worded, and three are for the
+  owner to say.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md), and
@@ -198,7 +198,7 @@ differential` first: `tools/in-container.sh make model-mutants`.
 | `spec/api/` | Layer 2. API behavior. Depends on Layer 1 only. |
 | `proofs/` | Layers 3 and 4. C contracts and the VST proofs that the code meets them. `proofs/adler32` is the one file done so far, `proofs/adler32_client` is a whole program that calls it, and `proofs/lib` holds what the proofs share. `proofs/zlib.mk` holds the flags under which zlib sources are given to the verifier. |
 | `claims/` | What is claimed, one file per claim, each with a list of what it refers to that the build checks. So far `adler32.md`. |
-| `ledger/` | Findings about zlib, and obligations about program transformations with the status of each, one file each |
+| `ledger/` | Findings about zlib, differences between zlib and the RFCs that the manual does not document, and obligations about program transformations with the status of each, one file each |
 | `trace/` | Traceability from source sentences to definitions and theorems |
 | `audit/` | What the checks compare against. See the list below. |
 | `upstream/zlib/` | Pristine zlib 1.4, a git submodule pinned to the release commit |
@@ -1396,23 +1396,23 @@ made private first.** A doubtful case is held back.
 #### Where each exit criterion stands
 
 Written on 2026-12-07. The milestone is not closed, and closing it is the
-owner's decision. Work has been done on all eleven criteria. Six are met
-as worded, two are not, and three are for the owner to say. Criterion 6
-was among those not met when this was first written, and was met later
-the same day.
+owner's decision. Work has been done on all eleven criteria. Eight are
+met as worded, and three are for the owner to say. Criteria 4, 6 and 10
+were not met when this was first written, and were met later the same
+day.
 
 | Criterion | As set | State |
 |---|---|---|
 | 1. The format as a relation | The relation for Deflate and for the zlib wrapper, in Layer 1, as definitions only, with its size recorded. Not met if it depends on anything but the standard library and the Adler-32 definitions. | Met. `Deflate.v` is 485 lines and `ZlibStream.v` is 189, and the layer check passes. Beside the standard library they rest on the definitions of a byte and of Adler-32 from Milestone 1. `ZlibStream.v` also rests on the 77 lines of `DeflateZlib.v`, for the stream as zlib reads it. |
 | 2. An executable decoder | A decoder with four outcomes: decoded, invalid, incomplete, and needs a dictionary. Test vectors computed at build time. Not met if any outcome is left unspecified for some input. | Met. There is a decoder for each of the two readings, of raw Deflate and of the zlib stream. Each is a function that answers for every input, with three outcomes for raw Deflate and the fourth for the zlib stream, and the build computes test vectors for each. What the answers mean is proven: decoded as under criterion 3, invalid only if no stream begins with the bytes, incomplete for every beginning of a stream, and a dictionary exactly when the header names one. For bytes that begin no stream and end early, the decoder alone fixes whether the answer is invalid or incomplete. |
 | 3. A theorem that ties the two | In both directions, depending on no axiom. One direction alone is half met. | Met. `inflate_exactly_all`, `zlib_inflate_exactly_all`, `decode_zlib_exactly_all` and `decode_zlib_1_4_exactly_all`, one for each decoder. Each is an equivalence: the decoder answers decoded, with all the bytes used, exactly when the relation says the bytes are a stream for that data. The assumption audit finds no axiom under any of them. |
-| 4. The acceptance set of zlib 1.4 | The set, and a theorem stating exactly how it differs from the RFC's. Checked by the assumption audit, and by the table of differences with a ledger entry for each difference the manual does not document. Not met if a known difference is described in prose only. | **Not met as worded.** The set is a definition, zlib's reading in `DeflateZlib.v`. Four lemmas say exactly how its four fields differ from the RFC's, and for each there are bytes proven to be a stream under one reading and not under the other. No difference is in prose only. But the manual documents none of the four, and no ledger entry is written. Also, `common_is_both`, which says what streams the two readings share, is proven in one direction only. That zlib accepts exactly this set is evidence from the tests and not a proof. |
+| 4. The acceptance set of zlib 1.4 | The set, and a theorem stating exactly how it differs from the RFC's. Checked by the assumption audit, and by the table of differences with a ledger entry for each difference the manual does not document. Not met if a known difference is described in prose only. | Met. The set is a definition, zlib's reading in `DeflateZlib.v`. Four lemmas say exactly how its four fields differ from the RFC's, and for each there are bytes proven to be a stream under one reading and not under the other. The manual documents none of the four, and each has a ledger entry: [D0001](ledger/D0001-inflate-literal-code-of-end-of-block-only.md), [D0002](ledger/D0002-inflate-distance-code-lengths-all-zero.md), [D0003](ledger/D0003-inflate-more-than-30-distance-codes.md) and [D0004](ledger/D0004-inflate-length-code-284-as-258.md). What the words do not show: `common_is_both`, which says what streams the two readings share, is proven in one direction only. And that zlib accepts exactly this set is evidence from the tests and not a proof. |
 | 5. A specification of `uncompress` and `uncompress2` | Relations in Layer 2, with theorems that the specification can be met and that it fixes the result. | Met. `Uncompress.v`, 152 lines, has a relation for each function. `uncompress2_reference_meets_spec` and `uncompress_reference_meets_spec` show that each can be met. `uncompress2_spec_deterministic` shows that for a source that begins with a stream, a memory error aside, a call of `uncompress2` gives back one thing. The audit finds no axiom. For a source that begins with no stream the relation allows either of two errors. Two choices in it, reading notes Z3 and Z4, wait for the owner. |
 | 6. Traceability | An entry for every sentence of section 3 of RFC 1951, section 2 of RFC 1950, and the manual's text for the two functions. No entry pending except for a stated later milestone. | Met. Every sentence has an entry, which the check enforces: 101 for RFC 1951, and 48 for RFC 1950 and the manual. Eleven are pending, each for a later milestone that its note states: compression, or the streaming model with its preset dictionaries. The last two that were pending for this milestone are done: the RFC's definition of a prefix code by a binary tree is written down in `PrefixTree.v`, the theorem `full_code_is_a_tree` ties it to the codes of the relation, and the RFC's example is a test vector. The theorem is proven in one direction, from a full list of lengths to a tree. |
 | 7. A differential test in every full build | The fixed set, and the harness that runs it on three builds of zlib and on `puff`. No disagreement outside the table of differences, and no report from the checkers. | For the owner to say. By its words it is met: the set has inputs from each of the four sources named, 1851 of raw Deflate and 1109 of the zlib stream, and no decoder disagrees outside the table. What the words do not show: the streams of raw Deflate that zlib made are seventeen, the generator follows the rules as we read them, and no input is large. |
 | 8. A campaign of at least ten million inputs | A recorded run: the count, the sources, the time, and every disagreement. Not met if the run is shorter, or a disagreement is unexplained. | For the owner to say. Ten million inputs were run, no input stopped a program of zlib's side, and no disagreement is unexplained. But 7,971,108 of them have different bytes, and the criterion does not say whether a repeat counts. |
 | 9. Two checks on the test itself | Coverage of zlib's inflate code and the surviving mutants of the model, with a check that fails if a line is neither reached nor listed with a reason, or a survivor is unlisted. | For the owner to say. By its words it is met: of 1026 lines 709 are reached and 317 are listed, and all 101 surviving mutants are listed. What the words do not show: the reasons, and the arguments that 96 survivors are the same decoders, are our reading. And the check of the mutants is outside `make full`, since it takes 80 minutes. |
-| 10. Every disagreement found, classified | Checked by the ledger. | **Not met as worded.** What was found is sorted in the documents: the four differences are in the table, and what the RFCs and the manual leave open is in the reading notes. No defect in zlib was found. But the ledger has no entry from this milestone, and by criterion 4 it owes four. |
+| 10. Every disagreement found, classified | Checked by the ledger. | Met. What was found is four places where zlib departs from the RFC as we read it, and each is a row of the table of differences and an entry of the ledger, D0001 to D0004. What the RFCs and the manual leave open is in the reading notes. No defect in zlib was found, so the ledger has no new finding. The entries record differences. They do not say whether zlib or the RFC is at fault, and nothing has been reported upstream. |
 | 11. A review guide | It exists before the milestone closes. | Met. [The guide](docs/reviews/deflate-specification-guide.md) exists. No one has made the review. |
 
 #### How far its question is answered
@@ -1432,13 +1432,13 @@ the same day.
 
 #### Open before it closes
 
-1. **Four ledger entries,** one for each row of the
-   [table of differences](docs/design/deflate-differences.md). Criteria 4
-   and 10 wait for them. How they are to be framed is not decided.
-2. **Criteria 7, 8 and 9 are for the owner to say.** For 8 the question
+1. **Criteria 7, 8 and 9 are for the owner to say.** For 8 the question
    is whether an input that repeats another counts.
-3. **Two choices in the specification of `uncompress` wait for the
+2. **Two choices in the specification of `uncompress` wait for the
    owner:** reading notes Z3 and Z4.
+3. **Whether to report the four differences to zlib's maintainers** is
+   not decided. The ledger entries D0001 to D0004 say that nothing has
+   been sent.
 4. **Two theorems have no converse.** `common_is_both`, and
    `full_code_is_a_tree`: that the codes of every tree have lengths that
    are full is not proven.
@@ -1452,8 +1452,8 @@ the same day.
    block declares. And the campaign ran at half the speed of its pilot
    on the same inputs.
 
-Item 1 stands between the milestone and its criteria as they are
-worded. Items 2 and 3 are decisions. The others would be carried forward.
+No criterion is now unmet as it is worded. Items 1, 2 and 3 are
+decisions. The others would be carried forward.
 
 ## Related work
 

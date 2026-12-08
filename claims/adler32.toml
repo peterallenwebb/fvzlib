@@ -128,3 +128,23 @@ note = "About cost. The claim says nothing about termination or cost."
 entry = "T0001"
 role = "not relied on"
 note = "About goto. adler32.c has none."
+
+[[ledger]]
+entry = "D0001"
+role = "not relied on"
+note = "About which Deflate streams inflate accepts: a literal and length code with one symbol. adler32.c reads no Deflate stream."
+
+[[ledger]]
+entry = "D0002"
+role = "not relied on"
+note = "About which Deflate streams inflate accepts: distance code lengths that are all zero. adler32.c reads no Deflate stream."
+
+[[ledger]]
+entry = "D0003"
+role = "not relied on"
+note = "About which Deflate streams inflate accepts: more than 30 distance codes. adler32.c reads no Deflate stream."
+
+[[ledger]]
+entry = "D0004"
+role = "not relied on"
+note = "About which Deflate streams inflate accepts: length code 284 as length 258. adler32.c reads no Deflate stream."

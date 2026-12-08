@@ -48,6 +48,25 @@ In `inflate.c` the test for more than 30 distance codes, and for more than
 defined. So the manual says that a more permissive inflate can be built.
 It does not say what the default refuses.
 
+## In the ledger
+
+The specification of the milestone says that a difference the manual
+does not document goes in the ledger. By the table that is all four, and
+since 2026-12-07 each has an entry. The entries are of a class of their
+own, D for difference. They are not filed as findings, since none is
+known to be a fault of zlib.
+
+| | Entry |
+|---|---|
+| R1a | [D0001](../../ledger/D0001-inflate-literal-code-of-end-of-block-only.md) |
+| R1b | [D0002](../../ledger/D0002-inflate-distance-code-lengths-all-zero.md) |
+| R2 | [D0003](../../ledger/D0003-inflate-more-than-30-distance-codes.md) |
+| R4 | [D0004](../../ledger/D0004-inflate-length-code-284-as-258.md) |
+
+Each gives the text of the RFC, the lines of zlib's source, the input
+that shows the difference with what each decoder answers, and where the
+definitions state it.
+
 ## Where each row is stated
 
 | | The field of the reading | The lemma that says exactly how the fields differ |
@@ -110,6 +129,11 @@ It is evidence, not proof.
   kept as test code. It was repeated on one of the two sets of inputs
   with the definition of `DeflateZlibFacts.v`, and
   [the record](../history/milestone-2.md) has the result.
+- **In a campaign of ten million inputs,** run on 2026-12-06 and
+  2026-12-07, zlib and the decoder under zlib's reading differed on
+  none. zlib and the decoder under the RFC's reading differed on 3974,
+  each accounted for by rows of this table.
+  [The record](../history/milestone-2.md#2026-12-07) has the counts.
 
 ## Not differences
 
@@ -173,9 +197,6 @@ it, as both definitions say.
 
 ## What is missing
 
-- **Ledger entries.** The specification says that a difference the manual
-  does not document is a finding for the ledger. By the table that is all
-  four. None is written yet.
 - **The converse of `common_is_both`:** that bytes which are a stream
   under both readings, for the same data, are a stream under `common`.
   The theorem about the decoder is now proven in both directions, and

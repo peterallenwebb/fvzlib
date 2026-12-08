@@ -2128,3 +2128,46 @@ Later again the same day, the decoder:
     streaming model or compression.
   - **The mutants of the model were not run again.** No file that the
     decoders are computed from was changed.
+- **The four ledger entries of criteria 4 and 10 are written.** Later
+  again the same day. One for each row of the table of differences:
+  D0001 for R1a, D0002 for R1b, D0003 for R2 and D0004 for R4.
+  - **They are a class of their own, D for difference,** beside F for
+    findings and T for obligations about transformations. A finding
+    says zlib is at fault. Of these four we do not know that, and for
+    three of them the RFC is silent and the difference is from our
+    reading of it.
+  - **What an entry has.** The text of the RFC. The lines of
+    `inflate.c` or `inftrees.c`, quoted. What the manual says, which is
+    nothing, or for D0003 the name of a build option. The input of the
+    fixed set that shows the difference, in hexadecimal, with what
+    zlib, `puff` and both of our decoders answer. The definition, the
+    lemma that says exactly how the readings differ, and the examples
+    proven of the witness. An assessment, and what is not known.
+  - **The claim for `adler32.c` lists each as not relied on,** since the
+    check of the claim asks that every entry of the ledger be listed.
+    The check was not changed.
+  - **The table of differences links the entries,** and has the
+    campaign of ten million among its evidence.
+  - **The account in the README** now has criteria 4 and 10 as met as
+    worded. Eight are, none is unmet, and three are for the owner to
+    say.
+  - **A count in the review guide was wrong since the commit before.**
+    It said four entries of `trace/deflate.toml` are pending, and two
+    are. It is put right.
+- **Limits.**
+  - **The entries say nothing new.** Each restates what the table, the
+    reading notes and the tests already had, in one place. Nothing was
+    run for them but the checks.
+  - **What the source does was read, not proven.** The line numbers
+    were looked up in the pinned tree. That the lines do what an entry
+    says rests on the tests and on our reading.
+  - **The assessments are ours and unreviewed:** that none is a safety
+    matter as far as was seen, and what each means for another decoder
+    or compressor. We know of no compressor that makes such streams,
+    and did not look for one.
+  - **Nothing has been reported to zlib's maintainers,** and whether to
+    report is not decided.
+  - **The class D is the author's choice of framing.** It was proposed
+    before the work and the owner said to start.
+  - **"Met as worded" for criteria 4 and 10 is by the author's
+    reading.** The milestone is not closed.
