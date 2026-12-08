@@ -357,8 +357,18 @@ sources, the time and the disagreements. The run was made with the
 extracted program as it was on that day. On 2026-12-08 the
 decoder's table of codes was made faster, with a proof that it is the
 same table. So the Rocq decoders are the same functions as the ones the
-campaign's program was extracted from, and the program is another. The
-campaign was not run again.
+campaign's program was extracted from, and the program is another.
+
+The campaign was therefore run again on 2026-12-08, with the program as
+it now is: the same ten million inputs, 8 processes at a time, in
+16,617 seconds. That is 4 hours and 37 minutes, and 602 inputs a
+second. Every count in its report is the count of the first run, and
+the 3974 inputs behind the differences are the same inputs.
+[The record](../history/milestone-2.md#2026-12-08) sets the two runs
+side by side. It adds no input: what is new is the program the inputs
+went through. Why the first run took 2.8 times as long is not found.
+The faster table and the smaller number of processes account for a
+factor of about 1.4.
 
 Whether criterion 8 is met is for the owner to say. Ten million inputs
 went through the extracted decoder, the run is recorded, and no

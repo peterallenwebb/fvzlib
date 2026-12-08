@@ -2428,3 +2428,84 @@ Later again the same day, the decoder:
   - **The guess beforehand was wrong.** The three listed survivors were
     expected to break nothing, being the same decoders. Each breaks a
     proof in two files or more.
+- **The campaign of ten million was run again, on the program as it now
+  is.** Later again the same day. Criterion 8. It gave the same count on
+  every line as the run of 2026-12-07, and so found nothing: no input
+  stops a program of zlib's side, zlib and the decoder of zlib's reading
+  differ on none, and the 3974 differences from the RFCs' reading are
+  the same 3974. No definition, proof or tool is changed.
+- **Why.** The run of 2026-12-07 was made with the program extracted
+  before the decoder's table of codes was changed. `code_table_is` says
+  the Rocq decoders are the same functions, but the campaign trusts
+  extraction, and the extracted program is another one.
+- **The run.**
+  - **10,000,000 inputs, seed 1,** in 5000 shards of 2000, 8 processes
+    at a time. `tools/campaign.py` at commit `a8b9db6`, with no change
+    in the tree before the run or after it. The extracted program is
+    the one that `make differential` built and checked: 2220 lines,
+    SHA-256
+    `de4954bae9a7392c3f3aca805718a51e53c61a21814cddd5ff11c3adb761d361`.
+  - **It began at 11:10 and ended at 15:47,** local time. It was run
+    once, from beginning to end.
+  - **The inputs are those of the first run.** 162 seeds of 11,918
+    bytes and 171 of 39,833, as before, and the same seed for the
+    generators. 7,971,108 inputs have different bytes, as before.
+- **Set beside the first run.**
+  - **The reports differ in four lines:** the count of processes, the
+    program's SHA-256, and the two lines with times. The other 53 lines
+    are the same, and they hold every count: what zlib answered, each
+    of zlib's messages, each kind of disagreement, the differences by
+    the known difference that accounts for them, and the 11,009 inputs
+    continued three ways.
+  - **The inputs behind the differences are the same.** Each run writes
+    the 3974 inputs on which zlib and the decoder of the RFCs' reading
+    differ, with what was answered: 3210 of raw Deflate and 764 zlib
+    streams. As sets the two runs wrote the same.
+  - **So what the record of 2026-12-07 says the run found, this run
+    found too,** number for number. It is not repeated here.
+- **Before the run, a pilot of 200,000 inputs,** the same as the first
+  run's pilot. The same count on every line, the same 78 inputs behind
+  the differences, in 340 seconds where the first took 462.
+- **The time.** 16,617 seconds, which is 4 hours and 37 minutes, and
+  602 inputs a second. The first run took 46,765. The decoders took
+  131,291 processor seconds, 13 milliseconds an input where they took
+  74, and zlib's side 1334 where it took 4069.
+  - **This run kept the pace of its pilot.** The pilot went at 588
+    inputs a second and the run at 602. Each half million took between
+    824 and 836 seconds.
+  - **Why the first run did not is still not found.** It went at half
+    the pace of its pilot. Three things differ between the two runs:
+    the program, 8 processes where there were 16, and the hours of the
+    day. Which of them it was is not known. The faster table and the 8
+    processes were measured on samples to gain a factor of about 1.4
+    together, which is what the two pilots show. The two long runs
+    differ by 2.8.
+- **Limits.**
+  - **It adds no input.** These are the ten million of the first run,
+    of which 7,971,108 differ. The two runs are not twenty million
+    inputs. What is new is the program they went through.
+  - **What was compared between the runs is counts, and the 3974 inputs
+    behind the differences.** What each of the other inputs was
+    answered is not kept by either run. Within each run, every input's
+    answer was compared with zlib's.
+  - **The first limit of the earlier record is now tried, in part.**
+    It said that seed 1 was not shown to give the same counts again on
+    the whole run. It does, with another program and another number of
+    processes.
+  - **A run writes where the run before it wrote.** The script names
+    its output by the seed and the count, so this run would have
+    replaced the first run's report. The first run's output was copied
+    to `build/campaign-first/` before. The script is not changed, and
+    would do the same again.
+  - **Neither run's output is in the tracked tree.** Both are under
+    `build/`. This record has the counts.
+  - **The run was made once.** What else the laptop was doing in those
+    hours was not recorded. The script cannot take up a run that
+    stopped.
+  - **The other limits of the record of 2026-12-07 stand:** few of the
+    zlib streams are decoded, the inputs stay near 333 seeds, nothing
+    ties the program to the Rocq decoders outside the fixed set but
+    extraction, `uncompress` is given room to spare, and nothing from
+    the run is in the build.
+  - **Whether criterion 8 is met is for the owner to say,** as before.
+    The question of the repeated inputs is the same.

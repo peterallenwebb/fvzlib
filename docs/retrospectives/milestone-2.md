@@ -324,5 +324,11 @@ Still open: items 1, 3 and 5 to 7, and the mending under item 4.
   decoders, so the mutants no longer test those through the fixed set.
   The proofs do: tried the same day, once and by hand, each of the nine
   such changes that Rocq accepts makes a proof fail.
+- **The campaign was run again with the program as it now is.** The
+  same ten million inputs gave the same counts, in 4 hours and 37
+  minutes where the first run took 13. This run kept the pace of its
+  pilot. Why the first did not is still not found. And item 5 has one
+  more thing to give the runner: a run writes where the run before it
+  wrote, and the first run's output had to be copied aside by hand.
 
 Still open: items 1, 3 and 5 to 7.
