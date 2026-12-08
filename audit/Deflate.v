@@ -6,7 +6,8 @@
 
 From fvzlib.format Require Import DeflateDecodeFacts DeflateDecodeTests
   DeflateCodeFacts DeflateCodeTests DeflateZlibFacts DeflateZlibTests
-  DeflateDecodeComplete DeflateDecodeContinued DeflateStreamFacts.
+  DeflateDecodeComplete DeflateDecodeContinued DeflateStreamFacts
+  PrefixTreeFacts PrefixTreeTests.
 
 Print Assumptions DeflateDecodeFacts.inflate_as_decoded.
 Print Assumptions DeflateDecodeFacts.rfc_checks_follow.
@@ -40,6 +41,11 @@ Print Assumptions DeflateCodeFacts.next_symbol_unique.
 Print Assumptions DeflateCodeFacts.rfc_codes_fit.
 Print Assumptions DeflateCodeFacts.zlib_codes_fit.
 Print Assumptions DeflateCodeTests.fixed_litlen_from_theorem.
+Print Assumptions PrefixTreeFacts.covered.
+Print Assumptions PrefixTreeFacts.full_code_is_a_tree.
+Print Assumptions PrefixTreeFacts.tree_codes_ok.
+Print Assumptions PrefixTreeTests.fixed_litlen_is_a_tree.
+Print Assumptions PrefixTreeTests.one_code_of_one_bit_has_no_tree.
 Print Assumptions DeflateDecodeComplete.read_number_complete.
 Print Assumptions DeflateDecodeComplete.read_numbers_complete.
 Print Assumptions DeflateDecodeComplete.read_symbol_complete.

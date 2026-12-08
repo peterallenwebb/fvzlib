@@ -2074,3 +2074,57 @@ Later again the same day, the decoder:
   - **It decides nothing.** The four ledger entries, the two
     traceability entries, the three criteria left to the owner and the
     two choices of reading notes Z3 and Z4 are as open as they were.
+- **The two traceability entries of criterion 6 are covered.** Later
+  again the same day. They were the two sentences of section 3.2.1 of
+  RFC 1951 that the account above found pending for this milestone.
+  - **`spec/format/PrefixTree.v`, 59 lines,** writes down the sentence
+    that defines a prefix code by a binary tree: a tree, the code of a
+    symbol in it, and leaves that correspond one-for-one with the
+    symbols of an alphabet. The relation of `Deflate.v` does not use it.
+  - **`full_code_is_a_tree`,** in `PrefixTreeFacts.v`, ties the two. If
+    a list of code lengths is full, there is such a tree, with one leaf
+    for each symbol that has a code, and in it the code of every symbol
+    is the code that `Deflate.code` gives. The proof makes the tree. It
+    needs one new fact about the codes, `covered`: when the lengths are
+    full, every value of the longest length begins with the code of
+    some symbol.
+  - **The RFC's example is a test vector,** in `PrefixTreeTests.v`. The
+    tree for A, B, C and D is written out, and its codes are computed:
+    00, 1, 011 and 010, as in the RFC's table. The same file has the
+    code that section 3.2.2 gives these lengths instead, the tree the
+    proof makes for it, and the trees for the fixed distance code and
+    for the example of section 3.2.2, each computed and compared with
+    `Deflate.code`.
+  - **A single code of one bit has no tree,** though the RFC allows it
+    for distances and it is a prefix code in the sense of
+    `prefix_free`. That is `one_code_of_one_bit_has_no_tree`. So the
+    theorem needs `full`, and cannot do with `fits`.
+  - **The traceability file.** The first sentence is now a definition
+    and the second a test. Thirteen entries were pending and eleven
+    are, each for a later milestone that its note states.
+  - **The note in `trace/zlib.toml` that was out of date** now says
+    what the fixed set compares for a header that names a dictionary.
+  - **The review guide** has the theorem in its table, a paragraph on
+    `PrefixTree.v`, and a 38th question. The assumption audit has the
+    theorem and four more results.
+  - **The account in the README** now has criterion 6 as met as worded.
+    Six are, two are not, and three are for the owner to say.
+- **Limits.**
+  - **The theorem goes one way.** That the codes of every tree have
+    lengths that are full is not proven.
+  - **"No tree" is shown for one list of lengths,** the smallest. That
+    no list which leaves a code unused has a tree is not proven.
+  - **The 59 lines are new text that only the author has read.** A
+    mistake in them would change what the theorem says. It could not
+    change which bytes are a stream.
+  - **The count of 903 lines in the guide is as it was.** Before the
+    work we said it would change. It does not, since nothing in the
+    relation uses the new file, and the guide says so.
+  - **The tree for the fixed literal and length code is not computed.**
+    Checking it took over two minutes, so the example was taken out.
+    The theorem covers that code, and the computed examples are small.
+  - **One pending entry says "a later milestone" and names none:** the
+    sentence of RFC 1951 about a preset dictionary. The others name the
+    streaming model or compression.
+  - **The mutants of the model were not run again.** No file that the
+    decoders are computed from was changed.

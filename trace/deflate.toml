@@ -370,14 +370,25 @@ after = "3.2.2. Use of Huffman coding in the \"deflate\" format"
   [[passage.sentence]]
   text = "We define a prefix code in terms of a binary tree in which the two edges descending from each non-leaf node are labeled 0 and 1 and in which the leaf nodes correspond one-for-one with (are labeled with) the symbols of the alphabet; then the code for a symbol is the sequence of 0's and 1's on the edges leading from the root to the leaf labeled with that symbol."
   sha256 = "1573795602639bb22fd8bebd9826c86e474b71425ddb8ab284500b1ca3b32680"
-  status = "pending"
-  note = "Milestone 2. To be a definition. The model may define a prefix code by its codes and not by a tree. If so, a theorem is to tie the two."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.PrefixTree.tree",
+    "fvzlib.format.PrefixTree.tree_code",
+    "fvzlib.format.PrefixTree.tree_for",
+    "fvzlib.format.PrefixTreeFacts.full_code_is_a_tree",
+  ]
+  note = "PrefixTree.v writes the sentence down: a tree, the code of a symbol in it, and leaves that correspond one-for-one with the symbols of an alphabet. The relation of Deflate.v does not use a tree. It gives each symbol the code that section 3.2.2 computes from the code lengths. full_code_is_a_tree ties the two: for a full list of lengths there is such a tree, with one leaf for each symbol that has a code, and in it the code of every symbol is the code Deflate.code gives. The converse is not proven: that the codes of every tree have lengths that are full. Lengths that leave a code unused have no tree. That is shown for the smallest case only, one_code_of_one_bit_has_no_tree of PrefixTreeTests.v. See reading note R1."
 
   [[passage.sentence]]
   text = "For example: /\\ Symbol Code 0 1 ------ ---- / \\ A 00 /\\ B B 1 0 1 C 011 / \\ D 010 A /\\ 0 1 / \\ D C"
   sha256 = "b7d14ddb9c32b14a7f9ccab069f8042205c39248d60266ef5d891faabaf26b09"
-  status = "pending"
-  note = "Milestone 2. An example. To be a test vector."
+  status = "test"
+  covered_by = [
+    "fvzlib.format.PrefixTreeTests.rfc_tree_codes",
+    "fvzlib.format.PrefixTreeTests.rfc_tree_code_of_each",
+    "fvzlib.format.PrefixTreeTests.rfc_tree_is_for_four",
+  ]
+  note = "The tree of the example, with A, B, C and D as the symbols 0 to 3. Its codes are computed, and are those of the table. This is not the code that the format gives to lengths 2, 1, 3 and 3, as section 3.2.2 says. The example `recoded` of the same file has that one."
 
   [[passage.sentence]]
   text = "A parser can decode the next symbol from an encoded input stream by walking down the tree from the root, at each step choosing the edge corresponding to the next input bit."

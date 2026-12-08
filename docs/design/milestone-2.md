@@ -209,6 +209,16 @@ The tracing was done on 2026-12-02, before any definition was written.
 2 and 3 of RFC 1951, and `trace/zlib.toml` for section 2 of RFC 1950 and
 for the two functions. The header of each lists what is left out.
 
+On 2026-12-07 the last two entries that were pending for this milestone
+were covered. Both are in section 3.2.1 of RFC 1951: the sentence that
+defines a prefix code by a binary tree, and the example beside it.
+`spec/format/PrefixTree.v` writes the sentence down, in 59 lines. The
+relation does not use it, so it is not part of the trusted reading that
+says which bytes are a stream. `full_code_is_a_tree`, in
+`PrefixTreeFacts.v`, ties it to the relation: the codes of a full list of
+code lengths are the codes of such a tree. The eleven entries still
+pending each name a later milestone.
+
 ### 7. A differential test against zlib
 
 The harness of Milestone 1, extended. A C program runs zlib on each input
@@ -464,8 +474,8 @@ until someone runs it.
 | 11 | A review guide for the new specification text | It exists before the milestone closes | |
 
 Where each of the eleven stood on 2026-12-07 is in
-[the README](../../README.md#where-each-exit-criterion-stands). Five are
-met as worded. Criteria 4, 6 and 10 are not, and 7, 8 and 9 are for the
+[the README](../../README.md#where-each-exit-criterion-stands). Six are
+met as worded. Criteria 4 and 10 are not, and 7, 8 and 9 are for the
 owner to say.
 
 Criterion 10 needs a word. A disagreement between zlib and the model is

@@ -393,7 +393,7 @@ after = "3. References"
   covered_by = [
     "fvzlib.format.ZlibDecodeFacts.decode_zlib_dictionary",
   ]
-  note = "Covered in part. The model knows no preset dictionary. It answers that a dictionary is needed, with the identifier, for every header with FDICT set, and decode_zlib_dictionary proves that it does so exactly then. That answer is not an error indication: it is what a caller needs in order to supply the dictionary. What zlib reports is to be compared in Milestone 2. The rest is covered with the streaming model."
+  note = "Covered in part. The model knows no preset dictionary. It answers that a dictionary is needed, with the identifier, for every header with FDICT set, and decode_zlib_dictionary proves that it does so exactly then. That answer is not an error indication: it is what a caller needs in order to supply the dictionary. What zlib reports is compared in every full build, by tools/zlib_differential.py: for a header with FDICT set, inflate asks for a dictionary, with the identifier the model gives. What uncompress returns for such a header is checked against its specification, which allows an error and never success. On every call seen it was a data error: reading note Z3. The rest is to be covered with the streaming model."
 
   [[passage.sentence]]
   text = "A decompressor may ignore FLEVEL and still be compliant."

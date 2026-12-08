@@ -104,7 +104,7 @@ As of 2026-12-02.
   Each difference is proven real: there are bytes that one definition
   takes and the other does not. The milestone is not closed.
   [Where each of its eleven exit criteria stands](#where-each-exit-criterion-stands)
-  is set out below: five are met as worded, three are not, and three are
+  is set out below: six are met as worded, two are not, and three are
   for the owner to say.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
@@ -1396,8 +1396,10 @@ made private first.** A doubtful case is held back.
 #### Where each exit criterion stands
 
 Written on 2026-12-07. The milestone is not closed, and closing it is the
-owner's decision. Work has been done on all eleven criteria. Five are met
-as worded, three are not, and three are for the owner to say.
+owner's decision. Work has been done on all eleven criteria. Six are met
+as worded, two are not, and three are for the owner to say. Criterion 6
+was among those not met when this was first written, and was met later
+the same day.
 
 | Criterion | As set | State |
 |---|---|---|
@@ -1406,7 +1408,7 @@ as worded, three are not, and three are for the owner to say.
 | 3. A theorem that ties the two | In both directions, depending on no axiom. One direction alone is half met. | Met. `inflate_exactly_all`, `zlib_inflate_exactly_all`, `decode_zlib_exactly_all` and `decode_zlib_1_4_exactly_all`, one for each decoder. Each is an equivalence: the decoder answers decoded, with all the bytes used, exactly when the relation says the bytes are a stream for that data. The assumption audit finds no axiom under any of them. |
 | 4. The acceptance set of zlib 1.4 | The set, and a theorem stating exactly how it differs from the RFC's. Checked by the assumption audit, and by the table of differences with a ledger entry for each difference the manual does not document. Not met if a known difference is described in prose only. | **Not met as worded.** The set is a definition, zlib's reading in `DeflateZlib.v`. Four lemmas say exactly how its four fields differ from the RFC's, and for each there are bytes proven to be a stream under one reading and not under the other. No difference is in prose only. But the manual documents none of the four, and no ledger entry is written. Also, `common_is_both`, which says what streams the two readings share, is proven in one direction only. That zlib accepts exactly this set is evidence from the tests and not a proof. |
 | 5. A specification of `uncompress` and `uncompress2` | Relations in Layer 2, with theorems that the specification can be met and that it fixes the result. | Met. `Uncompress.v`, 152 lines, has a relation for each function. `uncompress2_reference_meets_spec` and `uncompress_reference_meets_spec` show that each can be met. `uncompress2_spec_deterministic` shows that for a source that begins with a stream, a memory error aside, a call of `uncompress2` gives back one thing. The audit finds no axiom. For a source that begins with no stream the relation allows either of two errors. Two choices in it, reading notes Z3 and Z4, wait for the owner. |
-| 6. Traceability | An entry for every sentence of section 3 of RFC 1951, section 2 of RFC 1950, and the manual's text for the two functions. No entry pending except for a stated later milestone. | **Not met as worded, by two entries.** Every sentence has an entry, which the check enforces: 101 for RFC 1951, and 48 for RFC 1950 and the manual. Thirteen are pending. Eleven wait for a stated later milestone: compression, or the streaming model with its preset dictionaries. Two in `trace/deflate.toml` are marked for this milestone and are not done. One is the RFC's definition of a prefix code by a binary tree: the definitions have no tree, and no theorem ties a tree to them. The other is the example beside it, which is not a test vector. The check does not fail for them. |
+| 6. Traceability | An entry for every sentence of section 3 of RFC 1951, section 2 of RFC 1950, and the manual's text for the two functions. No entry pending except for a stated later milestone. | Met. Every sentence has an entry, which the check enforces: 101 for RFC 1951, and 48 for RFC 1950 and the manual. Eleven are pending, each for a later milestone that its note states: compression, or the streaming model with its preset dictionaries. The last two that were pending for this milestone are done: the RFC's definition of a prefix code by a binary tree is written down in `PrefixTree.v`, the theorem `full_code_is_a_tree` ties it to the codes of the relation, and the RFC's example is a test vector. The theorem is proven in one direction, from a full list of lengths to a tree. |
 | 7. A differential test in every full build | The fixed set, and the harness that runs it on three builds of zlib and on `puff`. No disagreement outside the table of differences, and no report from the checkers. | For the owner to say. By its words it is met: the set has inputs from each of the four sources named, 1851 of raw Deflate and 1109 of the zlib stream, and no decoder disagrees outside the table. What the words do not show: the streams of raw Deflate that zlib made are seventeen, the generator follows the rules as we read them, and no input is large. |
 | 8. A campaign of at least ten million inputs | A recorded run: the count, the sources, the time, and every disagreement. Not met if the run is shorter, or a disagreement is unexplained. | For the owner to say. Ten million inputs were run, no input stopped a program of zlib's side, and no disagreement is unexplained. But 7,971,108 of them have different bytes, and the criterion does not say whether a repeat counts. |
 | 9. Two checks on the test itself | Coverage of zlib's inflate code and the surviving mutants of the model, with a check that fails if a line is neither reached nor listed with a reason, or a survivor is unlisted. | For the owner to say. By its words it is met: of 1026 lines 709 are reached and 317 are listed, and all 101 surviving mutants are listed. What the words do not show: the reasons, and the arguments that 96 survivors are the same decoders, are our reading. And the check of the mutants is outside `make full`, since it takes 80 minutes. |
@@ -1433,29 +1435,25 @@ as worded, three are not, and three are for the owner to say.
 1. **Four ledger entries,** one for each row of the
    [table of differences](docs/design/deflate-differences.md). Criteria 4
    and 10 wait for them. How they are to be framed is not decided.
-2. **Two traceability entries marked for this milestone:** the prefix
-   code as a binary tree, and its example. Criterion 6 waits for them.
-   Each is either done, or given another status with a reason. One more
-   note, in `trace/zlib.toml`, says that what zlib reports for a header
-   naming a dictionary is to be compared in this milestone. The fixed
-   set does compare it, and the note was not brought up to date.
-3. **Criteria 7, 8 and 9 are for the owner to say.** For 8 the question
+2. **Criteria 7, 8 and 9 are for the owner to say.** For 8 the question
    is whether an input that repeats another counts.
-4. **Two choices in the specification of `uncompress` wait for the
+3. **Two choices in the specification of `uncompress` wait for the
    owner:** reading notes Z3 and Z4.
-5. **`common_is_both` has no converse.**
-6. **The check of the mutants is not in `make full`.** A change to the
+4. **Two theorems have no converse.** `common_is_both`, and
+   `full_code_is_a_tree`: that the codes of every tree have lengths that
+   are full is not proven.
+5. **The check of the mutants is not in `make full`.** A change to the
    decoders or to the fixed set can leave its list stale until someone
    runs it.
-7. **No review.** The 903 lines of trusted reading have been read only
+6. **No review.** The 903 lines of trusted reading have been read only
    by their author.
-8. **Two things about speed were seen and not explained.** The reference
+7. **Two things about speed were seen and not explained.** The reference
    decoder takes about four milliseconds for each code of 15 bits that a
    block declares. And the campaign ran at half the speed of its pilot
    on the same inputs.
 
-Items 1 and 2 stand between the milestone and its criteria as they are
-worded. Items 3 and 4 are decisions. The others would be carried forward.
+Item 1 stands between the milestone and its criteria as they are
+worded. Items 2 and 3 are decisions. The others would be carried forward.
 
 ## Related work
 
