@@ -322,6 +322,7 @@ Still open: items 1, 3 and 5 to 7, and the mending under item 4.
   a sample of the campaign takes 23% less. One thing was given up for
   it: changes to three definitions of `Deflate.v` no longer change the
   decoders, so the mutants no longer test those through the fixed set.
-  The proof does.
+  The proofs do: tried the same day, once and by hand, each of the nine
+  such changes that Rocq accepts makes a proof fail.
 
 Still open: items 1, 3 and 5 to 7.

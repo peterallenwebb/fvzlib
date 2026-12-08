@@ -2365,3 +2365,66 @@ Later again the same day, the decoder:
     The zlib streams of the campaign take as long as they did.
   - **Half the processors is right for this laptop.** On a machine that
     counts each core once it would use half of them.
+- **The changes that the fixed set no longer tests were tried against
+  the proofs.** Later the same day. A trial done once, by a script that
+  is not kept. No definition, proof or tool is changed.
+  - **What was tried.** The ten changes that the mutant tool makes to
+    `next_code`, `code_value` and `code` of `Deflate.v`, and one made by
+    hand. The entry above names three definitions that left the
+    decoders. There are four: `code_bits` left them too. The tool makes
+    no change to it, since it has no number and no operator, so `rev`
+    was left out of it by hand.
+  - **How.** For each change: a copy of the specification with the
+    change made, every file compiled without its proofs, then the
+    proofs of each file checked by itself against those. So every file
+    is tried, also one that needs a file whose proofs fail. Only the
+    first failure in a file is shown. On the unchanged files all 30
+    have their proofs accepted, in 23 seconds.
+  - **Rocq refuses one of the eleven as a definition,** as it does for
+    the mutant tool. **Each of the other ten makes a proof fail,** in
+    at least two files and at most six:
+
+    | Change | In `DeflateDecodeFacts.v` | In `DeflateCodeFacts.v` | Examples |
+    |---|---|---|---|
+    | `next_code 2: 0 to 1` | `next_code_N_is` | `next_code_below` | 2 |
+    | `next_code 3: 2 to 3` | `next_code_N_is` | `next_code_below` | 3 |
+    | `next_code 3: 2 to 1` | `next_code_N_is` | `next_code_below` | 3 |
+    | `next_code 4: * to +` | `next_code_N_is` | `next_code_below` | 3 |
+    | `next_code 5: + to -` | `next_code_N_is` | `next_code_below` | 3 |
+    | `code_value 1: 0 to 1` | `code_table_is` | `range_start` | 0 |
+    | `code_value 2: + to -` | `code_table_is` | `range_start` | 3 |
+    | `code 1: 0 to 1` | `code_table_is` | `code_some` | 1 |
+    | `code 2: 0 to 1` | `code_table_is` | `code_some` | 3 |
+    | `code_bits`, `rev` left out | `code_bits_N_is` | `code_bits_length` | 3 |
+
+    The last column counts the files of examples in which one fails,
+    of `DeflateTests.v`, `DeflateCodeTests.v` and `PrefixTreeTests.v`.
+    The last three changes also fail a lemma of `PrefixTreeFacts.v`.
+  - **The examples catch nine of the ten by themselves.**
+    `DeflateTests.v` has the kernel work out examples for section 3.2.2
+    in every build, most of them the RFC's own, and one of them fails
+    for each change but `code_value 1: 0 to 1`. That was so before the
+    table was changed too.
+- **Limits.**
+  - **A proof that fails is a proof as it is written.** It does not
+    show that the theorem is false with the change. Three of the ten
+    were listed as the same decoders until the table was changed. For
+    those three `code_table_is` still holds as a statement, by our
+    reading, and what fails is its proof or a lemma under it. One of
+    them, `code 1: 0 to 1`, does change `code`, for a symbol past the
+    end of the list. The decoders never ask for one. An example and
+    `code_some` do.
+  - **What the lemma must catch, and what it need not.** `code_table`
+    is not changed by any of these, and `code_table_is` says it equals
+    `code` for every symbol of the list. So no change that alters the
+    code of such a symbol can keep a proof of it. A change that alters
+    `code` only past the end of the list could, and then it is for the
+    examples and the other lemmas to notice.
+  - **Ten changes, of the kinds the tool makes, and one by hand.** Not
+    every change that could be made.
+  - **Done once.** The mutant tool still builds only the decoders, and
+    nothing in a build repeats this. A build does check every proof, so
+    any of these changes would stop it.
+  - **The guess beforehand was wrong.** The three listed survivors were
+    expected to break nothing, being the same decoders. Each breaks a
+    proof in two files or more.

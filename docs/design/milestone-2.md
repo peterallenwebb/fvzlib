@@ -475,8 +475,14 @@ fixed set kills 779. The 101 that survive are 96 listed as the same
 decoders and the same 5 holes. One thing is lost and one gained. A
 change to `next_code`, `code_value` or `code` of `Deflate.v` no longer
 changes the decoders, so the fixed set no longer tests those three
-definitions through the mutants. And the codes are now computed in two
-ways, which a proof ties and of which one is tested against zlib.
+definitions through the mutants. `code_bits` left the decoders too, and
+the tool makes no change to it. And the codes are now computed in two
+ways, which a proof ties and of which one is tested against zlib. The
+changes were tried against the proofs the same day, once and by hand:
+the nine that the tool makes and Rocq accepts as definitions, and one to
+`code_bits`. Each makes a proof fail in at least two files, and for
+each one of those is `code_table_is` or a lemma under it. A failed proof
+is the proof as written. It does not show the theorem false.
 
 Whether criterion 9 is met is for the owner to say. By its words it is:
 every line of the three files is reached or listed, and every surviving

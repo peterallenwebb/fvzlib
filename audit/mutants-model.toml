@@ -25,9 +25,12 @@
 # Deflate.code.  A change to next_code, code_value or code of Deflate.v
 # then leaves the decoders as they are, and is not a mutant of them.
 # What catches such a change is the proof that the table is what
-# Deflate.code gives, code_table_is, and not the fixed set.  Three
-# survivors in those definitions left this file, and the three that
-# took their place are in the definitions of DeflateDecode.v.
+# Deflate.code gives, code_table_is, and not the fixed set.  That was
+# tried once, by hand, on the same day: each of the nine such changes
+# that Rocq accepts makes a proof fail, as docs/history/milestone-2.md
+# records.  Three survivors in those definitions left this file, and
+# the three that took their place are in the definitions of
+# DeflateDecode.v.
 #
 # A name is the file and the definition, then the place among the places
 # of that definition that can be changed, counted from 1, then the
