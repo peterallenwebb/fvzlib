@@ -2222,3 +2222,80 @@ Later again the same day, the decoder:
     nothing says they will cover these sentences.
   - **The check still does not judge a reason,** for an entry that is
     pending or not covered.
+- **Why the reference decoder is slow on long codes: found, and not
+  mended.** Later again the same day. It is the fourth recommendation of
+  the retrospective. This was a look only. No definition, proof or tool
+  was changed, and what was tried is under `build/` and not kept.
+  - **Where the time goes.** The decoder makes a table of every symbol's
+    code once for each block, `code_table`. Timed in the extracted
+    program, for one decoder:
+
+    | Lengths | `code_table` | of which the values | of which their bits |
+    |---|---|---|---|
+    | 256 codes of 15 bits, and seven shorter | 0.51 s | 0.10 s | 0.36 s |
+    | 256 codes of 8 bits | 0.009 s | 0.003 s | 0.005 s |
+    | The fixed literal and length code | 0.005 s | 0.003 s | 0.002 s |
+
+    So a code of 15 bits costs two milliseconds in each decoder, which is
+    the four that was measured on 2026-12-06 for both.
+  - **The cause is that the code is worked out in numbers held as a
+    count.** `Deflate.code` uses natural numbers, which Rocq and the
+    extracted program hold as that many successors. The value of a code
+    of 15 bits is up to 32,767. `number_bits` asks for each of the 15
+    bits, and each time halves the value down to that bit. And
+    `next_code`, the smallest code of a length, is worked out again for
+    every symbol.
+  - **It is in the trusted text, as a way of computing only.** As a
+    definition `Deflate.code` is the RFC's three steps, and nothing is
+    wrong with it. The decoder calls it for every symbol.
+  - **What a fix would be.** `code_table` is in `DeflateDecode.v`, which
+    is not trusted text. It can work the codes out another way, with a
+    lemma that it gives the table it gives now. Two proofs unfold it,
+    `code_table_ok` and `code_in_table`, and would use the lemma.
+    `Deflate.v` would not change, and no theorem's statement would.
+  - **Tried outside the build.** A table made with binary numbers takes
+    0.09 to 0.12 seconds for the 263 lengths, where it took 0.51. With
+    the smallest code of each length also worked out once, it takes
+    0.0011, about 470 times less. For the fixed code, 0.0007 where it
+    took 0.0053. Rocq computed that both give the same table as
+    `code_table` for those two lists of lengths. Nothing is proven of
+    them.
+  - **What it would save,** by timing `code_table` inside the program,
+    one process:
+
+    | Inputs | The decoders | In `code_table` |
+    |---|---|---|
+    | The 264 generated streams of the fixed set | 10.1 s | 8.8 s |
+    | 1583 other inputs of the fixed set, each under 3000 bytes | 11.1 s | 0.5 s |
+    | 4000 inputs of the campaign, raw Deflate | 38.5 s | 20.6 s |
+    | 4000 inputs of the campaign, zlib streams | 52.8 s | 1.5 s |
+
+    So about a quarter of the campaign's time, and most of what the
+    generated streams added to the mutant run.
+  - **Sixteen at once is no faster than eight.** Seen on the way. The
+    program was given the same 4000 inputs in 1, 8 and 16 copies at
+    once:
+
+    | At once | Elapsed | Processor time of each | Inputs a second |
+    |---|---|---|---|
+    | 1 | 39 s | 39 s | 103 |
+    | 8 | 64 s | 49 to 63 s | 500 |
+    | 16 | 137 s | 121 to 132 s | 467 |
+
+    The laptop has 8 cores, each counted twice. The campaign ran 16
+    processes, and by this would have gone as fast with 8. The mutant
+    check runs 8.
+- **Limits.**
+  - **Nothing is mended.** The mutant run and a campaign take as long
+    as they did.
+  - **The faster table is not proven equal to the present one.** It
+    agrees on two lists. How long the lemma would be was not found out.
+  - **The shares are from one process and a sample:** the first two
+    shards of each kind of the campaign with seed 1.
+  - **Where the rest of the time goes was not looked at.** For the zlib
+    streams `code_table` is 3% of it.
+  - **The test of 1, 8 and 16 copies was run once,** for about two
+    minutes each, on one file of inputs. Why 16 do no better than 8 was
+    not taken apart: shared cores, the cache, memory, or the clock.
+  - **It does not explain why the long run went at half the pace of its
+    pilot.** Both ran 16 processes.

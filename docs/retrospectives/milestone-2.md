@@ -298,4 +298,16 @@ recommendations.
   The two entries would have shown in that line every day. They would
   have failed the check only when the milestone was marked closed.
 
-Still open: items 1 and 3 to 7.
+- **Item 4, looked into the same day: the cause is found and nothing
+  is mended.** The codes of a block are worked out in numbers held as a
+  count, so a code of 15 bits costs two milliseconds in each decoder.
+  The decoder's table of codes can be made another way, about 470 times
+  faster for long codes, with one lemma to prove and no change to
+  `Deflate.v`. That was tried outside the build and is not proven. It
+  would save about a quarter of a campaign's time.
+  [The record](../history/milestone-2.md#2026-12-07) has the
+  measurements. It also has one thing seen on the way: sixteen copies of
+  the extracted program at once do no more work than eight, on a laptop
+  with eight cores.
+
+Still open: items 1, 3 and 5 to 7, and the mending under item 4.

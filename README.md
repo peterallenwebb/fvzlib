@@ -1450,10 +1450,15 @@ day.
    runs it.
 6. **No review.** The 903 lines of trusted reading have been read only
    by their author.
-7. **Two things about speed were seen and not explained.** The reference
-   decoder takes about four milliseconds for each code of 15 bits that a
-   block declares. And the campaign ran at half the speed of its pilot
-   on the same inputs.
+7. **The reference decoder is slow on long codes, and the cause is
+   known and not mended.** A code of 15 bits costs two milliseconds in
+   each decoder, because the codes are worked out in numbers held as a
+   count. A faster table of codes was tried outside the build and is
+   not proven.
+8. **The campaign ran at half the speed of its pilot on the same
+   inputs,** and that is not explained. One thing was found since:
+   sixteen copies of the extracted program at once do no more work than
+   eight.
 
 No criterion is now unmet as it is worded. Items 1, 2 and 3 are
 decisions. The others would be carried forward.
