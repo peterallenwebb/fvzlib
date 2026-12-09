@@ -2915,3 +2915,87 @@ Later again the same day, the decoder:
   - **The four differences are as they were.** The theorem says that
     outside them the two readings are one. It does not make any of the
     four smaller.
+- **Later again the same day: the numbers in the README and the
+  reviewers' guides are held to a fresh count.** No definition, no
+  proof and no test input is changed. Two theorems moved to a file of
+  their own, for a reason this entry gives below.
+- **Why.** Nothing read those documents. A count that changed left its
+  sentence as it was, and the build passed. Counts in the record were
+  changed by hand several times on this one day, and the retrospective
+  records one that went stale within a day.
+- **`tools/check_numbers.py`, which is `make numbers`,** in every full
+  build after the differential test. `audit/numbers.toml` lists 36
+  numbers. Each has a way to count it afresh, and the places where it
+  is stated: a file, and the words around the number. The check fails
+  unless every statement is found exactly once and states the number as
+  counted. There are 64 statements in 4 documents: the README, the two
+  reviewers' guides and the specification of this milestone.
+  - **Counted from tracked files:** the lines of the four files of
+    trusted reading and their sum, 903; the sentences traced and those
+    pending or not covered; the mutants listed as surviving, with how
+    many are listed as the same decoders and how many as holes; the
+    inputs kept from the campaigns; the ledger's entries for
+    differences; zlib's source files; and how many criteria the
+    README's own table says are met.
+  - **From the report the differential test has just written:** the
+    inputs of the fixed set and of its kinds, the pairs of header bytes,
+    the calls of `uncompress`, and the three numbers of coverage.
+  - **From the kept report of the campaign:** the ten million, and the
+    7,971,108 with different bytes.
+  - **From a command:** how many mutants of the model there are, by
+    listing them, which takes a third of a second.
+- **What it said of the documents as they were.** Every one of the 64
+  statements was right. It found no wrong number in a document.
+- **What making it found, in a source.** The list of the model's
+  mutants had 1040 entries and not the 1036 the README states. The
+  change of earlier today that proved the converse of `common_is_both`
+  had made `ZlibDecodeFacts.v` import `DeflateStreamFacts.v`. The
+  extracted program needs the first, and the mutant check takes every
+  definition of every file that program needs. So the two definitions
+  of the reading `either` had become four mutants of "the decoders",
+  which they are no part of. That was pushed, as `afca519`. No mutant
+  run was made in between, and the weekly one had not run.
+  - **Mended:** `zlib_stream_both_is_common` and
+    `zlib_stream_common_exactly_both` are now in
+    `spec/format/ZlibStreamFacts.v`, a file the extracted program does
+    not need, and `ZlibDecodeFacts.v` is as it was before today. The
+    list has 1036 mutants again. The entry above says the two theorems
+    are in `ZlibDecodeFacts.v`. They were, for some hours.
+  - **Not tried:** what a mutant run would have made of the four. They
+    change no decoder, so they would have been expected to be dropped
+    as writing the same program.
+- **Two statements were found stale by reading, and not by the
+  check.** The README's row for criterion 4 and the table of
+  differences still said that `common_is_both` was proven in one
+  direction only. The same change of today had left them. They are
+  put right. The check could not have found them: they are words.
+- **It was tried against what is wrong.**
+  - **In every run** it is given a made-up table that made-up files
+    do not bear out, in each of 15 ways, and must refuse each.
+  - **Once, by hand, 13 copies of the tree, each wrong in one way:** a
+    number changed in the README, as digits, as a word and with
+    "million"; a line added to `Deflate.v`; a survivor taken off the
+    list; a sentence reworded; the report missing; a trace entry made
+    pending; a criterion's row changed; a source file, a ledger entry
+    and a kept input more or fewer. Each is refused, and each for the
+    reason made. The unchanged copy passes.
+- **The guesses beforehand.** Thirty to fifty numbers were expected,
+  and there are 36. It was expected that some would have no source.
+  Those are listed at the end of `audit/numbers.toml`.
+- **Limits.**
+  - **A number that is not listed is not checked,** and nothing finds
+    a number that a document states and the table leaves out.
+  - **Left out:** the 880, 779 and 602 of the mutant runs of the model
+    and the 525 and 521 of `adler32.c`, since no report of those runs
+    is kept; everything rounded or said with "about"; and most of what
+    the README says of Milestone 1 and of the decisions.
+  - **The words around a number are not checked.** Today's two stale
+    statements show what that leaves.
+  - **A sentence that is reworded fails the build** until the table is
+    changed. That is the price of finding the sentence at all.
+  - **The campaign's numbers are held to the kept report,** and not to
+    a run.
+  - **The count of criteria met is the README's table counted against
+    the README's summary.** It says the two agree. It does not say
+    that a criterion is met.
+  - **The history and the retrospectives are not read.**

@@ -8,7 +8,8 @@
 #                 the differential test of the reference model against
 #                 zlib, the check of the kept record of the campaigns,
 #                 the inputs kept from them given to zlib and the decoders
-#                 again, every proof, and the check of what the claim
+#                 again, the check of the numbers that the documents
+#                 state, every proof, and the check of what the claim
 #                 refers to.  Run it inside the pinned switch:
 #                   opam exec --switch=fvzlib -- make full
 #                 It fails anywhere but the project's first target, x86-64
@@ -44,7 +45,7 @@ UPSTREAM ?= upstream/zlib
 
 .PHONY: all check clean full env-check build-check differential proofs \
         spikes claim mutants model-mutants campaign-record \
-        campaign-inputs
+        campaign-inputs numbers
 
 all: $(ROCQ_MAKEFILE)
 	$(MAKE) -f $(ROCQ_MAKEFILE)
@@ -80,6 +81,12 @@ campaign-record:
 campaign-inputs:
 	python3 -B tools/check_campaign_inputs.py $(if $(JOBS),--jobs $(JOBS))
 
+# The numbers that the README and the reviewers' guides state, each
+# counted afresh.  audit/numbers.toml lists them.  It reads the report
+# that `differential` has just written.
+numbers:
+	python3 -B tools/check_numbers.py
+
 proofs:
 	$(MAKE) -C proofs/lib
 	$(MAKE) -C proofs/adler32
@@ -113,6 +120,7 @@ full:
 	$(MAKE) differential
 	$(MAKE) campaign-record
 	$(MAKE) campaign-inputs
+	$(MAKE) numbers
 	$(MAKE) proofs
 	$(MAKE) spikes
 	$(MAKE) claim

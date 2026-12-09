@@ -24,7 +24,7 @@
 From Stdlib Require Import ZArith List Lia.
 From fvzlib.format Require Import Bytes Adler32 Deflate DeflateDecode
   DeflateDecodeFacts DeflateZlib DeflateZlibFacts DeflateStreamFacts
-  DeflateVectors ZlibStream ZlibDecode ZlibDecodeFacts.
+  DeflateVectors ZlibStream ZlibDecode ZlibDecodeFacts ZlibStreamFacts.
 Import ListNotations.
 Local Open Scope Z_scope.
 

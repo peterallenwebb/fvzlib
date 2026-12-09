@@ -357,5 +357,13 @@ Still open: items 1, 3, 6 and 7, and the rest of item 5.
   stream under the common reading. It took about 200 lines, and rests on
   the theorem that a decoder decodes exactly what its reading allows.
 
-Still open: items 1 and 7, and the rest of item 5. Item 3 is open until
-the workflow has run once on GitHub.
+- **Item 7, for the numbers a check can count.** `make numbers`, in
+  every full build, holds 36 numbers of the README and the reviewers'
+  guides to a fresh count, in the 64 places that state them.
+  `audit/numbers.toml` lists them, and lists what is left out: numbers
+  from runs of which no report is kept, and rounded ones. Making it
+  found a count that a change of the same day had moved without anyone
+  seeing. [The record](../history/milestone-2.md#2026-12-09) says how.
+
+Still open: item 1 and the rest of item 5. Item 3 is open until the
+workflow has run once on GitHub.

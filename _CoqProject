@@ -25,6 +25,7 @@ spec/format/DeflateStreamFacts.v
 spec/format/ZlibStream.v
 spec/format/ZlibDecode.v
 spec/format/ZlibDecodeFacts.v
+spec/format/ZlibStreamFacts.v
 spec/format/ZlibTests.v
 spec/api/Adler32.v
 spec/api/Adler32Facts.v

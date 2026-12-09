@@ -4,7 +4,7 @@
     context", meaning it depends on no axiom at all.  The build checks
     this.  See tools/check_assumptions.py. *)
 
-From fvzlib.format Require Import ZlibDecodeFacts ZlibTests.
+From fvzlib.format Require Import ZlibDecodeFacts ZlibStreamFacts ZlibTests.
 
 Print Assumptions ZlibDecodeFacts.is_cmf_iff.
 Print Assumptions ZlibDecodeFacts.is_flg_iff.
@@ -34,8 +34,8 @@ Print Assumptions ZlibDecodeFacts.zlib_1_4_stream_unique.
 Print Assumptions ZlibDecodeFacts.invalid_begins_no_zlib_1_4_stream.
 Print Assumptions ZlibDecodeFacts.zlib_1_4_stream_beginning_incomplete.
 Print Assumptions ZlibDecodeFacts.zlib_stream_as_more.
-Print Assumptions ZlibDecodeFacts.zlib_stream_both_is_common.
-Print Assumptions ZlibDecodeFacts.zlib_stream_common_exactly_both.
+Print Assumptions ZlibStreamFacts.zlib_stream_both_is_common.
+Print Assumptions ZlibStreamFacts.zlib_stream_common_exactly_both.
 Print Assumptions ZlibTests.header_default.
 Print Assumptions ZlibTests.no_header_cm_15.
 Print Assumptions ZlibTests.stream_of_hello.

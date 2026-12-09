@@ -1,0 +1,420 @@
+# Numbers that the documents state, each with how it is counted afresh.
+#
+# tools/check_numbers.py reads this file, in every full build.  It fails
+# unless each statement below is found exactly once in its file, and
+# states the number as counted.
+#
+# An entry has a name, one way to count, and the places where the number
+# is stated.  A place is a file and the words around the number, with (N)
+# where the number stands.  tools/check_numbers.py says what the ways to
+# count are.
+#
+# A number that is not here is not checked.  At the end of the file is a
+# list of numbers the documents state that are left out, and why.
+
+# ---- the size of the specification ------------------------------------
+
+[[number]]
+name = "lines of Deflate.v"
+lines = ["spec/format/Deflate.v"]
+stated = [
+  ["README.md", "`Deflate.v` is (N) lines"],
+  ["docs/reviews/deflate-specification-guide.md",
+   "| 1 | `spec/format/Deflate.v` | (N) |"],
+]
+
+[[number]]
+name = "lines of ZlibStream.v"
+lines = ["spec/format/ZlibStream.v"]
+stated = [
+  ["README.md", "`ZlibStream.v` is (N),"],
+  ["docs/reviews/deflate-specification-guide.md",
+   "| 2 | `spec/format/ZlibStream.v` | (N) |"],
+]
+
+[[number]]
+name = "lines of Uncompress.v"
+lines = ["spec/api/Uncompress.v"]
+stated = [
+  ["README.md", "`Uncompress.v`, (N) lines, has"],
+  ["docs/reviews/deflate-specification-guide.md",
+   "| 3 | `spec/api/Uncompress.v` | (N) |"],
+]
+
+[[number]]
+name = "lines of DeflateZlib.v"
+lines = ["spec/format/DeflateZlib.v"]
+stated = [
+  ["README.md", "rests on the (N) lines of `DeflateZlib.v`"],
+  ["docs/reviews/deflate-specification-guide.md",
+   "| 4 | `spec/format/DeflateZlib.v` | (N) |"],
+]
+
+[[number]]
+name = "lines of the trusted reading that Milestone 2 added"
+lines = ["spec/format/Deflate.v", "spec/format/ZlibStream.v",
+         "spec/api/Uncompress.v", "spec/format/DeflateZlib.v"]
+stated = [
+  ["README.md", "The (N) lines of trusted reading"],
+  ["docs/reviews/deflate-specification-guide.md", "(N) lines in four files"],
+  ["docs/reviews/deflate-specification-guide.md", "the (N) lines of Part A"],
+]
+
+[[number]]
+name = "lines of PrefixTree.v"
+lines = ["spec/format/PrefixTree.v"]
+stated = [
+  ["docs/reviews/deflate-specification-guide.md",
+   "`spec/format/PrefixTree.v`, which is (N) lines"],
+  ["docs/design/milestone-2.md", "writes the sentence down, in (N) lines"],
+]
+
+[[number]]
+name = "library source files of zlib"
+files = "upstream/zlib/*.c"
+stated = [
+  ["README.md", "One of zlib's (N) library source files is done"],
+]
+
+# ---- traceability -----------------------------------------------------
+
+[[number]]
+name = "sentences traced for RFC 1951"
+stated = [
+  ["README.md", "(N) for RFC 1951, and"],
+]
+[number.count]
+file = "trace/deflate.toml"
+pattern = '^\s*status = '
+
+[[number]]
+name = "sentences traced for RFC 1950 and the manual, in Milestone 2"
+stated = [
+  ["README.md", "and (N) for RFC 1950 and the manual"],
+]
+[number.count]
+file = "trace/zlib.toml"
+pattern = '^\s*status = '
+
+[[number]]
+name = "sentences traced for Adler-32"
+stated = [
+  ["README.md", "The (N) sentences about Adler-32"],
+  ["README.md", "All (N) sentences are mapped"],
+]
+[number.count]
+file = "trace/adler32.toml"
+pattern = '^\s*status = '
+
+[[number]]
+name = "trace entries pending"
+stated = [
+  ["README.md", "(N) are pending, each for a later milestone"],
+  ["docs/design/milestone-2.md", "The (N) entries still pending each name"],
+]
+[[number.count]]
+file = "trace/adler32.toml"
+pattern = '^\s*status = "pending"'
+[[number.count]]
+file = "trace/deflate.toml"
+pattern = '^\s*status = "pending"'
+[[number.count]]
+file = "trace/zlib.toml"
+pattern = '^\s*status = "pending"'
+
+[[number]]
+name = "trace entries of RFC 1951 not covered"
+stated = [
+  ["docs/reviews/deflate-specification-guide.md",
+   'The (N) entries with `status = "not-covered"`'],
+]
+[number.count]
+file = "trace/deflate.toml"
+pattern = '^\s*status = "not-covered"'
+
+[[number]]
+name = "trace entries of RFC 1951 pending"
+stated = [
+  ["docs/reviews/deflate-specification-guide.md",
+   'and the (N) with `status = "pending"`'],
+]
+[number.count]
+file = "trace/deflate.toml"
+pattern = '^\s*status = "pending"'
+
+# ---- the fixed set, from the report of `make differential` ------------
+
+[[number]]
+name = "inputs of raw Deflate in the fixed set"
+stated = [
+  ["README.md", "first fixed set of (N) inputs to zlib's decoder"],
+  ["README.md", "(N) of raw Deflate and"],
+]
+[[number.report]]
+file = "build/differential.txt"
+pattern = '^Deflate cases: (\d+) inputs'
+
+[[number]]
+name = "inputs of the zlib stream in the fixed set"
+stated = [
+  ["README.md", "It gives another (N), which are zlib streams"],
+  ["README.md", "and (N) of the zlib stream, and no decoder disagrees"],
+]
+[[number.report]]
+file = "build/differential.txt"
+pattern = '^zlib stream cases: (\d+) inputs'
+
+[[number]]
+name = "pairs of header bytes tried"
+stated = [
+  ["README.md", "one of the (N) pairs of header bytes"],
+  ["docs/reviews/deflate-specification-guide.md",
+   "All (N) pairs of first two bytes"],
+]
+[[number.report]]
+file = "build/differential.txt"
+pattern = 'answer the same for all (\d+) pairs of bytes'
+
+[[number]]
+name = "streams of raw Deflate made by zlib"
+stated = [
+  ["README.md", "holds of (N) streams made by zlib 1.4"],
+  ["README.md", "the streams of raw Deflate that zlib made are (N),"],
+]
+[[number.report]]
+file = "build/differential.txt"
+pattern = '^Deflate vectors: .*\((\d+) streams\)'
+
+[[number]]
+name = "streams with small changes in the fixed set"
+stated = [
+  ["README.md", "Of the inputs, (N) are streams that zlib made"],
+]
+[[number.report]]
+file = "build/differential.txt"
+pattern = '^Deflate cases: .* and (\d+) of the streams with small changes'
+[[number.report]]
+file = "build/differential.txt"
+pattern = '^zlib stream cases: .* and (\d+) of the streams with small changes'
+
+[[number]]
+name = "changed streams that zlib still decodes"
+stated = [
+  ["README.md", "zlib still decodes (N) of them"],
+]
+[[number.report]]
+file = "build/differential.txt"
+pattern = 'joined on; zlib decodes (\d+), and the model'
+[[number.report]]
+file = "build/differential.txt"
+pattern = 'as for Deflate; zlib decodes (\d+) and asks'
+
+[[number]]
+name = "inputs made by following the rules of the relation"
+stated = [
+  ["README.md", "Another (N) are made by a program that follows the rules"],
+]
+[[number.report]]
+file = "build/differential.txt"
+pattern = '(\d+) made by following the rules of the relation'
+
+[[number]]
+name = "calls of uncompress and uncompress2 with a given room"
+stated = [
+  ["README.md", "calls zlib's two functions (N) ways"],
+]
+[[number.report]]
+file = "build/differential.txt"
+pattern = '^uncompress with a given room: (\d+) calls'
+
+# ---- coverage of zlib's inflate code ----------------------------------
+
+[[number]]
+name = "lines of zlib's inflate code"
+stated = [
+  ["README.md", "of the (N) lines of zlib's inflate code"],
+  ["README.md", "By its words it is met: of (N) lines"],
+]
+[[number.report]]
+file = "build/differential.txt"
+pattern = '^\s*all three\s+(\d+) lines of code'
+
+[[number]]
+name = "lines of zlib's inflate code that the fixed set reaches"
+stated = [
+  ["README.md", "The fixed set runs (N) of the"],
+  ["README.md", "lines (N) are reached and"],
+]
+[[number.report]]
+file = "build/differential.txt"
+pattern = '^\s*all three\s+\d+ lines of code,\s+(\d+) reached'
+
+[[number]]
+name = "lines of zlib's inflate code not reached, each listed"
+stated = [
+  ["README.md", "each of the other (N) is [listed]"],
+  ["README.md", "are reached and (N) are listed"],
+]
+[[number.report]]
+file = "build/differential.txt"
+pattern = 'every line that is not reached, (\d+) of them, is listed'
+
+# ---- mutants ----------------------------------------------------------
+
+[[number]]
+name = "mutants of the model"
+stated = [
+  ["README.md", "A check outside the build makes (N) small changes"],
+]
+[number.output]
+argv = ["python3", "-B", "tools/check_model_mutants.py", "--list"]
+pattern = '^model-mutants: (\d+) mutants in'
+
+[[number]]
+name = "mutants of the model listed as surviving"
+stated = [
+  ["README.md", "The (N) that are left are [listed]"],
+  ["README.md", "and all (N) surviving mutants are listed"],
+  ["README.md", "(N) mutants of the model that the fixed set lets live"],
+  ["docs/reviews/deflate-specification-guide.md",
+   "The reasons, not the (N) names"],
+]
+[number.listed]
+file = "audit/mutants-model.toml"
+table = "survivors"
+list = "names"
+
+[[number]]
+name = "surviving mutants of the model listed as the same decoders"
+stated = [
+  ["README.md", "(N) as the same decoders written another way"],
+  ["README.md", "the arguments that (N) survivors are the same decoders"],
+]
+[number.listed]
+file = "audit/mutants-model.toml"
+table = "survivors"
+list = "names"
+where = {kind = "same"}
+
+[[number]]
+name = "surviving mutants of the model listed as holes in the test"
+stated = [
+  ["README.md", "and (N) that differ only for input that is not bytes"],
+]
+[number.listed]
+file = "audit/mutants-model.toml"
+table = "survivors"
+list = "names"
+where = {kind = "hole"}
+
+[[number]]
+name = "mutants of adler32.c listed as surviving"
+stated = [
+  ["README.md", "make a proof fail, and the other (N) are explained"],
+  ["README.md", "break a proof and (N) are explained"],
+  ["docs/reviews/adler32-specification-guide.md",
+   "| `audit/mutants-adler32.toml` | All (N) entries |"],
+]
+[number.listed]
+file = "audit/mutants-adler32.toml"
+table = "survivor"
+
+# ---- the campaigns, from what is kept of them -------------------------
+
+[[number]]
+name = "inputs kept from the campaigns"
+stated = [
+  ["README.md", "the (N) inputs behind the four differences"],
+  ["README.md", "gives the (N) inputs in `tests/campaign`"],
+]
+[[number.count]]
+file = "tests/campaign/differences-deflate.txt"
+pattern = '^accounted for by '
+[[number.count]]
+file = "tests/campaign/differences-zlib.txt"
+pattern = '^accounted for by '
+
+[[number]]
+name = "inputs of the campaign"
+stated = [
+  ["README.md", "the program (N) inputs made nearly valid"],
+  ["README.md", "(N) inputs were run, no input stopped"],
+]
+[[number.report]]
+file = "tests/campaign/report-2026-12-08.txt"
+pattern = '^inputs: (\d+), of which'
+
+[[number]]
+name = "inputs of the campaign with different bytes"
+stated = [
+  ["README.md", "But (N) of them have different bytes"],
+]
+[[number.report]]
+file = "tests/campaign/report-2026-12-08.txt"
+pattern = '^inputs: \d+, of which (\d+) have different bytes'
+
+# ---- the ledger and the criteria --------------------------------------
+
+[[number]]
+name = "ledger entries for differences"
+files = "ledger/D[0-9]*.md"
+stated = [
+  ["README.md", "What was found is (N) places where zlib departs"],
+  ["docs/reviews/deflate-specification-guide.md",
+   "and the (N) entries `D0001` to `D0004`"],
+]
+
+[[number]]
+name = "exit criteria of Milestone 2"
+stated = [
+  ["README.md", "Where each of its (N) exit criteria stands"],
+  ["README.md", "Work has been done on all (N) criteria"],
+]
+[number.count]
+file = "README.md"
+pattern = '^\| \d+\. '
+after = "#### Where each exit criterion stands"
+before = "#### How far its question is answered"
+
+[[number]]
+name = "exit criteria of Milestone 2 met as worded"
+stated = [
+  ["README.md", "is set out below: (N) are met as worded"],
+  ["README.md", "criteria. (N) are met as worded"],
+]
+[number.count]
+file = "README.md"
+pattern = '^\| \d+\. [^|]*\|[^|]*\| Met\. '
+after = "#### Where each exit criterion stands"
+before = "#### How far its question is answered"
+
+[[number]]
+name = "exit criteria of Milestone 2 for the owner to say"
+stated = [
+  ["README.md", "(N) are for the owner to say. - **No one outside"],
+  ["README.md", "(N) are for the owner to say. Criteria 4, 6 and 10"],
+]
+[number.count]
+file = "README.md"
+pattern = '^\| \d+\. [^|]*\|[^|]*\| For the owner to say\. '
+after = "#### Where each exit criterion stands"
+before = "#### How far its question is answered"
+
+# ---- left out ---------------------------------------------------------
+#
+# Numbers that the README or a guide states and that nothing here checks.
+#
+#   From runs outside the build, of which no report is kept:
+#     the mutants of the model that change the decoders, 880, those
+#     caught, 779, and the 602 of the first run; the 525 mutants of
+#     adler32.c that are checked and the 521 that break a proof.
+#   Rounded, or said with "about":
+#     "about five thousand inputs", "eight million differ", "about 350
+#     lines", "about 900 lines", "about 25 statements", and every time.
+#   Fixed by a document or by the pinned zlib, and not counted:
+#     versions, dates, hashes, line numbers in the RFCs and in zlib's
+#     source, the numbers of the format itself, such as 286 and 32K.
+#   Counts of things said in the same sentence or table:
+#     "four differences", "three builds", "five functions".
+#
+# The history and the retrospectives are not read at all.

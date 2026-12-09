@@ -97,6 +97,11 @@ both readings, with the same data. In words:
 It follows from `deflate_as_more`: a reading that allows more, field by
 field, has more streams.
 
+Since 2026-12-09 the other direction is proven too, as `both_is_common`:
+bytes that are a stream under both readings are a stream under `common`,
+and stand for the same data under both. So `common` is exactly what the
+two readings share.
+
 ## What shows each row
 
 | | An input, in `tests/differential/deflate_cases.txt` | What the build checks |
@@ -197,11 +202,6 @@ it, as both definitions say.
 
 ## What is missing
 
-- **The converse of `common_is_both`:** that bytes which are a stream
-  under both readings, for the same data, are a stream under `common`.
-  The theorem about the decoder is now proven in both directions, and
-  this does not follow from it at once: it needs two runs of the decoder
-  on the same bytes to be compared.
 - **A proof that `zlib_deflate` is what zlib accepts.** That would be a
   proof about zlib's C, which is a later milestone.
 - **The search of the manual was of `zlib.h` only,** for the words that

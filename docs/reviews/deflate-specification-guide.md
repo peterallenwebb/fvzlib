@@ -283,7 +283,7 @@ strange one.
 | `literal_codes_differ`, `distance_codes_differ`, `most_distance_codes_differ`, `length_values_differ` | `DeflateZlibFacts.v` | Exactly how each field of zlib's reading differs from the RFC's |
 | `zlib_takes_more`, `zlib_takes_less` | `DeflateStreamFacts.v` | Each reading has a stream that the other has not |
 | `common_is_both` | `DeflateZlibFacts.v` | A reading that is inside both: what it takes, both take |
-| `both_is_common` | `DeflateStreamFacts.v` | The converse: what both take, it takes, and the two readings give the same data. `common_exactly_both` states the two together. `zlib_stream_both_is_common` in `ZlibDecodeFacts.v` is the same for the zlib stream |
+| `both_is_common` | `DeflateStreamFacts.v` | The converse: what both take, it takes, and the two readings give the same data. `common_exactly_both` states the two together. `zlib_stream_both_is_common` in `ZlibStreamFacts.v` is the same for the zlib stream |
 | `zlib_stream_unique` | `ZlibDecodeFacts.v` | A zlib stream stands for one piece of data only, so the three parts can be cut apart in one way |
 | `flevel_not_needed` | `ZlibDecodeFacts.v` | Change the second byte of the header to another that the format allows, and the bytes stand for the same data |
 | `decode_zlib_dictionary` | `ZlibDecodeFacts.v` | The decoder asks for a dictionary exactly when the header names one |
