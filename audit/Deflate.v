@@ -89,6 +89,8 @@ Print Assumptions DeflateStreamFacts.zlib_invalid_no_stream.
 Print Assumptions DeflateStreamFacts.zlib_incomplete_no_stream.
 Print Assumptions DeflateStreamFacts.zlib_takes_more.
 Print Assumptions DeflateStreamFacts.zlib_takes_less.
+Print Assumptions DeflateStreamFacts.both_is_common.
+Print Assumptions DeflateStreamFacts.common_exactly_both.
 Print Assumptions DeflateZlibTests.rfc_has_no_284_for_258.
 Print Assumptions DeflateZlibTests.rfc_has_no_end_only.
 Print Assumptions DeflateZlibTests.rfc_has_no_two_zero_distances.

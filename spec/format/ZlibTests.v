@@ -23,6 +23,7 @@
 
 From Stdlib Require Import ZArith List Lia.
 From fvzlib.format Require Import Bytes Adler32 Deflate DeflateDecode
+  DeflateDecodeFacts DeflateZlib DeflateZlibFacts DeflateStreamFacts
   DeflateVectors ZlibStream ZlibDecode ZlibDecodeFacts.
 Import ListNotations.
 Local Open Scope Z_scope.
@@ -362,4 +363,46 @@ Example zlib_1_4_has_no_31_distance_codes :
 Proof.
   intros data H. apply decode_zlib_1_4_exactly_all in H.
   vm_compute in H. discriminate.
+Qed.
+
+(** ** Streams that both readings take
+
+    [zlib_stream_common_exactly_both]: a zlib stream under the reading
+    [common] is exactly a zlib stream under both readings.  There is no
+    decoder for [common] here.  With the theorem none is needed: bytes
+    that the two decoders both decode are a stream under [common]. *)
+Example common_takes_hello :
+  zlib_stream_as common
+    [120; 156; 203; 72; 205; 201; 201; 215; 81; 200; 192; 164; 0;
+     124; 22; 9; 53]
+    hello_data.
+Proof.
+  apply zlib_stream_common_exactly_both.
+  split; [apply decode_zlib_exactly_all | apply decode_zlib_1_4_exactly_all];
+    vm_compute; reflexivity.
+Qed.
+
+(** The same for a Deflate stream, by [common_exactly_both].  This is
+    the case RFC 1951 names: one distance code, of one bit. *)
+Example common_takes_one_distance_code :
+  deflate_as common
+    [13; 192; 129; 0; 0; 0; 0; 128; 32; 214; 252; 37; 62; 11]
+    [97; 97; 97; 97].
+Proof.
+  apply common_exactly_both.
+  split; [apply inflate_decoded_all | apply zlib_inflate_decoded_all];
+    vm_compute; reflexivity.
+Qed.
+
+(** And bytes that one reading does not take are no stream under
+    [common].  The block that declares 31 distance codes, again. *)
+Example common_has_no_31_distance_codes :
+  forall data,
+    ~ zlib_stream_as common
+        [120; 156; 13; 222; 129; 0; 0; 0; 0; 128; 32; 214; 252; 37; 62; 19; 11;
+         3; 206; 1; 133]
+        data.
+Proof.
+  intros data H. apply zlib_stream_common_exactly_both in H.
+  destruct H as [_ H]. now apply zlib_1_4_has_no_31_distance_codes in H.
 Qed.

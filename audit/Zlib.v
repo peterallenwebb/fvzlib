@@ -34,10 +34,15 @@ Print Assumptions ZlibDecodeFacts.zlib_1_4_stream_unique.
 Print Assumptions ZlibDecodeFacts.invalid_begins_no_zlib_1_4_stream.
 Print Assumptions ZlibDecodeFacts.zlib_1_4_stream_beginning_incomplete.
 Print Assumptions ZlibDecodeFacts.zlib_stream_as_more.
+Print Assumptions ZlibDecodeFacts.zlib_stream_both_is_common.
+Print Assumptions ZlibDecodeFacts.zlib_stream_common_exactly_both.
 Print Assumptions ZlibTests.header_default.
 Print Assumptions ZlibTests.no_header_cm_15.
 Print Assumptions ZlibTests.stream_of_hello.
 Print Assumptions ZlibTests.stream_of_text.
+Print Assumptions ZlibTests.common_takes_hello.
+Print Assumptions ZlibTests.common_takes_one_distance_code.
+Print Assumptions ZlibTests.common_has_no_31_distance_codes.
 Print Assumptions ZlibTests.distance_beyond_the_header_window.
 Print Assumptions ZlibTests.one_byte_fastest.
 Print Assumptions ZlibTests.names_dictionary_16909060.

@@ -45,7 +45,7 @@ From Stdlib Require Import ZArith List PeanoNat Bool Lia.
 From fvzlib.format Require Import Bytes Adler32 Adler32Facts Deflate
   DeflateDecode DeflateDecodeFacts DeflateCodeFacts DeflateZlib
   DeflateZlibFacts DeflateDecodeComplete DeflateDecodeContinued
-  ZlibStream ZlibDecode.
+  DeflateStreamFacts ZlibStream ZlibDecode.
 Import ListNotations.
 
 (** ** Bytes *)
@@ -673,4 +673,48 @@ Proof.
   exists cmf, flg, compressed, trailer.
   split; [exact E | split; [exact Hheader | split; [|exact H]]].
   now apply (deflate_as_more r r').
+Qed.
+
+(** And the other direction carries over too.  Bytes that are a zlib
+    stream under both readings of Deflate are one under [common], and
+    stand for the same data under both.  The two bytes of the header and
+    the four of the checksum leave one place for the compressed data, so
+    both readings are of the same Deflate stream, and [both_is_common] of
+    [DeflateStreamFacts.v] applies. *)
+Theorem zlib_stream_both_is_common (bytes data data' : list Z) :
+  zlib_stream bytes data -> zlib_1_4_stream bytes data' ->
+  data' = data /\ zlib_stream_as common bytes data.
+Proof.
+  intros [cmf [flg [compressed [trailer
+            [E [Hheader [Hdeflate [Hall [Hlen Hadler]]]]]]]]]
+         [cmf' [flg' [compressed' [trailer'
+            [E' [_ [Hdeflate' [_ [Hlen' _]]]]]]]]].
+  assert (Ec : compressed' = compressed).
+  { rewrite E in E'. cbn [app] in E'.
+    assert (Et : compressed ++ trailer = compressed' ++ trailer')
+      by congruence.
+    assert (Hl : length compressed = length compressed').
+    { apply (f_equal (@length Z)) in Et. rewrite !length_app in Et. lia. }
+    transitivity (firstn (length compressed) (compressed' ++ trailer')).
+    - symmetry. now apply firstn_exact.
+    - rewrite <- Et. now apply firstn_exact. }
+  subst compressed'.
+  destruct (both_is_common _ _ _ Hdeflate Hdeflate') as [Edata Hcommon].
+  split; [exact Edata|]. exists cmf, flg, compressed, trailer.
+  split; [exact E | split; [exact Hheader | split; [exact Hcommon|]]].
+  split; [exact Hall | split; [exact Hlen | exact Hadler]].
+Qed.
+
+(** So a zlib stream under [common] is exactly a zlib stream under both
+    readings of Deflate. *)
+Theorem zlib_stream_common_exactly_both (bytes data : list Z) :
+  zlib_stream_as common bytes data <->
+  zlib_stream bytes data /\ zlib_1_4_stream bytes data.
+Proof.
+  split.
+  - intro H. split.
+    + now apply (zlib_stream_as_more common); [apply common_rfc|].
+    + now apply (zlib_stream_as_more common); [apply common_zlib|].
+  - intros [H H'].
+    exact (proj2 (zlib_stream_both_is_common bytes data data H H')).
 Qed.

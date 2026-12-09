@@ -1457,10 +1457,12 @@ day.
 3. **Whether to report the four differences to zlib's maintainers** is
    not decided. The ledger entries D0001 to D0004 say that nothing has
    been sent.
-4. **One theorem has no converse:** `common_is_both`. There were two.
-   The converse of `full_code_is_a_tree` was proven on 2026-12-09, as
-   `tree_lengths_are_full`: the lengths of the codes of every tree are
-   full.
+4. **Two theorems had no converse.** Closed on 2026-12-09, for both.
+   The converse of `full_code_is_a_tree` is `tree_lengths_are_full`: the
+   lengths of the codes of every tree are full. The converse of
+   `common_is_both` is `both_is_common`: bytes that are a stream under
+   both readings are a stream under the common reading, with the same
+   data under both.
 5. **The check of the mutants is not in `make full`.** A change to the
    decoders or to the fixed set can leave its list stale until someone
    runs it. Since 2026-12-09 a workflow is written to run it once a

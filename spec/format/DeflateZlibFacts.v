@@ -318,7 +318,10 @@ Qed.
 
 (** An RFC stream in which no dynamic block declares more than 30 distance
     codes is a stream for zlib, with the same data.  And a stream for zlib
-    that uses none of its three leniencies is an RFC stream. *)
+    that uses none of its three leniencies is an RFC stream.
+
+    The other direction is [both_is_common] of [DeflateStreamFacts.v]:
+    what both readings take is a stream under [common]. *)
 Theorem common_is_both (bytes data : list Z) :
   deflate_as common bytes data ->
   deflate bytes data /\ zlib_deflate bytes data.

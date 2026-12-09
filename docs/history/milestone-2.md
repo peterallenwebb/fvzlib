@@ -2850,3 +2850,68 @@ Later again the same day, the decoder:
     that is outside the theorem.
   - **It says nothing of zlib,** and changes no test.
   - **`common_is_both` still has no converse.**
+- **Later again the same day: the converse of `common_is_both` is
+  proven.** That was the last theorem recorded as having no converse.
+  No definition of the format is changed, and no decoder.
+- **What was open.** `common_is_both` says that a stream under the
+  reading `common` is a stream under the RFC's reading and under zlib's.
+  `common` was described as what both take. Nothing proven said that it
+  is all of what both take.
+- **`both_is_common`,** in `DeflateStreamFacts.v`. Bytes that are a
+  stream under the RFC's reading and a stream under zlib's are a stream
+  under `common`. And the data is the same under both. The theorem
+  takes the two readings' data as two things and proves them equal.
+  - **`common_exactly_both`** states the two directions together.
+  - **`zlib_stream_both_is_common` and
+    `zlib_stream_common_exactly_both`,** in `ZlibDecodeFacts.v`, say
+    the same of the zlib stream. The header's two bytes and the
+    checksum's four leave one place for the compressed data, so both
+    readings are of the same Deflate stream.
+- **How it is proven.** The two derivations are compared block by
+  block. For that both are taken as derivations under one reading,
+  `either`, which is zlib's with the RFC's 32 distance codes and so
+  allows whatever one of the two allows. It is read in only one way.
+  So the theorem that a decoder decodes exactly what its reading
+  allows gives each block one output and one end, and the two
+  derivations go through the same blocks. A dynamic block then meets
+  what the RFC asks of its codes, from the first derivation, and
+  declares at most 30 distance codes, from the second. That is what
+  `common` asks. About 200 lines in the one file and 45 in the other.
+  - **`either` is nobody's reading of the format.** It is a definition
+    in a file of proofs, used only to compare. No decoder is extracted
+    for it and no test runs it.
+- **Examples, in `ZlibTests.v`.** There is no decoder for `common` in
+  Rocq. With the theorem none is needed: bytes that the two decoders
+  both decode are a stream under `common`. So for the first time
+  particular bytes are shown to be one: the zlib stream of the short
+  text, and the Deflate block with one distance code of one bit, which
+  is the case the RFC names. And the block that declares 31 distance
+  codes is shown not to be one, which the old direction gives.
+- **The record.** The assumption audit has two more results for Deflate,
+  109 in all, and five more for the zlib stream, 45 in all, each to be
+  closed. README open item 4 is closed.
+- **What was said beforehand and was wrong.** It was said that the
+  reviewers' guide, where it describes `uncompress_takes_common` as
+  being about "a stream that both readings take", said a little more
+  than was proven. It did not. The specification of `uncompress` is
+  stated with zlib's reading, and `uncompress2_stream_fits` already
+  says that every stream zlib's reading takes, with room, is decoded.
+  A stream that both take is one of those. What the new theorem
+  changes there is smaller: the guide's words are now also exactly
+  what that theorem's own condition means.
+- **The other guesses.** It was put at half a day and took well under
+  an hour of proving. The lemmas were stated as planned. Three proof
+  steps failed as first written, each because a tactic unfolded the
+  bits of a number where they had to be compared whole.
+- **Limits.**
+  - **It is about three definitions of ours.** That zlib's reading is
+    what zlib takes is evidence from testing, as before, and is not
+    proven.
+  - **It says nothing new of zlib, and nothing of `uncompress`.** No
+    test is changed.
+  - **`either` adds a definition that a reader of the proofs meets.**
+    It is not in the trusted reading, and nothing is stated with it
+    but lemmas of the proof.
+  - **The four differences are as they were.** The theorem says that
+    outside them the two readings are one. It does not make any of the
+    four smaller.
