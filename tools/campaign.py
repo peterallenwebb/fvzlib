@@ -87,6 +87,8 @@ directory already the script stops, unless it is given --replace.
 build/ is not tracked, and `make clean` removes it.  The reports of the
 runs that the record cites, and the inputs behind their differences, are
 kept in tests/campaign, which tools/check_campaign.py checks.
+tools/check_campaign_inputs.py gives those inputs to zlib and the
+decoders again, in every full build.
 
 With --swap the script takes the decoder of the RFCs' reading for the
 decoder of zlib's reading.  That is for testing the script: the known
@@ -306,8 +308,18 @@ def run_shard(kind, seed, shard, count, swap):
     what was seen: counts, and the inputs of each kind of event."""
     if kind not in SEEDS:
         SEEDS[kind] = seeds_of(kind)
-    seeds = SEEDS[kind]
-    inputs = inputs_of(kind, seed, shard, count, seeds)
+    inputs = inputs_of(kind, seed, shard, count, SEEDS[kind])
+    seen = run_inputs(kind, inputs, swap,
+                      random.Random(f"{seed}:{kind}:{shard}:continued"))
+    return dict(seen, shard=shard)
+
+
+def run_inputs(kind, inputs, swap, rng, kept=KEPT):
+    """Run everything on inputs, name -> (how it was made, bytes), and
+    return what was seen: counts, and the inputs of each kind of event,
+    `kept` of them at most.  `rng` draws the random bytes that an input
+    is continued with.  tools/check_campaign_inputs.py calls this too,
+    for the inputs kept from the campaigns."""
     lines = {name: f"{name} {data.hex() or '-'}\n"
              for name, (_, data) in inputs.items()}
     counts, messages = collections.Counter(), collections.Counter()
@@ -317,7 +329,7 @@ def run_shard(kind, seed, shard, count, swap):
 
     def event(what, name, said):
         counts[what] += 1
-        if sum(1 for e in events if e[0] == what) < KEPT:
+        if sum(1 for e in events if e[0] == what) < kept:
             made_by, data = inputs[name]
             events.append((what, name, made_by, data.hex(), said))
 
@@ -413,7 +425,6 @@ def run_shard(kind, seed, shard, count, swap):
     counts["continued, where the decoder says invalid and zlib asks for "
            "more"] = len(continue_these)
     if continue_these:
-        rng = random.Random(f"{seed}:{kind}:{shard}:continued")
         more = {}
         for name in continue_these:
             data = inputs[name][1]
@@ -438,11 +449,29 @@ def run_shard(kind, seed, shard, count, swap):
               inputs.get(line.split()[0].split("+")[0], ("?", b""))[0],
               line.split()[1], status, stderr[-6000:])
              for build, line, status, stderr in findings]
-    return dict(kind=kind, shard=shard, counts=counts, messages=messages,
+    return dict(kind=kind, counts=counts, messages=messages,
                 events=events, stops=stops, hashes=hashes, clock=clock)
 
 
 # ---- the run --------------------------------------------------------------
+
+def built():
+    """The SHA-256 of the extracted program.  Fails unless zlib's
+    harnesses are built, and the program is the one that the last `make
+    differential` built and checked."""
+    for build in BUILDS:
+        for kind in KINDS:
+            if not (WORK / build / HARNESS[kind]).exists():
+                raise Failed("run `make differential` first")
+    record = BUILD / "differential.txt"
+    digest = (hashlib.sha256(PROGRAM.read_bytes()).hexdigest()
+              if PROGRAM.exists() else None)
+    if (digest is None or not record.exists()
+            or f"SHA-256 is {digest}" not in record.read_text()):
+        raise Failed("the extracted program is not the one the last `make "
+                     "differential` built and checked; run it again")
+    return digest
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -459,19 +488,7 @@ def main():
                         help="write over the report of an earlier run of "
                              "the same seed, inputs and program")
     args = parser.parse_args()
-    for build in BUILDS:
-        for kind in KINDS:
-            if not (WORK / build / HARNESS[kind]).exists():
-                print("campaign: ERROR run `make differential` first")
-                return 1
-    record = BUILD / "differential.txt"
-    digest = (hashlib.sha256(PROGRAM.read_bytes()).hexdigest()
-              if PROGRAM.exists() else None)
-    if (digest is None or not record.exists()
-            or f"SHA-256 is {digest}" not in record.read_text()):
-        print("campaign: ERROR the extracted program is not the one the "
-              "last `make differential` built and checked; run it again")
-        return 1
+    digest = built()
     self_test()
     where = BUILD / "campaign" / (f"seed-{args.seed}-n{args.inputs}"
                                   f"-{digest[:12]}"

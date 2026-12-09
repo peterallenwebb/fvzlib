@@ -2584,3 +2584,95 @@ Later again the same day, the decoder:
     four differences that the ledger already describes, D0001 to D0004.
     None stopped zlib or drew a report from a checker. That they bear
     on nothing else is our reading.
+
+## 2026-12-09
+
+- **Every full build now gives the inputs kept from the campaigns to
+  zlib and to the decoders again.** No definition and no proof is
+  changed. No campaign was run for it but one of 4000 inputs, to try the
+  runner.
+- **Why.** Since yesterday the build checked that the files in
+  `tests/campaign` agree with one another, and ran nothing. So a change
+  to the decoders, to zlib's patches, or to the way a difference is
+  accounted for could make the record untrue of the present programs,
+  and nothing would fail.
+- **`tools/check_campaign_inputs.py`, which is `make campaign-inputs`,**
+  in every full build after the check of the kept record. Each of the
+  3210 kept inputs of raw Deflate and the 764 kept zlib streams goes to
+  zlib in the three builds, called in every way a campaign calls it,
+  and to the extracted program. It fails unless, for every input,
+  - zlib and the decoder of the RFCs' reading answer what the file
+    says, word for word;
+  - the same known difference accounts for it as the file names;
+  - nothing else is seen of it: it stops no program of zlib's side, the
+    builds and the ways of calling zlib agree, zlib and the decoder of
+    zlib's reading do not differ, and the decoders finish.
+- **It runs the code a campaign runs.** `run_shard` of
+  `tools/campaign.py` is now two functions, one that makes the inputs of
+  a shard and one that runs inputs it is given, and the check calls the
+  second. So the check and a campaign cannot come to judge an input
+  differently. The runner was tried after the change: 4000 inputs gave
+  the report and the two files of events that they gave before it, byte
+  for byte.
+- **What it said today.** Every one of the 3974 is answered as the
+  record says: for raw Deflate 331 by R1a, 924 by R1b, 798 by R2, 1142
+  by R4 and 15 by several together, and for the zlib stream 160, 145,
+  260 and 199. It took 6 seconds with eight processes, 35 processor
+  seconds of them in the decoders.
+- **It was tried against what is wrong.**
+  - **In every run** it is given a made-up run that does not bear the
+    record out, in each of 7 ways, and must refuse each: another known
+    difference, another answer, an input of which nothing is seen, a
+    second thing seen of an input, something seen of an input that is
+    not kept, an input that stops a program, and an input not given to
+    the decoders.
+  - **Once, by hand, three wrong records.** One byte of one input
+    changed: refused, since nothing is seen of that input now. Two
+    inputs each filed under the other's known difference, R2 and R4:
+    refused. One answer changed from invalid to incomplete: refused.
+  - **Once, by hand, the wrong decoder.** With `--swap` the decoder of
+    the RFCs' reading is taken for the decoder of zlib's reading, and
+    the check fails on the first input.
+- **A measurement on the side: do the kept inputs add to the fixed set
+  against the mutants of the model? They do not.** Made once, by a
+  script that is not kept, in 24 minutes. Each mutant's program was put
+  in place of the real one and the new check run.
+  - **Of the 101 mutants that survive the fixed set, the kept inputs
+    kill none.** Not one of the 3974 inputs is answered differently by
+    any of them, by either decoder. That holds for the 96 listed as the
+    same decoders, which is what that reading expects and does not
+    prove it, and for the 5 listed as holes, which stay holes.
+  - **Of 20 mutants that the fixed set kills, drawn at random, the
+    check fails for 17 and passes for 3.** So the check does notice
+    changed decoders, and on this sample it notices fewer than the
+    fixed set does. The three it lets pass are `Deflate.distance_table
+    109: 27 to 28`, `Deflate.distance_table 115: 16385 to 16386` and
+    `DeflateDecode.read_dynamic_codes 29: Bad to Short`.
+  - **The unchanged program, built the way a mutant is, passes.**
+- **The guesses beforehand.** The check was put at about a minute of
+  processor time, from the campaign's 13 ms an input. It is 35 seconds.
+  And it was held out that the kept inputs might kill some of the
+  surviving mutants. They kill none.
+- **Limits.**
+  - **Only the inputs on which the two differ are kept and run.** That
+    they still differ, for the same reason, says nothing of the inputs
+    on which a campaign found them to agree. Those are in no file.
+  - **The check is weaker than the fixed set against changed
+    decoders,** on the one sample of 20, and adds nothing to it on the
+    101 survivors. What it guards is the kept record, and not the
+    decoders.
+  - **The extracted program is trusted as before.** Outside the fixed
+    set nothing ties it to the Rocq decoders but extraction, and the
+    four decoders with one field from zlib's reading, which name the
+    known difference, are tied to nothing.
+  - **It holds the record to its present words.** A change to how an
+    answer is worded, or a new known difference, would fail it until a
+    campaign is run again or the kept files are made again.
+  - **It does not check that a kept input is the input the generator
+    makes under that name.** That limit of yesterday's entry stands.
+  - **The measurement with the mutants was made once.** The sample of
+    20 is small, and which mutants the fixed set kills was taken from
+    the report of the last run of `make model-mutants`, of 2026-12-08;
+    each of the 121 did here what that report says.
+  - **How long the check takes on the CI's machine is not known** until
+    it has run there.

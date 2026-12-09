@@ -86,8 +86,10 @@ As of 2026-12-02.
   small changes, of which eight million differ from one another. It
   found no fifth, and nothing that the address or undefined-behavior
   checker reports. Its reports and the 3974 inputs behind the four
-  differences are [kept](tests/campaign), and every full build checks
-  that they agree with one another. The fixed set runs 709 of the 1026 lines of zlib's
+  differences are [kept](tests/campaign). Every full build checks that
+  they agree with one another, and gives each of those inputs to zlib
+  and the decoders again: each must be answered as the record says, for
+  the same known difference. The fixed set runs 709 of the 1026 lines of zlib's
   inflate code, and every full build checks that each of the other 317
   is [listed](tests/differential/inflate_unreached.txt) with a reason why
   these calls cannot run it. The reasons are our reading of the source,
@@ -196,7 +198,8 @@ A campaign is run by hand, after `make differential`:
 `tools/in-container.sh python3 -B tools/campaign.py --inputs 10000000`.
 Ten million inputs took four and a half hours. It writes under `build/`,
 which `make clean` removes, so what the record cites of a run is copied
-to `tests/campaign`.
+to `tests/campaign`. `make full` runs the inputs kept there again, with
+`make campaign-inputs`, which takes some seconds.
 
 ## What is in the repository
 
@@ -214,7 +217,7 @@ to `tests/campaign`.
 | `tests/witness/` | Programs that fail on pristine zlib and pass once patched |
 | `tests/differential/` | The differential test of the reference model against zlib: a C program that records what zlib returns, and the Rocq file that compares the model with it |
 | `tests/extracted/` | The reference decoders written out by Rocq as an OCaml program, and the driver that runs it. For evidence only. |
-| `tests/campaign/` | What is kept of the campaigns: the report of each run, and the inputs on which zlib and the decoder of the RFCs' reading differed. `make full` checks that they agree with one another. It does not run them. |
+| `tests/campaign/` | What is kept of the campaigns: the report of each run, and the inputs on which zlib and the decoder of the RFCs' reading differed. `make full` checks that they agree with one another, and gives the inputs to zlib and the decoders again. |
 | `references/` | Source documents, unmodified |
 | `tools/` | Checks run by the build, `bootstrap.sh`, which installs the pinned toolchain, and `in-container.sh`, which runs a command in the toolchain container |
 | `env/` | The pinned package versions, the `Containerfile` that defines the toolchain container, and the list of accepted differences for the build check |
@@ -1465,11 +1468,13 @@ day.
    first took 13. It ran the program with the faster table, and eight
    processes where the first ran sixteen. Those two account for a
    factor of about 1.4 of the 2.8.
-8. **Nothing in a build runs the inputs kept from the campaigns.** The
-   two reports and the 3974 inputs behind the differences are in
-   `tests/campaign`, and a full build checks that those files agree
-   with one another. It does not give the inputs to zlib or to the
-   decoders again.
+8. **Nothing in a build ran the inputs kept from the campaigns.** Closed
+   on 2026-12-09: every full build gives the 3974 inputs in
+   `tests/campaign` to zlib and to the decoders again, and fails unless
+   each is answered as the record says and the same known difference
+   accounts for it. Only the inputs on which the two differ are kept, so
+   this says nothing of the others. And the kept inputs kill none of the
+   101 mutants of the model that the fixed set lets live.
 
 No criterion is now unmet as it is worded. Items 1, 2 and 3 are
 decisions. The others would be carried forward.

@@ -36,7 +36,8 @@ takes hours, and the build cannot make one.
 
 It reads text only.  It runs no zlib and no decoder, so it does not show
 that an input in the files still differs as the file says.  It shows
-that the kept files agree with one another.
+that the kept files agree with one another.  tools/check_campaign_inputs.py
+is the check that runs the inputs.
 
 Usage: tools/check_campaign.py
 """

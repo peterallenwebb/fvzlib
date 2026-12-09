@@ -380,9 +380,12 @@ to 333 seeds and stay near them. Of the five million zlib streams zlib
 decoded 17,104, since a change nearly always breaks the header or the
 checksum. The two reports and the inputs behind the 3974 differences
 are kept in `tests/campaign` since 2026-12-08, and a full build checks
-that those files agree with one another, but nothing in a build gives
-those inputs to zlib or to the decoders again. And outside the fixed set
-nothing ties the program to the Rocq decoders but extraction.
+that those files agree with one another. Since 2026-12-09 it also gives
+those inputs to zlib and to the decoders again, and fails unless each is
+answered as the record says and the same known difference accounts for
+it. The inputs on which the campaign found the two to agree are not
+kept, and no build runs them. And outside the fixed set nothing ties the
+program to the Rocq decoders but extraction.
 
 ### 8. Checks on the test itself
 
