@@ -41,12 +41,20 @@ The changes made:
   return      one returned expression raised by one
   pristine    the file as upstream released it, before our patches
 
+A run can be made in parts, for machines with few processors.  With
+--part K/N only the mutants of part K of N are checked: those whose place
+in the whole list, counted from 0, leaves K-1 when divided by N.  The N
+parts together check every mutant once.  A part requires of the list of
+survivors what a whole run requires, for the mutants it checks, and each
+part fails if a listed name is no mutant at all.  A part writes its
+report to build/mutants/adler32/report-part-K-of-N.txt.
+
 Run inside the toolchain container, after `make check` and `make proofs`:
 
     tools/in-container.sh make mutants
 
-Usage: tools/check_mutants.py [--jobs N] [--only REGEX] [--list]
-                              [--timeout SECONDS] [--keep]
+Usage: tools/check_mutants.py [--jobs N] [--only REGEX] [--part K/N]
+                              [--list] [--timeout SECONDS] [--keep]
 """
 import argparse
 import concurrent.futures
@@ -432,10 +440,20 @@ def check(index, name, kind, text, baseline, defines, files, fixed, requires,
     return result
 
 
+def part_of(text):
+    """(K, N) of --part K/N."""
+    m = re.fullmatch(r"(\d+)/(\d+)", text)
+    if not m or not 1 <= int(m.group(1)) <= int(m.group(2)):
+        raise argparse.ArgumentTypeError("K/N, with K from 1 to N")
+    return int(m.group(1)), int(m.group(2))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     ap.add_argument("--only", help="check only mutants whose name matches")
+    ap.add_argument("--part", type=part_of,
+                    help="K/N: only part K of N of the mutants")
     ap.add_argument("--list", action="store_true", help="list mutants and stop")
     ap.add_argument("--timeout", type=int, default=900,
                     help="seconds allowed for one proof file")
@@ -452,6 +470,12 @@ def main():
     pristine = (PRISTINE / SOURCE).read_text()
     if pristine != text:
         mutants.append(("pristine", "pristine", pristine))
+    every = {m[0] for m in mutants}
+    report = WORK / "report.txt"
+    if args.part:
+        k, n = args.part
+        mutants = [m for i, m in enumerate(mutants) if i % n == k - 1]
+        report = WORK / f"report-part-{k}-of-{n}.txt"
     if args.only:
         mutants = [m for m in mutants if re.search(args.only, m[0])]
     if args.list:
@@ -509,8 +533,12 @@ def main():
         lines.append(f"{r['status']:9} {r['kind']:10} {r['name']}{detail}")
     survived = {r["name"] for r in results if r["status"] == "survived"}
     if not args.only:
+        checked = {r["name"] for r in results}
         for name in allowed:
-            if name not in survived:
+            if name not in every:
+                errors.append(f"{name} is listed as a survivor and is no "
+                              f"mutant")
+            elif name in checked and name not in survived:
                 errors.append(f"{name} is listed as a survivor but does not "
                               f"survive")
     count = {s: sum(1 for r in results if r["status"] == s)
@@ -521,7 +549,9 @@ def main():
         if r["status"] in ("killed", "timeout"):
             by_file[r["file"]] = by_file.get(r["file"], 0) + 1
     summary = [
-        f"source: {SOURCE} of the patched tree, {len(results)} mutants made",
+        f"source: {SOURCE} of the patched tree, {len(results)} mutants made"
+        + (f", part {args.part[0]} of {args.part[1]} of {len(every)}"
+           if args.part else ""),
         f"dropped: {count['rejected']} that clightgen rejects, "
         f"{count['same']} that change nothing in this configuration",
         f"checked: {live}",
@@ -534,7 +564,7 @@ def main():
         f"{sum(1 for n in survived if n in allowed)} are accepted with a reason",
         f"time: {round(time.time() - began)} seconds with {args.jobs} jobs",
     ]
-    (WORK / "report.txt").write_text("\n".join(summary + [""] + lines) + "\n")
+    report.write_text("\n".join(summary + [""] + lines) + "\n")
     for line in summary:
         print(f"mutants: {line}")
     for r in results:
@@ -543,7 +573,7 @@ def main():
                   + ("  (accepted)" if r["name"] in allowed else ""))
     for e in errors:
         print(f"mutants: ERROR {e}")
-    print(f"mutants: full list in {(WORK / 'report.txt').relative_to(ROOT)}")
+    print(f"mutants: full list in {report.relative_to(ROOT)}")
     return 1 if errors else 0
 
 

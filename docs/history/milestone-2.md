@@ -2676,3 +2676,115 @@ Later again the same day, the decoder:
     each of the 121 did here what that report says.
   - **How long the check takes on the CI's machine is not known** until
     it has run there.
+- **Later the same day: the CI ran the new check.** On the CI's machine
+  it took 21 seconds with two processes, 41 processor seconds of them in
+  the decoders, and said what it says here. The program extracted there
+  is the one extracted here, `de4954bae9a7`. That answers the last
+  limit above.
+- **Later again the same day: a workflow to run the two mutant checks
+  once a week.** No definition, no proof and no test input is changed.
+  **The workflow has not run on GitHub.** It cannot before it is pushed.
+  What follows is what was tried on this laptop.
+- **Why.** `make model-mutants` takes about 45 minutes and `make
+  mutants` between 24 and 50, so neither is in `make full`. Run by
+  hand, they are run when someone remembers. A change to the decoders,
+  to the fixed set, to `adler32.c` or to its proofs can then leave a
+  list of survivors stale, and nothing fails. Both retrospectives
+  recommended a schedule.
+- **`.github/workflows/mutants.yml`.** It runs on Sundays at 05:23 UTC
+  and when started by hand. A first job sees that the toolchain image
+  is in the cache, under the key `full.yml` uses, and builds it if not.
+  Eight jobs follow, four for each check. Each takes the image from the
+  cache, builds what its check needs, `make env-check check
+  differential` for the model and `make env-check check proofs` for
+  `adler32.c`, and runs one part of the check with as many mutants at a
+  time as the machine has processors. Each keeps its report. The
+  workflow does not gate a push.
+- **A check can now be run in parts.** Both scripts take `--part K/N`,
+  and `make` passes `PART=K/N`. Part K of N is every Nth mutant of the
+  whole list, starting at the Kth, so N parts try every mutant once. A
+  part fails
+  - if a mutant it tries survives and is not listed;
+  - if a mutant it tries is listed and does not survive;
+  - if a listed name is no mutant at all. Every part fails for that.
+
+  So the eight jobs pass only if the two whole checks would. The
+  workflow takes N from the number of jobs of its own list of parts, so
+  the two cannot come to differ.
+- **One change to the check of `adler32.c` came with it.** A listed name
+  that is no mutant was reported as one that does not survive. It is
+  now told apart, as the check of the model does.
+- **The commands of the workflow, run here in a fresh clone.** The
+  clone was of `9a74ebf` with the three changed files, and all of it ran
+  in the container, eight mutants at a time.
+  - `make env-check check differential`: 354 seconds.
+  - The four parts of the model: 673, 639, 677 and 682 seconds, 45
+    minutes together. Each passes. Together they try 1036 mutants.
+    Rocq refuses 23 and writes the same program for 133. Of the 880
+    left, 779 are killed and 101 survive, 96 listed as the same
+    decoders and 5 as holes. Those are the numbers of the whole run of
+    2026-12-08, and each of the 1036 came out as that run's report
+    says. For that comparison parts 1 and 2 were run a second time:
+    the trial against wrong lists, below, had written over their
+    reports.
+  - `make proofs`: 390 seconds.
+  - The four parts of `adler32.c`: 427, 413, 501 and 390 seconds, 29
+    minutes together. Each passes. Together they make 624 mutants.
+    clightgen rejects 33 and 66 change nothing. Of the 525 left, 521
+    break a proof and 4 survive, all listed. Those are the numbers of
+    the whole runs of Milestone 1. No report of a whole run is kept to
+    compare mutant by mutant. The 93 of the last report that is, of
+    2026-11-27, came out the same.
+- **The parts were tried against wrong lists,** once, by hand, in the
+  clone.
+  - **The model.** One survivor of part 2 was taken off the list, one
+    mutant of part 2 that is killed was put on it, and a name that is
+    no mutant was put on it. Part 2 fails and names all three. Part 1
+    fails and names only the one that is no mutant. That was tried with
+    `--only`, on the mutants of two definitions, and not on whole
+    parts.
+  - **`adler32.c`.** One survivor of part 1 was taken off the list, a
+    killed mutant of part 3 and one of part 4 were put on it, and a
+    name that is no mutant was put on it. Part 4 fails, and names its
+    own killed mutant and the name that is no mutant. Part 1 fails,
+    and names its survivor that is not listed and the name that is no
+    mutant. Neither names the killed mutant of part 3, which it does
+    not check. Those were whole parts. Parts 2 and 3 were not run
+    against the wrong list.
+  - **The lists of mutants.** With `--list` the four parts of each check
+    are the whole list, each mutant once. `--part 5/4` is refused.
+- **What was done otherwise than was said beforehand.** It was said
+  that each check would be one job, to be split if it did not fit. The
+  parts were built in from the start. The reason was a guess and not a
+  measurement: a machine there has four processors where this one has
+  eight cores, and GitHub stops a job after six hours. From today's
+  times a whole check there would more likely take two or three hours
+  than six, so the parts may not have been needed to fit. What they do
+  give is a shorter run by the clock.
+- **Limits.**
+  - **The workflow has not run.** The file parses, the two options of
+    the cache action that it uses exist at the pinned commit, and its
+    commands pass here. Not tried: the cache between jobs, the list of
+    parts, the schedule, and how long a part takes on four processors.
+    Each job is given 350 minutes.
+  - **Here `make proofs` ran in a tree where `make differential` had
+    run.** The workflow runs `make env-check check proofs` in a fresh
+    tree for `adler32.c`. That order was not tried by itself. `make
+    full` runs both in every build.
+  - **It is not a gate.** A stale list shows as a failed run, a week
+    later at most, and stops no push. Nothing here checks that anyone
+    looks.
+  - **GitHub stops the schedule of a public repository that has had no
+    activity for 60 days.** It would then run only when started by
+    hand.
+  - **A slower machine can change what a time limit does.** A proof
+    file is given 900 seconds, and a mutant's program 20 times what the
+    unchanged program took, at least 30 seconds. A listed survivor that
+    runs out of time there would fail the run for no fault. A survivor
+    that is not listed and runs out of time would not be seen. Here no
+    proof ran out of time, and two mutants of the model did, both
+    killed that way in the whole run too.
+  - **The parts' reports are not joined.** Each part keeps its own, and
+    nothing adds them up.
+  - **What a survivor is listed as is still our reading.** A schedule
+    checks that the lists are current. It does not check the reasons.

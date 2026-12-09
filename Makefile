@@ -19,6 +19,7 @@
 #                 46 minutes in three runs with JOBS=14 on sixteen
 #                 processors, so `make full` does not run it.
 #                 JOBS sets how many mutants are checked at once.
+#                 PART=K/N checks part K of N of them.
 #   make model-mutants
 #                 mutation testing of the reference decoders: change the
 #                 Rocq definitions they are made of in about a thousand
@@ -28,7 +29,9 @@
 #                 differential` first.  Takes about 45 minutes, and took
 #                 up to 80, eight at a time on sixteen processors, so
 #                 `make full` does not run it.  JOBS sets how many at a
-#                 time.
+#                 time.  PART=K/N tries part K of N of them.
+#                 .github/workflows/mutants.yml runs both mutant checks
+#                 once a week, each in four parts.
 #   make clean    remove build products
 #
 # tools/bootstrap.sh installs the pinned toolchain.
@@ -90,11 +93,16 @@ spikes:
 claim:
 	python3 -B tools/check_claim.py --upstream $(UPSTREAM)
 
+# PART=K/N checks part K of N of the mutants, for a machine with few
+# processors: every Nth of the whole list, starting at the Kth.
+# .github/workflows/mutants.yml runs the parts.
 mutants:
-	python3 -B tools/check_mutants.py $(if $(JOBS),--jobs $(JOBS))
+	python3 -B tools/check_mutants.py $(if $(JOBS),--jobs $(JOBS)) \
+	    $(if $(PART),--part $(PART))
 
 model-mutants:
-	python3 -B tools/check_model_mutants.py $(if $(JOBS),--jobs $(JOBS))
+	python3 -B tools/check_model_mutants.py $(if $(JOBS),--jobs $(JOBS)) \
+	    $(if $(PART),--part $(PART))
 
 # In this order: a wrong toolchain stops the run at once, and `check` makes
 # the patched tree that the later steps read.

@@ -73,12 +73,20 @@ to make it.  That is a trick, and it is checked on every run: for the
 unchanged files it must give exactly the OCaml that the fully compiled
 ones give.
 
+A run can be made in parts, for machines with few processors.  With
+--part K/N only the mutants of part K of N are tried: those whose place
+in the whole list, counted from 0, leaves K-1 when divided by N.  The N
+parts together try every mutant once.  A part requires of the list of
+survivors what a whole run requires, for the mutants it tries, and each
+part fails if a listed name is no mutant at all.  A part writes its
+report to build/mutants/model-part-K-of-N.txt.
+
 Run inside the toolchain container, after `make` and `make differential`:
 
     tools/in-container.sh make model-mutants
 
-Usage: tools/check_model_mutants.py [--jobs N] [--only REGEX] [--list]
-                                    [--keep]
+Usage: tools/check_model_mutants.py [--jobs N] [--only REGEX] [--part K/N]
+                                    [--list] [--keep]
 """
 import argparse
 import concurrent.futures
@@ -463,11 +471,21 @@ def read_list():
 
 # ---- the run --------------------------------------------------------------
 
+def part_of(text):
+    """(K, N) of --part K/N."""
+    m = re.fullmatch(r"(\d+)/(\d+)", text)
+    if not m or not 1 <= int(m.group(1)) <= int(m.group(2)):
+        raise argparse.ArgumentTypeError("K/N, with K from 1 to N")
+    return int(m.group(1)), int(m.group(2))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--jobs", type=int,
                         default=max(1, (os.cpu_count() or 2) // 2))
     parser.add_argument("--only", help="mutants whose name matches")
+    parser.add_argument("--part", type=part_of,
+                        help="K/N: only part K of N of the mutants")
     parser.add_argument("--list", action="store_true",
                         help="list the mutants and stop")
     parser.add_argument("--keep", action="store_true",
@@ -483,6 +501,11 @@ def main():
     if len(set(names)) != len(names):
         raise Failed("two mutants have the same name")
     whole = len(mutants)
+    report = REPORT
+    if args.part:
+        k, n = args.part
+        mutants = [m for i, m in enumerate(mutants) if i % n == k - 1]
+        report = REPORT.with_name(f"model-part-{k}-of-{n}.txt")
     if args.only:
         mutants = [m for m in mutants if re.search(args.only, m["name"])]
     if args.list:
@@ -529,12 +552,12 @@ def main():
         count[outcome] = count.get(outcome, 0) + 1
         lines.append(f"{outcome:14} {m['file']}.v:{m['line']}:{m['column']}  "
                      f"{m['name']}" + (f"\n{'':14} {detail}" if detail else ""))
-    REPORT.parent.mkdir(parents=True, exist_ok=True)
-    REPORT.write_text("\n".join(lines) + "\n")
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text("\n".join(lines) + "\n")
 
     survivors = [m["name"] for m, (outcome, _) in zip(mutants, results)
                  if outcome == "survives"]
-    tried = set(names if not args.only else [m["name"] for m in mutants])
+    tried = {m["name"] for m in mutants}
     unlisted = [name for name in survivors if name not in listed]
     stale = [name for name in listed
              if name in tried and name not in survivors]
@@ -544,7 +567,9 @@ def main():
     alive = killed + len(survivors)
 
     say = lambda text: print(f"model-mutants: {text}")
-    say(f"{len(mutants)} mutants" + (f" of {whole}" if args.only else "")
+    say(f"{len(mutants)} mutants"
+        + (f" of {whole}" if len(mutants) != whole else "")
+        + (f", part {args.part[0]} of {args.part[1]}," if args.part else "")
         + f" in {len({m['file'] for m in mutants})} files")
     say(f"  {count.get('rejected', 0)} that Rocq does not accept, and "
         f"{count.get('unchanged', 0)} for which it writes the same OCaml: "
@@ -560,7 +585,7 @@ def main():
                for kind in KINDS}
     say(f"  survivors listed as the same function {by_kind['same']}, as a "
         f"hole in the test {by_kind['hole']}, not listed {len(unlisted)}")
-    say(f"  every mutant is in {REPORT.relative_to(ROOT)}")
+    say(f"  every mutant is in {report.relative_to(ROOT)}")
     say(f"  time: {round(time.time() - began)} seconds")
     for name in unlisted:
         say(f"ERROR survives and is not in {ALLOW.name}: {name}")
@@ -570,7 +595,8 @@ def main():
         say(f"ERROR listed in {ALLOW.name} and is no mutant: {name}")
     if unlisted or stale or unknown:
         return 1
-    say("every survivor is listed")
+    say("every survivor is listed" if len(mutants) == whole
+        else "every survivor among these is listed")
     return 0
 
 

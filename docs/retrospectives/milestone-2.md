@@ -337,3 +337,18 @@ Still open: items 1, 3 and 5 to 7, and the mending under item 4.
   run that stopped, and counting different inputs across runs.
 
 Still open: items 1, 3, 6 and 7, and the rest of item 5.
+
+## Follow-up on 2026-12-09
+
+- **Item 3, written and not yet run where it is to run.** A second
+  workflow, `.github/workflows/mutants.yml`, runs the mutants of the
+  model and the mutants of `adler32.c` once a week on GitHub, and when
+  started by hand. Each check is run in four parts, a part to a job,
+  since a machine there has four processors. A part fails as the whole
+  check does. The commands of the workflow were run on this laptop in a
+  fresh clone and passed. The workflow itself cannot run before it is
+  on GitHub. [The record](../history/milestone-2.md#2026-12-09) says
+  what was tried and what was not.
+
+Still open: items 1, 6 and 7, and the rest of item 5. Item 3 is open
+until the workflow has run once on GitHub.

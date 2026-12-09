@@ -1,0 +1,177 @@
+# Run the two mutant checks once a week, in the toolchain container.
+#
+# `make full` does not run them: each takes most of an hour on a machine
+# with eight cores.  Run only by hand, they are run when someone remembers
+# to.  A change to the decoders, to the fixed set, to adler32.c or to its
+# proofs can then leave a list of survivors stale, and nothing fails.
+#
+# The checks are
+#
+#   make model-mutants   small changes to the reference decoders, each to
+#                        be noticed by the differential test or listed in
+#                        audit/mutants-model.toml
+#   make mutants         small changes to adler32.c, each to break a proof
+#                        or be listed in audit/mutants-adler32.toml
+#
+# A machine here has four processors, so each check is run in four parts,
+# each part in a job of its own.  Part K of N takes every Nth mutant of the
+# whole list, starting at the Kth.  Together the parts try every mutant
+# once.  A part fails if a mutant it tries survives and is not listed, or
+# is listed and does not survive, or if a listed name is no mutant at all.
+# So the run is green only if the whole of both checks would pass.
+#
+# The number of parts is the length of a list of `part` below, which has
+# to be 1, 2, 3 and so on with none left out.  N is taken from that
+# length, strategy.job-total, so the two cannot come to differ.  A K
+# above N is refused by the check.
+#
+# This does not gate a push.  A failure shows as a failed run of this
+# workflow, a week later at most.  GitHub stops the schedule of a
+# repository that has had no activity for 60 days.
+#
+# Each action is named by the commit of a release, not by a tag that can
+# move.
+
+name: mutants
+
+on:
+  schedule:
+    # Sundays at 05:23 UTC.
+    - cron: '23 5 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutants
+  cancel-in-progress: false
+
+jobs:
+  # The toolchain image, from the cache or built and put there, so that
+  # the jobs of the parts all find it.  The key is the one full.yml uses.
+  image:
+    name: the toolchain image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Get the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Say where the image is kept
+        run: echo "IMAGE_FILE=$RUNNER_TEMP/fvzlib-toolchain.tar" >> "$GITHUB_ENV"
+
+      - name: Look for a built toolchain image in the cache
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.IMAGE_FILE }}
+          key: toolchain-image-${{ hashFiles('env/Containerfile', 'env/packages.lock', 'tools/bootstrap.sh') }}
+          lookup-only: true
+
+      - name: Build the toolchain image
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: podman save --output "$IMAGE_FILE" "$(tools/in-container.sh --build)"
+
+      - name: Put the built image in the cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.IMAGE_FILE }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  model:
+    name: mutants of the model, part ${{ matrix.part }}
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - name: Get the repository and the pinned zlib
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Record the host
+        run: |
+          uname -srm
+          echo "processors: $(nproc)"
+          podman --version
+          echo "IMAGE_FILE=$RUNNER_TEMP/fvzlib-toolchain.tar" >> "$GITHUB_ENV"
+
+      - name: Take the toolchain image from the cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.IMAGE_FILE }}
+          key: toolchain-image-${{ hashFiles('env/Containerfile', 'env/packages.lock', 'tools/bootstrap.sh') }}
+          fail-on-cache-miss: true
+
+      - name: Load the image
+        run: podman load --input "$IMAGE_FILE"
+
+      - name: Build what the check needs
+        run: tools/in-container.sh make env-check check differential
+
+      - name: Try the mutants of this part
+        run: tools/in-container.sh make model-mutants PART=${{ matrix.part }}/${{ strategy.job-total }} JOBS="$(nproc)"
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: model-mutants-part-${{ matrix.part }}
+          path: build/mutants/model-part-*.txt
+          if-no-files-found: warn
+
+  adler32:
+    name: mutants of adler32.c, part ${{ matrix.part }}
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - name: Get the repository and the pinned zlib
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Record the host
+        run: |
+          uname -srm
+          echo "processors: $(nproc)"
+          podman --version
+          echo "IMAGE_FILE=$RUNNER_TEMP/fvzlib-toolchain.tar" >> "$GITHUB_ENV"
+
+      - name: Take the toolchain image from the cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.IMAGE_FILE }}
+          key: toolchain-image-${{ hashFiles('env/Containerfile', 'env/packages.lock', 'tools/bootstrap.sh') }}
+          fail-on-cache-miss: true
+
+      - name: Load the image
+        run: podman load --input "$IMAGE_FILE"
+
+      - name: Build what the check needs
+        run: tools/in-container.sh make env-check check proofs
+
+      - name: Check the mutants of this part
+        run: tools/in-container.sh make mutants PART=${{ matrix.part }}/${{ strategy.job-total }} JOBS="$(nproc)"
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: adler32-mutants-part-${{ matrix.part }}
+          path: build/mutants/adler32/report-part-*.txt
+          if-no-files-found: warn
