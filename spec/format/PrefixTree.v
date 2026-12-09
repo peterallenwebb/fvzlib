@@ -15,8 +15,8 @@
     algorithm of section 3.2.2 computes from the list of code lengths.
     Nothing in [Deflate.v] depends on this file, so a mistake here cannot
     change which bytes are a stream.  What rests on this file is the
-    meaning of one theorem, [full_code_is_a_tree] in [PrefixTreeFacts.v]:
-    the codes of a full list of lengths are the codes of such a tree.
+    meaning of two theorems of [PrefixTreeFacts.v]: full lengths have
+    the codes of such a tree, and the lengths of such a tree are full.
 
     This file may depend on the Rocq standard library only. *)
 

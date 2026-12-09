@@ -2788,3 +2788,65 @@ Later again the same day, the decoder:
     nothing adds them up.
   - **What a survivor is listed as is still our reading.** A schedule
     checks that the lists are current. It does not check the reasons.
+- **Later again the same day: the converse of `full_code_is_a_tree` is
+  proven.** No definition of the format is changed, and no decoder. The
+  definitions of `PrefixTree.v` are as they were; its opening comment
+  now names two theorems.
+- **What was open.** `full_code_is_a_tree` says that a full list of code
+  lengths has a tree as section 3.2.1 of the RFC describes, with the
+  codes of section 3.2.2. Nothing proven said the other direction. And
+  `full` is in the trusted reading: the decoders refuse a literal code
+  whose lengths are not full. So nothing proven ruled out that `full`
+  refuses lengths that the RFC's sentence about a tree allows.
+- **`tree_lengths_are_full`,** in `PrefixTreeFacts.v`. Take any tree of
+  `PrefixTree.v` whose leaves are the symbols to which a list gives a
+  length other than 0, where the list gives each symbol the number of
+  bits of its code in the tree, and no length is above the longest
+  allowed. Then the list is full.
+  - **It asks for lengths only.** The codes of the tree need not be the
+    codes of section 3.2.2. The RFC's own example tree is such a case,
+    and is now an example of the theorem.
+- **`full_exactly_a_tree`** states the two together: with no length
+  above the longest allowed, a list is full exactly if there is a tree
+  of the RFC with a leaf for each symbol that has a code, in which each
+  symbol has the code `Deflate.code` gives it.
+- **The proof counts space.** A leaf `d` edges below the root takes
+  `2 ^ (max - d)` of the values of `max` bits, and the two trees below a
+  node share the node's space. So the leaves take all of it. The sum
+  over the leaves is then the sum over the list, `space_used`, since no
+  two leaves have the same label. It needs no new fact about the codes.
+  With its comments it is 180 lines.
+- **Examples, in `PrefixTreeTests.v`.**
+  - The lengths 2, 1, 3 and 3 of the RFC's tree for A, B, C and D are
+    full, by the theorem and from that tree.
+  - A tree that is one leaf: no list of lengths meets the theorem's
+    conditions for it. Its symbol has a code of no bits, and a length
+    of 0 means no code.
+  - The single code of one bit is not full for any longest length, and
+    so has no tree, this time by `full_exactly_a_tree`.
+    `one_code_of_one_bit_has_no_tree` showed that before from the tree
+    itself.
+- **The record.** The assumption audit has five more results for
+  Deflate, 107 in all, each to be closed. The trace entry for the RFC's
+  sentence names the two new theorems and no longer says that the
+  converse is not proven. The reviewers' guide lists the theorem and
+  adds to question 38.
+- **The guesses beforehand.** It was put at a few hours, most of it the
+  tying of the two sums. The theorem and its lemmas compiled as first
+  written. Two of the examples did not, and were mended: one proof
+  computed `2 ^ 15` as a count and ran out of stack. And it was
+  expected that the conditions would shut out the tree of one leaf.
+  They do, and that is now an example.
+- **Limits.**
+  - **It is about two things we wrote.** `full`, and the tree of
+    `PrefixTree.v`. That the tree is what the RFC's sentence means is a
+    reading, in 59 lines that no one but their author has read.
+  - **It does not say that every code the RFC allows has a tree.**
+    Reading note R1 stands: the RFC allows a distance code that is one
+    code of one bit, which is not full, and so has no tree. The theorem
+    now says that of every list that is not full.
+  - **Neither direction speaks of an alphabet of one symbol.**
+  - **The longest length is given.** A tree with a leaf deeper than
+    that is outside the theorem.
+  - **It says nothing of zlib,** and changes no test.
+  - **`common_is_both` still has no converse.**

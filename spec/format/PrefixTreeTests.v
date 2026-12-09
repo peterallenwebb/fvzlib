@@ -2,7 +2,8 @@
 
     [PrefixTree.v] writes down the tree by which RFC 1951, section 3.2.1,
     defines a prefix code, and [PrefixTreeFacts.v] proves that the codes of
-    a full list of code lengths are the codes of such a tree.  This file
+    a full list of code lengths are the codes of such a tree, and that
+    the lengths of the codes of such a tree are full.  This file
     looks at particular trees and lists.  Rocq checks each example when it
     compiles the file.
 
@@ -172,4 +173,60 @@ Proof.
     { assert (H : nth b [1] 0 <> 0) by (apply Hlabels; right; now left).
       destruct b as [|[|b]]; [reflexivity | |]; now contradiction H. }
     subst a b. inversion Hnodup as [|x l Hnotin _]. apply Hnotin. now left.
+Qed.
+
+(** ** The lengths of the codes of a tree are full
+
+    The other direction, [tree_lengths_are_full].  The tree of section
+    3.2.1 does not have the codes that the format gives its lengths, as
+    seen above.  Its lengths are full all the same: the theorem asks for
+    the lengths of the codes of a tree, and not for the codes. *)
+Example rfc_tree_lengths :
+  forall n c, tree_code rfc_tree n c -> length c = nth n [2; 1; 3; 3] 0.
+Proof.
+  intros n c H. apply tree_codes_ok in H. cbn in H.
+  destruct H as [E|[E|[E|[E|[]]]]]; injection E as <- <-; reflexivity.
+Qed.
+
+Example rfc_tree_lengths_are_full : full 3 [2; 1; 3; 3].
+Proof.
+  apply (tree_lengths_are_full 3 [2; 1; 3; 3] rfc_tree).
+  - repeat constructor.
+  - split.
+    + repeat constructor; cbn; lia.
+    + intro s. destruct s as [|[|[|[|[|s]]]]]; cbn; lia.
+  - exact rfc_tree_lengths.
+Qed.
+
+(** A tree that is one leaf gives its symbol a code of no bits.  No list
+    of lengths says that of a symbol that has a code, so the theorem has
+    nothing to say of such a tree. *)
+Example one_leaf_has_no_lengths (s : nat) (lens : list nat) :
+  ~ (tree_for (fun n => nth n lens 0 <> 0) (Leaf s) /\
+     forall n c, tree_code (Leaf s) n c -> length c = nth n lens 0).
+Proof.
+  intros [[_ Hlabels] Hlen].
+  assert (H : nth s lens 0 <> 0) by (apply Hlabels; now left).
+  apply H. symmetry. exact (Hlen s [] (code_leaf s)).
+Qed.
+
+(** With both directions, that a list is not full says that it has no
+    tree.  The single code of one bit again, this time from the count of
+    its space. *)
+Example one_code_of_one_bit_is_not_full (max : nat) : ~ full max [1].
+Proof.
+  intros [Hall H]. inversion Hall as [|l ls Hle _]. subst.
+  unfold space_used in H. cbn [map list_sum fold_right] in H.
+  destruct max as [|m]; [lia|].
+  replace (S m - 1) with m in H by lia. rewrite Nat.pow_succ_r' in H.
+  pose proof (Nat.pow_nonzero 2 m ltac:(discriminate)). lia.
+Qed.
+
+Example one_code_of_one_bit_has_no_tree_again :
+  ~ exists t,
+      tree_for (fun n => nth n [1] 0 <> 0) t /\
+      forall n c, tree_code t n c <-> code [1] n = Some c.
+Proof.
+  intro H. apply (one_code_of_one_bit_is_not_full 15).
+  apply (full_exactly_a_tree 15 [1]); [repeat constructor | exact H].
 Qed.

@@ -275,6 +275,7 @@ strange one.
 |---|---|---|
 | `prefix_free` | `DeflateCodeFacts.v` | No code is the beginning of another, if the lengths ask for no more codes than there are |
 | `full_code_is_a_tree` | `PrefixTreeFacts.v` | The codes of a full list of lengths are the codes of a binary tree, as section 3.2.1 of the RFC defines a prefix code |
+| `tree_lengths_are_full` | `PrefixTreeFacts.v` | The converse: the lengths of the codes of any such tree are full. `full_exactly_a_tree` states the two together |
 | `deflate_unique` | `DeflateStreamFacts.v` | A stream stands for one piece of data only |
 | `stream_at_start_unique` | `DeflateStreamFacts.v` | Bytes begin with at most one stream |
 | `invalid_begins_no_stream` | `DeflateStreamFacts.v` | What the decoder calls invalid cannot be continued into a stream |
@@ -300,12 +301,12 @@ the first table, and has three hypotheses about the reading, `follows`,
 `covers` and `unambiguous`. You need not read those if you read the
 corollaries above, which have none.
 
-`full_code_is_a_tree` is stated with the three definitions of
-`spec/format/PrefixTree.v`, which is 59 lines. That file writes down the
+`full_code_is_a_tree` and its converse are stated with the three
+definitions of `spec/format/PrefixTree.v`, which is 59 lines. That file writes down the
 one sentence of section 3.2.1 that defines a prefix code by a binary
 tree, RFC lines 321 to 326. Read it beside the sentence. It is not among
 the 903 lines of Part A, because nothing in `Deflate.v` uses it: a
-mistake in it changes what this one theorem says, and cannot change
+mistake in it changes what these theorems say, and cannot change
 which bytes are a stream.
 
 The test files hold examples that Rocq checks when it compiles them.
@@ -557,5 +558,8 @@ easy to make and hard for a proof to catch.
     symbols that have a code. So a symbol of length zero is outside the
     alphabet. And `full_code_is_a_tree` needs `full`: a single code of
     one bit, which the RFC allows for distances, has no such tree, as
-    `one_code_of_one_bit_has_no_tree` in `PrefixTreeTests.v` shows. Is
-    that how you read the RFC's sentence?
+    `one_code_of_one_bit_has_no_tree` in `PrefixTreeTests.v` shows.
+    `tree_lengths_are_full` says the same of every list that is not
+    full. A tree of one leaf gives its symbol a code of no bits, and no
+    list of lengths can say that, so neither theorem speaks of an
+    alphabet of one symbol. Is that how you read the RFC's sentence?

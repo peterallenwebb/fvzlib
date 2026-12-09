@@ -349,6 +349,12 @@ Still open: items 1, 3, 6 and 7, and the rest of item 5.
   fresh clone and passed. The workflow itself cannot run before it is
   on GitHub. [The record](../history/milestone-2.md#2026-12-09) says
   what was tried and what was not.
+- **Item 6, one of the two.** The converse of `full_code_is_a_tree` is
+  proven, as `tree_lengths_are_full`: the lengths of the codes of any
+  tree of the RFC are full. It took about 180 lines with their comments, and no new
+  fact about the codes. The converse of `common_is_both` is not
+  attempted.
 
-Still open: items 1, 6 and 7, and the rest of item 5. Item 3 is open
-until the workflow has run once on GitHub.
+Still open: items 1 and 7, the converse of `common_is_both` of item 6,
+and the rest of item 5. Item 3 is open until the workflow has run once
+on GitHub.

@@ -379,8 +379,10 @@ after = "3.2.2. Use of Huffman coding in the \"deflate\" format"
     "fvzlib.format.PrefixTree.tree_code",
     "fvzlib.format.PrefixTree.tree_for",
     "fvzlib.format.PrefixTreeFacts.full_code_is_a_tree",
+    "fvzlib.format.PrefixTreeFacts.tree_lengths_are_full",
+    "fvzlib.format.PrefixTreeFacts.full_exactly_a_tree",
   ]
-  note = "PrefixTree.v writes the sentence down: a tree, the code of a symbol in it, and leaves that correspond one-for-one with the symbols of an alphabet. The relation of Deflate.v does not use a tree. It gives each symbol the code that section 3.2.2 computes from the code lengths. full_code_is_a_tree ties the two: for a full list of lengths there is such a tree, with one leaf for each symbol that has a code, and in it the code of every symbol is the code Deflate.code gives. The converse is not proven: that the codes of every tree have lengths that are full. Lengths that leave a code unused have no tree. That is shown for the smallest case only, one_code_of_one_bit_has_no_tree of PrefixTreeTests.v. See reading note R1."
+  note = "PrefixTree.v writes the sentence down: a tree, the code of a symbol in it, and leaves that correspond one-for-one with the symbols of an alphabet. The relation of Deflate.v does not use a tree. It gives each symbol the code that section 3.2.2 computes from the code lengths. full_code_is_a_tree ties the two: for a full list of lengths there is such a tree, with one leaf for each symbol that has a code, and in it the code of every symbol is the code Deflate.code gives. The converse is tree_lengths_are_full: take any such tree and a list of lengths that gives each symbol the number of bits of its code in the tree, none above the longest allowed; the lengths are full. It asks only for the lengths, so it holds of trees whose codes are not those of section 3.2.2. full_exactly_a_tree states the two together. So lengths that leave a code unused have no tree. one_code_of_one_bit_has_no_tree of PrefixTreeTests.v shows that directly for the smallest case. A tree that is one leaf gives its symbol a code of no bits, which no list of lengths can say, and neither theorem speaks of it. See reading note R1."
 
   [[passage.sentence]]
   text = "For example: /\\ Symbol Code 0 1 ------ ---- / \\ A 00 /\\ B B 1 0 1 C 011 / \\ D 010 A /\\ 0 1 / \\ D C"

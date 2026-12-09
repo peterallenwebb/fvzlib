@@ -10,6 +10,11 @@
     each symbol that has a code, in which the code of each symbol is the
     code that [Deflate.code] gives it.
 
+    The other direction is [tree_lengths_are_full], at the end of the
+    file: the lengths of the codes of any such tree are full.  So [full]
+    is exactly the condition for a tree, which [full_exactly_a_tree]
+    states.
+
     The condition is [full], and not [fits] as for [prefix_free].  In a
     tree of the RFC every node that is not a leaf has two edges below it,
     so no code is left unused.  Lengths that leave a code unused have no
@@ -25,7 +30,7 @@
 
     This file may depend on the Rocq standard library and Layer 1 only. *)
 
-From Stdlib Require Import List PeanoNat Bool Lia.
+From Stdlib Require Import List PeanoNat Bool Lia Permutation.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode
   DeflateDecodeFacts DeflateCodeFacts PrefixTree.
 Import ListNotations.
@@ -404,4 +409,185 @@ Proof.
     + intro H. inversion H; subst; [left | right];
         exists (s, bits); (split; [reflexivity|]);
         [apply IH0 | apply IH1]; assumption.
+Qed.
+
+(** ** The converse: the lengths of the codes of a tree are full
+
+    The theorem above makes a tree for lengths that are full.  This is the
+    other direction.  Take any tree of the RFC, and any list of lengths
+    that gives each symbol the number of bits of its code in the tree.
+    The lengths are then full.  The codes of the tree need not be those
+    of section 3.2.2: only their lengths are asked about.
+
+    The proof counts space.  A leaf [d] edges below the root takes
+    [2 ^ (max - d)] of the [2 ^ max] values of [max] bits.  The two trees
+    below a node share the space of the node between them, so the leaves
+    of a tree take the whole of it.  That sum, over the leaves, is then
+    shown to be [space_used], the sum over the list of lengths. *)
+
+(** The space the leaves of a tree take, in units of one code of [max]
+    bits, when the root of the tree is [d] edges below the root of the
+    whole. *)
+Fixpoint leaf_space (max d : nat) (t : tree) : nat :=
+  match t with
+  | Leaf _ => 2 ^ (max - d)
+  | Node zero one => leaf_space max (S d) zero + leaf_space max (S d) one
+  end.
+
+Lemma tree_has_a_leaf (t : tree) : exists s c, tree_code t s c.
+Proof.
+  induction t as [m|zero [s [c H]] one _].
+  - exists m, []. constructor.
+  - exists s, (false :: c). now apply code_zero.
+Qed.
+
+(** If no leaf is more than [max] edges below the root of the whole, the
+    leaves of a tree take all the space of its root. *)
+Lemma leaf_space_whole (max : nat) (t : tree) :
+  forall d,
+    (forall s c, tree_code t s c -> d + length c <= max) ->
+    leaf_space max d t = 2 ^ (max - d).
+Proof.
+  induction t as [m|zero IH0 one IH1]; intros d H; cbn [leaf_space];
+    [reflexivity|].
+  destruct (tree_has_a_leaf zero) as [s [c Hc]].
+  pose proof (H s _ (code_zero zero one s c Hc)) as Hd. cbn [length] in Hd.
+  assert (H0 : leaf_space max (S d) zero = 2 ^ (max - S d)).
+  { apply IH0. intros s' c' H'.
+    pose proof (H s' _ (code_zero zero one s' c' H')) as Hle.
+    cbn [length] in Hle. lia. }
+  assert (H1 : leaf_space max (S d) one = 2 ^ (max - S d)).
+  { apply IH1. intros s' c' H'.
+    pose proof (H s' _ (code_one zero one s' c' H')) as Hle.
+    cbn [length] in Hle. lia. }
+  rewrite H0, H1. replace (max - d) with (S (max - S d)) by lia.
+  rewrite Nat.pow_succ_r'. lia.
+Qed.
+
+(** The same space, as a sum over the codes of the tree. *)
+Lemma leaf_space_codes (max : nat) (t : tree) :
+  forall d,
+    leaf_space max d t
+    = list_sum (map (fun p => 2 ^ (max - (d + length (snd p))))
+                    (tree_codes t)).
+Proof.
+  induction t as [m|zero IH0 one IH1]; intro d; cbn [leaf_space tree_codes].
+  - cbn [map snd length list_sum fold_right]. rewrite !Nat.add_0_r.
+    reflexivity.
+  - rewrite map_app, list_sum_app, !map_map, IH0, IH1.
+    f_equal; f_equal; apply map_ext; intros [s c]; cbn [fst snd length];
+      f_equal; lia.
+Qed.
+
+Lemma labels_codes (t : tree) : labels t = map fst (tree_codes t).
+Proof.
+  induction t as [m|zero IH0 one IH1]; cbn [labels tree_codes];
+    [reflexivity|].
+  rewrite map_app, !map_map. cbn [fst]. now rewrite IH0, IH1.
+Qed.
+
+(** A sum does not depend on the order of what is added. *)
+Lemma list_sum_permutation (l l' : list nat) :
+  Permutation l l' -> list_sum l = list_sum l'.
+Proof.
+  induction 1 as [|x l l' _ IH|x y l|l l' l'' _ IH1 _ IH2];
+    rewrite ?list_sum_cons; lia.
+Qed.
+
+(** Leaving out what adds nothing does not change a sum. *)
+Lemma list_sum_filter (g : nat -> nat) (p : nat -> bool) (l : list nat) :
+  (forall x, p x = false -> g x = 0) ->
+  list_sum (map g (filter p l)) = list_sum (map g l).
+Proof.
+  intro H. induction l as [|a l IH]; [reflexivity|].
+  cbn [filter map]. destruct (p a) eqn:E.
+  - cbn [map]. now rewrite !list_sum_cons, IH.
+  - now rewrite list_sum_cons, IH, (H a E).
+Qed.
+
+Lemma nth_of_each (lens : list nat) :
+  map (fun s => nth s lens 0) (seq 0 (length lens)) = lens.
+Proof.
+  induction lens as [|l lens IH]; [reflexivity|].
+  cbn [length seq map nth]. rewrite <- seq_shift, map_map. cbn [nth].
+  now rewrite IH.
+Qed.
+
+(** A sum over the symbols that have a code, each once and in any order,
+    is the sum over the list of lengths, if a symbol with no code adds
+    nothing. *)
+Lemma sum_over_symbols (f : nat -> nat) (lens symbols : list nat) :
+  f 0 = 0 -> NoDup symbols ->
+  (forall s, In s symbols <-> nth s lens 0 <> 0) ->
+  list_sum (map (fun s => f (nth s lens 0)) symbols) = list_sum (map f lens).
+Proof.
+  intros Hf Hnodup Hin.
+  set (coded := fun s => negb (nth s lens 0 =? 0)).
+  assert (Hperm : Permutation symbols
+                    (filter coded (seq 0 (length lens)))).
+  { apply NoDup_Permutation;
+      [exact Hnodup | apply NoDup_filter, seq_NoDup|].
+    intro s. rewrite Hin, filter_In, in_seq. unfold coded.
+    rewrite negb_true_iff, Nat.eqb_neq. split.
+    - intro H. split; [|exact H]. split; [lia|]. cbn.
+      now apply symbol_in_list.
+    - now intros [_ H]. }
+  rewrite (list_sum_permutation _ _
+             (Permutation_map (fun s => f (nth s lens 0)) Hperm)).
+  rewrite list_sum_filter.
+  - now rewrite <- (map_map (fun s => nth s lens 0) f), nth_of_each.
+  - intros s H. unfold coded in H.
+    apply negb_false_iff, Nat.eqb_eq in H. now rewrite H.
+Qed.
+
+(** The lengths of the codes of a tree are full.
+
+    [t] is any tree of the RFC whose leaves are the symbols to which
+    [lens] gives a code, and [lens] gives each of them the number of bits
+    of its code in [t].  No length is above [max].  Then [lens] is full.
+
+    A tree that is a single leaf gives its symbol a code of no bits.  A
+    list of lengths cannot say that, since a length of 0 means no code.
+    So no [lens] meets the conditions for that tree, and the theorem says
+    nothing of it. *)
+Theorem tree_lengths_are_full (max : nat) (lens : list nat) (t : tree) :
+  Forall (fun l => l <= max) lens ->
+  tree_for (fun n => nth n lens 0 <> 0) t ->
+  (forall n c, tree_code t n c -> length c = nth n lens 0) ->
+  full max lens.
+Proof.
+  intros Hall [Hnodup Hlabels] Hlen. split; [exact Hall|].
+  rewrite space_used_weight.
+  rewrite <- (sum_over_symbols (weight max) lens (labels t)
+                eq_refl Hnodup Hlabels).
+  assert (Hwhole : leaf_space max 0 t = 2 ^ max).
+  { rewrite leaf_space_whole; [now rewrite Nat.sub_0_r|].
+    intros s c H. rewrite (Hlen s c H). cbn.
+    now apply length_at_most. }
+  rewrite <- Hwhole, leaf_space_codes, labels_codes, map_map.
+  f_equal. apply map_ext_in. intros [s c] Hp. cbn [fst snd].
+  apply tree_codes_ok in Hp.
+  assert (Hs : nth s lens 0 <> 0).
+  { apply Hlabels, label_has_code. now exists c. }
+  rewrite (Hlen s c Hp). cbn [Nat.add]. unfold weight.
+  destruct (nth s lens 0); [contradiction | reflexivity].
+Qed.
+
+(** ** Both directions together *)
+
+(** With no length above [max]: the lengths are full exactly if there is
+    a tree as the RFC describes, with one leaf for each symbol that has a
+    code, in which the code of every symbol is the code that the
+    algorithm of section 3.2.2 gives it. *)
+Theorem full_exactly_a_tree (max : nat) (lens : list nat) :
+  Forall (fun l => l <= max) lens ->
+  full max lens <->
+  exists t,
+    tree_for (fun n => nth n lens 0 <> 0) t /\
+    forall n c, tree_code t n c <-> code lens n = Some c.
+Proof.
+  intro Hall. split; [apply full_code_is_a_tree|].
+  intros [t [Hfor Hcodes]].
+  apply (tree_lengths_are_full max lens t Hall Hfor).
+  intros n c H. apply Hcodes in H. now apply code_length in H.
 Qed.

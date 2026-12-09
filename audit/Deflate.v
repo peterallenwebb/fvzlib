@@ -45,8 +45,13 @@ Print Assumptions DeflateCodeTests.fixed_litlen_from_theorem.
 Print Assumptions PrefixTreeFacts.covered.
 Print Assumptions PrefixTreeFacts.full_code_is_a_tree.
 Print Assumptions PrefixTreeFacts.tree_codes_ok.
+Print Assumptions PrefixTreeFacts.tree_lengths_are_full.
+Print Assumptions PrefixTreeFacts.full_exactly_a_tree.
 Print Assumptions PrefixTreeTests.fixed_litlen_is_a_tree.
 Print Assumptions PrefixTreeTests.one_code_of_one_bit_has_no_tree.
+Print Assumptions PrefixTreeTests.rfc_tree_lengths_are_full.
+Print Assumptions PrefixTreeTests.one_leaf_has_no_lengths.
+Print Assumptions PrefixTreeTests.one_code_of_one_bit_has_no_tree_again.
 Print Assumptions DeflateDecodeComplete.read_number_complete.
 Print Assumptions DeflateDecodeComplete.read_numbers_complete.
 Print Assumptions DeflateDecodeComplete.read_symbol_complete.

@@ -221,8 +221,10 @@ defines a prefix code by a binary tree, and the example beside it.
 relation does not use it, so it is not part of the trusted reading that
 says which bytes are a stream. `full_code_is_a_tree`, in
 `PrefixTreeFacts.v`, ties it to the relation: the codes of a full list of
-code lengths are the codes of such a tree. The eleven entries still
-pending each name a later milestone.
+code lengths are the codes of such a tree. Since 2026-12-09 the converse
+is proven too, `tree_lengths_are_full`: the lengths of the codes of any
+such tree are full. The eleven entries still pending each name a later
+milestone.
 
 Later that day the check was made to enforce the clause of criterion 6
 that it had not tested. Every pending entry now names what it waits for,
