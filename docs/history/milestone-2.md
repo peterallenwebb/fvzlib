@@ -2999,3 +2999,57 @@ Later again the same day, the decoder:
     the README's summary.** It says the two agree. It does not say
     that a criterion is met.
   - **The history and the retrospectives are not read.**
+- **Later again the same day: three models read the trusted text
+  against its sources.** No file of the specification is changed. This
+  is not the review the guide asks for, and README open item 6 stays
+  open.
+- **Why.** A reader other than the author is the retrospective's first
+  recommendation. Every proof and test so far holds the definitions to
+  one another or to zlib. Only a reading holds them to the RFCs' words.
+  No one has made the review. A reading by models is less than that,
+  and it could be had today.
+- **How.** Three readers, each started with no knowledge of the work:
+  one for `Deflate.v` against RFC 1951, one for `ZlibStream.v` against
+  RFC 1950 and `DeflateZlib.v` against zlib's source, one for
+  `Uncompress.v` against the manual. Each was told to read its source
+  first and form its own reading, and only then to read the reading
+  notes and the guide's questions. None read the history, the tests,
+  the decoders or a proof, and none could change a file. Each thing a
+  reader reported was then checked against both texts before it was
+  recorded.
+- **What they found.**
+  [`docs/reviews/deflate-specification-model-reading.md`](../reviews/deflate-specification-model-reading.md)
+  has all of it.
+  - **No definition that takes or refuses a stream otherwise than its
+    source.** The one disagreement with a source is the one
+    `Uncompress.v` declares: its stream is zlib's and not the manual's.
+  - **No fifth place** where zlib reads Deflate otherwise than the RFC,
+    looked for in twelve places besides the four.
+  - **Eighteen smaller things.** Seven comments in trusted files that
+    say more than is true. One of them is the comment that justifies
+    `full`: "An optimal code leaves no code unused" is false of a code
+    for one symbol, where reading note R1 has it rightly. Choices that
+    no note records: a code-length symbol that is not sent has length
+    zero, and BTYPE is a number where the fixed distance codes are
+    Huffman codes. Places where the relation for `uncompress` promises
+    less than the manual. And two wrong line numbers in the guide.
+  - **One thing about a field and not a stream.** `zlib_literal_code`
+    takes a full code with no code for the end of the block, and zlib
+    refuses one. No stream differs, since such a block cannot end, and
+    the table of differences has it under "Not differences". But the
+    field alone is not what zlib tests. A later proof about the C,
+    stated with the field, would meet it.
+- **What was changed.** The two line numbers in the guide. Nothing
+  else. What might be changed in comments, in the notes and in two
+  definitions is listed at the end of the record, for the owner.
+- **Limits.**
+  - **The readers are of the kind that wrote the text.** A mistake
+    that kind of model makes in reading an RFC, they may make too.
+  - **What a reader said it compared and found right was not checked
+    again.** That is most of what they did: the tables row by row, the
+    quotations, their own decoders against Python's zlib.
+  - **They read, and did not run zlib 1.4 or Rocq.** Python's zlib is
+    1.3.1.
+  - **Finding nothing wrong in the definitions is weak evidence.** It
+    is three readings, made in about ten minutes each.
+  - **Parts B and C of the guide were not read.**

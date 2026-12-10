@@ -365,5 +365,17 @@ Still open: items 1, 3, 6 and 7, and the rest of item 5.
   found a count that a change of the same day had moved without anyone
   seeing. [The record](../history/milestone-2.md#2026-12-09) says how.
 
+- **Item 1, not done, and something short of it done.** Three models
+  that had not seen the work read the 903 lines against their sources,
+  as the guide lays out. They found no definition that disagrees with
+  its source on which bytes are a stream. They found eighteen smaller
+  things: comments that say more than is true, choices no reading note
+  records, and places where the relation for `uncompress` promises
+  less than the manual.
+  [The findings](../reviews/deflate-specification-model-reading.md)
+  are recorded, and nothing in a trusted file is changed. The readers
+  are of the kind that wrote the text, so this is not the reader the
+  item asks for.
+
 Still open: item 1 and the rest of item 5. Item 3 is open until the
 workflow has run once on GitHub.

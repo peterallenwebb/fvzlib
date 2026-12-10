@@ -1479,7 +1479,13 @@ day.
    stale list would show within a week, as a failed run, and would not
    stop a push.
 6. **No review.** The 903 lines of trusted reading have been read only
-   by their author.
+   by their author. On 2026-12-09 three models that had not seen the
+   work read them against their sources. They found no definition that
+   takes or refuses a stream otherwise than its source, and eighteen
+   smaller things, which are
+   [recorded](docs/reviews/deflate-specification-model-reading.md).
+   That is a reading by the kind of model that wrote the text. It is
+   not the review, and this item stays open.
 7. **The first campaign ran at half the speed of its pilot on the same
    inputs,** and that is not explained. The second, on 2026-12-08, kept
    the pace of its pilot and took 4 hours and 37 minutes where the

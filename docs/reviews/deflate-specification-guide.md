@@ -168,10 +168,10 @@ there is a place in zlib's source:
 
 | | Field | Where in zlib |
 |---|---|---|
-| R1a | `zlib_literal_code` | `inftrees.c`, lines 139 to 147: a set of lengths that leaves codes unused is taken only if its longest code is one bit. `inflate.c`, line 889: and the code for the end of the block must be there. |
+| R1a | `zlib_literal_code` | `inftrees.c`, lines 139 to 147: a set of lengths that leaves codes unused is taken only if its longest code is one bit. `inflate.c`, line 887: and the code for the end of the block must be there. |
 | R1b | `zlib_distance_code` | `inftrees.c`, lines 126 to 134: a set with no codes at all is taken, and an error is left for the moment a code is needed |
 | R2 | `most_distance_codes` | `inflate.c`, lines 799 to 802 |
-| R4 | `zlib_length_table` | `inftrees.c`, lines 69 to 71: the base of code 284 is 227, with five extra bits and no upper limit |
+| R4 | `zlib_length_table` | `inftrees.c`, lines 69 to 71: the base of code 284 is 227. Line 74: it has five extra bits. There is no upper limit |
 
 Two questions, and they are not of the same size.
 
