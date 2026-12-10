@@ -3053,3 +3053,29 @@ Later again the same day, the decoder:
   - **Finding nothing wrong in the definitions is weak evidence.** It
     is three readings, made in about ten minutes each.
   - **Parts B and C of the guide were not read.**
+- **Later again the same day: one thing a reader said of zlib's own
+  code, held back and then recorded.** The reader of `Uncompress.v`
+  noted that `uncompress2` reads through its two length pointers at
+  `uncompr.c` line 86, before the checks for null pointers that
+  `uncompress2_z` makes. So `uncompress` and `uncompress2` with a null
+  length pointer read through null, where the `_z` functions return
+  `Z_STREAM_ERROR`.
+  - **It was kept out of the tree at first,** under the rule that a
+    change that reveals a possible vulnerability is not pushed. The
+    record of the reading, as first committed and pushed, said nothing
+    of it.
+  - **The owner saw it and judged it recordable.** The manual does not
+    allow a null length pointer, compressed data cannot make one, and
+    on the target the read faults before anything is decoded or
+    written. So the worst case there is that a program which makes the
+    mistake stops.
+  - **It was then run, once, by hand,** on zlib 1.4 as pinned, in the
+    three builds: the `_z` functions return `Z_STREAM_ERROR`, and
+    `uncompress` and `uncompress2` are killed by a segmentation fault,
+    or stopped by the checker at line 86.
+  - **It is in the record of the reading, and not in the ledger.** It
+    is not against the manual, so it is not a finding as F0001 is.
+    Nothing has been said of it to zlib's maintainers.
+  - **Limits.** Earlier releases of zlib were not looked at. Where
+    address zero can be read the outcome is worse than a stop, as the
+    record says, and that was reasoned and not run.

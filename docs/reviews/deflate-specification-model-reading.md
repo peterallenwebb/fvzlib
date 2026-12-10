@@ -155,6 +155,44 @@ the relation.
   expects `Z_BUF_ERROR`, when it allocates the window. The relation
   allows it.
 
+**One more, about a call the manual does not allow.** This was held
+back from the first record of the reading, and added later the same
+day, when the owner had seen it and judged that it is not a finding
+that bears on security.
+
+- **What.** `uncompress2`, at `uncompr.c` line 86, reads `*destLen` and
+  `*sourceLen` before it calls `uncompress2_z`, whose checks for null
+  pointers are at lines 36 and 37. `uncompress` calls `uncompress2`. So
+  `uncompress` with a null `destLen`, and `uncompress2` with either
+  length pointer null, read through a null pointer. `uncompress_z` and
+  `uncompress2_z`, given the same, return `Z_STREAM_ERROR`.
+- **It is not against the manual.** The manual nowhere allows a null
+  length pointer. That is how this differs from
+  [F0001](../../ledger/F0001-adler32-null-buffer-length-one.md), where
+  the manual allows the null buffer. It is a call the caller must not
+  make, answered in two ways by two families of functions. There is no
+  ledger entry for it.
+- **As run, once, by hand, on zlib 1.4 as pinned.** Six calls, each
+  with one length pointer null, in the three builds of the differential
+  test. The three calls of the `_z` functions return `Z_STREAM_ERROR`
+  in every build. The three calls of `uncompress` and `uncompress2` are
+  killed by a segmentation fault in the pristine and the patched
+  builds. In the checked build the checker stops each with "load of
+  null pointer", at `uncompr.c` line 86. The program that made the
+  calls is not kept.
+- **What it can lead to.** Compressed data cannot make the pointer
+  null. The calling program has to pass it. Where address zero cannot
+  be read, as on the project's target, the read faults at once, before
+  anything is decoded or written: the worst case is that the program
+  stops. Where address zero can be read, what is there is taken for
+  the room and the length, and lines 88 and 89 then write through the
+  null pointer. That is worse, and it still needs the caller's
+  mistake.
+- **For the relation.** Nothing. `Uncompress.v` leaves null pointers to
+  Layer 3. A contract for `uncompress` there will have to say that the
+  length pointers are not null, and the contract for `uncompress_z`
+  need not.
+
 **One question a reader could not settle, settled here.** If a source
 began with two streams, only `Z_MEM_ERROR` would meet the relation.
 `begins_with_unique` of `UncompressFacts.v` says a source begins with at
