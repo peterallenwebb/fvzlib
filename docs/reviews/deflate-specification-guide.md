@@ -326,8 +326,8 @@ one or two against a source of your own.
 | File | Read | Ask |
 |---|---|---|
 | `docs/design/deflate-reading-notes.md` | All of it. It is the list of choices. | Is each choice the one you would make? Is each stated where the definition makes it? |
-| `trace/deflate.toml` | The 12 entries with `status = "not-covered"` and the 2 with `status = "pending"` | Is each sentence of the RFC mapped to the right thing? Is each reason for not covering one a good one? |
-| `trace/zlib.toml` | The 9 entries that are `not-covered` and the 9 that are `pending` | The same, for RFC 1950 and the manual |
+| `trace/deflate.toml` | The 11 entries with `status = "not-covered"` and the 2 with `status = "pending"` | Is each sentence of the RFC mapped to the right thing? Is each reason for not covering one a good one? |
+| `trace/zlib.toml` | The 13 entries that are `not-covered` and the 11 that are `pending` | The same, for RFC 1950 and the manual |
 | `docs/design/deflate-differences.md`, and the four entries `D0001` to `D0004` in `ledger/` | The table, and one entry | Does each row say what the field of the reading says? Does the entry say of the RFC and of zlib's source what you find there? |
 | `audit/mutants-model.toml` | The reasons, not the 101 names | Is each surviving change to the decoders harmless for the reason given? |
 | `tests/differential/inflate_unreached.txt` | The reasons | Is each line of zlib that the test does not reach unreachable for the reason given? |

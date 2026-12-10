@@ -396,14 +396,14 @@ stack it decodes the larger one too, rightly.
 
 | | The entry | What is wrong | Now |
 |---|---|---|---|
-| R1 | The head of `trace/zlib.toml` leaves out section 1 of RFC 1950, as holding "a compliance sentence that section 2.3 states in full" | Section 2.3 does not state it. Section 1.4, lines 134 to 140, says "a compliant decompressor must be able to accept and decompress any data set that conforms". Section 2.3 only has a decompressor check three fields. So the one sentence of RFC 1950 that asks a decompressor to take every stream has no entry. The same sentence of RFC 1951 is traced. zlib 1.4 does not meet it for a block with 31 distance codes. Section 1.5, which defines a byte, is left out with no reason given. | Not changed |
-| R2 | `trace/deflate.toml`: "Given an alphabet with known symbol frequencies, the Huffman algorithm allows the construction of an optimal prefix code" is not covered, as "about how a compressor works" | `Deflate.v`, the ledger entry D0001 and the next trace entry all rest the rule `full` on this sentence. | Not changed |
-| R3 | Two entries of `trace/deflate.toml` have the status "definition" and name only the decoder and theorems about it: "A parser can decode the next symbol", and "the decoding algorithm for the actual data" | `DeflateDecode.v` is not trusted reading. What covers these is theorems. And the first names a function that has no tree, where `tree_code` and `full_code_is_a_tree` do say "walk the tree". | Not changed |
-| R4 | Two entries of `trace/zlib.toml` about CINFO and the window have the status "definition" | Their own notes say that what the sentence says of the window is not used. Reading note Z1 has the question as open. | Not changed |
-| R5 | Three passages of the manual have no entry: lines 63 to 65, which say what format `uncompress` reads; lines 181 to 191, the return codes; and line 1270, on the `_z` functions | `Uncompress.v` names the second as a source, and departs from the first on purpose. The head of the trace does not say that they are left out. | Not changed |
-| R6 | The table of FLEVEL in `trace/zlib.toml` is not covered, as "about what a compressor records of itself" | The three sentences beside it about a compressor are pending, for compression. | Not changed |
+| R1 | The head of `trace/zlib.toml` leaves out section 1 of RFC 1950, as holding "a compliance sentence that section 2.3 states in full" | Section 2.3 does not state it. Section 1.4, lines 134 to 140, says "a compliant decompressor must be able to accept and decompress any data set that conforms". Section 2.3 only has a decompressor check three fields. So the one sentence of RFC 1950 that asks a decompressor to take every stream has no entry. The same sentence of RFC 1951 is traced. zlib 1.4 does not meet it for a block with 31 distance codes. Section 1.5, which defines a byte, is left out with no reason given. | Mended on the same day: sections 1.4 and 1.5 have entries, and the head says what was wrong |
+| R2 | `trace/deflate.toml`: "Given an alphabet with known symbol frequencies, the Huffman algorithm allows the construction of an optimal prefix code" is not covered, as "about how a compressor works" | `Deflate.v`, the ledger entry D0001 and the next trace entry all rest the rule `full` on this sentence. | Mended: the status is definition, covered by `full` |
+| R3 | Two entries of `trace/deflate.toml` have the status "definition" and name only the decoder and theorems about it: "A parser can decode the next symbol", and "the decoding algorithm for the actual data" | `DeflateDecode.v` is not trusted reading. What covers these is theorems. And the first names a function that has no tree, where `tree_code` and `full_code_is_a_tree` do say "walk the tree". | Mended: both have the status theorem, and the first names `tree_code` and `full_code_is_a_tree` |
+| R4 | Two entries of `trace/zlib.toml` about CINFO and the window have the status "definition" | Their own notes say that what the sentence says of the window is not used. Reading note Z1 has the question as open. | Not changed. It turns on reading note Z1, which is open |
+| R5 | Three passages of the manual have no entry: lines 63 to 65, which say what format `uncompress` reads; lines 181 to 191, the return codes; and line 1270, on the `_z` functions | `Uncompress.v` names the second as a source, and departs from the first on purpose. The head of the trace does not say that they are left out. | Mended: the three passages have entries |
+| R6 | The table of FLEVEL in `trace/zlib.toml` is not covered, as "about what a compressor records of itself" | The three sentences beside it about a compressor are pending, for compression. | Mended: pending, for compression |
 | R7 | The head of `trace/deflate.toml`: "From `compressed` on, each definition takes a reading", and the notes are "R1 to R10" | The same wrong sentence that was in `Deflate.v`. | Corrected |
-| R8 | One entry with the status "test" names only a definition, `example_lengths` | Nothing is computed there. The next three entries have the tests. | Not changed |
+| R8 | One entry with the status "test" names only a definition, `example_lengths` | Nothing is computed there. The next three entries have the tests. | Mended: it names a test too |
 
 **One question a reader could not settle, settled here.** The table of
 differences says the two readings differed on 3974 inputs of the
@@ -437,9 +437,12 @@ Not done, and none of it a change to a definition but the first.
 - **`uncompress_spec` holds of anything for a source that is not
   bytes,** T6. Whether to say so in the file, or to state the relation
   otherwise, is a decision.
-- **The trace:** R1 to R6 and R8. R1 would add entries for sections 1.4
-  and 1.5 of RFC 1950, and R5 for three passages of the manual, and
-  each changes the count of sentences that the documents state.
+- **The trace:** R4 only. The rest were mended later on the same day.
+  Twelve entries were added, for sections 1.4 and 1.5 of RFC 1950 and
+  for three passages of the manual, so the trace has 192 sentences
+  where it had 180. Four entries changed their status. The check of
+  the numbers failed on four statements of the old counts until they
+  were changed.
 - **The audits:** the fifteen examples and `DeflateTests.v`.
 - **The stack of the extracted program.**
 - **T11 to T14.**

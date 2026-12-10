@@ -3166,3 +3166,45 @@ Later again the same day, the decoder:
     not reach were given to no reader.**
   - **The corrected prose is again the judgement of the one who wrote
     it wrong.**
+- **Later again the same day: the trace is mended where the second
+  reading found it wrong.** No definition, proof or test is changed.
+  - **RFC 1950, sections 1.4 and 1.5, now have entries.** The head of
+    `trace/zlib.toml` had left all of section 1 out, as holding "a
+    compliance sentence that section 2.3 states in full". Section 2.3
+    does not state it. The sentence says that a compliant decompressor
+    "must be able to accept and decompress any data set that conforms".
+    Its entry is pending for the half about a compressor. For the half
+    about a decompressor it names `decode_zlib_as_complete`, which is
+    about our decoder, and says that zlib 1.4 does not meet the
+    sentence for a stream with 31 or 32 distance codes.
+  - **Three passages of the manual now have entries:** the sentence
+    that says what format the in-memory functions read, the comment on
+    the list of return codes, and the head of the utility functions.
+    The entry for the first says that the specification of
+    `uncompress` does not use that format, on purpose.
+  - **Four entries changed their status.** The sentence that defines
+    an optimal prefix code was not covered, as being about a
+    compressor, and is now covered by `full`, which rests on it. Two
+    sentences about decoding were marked definition and named only the
+    decoder, which is not trusted reading. They are theorem. The table
+    of FLEVEL was not covered and is pending, for compression, as the
+    sentences beside it are.
+  - **The counts.** The trace has 192 sentences where it had 180: 101
+    for RFC 1951, 60 for RFC 1950 and the manual where there were 48,
+    and 31 for Adler-32. Thirteen are pending where eleven were.
+  - **The check of the numbers did what it is for.** With the trace
+    changed and the documents not, it failed on four statements: the
+    48, the eleven in two places, and the guide's 12 entries not
+    covered. Each was then changed. Two counts of the guide that it
+    did not hold are now in its table, which has 38 numbers in 66
+    places.
+  - **Criterion 6 is as it was.** It asks for section 2 of RFC 1950 and
+    the manual's text for the two functions, and those had entries. The
+    twelve are beyond what it asks.
+  - **Not mended:** the two entries about the window size, which are
+    marked definition though the window is not used. That turns on
+    reading note Z1, which is open with the owner.
+  - **Limits.** The new entries are the judgement of one writer, as
+    the old ones were, and no reader has seen them. The sentence about
+    return codes is kept with the asterisk of its comment in it, since
+    a passage has to be the source's own text.

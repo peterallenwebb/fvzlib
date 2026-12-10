@@ -19,16 +19,27 @@
 #
 # Passages traced here:
 #
-#   RFC 1950, section 2, apart from the description of the ADLER32 field.
-#   That description is in trace/adler32.toml, together with section 8.2.
+#   RFC 1950, sections 1.4 and 1.5, and section 2 apart from the
+#   description of the ADLER32 field.  That description is in
+#   trace/adler32.toml, together with section 8.2.  Sections 1.4 and 1.5
+#   were added on 2026-12-09.  Until then they were left out, for a reason
+#   that was not true: see below.
 #
-#   The manual's text for uncompress and uncompress2.
+#   The manual's text for uncompress and uncompress2, and three passages
+#   that this text or spec/api/Uncompress.v leans on, added on 2026-12-09:
+#   the sentence that says what format the in-memory functions read, the
+#   comment on the list of return codes, and the head of the utility
+#   functions.
 #
 # Passages of RFC 1950 left out, and why:
 #
 #   The abstract, the status of the memo, and the notices   Not about the format.
-#   1 Introduction                                           Purpose, audience, scope, and a compliance sentence
-#                                                            that section 2.3 states in full.
+#   1.1 Purpose, 1.2 Intended audience, 1.3 Scope,
+#   1.6 Changes from previous versions                       Not about the format.  Until 2026-12-09 all of
+#                                                            section 1 was left out, as holding "a compliance
+#                                                            sentence that section 2.3 states in full".  Section
+#                                                            2.3 does not state it: nothing there says that a
+#                                                            decompressor must take every stream that conforms.
 #   3 References, 4 Source code, 5 Security Considerations,
 #   6 Acknowledgements, 7 Authors' Addresses                 Not about the format.
 #   8 Appendix: Rationale                                    Section 8.1 explains the design.  Section 8.2 is
@@ -58,6 +69,56 @@ release = "1.4"
 commit = "99623ef7097352da7993ba614161fd6a311e046e"
 sha256 = "2c404dcaa08709c2a129aea18f3dad4fb5acc5cb52ef12b6223bf8e78c195801"
 strip = []
+
+[[passage]]
+id = "rfc1950-1.4-compliance"
+source = "rfc1950"
+where = "Section 1.4, Compliance"
+before = "1.4. Compliance"
+after = "1.5. Definitions of terms and conventions used"
+
+  [[passage.sentence]]
+  text = "Unless otherwise indicated below, a compliant decompressor must be able to accept and decompress any data set that conforms to all the specifications presented here; a compliant compressor must produce data sets that conform to all the specifications presented here."
+  sha256 = "ca165ba6c02ba491e933af35d5736e3799e31ca3808ac0d6a434482005a737d4"
+  status = "pending"
+  waits_for = "compression"
+  covered_by = [
+    "fvzlib.format.ZlibDecodeFacts.decode_zlib_as_complete",
+  ]
+  note = "Pending for the half about a compressor, which belongs to the milestone that specifies compression. The half about a decompressor is covered for our decoder: decode_zlib_as_complete proves that it decodes every zlib stream the relation allows, under either reading of Deflate, whatever bytes follow it. That says nothing of zlib. zlib 1.4 does not meet this sentence for a stream whose compressed data declares 31 or 32 distance codes, which RFC 1951 allows: reading note R2 and ledger entry D0003. RFC 1951 has the same sentence, traced in trace/deflate.toml."
+
+
+[[passage]]
+id = "rfc1950-1.5-terms"
+source = "rfc1950"
+where = "Section 1.5, Definitions of terms and conventions used"
+before = "1.5. Definitions of terms and conventions used"
+after = "1.6. Changes from previous versions"
+
+  [[passage.sentence]]
+  text = "byte: 8 bits stored or transmitted as a unit (same as an octet)."
+  sha256 = "443e1df75a085c35b3416310c15c777ff9b6604ef23593d407541ab088df6837"
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Bytes.is_byte",
+  ]
+  note = "A byte is modeled as an integer from 0 to 255."
+
+  [[passage.sentence]]
+  text = "(For this specification, a byte is exactly 8 bits, even on machines which store a character on a number of bits different from 8.)"
+  sha256 = "7b3b56080c5dee426becbb8fb1fb91ee342212da3bba923667db1d6027ef65ab"
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Bytes.is_byte",
+  ]
+  note = "The model has no other notion of a byte, so the size of a character on a machine does not enter."
+
+  [[passage.sentence]]
+  text = "See below, for the numbering of bits within a byte."
+  sha256 = "d9cc6003e293c2368c16fb642dfe5c54c04655511764021e7139d9e1f642e66b"
+  status = "not-covered"
+  note = "A pointer to another part of the document."
+
 
 [[passage]]
 id = "rfc1950-2.1-conventions"
@@ -307,8 +368,9 @@ after = "ADLER32 (Adler-32 checksum)"
   [[passage.sentence]]
   text = "The \"deflate\" method (CM = 8) sets these flags as follows: 0 - compressor used fastest algorithm 1 - compressor used fast algorithm 2 - compressor used default algorithm 3 - compressor used maximum compression, slowest algorithm"
   sha256 = "4fed59e76b173ce9e90572e11f4094a55479064fba0431455330d48c6bde8a35"
-  status = "not-covered"
-  note = "About what a compressor records of itself. The next sentence says a decompressor does not need it."
+  status = "pending"
+  waits_for = "compression"
+  note = "About what a compressor records of itself, so it waits for the milestone that specifies compression, as the sentences of section 2.3 about a compressor do. The next sentence says a decompressor does not need it. Until 2026-12-09 this was marked as not covered."
 
   [[passage.sentence]]
   text = "The information in FLEVEL is not needed for decompression; it is there to indicate if recompression might be worthwhile."
@@ -424,6 +486,97 @@ after = "3. References"
   status = "pending"
   waits_for = "the streaming model"
   note = "Preset dictionaries are outside Milestone 2, apart from the header saying that one is needed. To be covered with the streaming model."
+
+[[passage]]
+id = "zlib.h-format"
+source = "zlib_h"
+where = "The introduction, the format of the in-memory functions"
+before = "(providing more output space) before each call."
+after = "The library also supports reading and writing files in gzip (.gz) format"
+
+  [[passage.sentence]]
+  text = "The compressed data format used by default by the in-memory functions is the zlib format, which is a zlib wrapper documented in RFC 1950, wrapped around a deflate stream, which is itself documented in RFC 1951."
+  sha256 = "2ae5e282ca0d11b53498bf30faaab646691938aa0ce8af500302f4931c1d2742"
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.ZlibStream.zlib_stream",
+  ]
+  note = "zlib_stream is that format: the header and checksum of RFC 1950 around a Deflate stream as RFC 1951 has it. The specification of uncompress does not use it. On purpose, spec/api/Uncompress.v is stated with zlib_1_4_stream, the stream as zlib 1.4 reads it, which differs from the RFC's in four places: docs/design/deflate-differences.md. So what this sentence says of the functions is not what the specification says of them. uncompress_takes_common says what holds of a stream that both readings take."
+
+
+[[passage]]
+id = "zlib.h-return-codes"
+source = "zlib_h"
+where = "The comment on the list of return codes"
+before = "#define Z_VERSION_ERROR (-6) /*"
+after = "*/"
+
+  [[passage.sentence]]
+  text = "Return codes for the compression/decompression functions."
+  sha256 = "5794c1585a93e7f324b0612156c6866cde5b96c4a6edde00c05ed2cc6b7f2140"
+  status = "definition"
+  covered_by = [
+    "fvzlib.api.Uncompress.Z_OK",
+    "fvzlib.api.Uncompress.Z_MEM_ERROR",
+    "fvzlib.api.Uncompress.Z_BUF_ERROR",
+    "fvzlib.api.Uncompress.Z_DATA_ERROR",
+  ]
+  note = "The list this comment follows is not prose and is not a passage here. Four of its nine codes are defined in Uncompress.v, with the list's values: the four that the entry for uncompress names."
+
+  [[passage.sentence]]
+  text = "Negative values * are errors, positive values are used for special but normal events."
+  sha256 = "a235cd3f7548a10fa3898d9a67d50170b5a5d0dea84256cc33cf3674aeb947fc"
+  status = "definition"
+  covered_by = [
+    "fvzlib.api.Uncompress.Z_MEM_ERROR",
+    "fvzlib.api.Uncompress.Z_BUF_ERROR",
+    "fvzlib.api.Uncompress.Z_DATA_ERROR",
+    "fvzlib.api.Uncompress.Z_OK",
+  ]
+  note = "The asterisk is the comment's own, at the start of its second line. The three codes that are errors are negative as defined, and Z_OK is 0. No positive code is among the four."
+
+
+[[passage]]
+id = "zlib.h-utility-functions"
+source = "zlib_h"
+where = "The head of the utility functions"
+before = "/* utility functions */ /*"
+after = "*/"
+
+  [[passage.sentence]]
+  text = "The following utility functions are implemented on top of the basic stream-oriented functions."
+  sha256 = "86389f3b4dadd92de3e445c78ff451e745a479a9f6bc2da48535dd6e829cafdf"
+  status = "not-covered"
+  note = "About how the library is built. The specification of uncompress says what a call gives back, and not how."
+
+  [[passage.sentence]]
+  text = "To simplify the interface, some default options are assumed (compression level and memory usage, standard memory allocation functions)."
+  sha256 = "a3d47dda60eda1f7e03b3e1476a4efc3eee762476a22d0693a0ab641af706dd6"
+  status = "not-covered"
+  note = "The options are of the streaming interface, which a later milestone specifies. For uncompress the only one that shows is the window of 32K, which is the one window the definitions have."
+
+  [[passage.sentence]]
+  text = "The source code of these utility functions can be modified if you need special options."
+  sha256 = "b6d1e8581c3533ec7105e8de58adb3077a02cc83c46546eb54623dbfa4301529"
+  status = "not-covered"
+  note = "Advice to the application."
+
+  [[passage.sentence]]
+  text = "The _z versions of the functions use the size_t type for lengths."
+  sha256 = "dc7050ec3bf08677b4400854d640d9d26215d742235c2cd7b87699a08e7a0fa9"
+  status = "definition"
+  covered_by = [
+    "fvzlib.api.Uncompress.uncompress_spec",
+    "fvzlib.api.Uncompress.uncompress2_spec",
+  ]
+  note = "The lengths of the relations are natural numbers with no type, so one relation stands for uncompress and uncompress_z, and one for uncompress2 and uncompress2_z. What the C types can hold is a Layer 3 matter."
+
+  [[passage.sentence]]
+  text = "Note that a long is 32 bits on Windows."
+  sha256 = "a1e4020933fc1649d8d94b90482e68a70fc7c2390e6a45940528b8f18f76c70a"
+  status = "not-covered"
+  note = "About a target. The arguments as C values are Layer 3 matters, and the project's first target is not Windows."
+
 
 [[passage]]
 id = "zlib.h-uncompress"

@@ -142,6 +142,26 @@ stated = [
 file = "trace/deflate.toml"
 pattern = '^\s*status = "pending"'
 
+[[number]]
+name = "trace entries of RFC 1950 and the manual not covered"
+stated = [
+  ["docs/reviews/deflate-specification-guide.md",
+   "The (N) entries that are `not-covered` and"],
+]
+[number.count]
+file = "trace/zlib.toml"
+pattern = '^\s*status = "not-covered"'
+
+[[number]]
+name = "trace entries of RFC 1950 and the manual pending"
+stated = [
+  ["docs/reviews/deflate-specification-guide.md",
+   "and the (N) that are `pending`"],
+]
+[number.count]
+file = "trace/zlib.toml"
+pattern = '^\s*status = "pending"'
+
 # ---- the fixed set, from the report of `make differential` ------------
 
 [[number]]

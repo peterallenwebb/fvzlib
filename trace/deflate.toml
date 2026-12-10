@@ -398,19 +398,24 @@ after = "3.2.2. Use of Huffman coding in the \"deflate\" format"
   [[passage.sentence]]
   text = "A parser can decode the next symbol from an encoded input stream by walking down the tree from the root, at each step choosing the edge corresponding to the next input bit."
   sha256 = "ac296d9065f2a991daa029b3a157183f3ad50ffdaa4e20d28a713e98c3a74a80"
-  status = "definition"
+  status = "theorem"
   covered_by = [
+    "fvzlib.format.PrefixTree.tree_code",
+    "fvzlib.format.PrefixTreeFacts.full_code_is_a_tree",
     "fvzlib.format.DeflateDecode.read_symbol",
     "fvzlib.format.DeflateDecodeFacts.read_symbol_ok",
     "fvzlib.format.DeflateDecodeComplete.read_symbol_complete",
   ]
-  note = "The decoder reads a symbol without a tree: it takes the first symbol whose code the bits begin with. read_symbol_ok proves that the symbol it gives has such a code. read_symbol_complete proves that if the bits begin with a symbol's code, that symbol is the one it gives, for lengths that ask for no more codes than there are. So for one symbol the decoder and the relation say the same."
+  note = "tree_code is the walk the sentence describes, and full_code_is_a_tree says the codes of a full list of lengths are the codes of such a tree. The decoder is not trusted reading, so what covers the sentence is the theorems about it, and the status is theorem. Until 2026-12-09 it was definition. The decoder reads a symbol without a tree: it takes the first symbol whose code the bits begin with. read_symbol_ok proves that the symbol it gives has such a code. read_symbol_complete proves that if the bits begin with a symbol's code, that symbol is the one it gives, for lengths that ask for no more codes than there are. So for one symbol the decoder and the relation say the same."
 
   [[passage.sentence]]
   text = "Given an alphabet with known symbol frequencies, the Huffman algorithm allows the construction of an optimal prefix code (one which represents strings with those symbol frequencies using the fewest bits of any possible prefix codes for that alphabet)."
   sha256 = "1a71c58d1ed1ad02c4fac33ed29c020dafc3307583cff8f5ac9fc38b2d3bf701"
-  status = "not-covered"
-  note = "About how a compressor works or may choose. Nothing in it constrains which bytes decode to which data."
+  status = "definition"
+  covered_by = [
+    "fvzlib.format.Deflate.full",
+  ]
+  note = "The sentence says how a compressor may make a code, and it is also where the RFC says what a Huffman code is: an optimal prefix code. Reading note R1 rests the rule full on that, since an optimal code for two or more symbols leaves no code unused. So the sentence does bear on which bytes are a stream. Until 2026-12-09 it was marked as not covered, as being about a compressor only."
 
   [[passage.sentence]]
   text = "Such a code is called a Huffman code."
@@ -585,6 +590,7 @@ after = "3.2.3. Details of block format"
   status = "test"
   covered_by = [
     "fvzlib.format.DeflateTests.example_lengths",
+    "fvzlib.format.DeflateTests.example_is_full",
   ]
 
   [[passage.sentence]]
@@ -665,7 +671,7 @@ after = "3.2.4. Non-compressed blocks (BTYPE=00)"
   [[passage.sentence]]
   text = "In all cases, the decoding algorithm for the actual data is as follows: do read block header from input stream. if stored with no compression skip any remaining bits in current partially processed byte read LEN and NLEN (see next section) copy LEN bytes of data to output otherwise if compressed with dynamic Huffman codes read representation of code trees (see subsection below) loop (until end of block code recognized) decode literal/length value from input stream if value < 256 copy value (literal byte) to output stream otherwise if value = end of block (256) break from loop otherwise (value = 257..285) decode distance from input stream move backwards distance bytes in the output stream, and copy length bytes from this position to the output stream. end loop while not last block"
   sha256 = "cf8028e7d072dc66ddc51f6614914360182ee6a784bab1aa78121a79d60d8c91"
-  status = "definition"
+  status = "theorem"
   covered_by = [
     "fvzlib.format.DeflateDecode.decode_blocks",
     "fvzlib.format.DeflateDecode.decode_block_body",
