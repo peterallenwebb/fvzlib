@@ -127,10 +127,11 @@ kind = "same"
 reason = """\
 Another amount of fuel for the blocks, which is still enough. Nine for \
 each byte is more than before. Seven for each byte, and the number of \
-bytes plus eight, are less, and are enough by counting: the shortest \
-block there is, a block of the fixed codes with nothing in it, takes ten \
-bits, so there are at most eight blocks in ten bytes. That count is ours \
-and is not proven."""
+bytes plus eight, are less for all but the shortest inputs, and are \
+enough by counting: the shortest block there is, a block of the fixed \
+codes with nothing in it, takes ten bits, so in n bytes at most 8n/10 \
+blocks end and at most one more is begun, and each amount is at least \
+that for every n. That count is ours and is not proven."""
 names = [
   "DeflateDecode.inflate_as 2: * to +",
   "DeflateDecode.inflate_as 3: 8 to 9",
@@ -198,7 +199,8 @@ The value given for a place past the end of a list, where the place is \
 never past the end: a symbol is below the number of lengths, the length \
 of a code is no more than the longest length and the list of smallest \
 codes has a place for each length up to that, a copy \
-reaches back no further than the output goes, the literal and length \
+reaches back at least one byte, since no distance in the table is below \
+1, and no further than the output goes, the literal and length \
 code has more than 256 lengths, and each symbol of the code length code \
 is in the list that orders them. code_length_code with 20 for 19 gives \
 one more symbol, which has no code."""
@@ -214,9 +216,10 @@ names = [
 [[survivors]]
 kind = "same"
 reason = """\
-The first value of each length of code becomes the old one plus two to \
-the power of the length. code_bits_N writes only the low bits of a \
-value, as many as the code is long, so the codes are the same."""
+The first value of each length of code from 1 up becomes the old one \
+plus two to the power of the length, and no code has length 0. \
+code_bits_N writes only the low bits of a value, as many as the code is \
+long, so the codes are the same."""
 names = [
   "Deflate.bl_count 2: 0 to 1",
   "DeflateDecode.next_code_N 2: 0 to 1",
@@ -263,7 +266,8 @@ names = [
 kind = "same"
 reason = """\
 The same answer for every pair of bytes, so the same decoders, since a \
-header is two bytes. For CINFO: with the low four bits of CMF equal to \
+header is two bytes, and an input with anything in it that is not a \
+byte is refused before its header is looked at. For CINFO: with the low four bits of CMF equal to \
 8, CMF divided by 17 is at most 7 for the same bytes as CMF divided by \
 16. For FDICT: the six low bits of FLG are 31 for no pair of bytes that \
 passes the header check. The test shows it too, since it tries all 65536 \

@@ -15,11 +15,11 @@
 # the milestone was worked on, an entry to be covered before it closes had
 # a note that began "Milestone 2".  None is left.
 # docs/design/deflate-reading-notes.md lists what the reading found, and
-# the notes below refer to its questions by the names R1 to R10.
+# the notes below refer to its questions by the names R1 to R12.
 #
 # The definitions are in spec/format/Deflate.v, which is a relation: it
-# says which bytes are a stream and what data they stand for.  From
-# `compressed` on, each definition takes a reading, which fixes the four
+# says which bytes are a stream and what data they stand for.  Five of
+# its definitions take a reading, which fixes the four
 # choices on which zlib and the RFC differ.  The entries here are about the
 # reading `rfc_1951`, with which `deflate` is defined.  The decoder
 # is in spec/format/DeflateDecode.v, and is proven to decode exactly what

@@ -48,8 +48,9 @@ As of 2026-12-02.
   [Milestone 2](#milestone-2-the-inflate-reference-model) is specified and
   begun. The Deflate format is written as a relation, traced to RFC 1951.
   There is a decoder, proven to decode exactly what the relation allows:
-  it answers "decoded" for some bytes and some data when, and only when,
-  the relation says those bytes are a stream for that data. So a stream
+  it answers "decoded", with every byte used, for some bytes and some
+  data when, and only when, the relation says those bytes are a stream
+  for that data. So a stream
   stands for one sequence of data only, and bytes the decoder refuses
   have no stream at their start. Its other two answers are proven to
   mean what the specification says: if it answers "invalid", no stream
@@ -73,8 +74,9 @@ As of 2026-12-02.
   where zlib accepts more or less than the RFC as we read it, and none in
   the header or the checksum. `uncompress` and `uncompress2` are specified
   from the manual, as relations in Layer 2, with theorems that the
-  specification can be met and that it fixes what a call gives back for a
-  source that begins with a stream. Every full build calls zlib's two
+  specification can be met and that, a memory error aside, it fixes what
+  a call gives back for a source that begins with a stream, as far as it
+  speaks of it. Every full build calls zlib's two
   functions 3070 ways, with more and less room than the data needs, and
   checks what they give back against the specification. Nothing is proven
   of `uncompr.c` yet. Rocq also writes the decoders out as an OCaml
@@ -1431,10 +1433,10 @@ day.
 | Criterion | As set | State |
 |---|---|---|
 | 1. The format as a relation | The relation for Deflate and for the zlib wrapper, in Layer 1, as definitions only, with its size recorded. Not met if it depends on anything but the standard library and the Adler-32 definitions. | Met. `Deflate.v` is 485 lines and `ZlibStream.v` is 189, and the layer check passes. Beside the standard library they rest on the definitions of a byte and of Adler-32 from Milestone 1. `ZlibStream.v` also rests on the 77 lines of `DeflateZlib.v`, for the stream as zlib reads it. |
-| 2. An executable decoder | A decoder with four outcomes: decoded, invalid, incomplete, and needs a dictionary. Test vectors computed at build time. Not met if any outcome is left unspecified for some input. | Met. There is a decoder for each of the two readings, of raw Deflate and of the zlib stream. Each is a function that answers for every input, with three outcomes for raw Deflate and the fourth for the zlib stream, and the build computes test vectors for each. What the answers mean is proven: decoded as under criterion 3, invalid only if no stream begins with the bytes, incomplete for every beginning of a stream, and a dictionary exactly when the header names one. For bytes that begin no stream and end early, the decoder alone fixes whether the answer is invalid or incomplete. |
+| 2. An executable decoder | A decoder with four outcomes: decoded, invalid, incomplete, and needs a dictionary. Test vectors computed at build time. Not met if any outcome is left unspecified for some input. | Met. There is a decoder for each of the two readings, of raw Deflate and of the zlib stream. Each is a function that answers for every input, with three outcomes for raw Deflate and the fourth for the zlib stream, and the build computes test vectors for each. What the answers mean is proven: decoded as under criterion 3, invalid only if no stream begins with the bytes, incomplete for every beginning of a stream, and a dictionary exactly when the input is bytes that begin with a header that names one and the four bytes of its identifier. For bytes that begin no stream and end early, the decoder alone fixes whether the answer is invalid or incomplete. |
 | 3. A theorem that ties the two | In both directions, depending on no axiom. One direction alone is half met. | Met. `inflate_exactly_all`, `zlib_inflate_exactly_all`, `decode_zlib_exactly_all` and `decode_zlib_1_4_exactly_all`, one for each decoder. Each is an equivalence: the decoder answers decoded, with all the bytes used, exactly when the relation says the bytes are a stream for that data. The assumption audit finds no axiom under any of them. |
 | 4. The acceptance set of zlib 1.4 | The set, and a theorem stating exactly how it differs from the RFC's. Checked by the assumption audit, and by the table of differences with a ledger entry for each difference the manual does not document. Not met if a known difference is described in prose only. | Met. The set is a definition, zlib's reading in `DeflateZlib.v`. Four lemmas say exactly how its four fields differ from the RFC's, and for each there are bytes proven to be a stream under one reading and not under the other. The manual documents none of the four, and each has a ledger entry: [D0001](ledger/D0001-inflate-literal-code-of-end-of-block-only.md), [D0002](ledger/D0002-inflate-distance-code-lengths-all-zero.md), [D0003](ledger/D0003-inflate-more-than-30-distance-codes.md) and [D0004](ledger/D0004-inflate-length-code-284-as-258.md). What the words do not show: that zlib accepts exactly this set is evidence from the tests and not a proof. `common_is_both`, which says what streams the two readings share, was proven in one direction only until 2026-12-09, when `both_is_common` proved the other. |
-| 5. A specification of `uncompress` and `uncompress2` | Relations in Layer 2, with theorems that the specification can be met and that it fixes the result. | Met. `Uncompress.v`, 152 lines, has a relation for each function. `uncompress2_reference_meets_spec` and `uncompress_reference_meets_spec` show that each can be met. `uncompress2_spec_deterministic` shows that for a source that begins with a stream, a memory error aside, a call of `uncompress2` gives back one thing. The audit finds no axiom. For a source that begins with no stream the relation allows either of two errors. Two choices in it, reading notes Z3 and Z4, wait for the owner. |
+| 5. A specification of `uncompress` and `uncompress2` | Relations in Layer 2, with theorems that the specification can be met and that it fixes the result. | Met. `Uncompress.v`, 152 lines, has a relation for each function. `uncompress2_reference_meets_spec` and `uncompress_reference_meets_spec` show that each can be met. `uncompress2_spec_deterministic` shows that for a source that begins with a stream, a memory error aside, a call of `uncompress2` gives back one thing, as far as the specification speaks of it. The audit finds no axiom. For a source that begins with no stream the relation allows either of two errors. Two choices in it, reading notes Z3 and Z4, wait for the owner. |
 | 6. Traceability | An entry for every sentence of section 3 of RFC 1951, section 2 of RFC 1950, and the manual's text for the two functions. No entry pending except for a stated later milestone. | Met. Every sentence has an entry, which the check enforces: 101 for RFC 1951, and 48 for RFC 1950 and the manual. Eleven are pending, each for a later milestone that its note states: compression, or the streaming model with its preset dictionaries. The last two that were pending for this milestone are done: the RFC's definition of a prefix code by a binary tree is written down in `PrefixTree.v`, the theorem `full_code_is_a_tree` ties it to the codes of the relation, and the RFC's example is a test vector. The theorem was proven in one direction then, from a full list of lengths to a tree. The other, `tree_lengths_are_full`, was proven on 2026-12-09. Since later that day each pending entry names what it waits for, and the check fails if that work is marked closed in `trace/waits.toml`. |
 | 7. A differential test in every full build | The fixed set, and the harness that runs it on three builds of zlib and on `puff`. No disagreement outside the table of differences, and no report from the checkers. | For the owner to say. By its words it is met: the set has inputs from each of the four sources named, 1851 of raw Deflate and 1109 of the zlib stream, and no decoder disagrees outside the table. What the words do not show: the streams of raw Deflate that zlib made are seventeen, the generator follows the rules as we read them, and no input is large. |
 | 8. A campaign of at least ten million inputs | A recorded run: the count, the sources, the time, and every disagreement. Not met if the run is shorter, or a disagreement is unexplained. | For the owner to say. Ten million inputs were run, no input stopped a program of zlib's side, and no disagreement is unexplained. But 7,971,108 of them have different bytes, and the criterion does not say whether a repeat counts. The same inputs were run again on 2026-12-08, after the decoder's table of codes was changed, and gave the same counts. |
@@ -1484,8 +1486,13 @@ day.
    takes or refuses a stream otherwise than its source, and eighteen
    smaller things, which are
    [recorded](docs/reviews/deflate-specification-model-reading.md).
-   That is a reading by the kind of model that wrote the text. It is
-   not the review, and this item stays open.
+   Three more then read the statements of the theorems, the reasons
+   given for the surviving mutants, and the trace and the ledger. They
+   found no statement that says too little and no mutant wrongly
+   excused. They found prose that said more than was proven, in this
+   README too, and two wrong excuses in the trace. The same record has
+   them. These are readings by the kind of model that wrote the text.
+   They are not the review, and this item stays open.
 7. **The first campaign ran at half the speed of its pilot on the same
    inputs,** and that is not explained. The second, on 2026-12-08, kept
    the pace of its pilot and took 4 hours and 37 minutes where the

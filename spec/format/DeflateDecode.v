@@ -27,7 +27,7 @@
 
     What is proven of the answers:
 
-    - The decoder answers [Decoded data used] exactly when the first
+    - For bytes, it answers [Decoded data used] exactly when the first
       [used] bytes are a stream that stands for [data].  One direction
       is in [DeflateDecodeFacts.v] and the other in
       [DeflateDecodeComplete.v].  So the other two answers both say that

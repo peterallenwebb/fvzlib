@@ -374,9 +374,15 @@ Still open: items 1, 3, 6 and 7, and the rest of item 5.
   less than the manual.
   [The findings](../reviews/deflate-specification-model-reading.md)
   are recorded. Later the same day the comments and the reading notes
-  were put right, with no definition changed. The readers are of the
-  kind that wrote the text, so this is not the reader the item asks
-  for.
+  were put right, with no definition changed. Three more readers then
+  took Parts B and C of the guide: the statements of the theorems, the
+  reasons for the 101 surviving mutants, and the trace and the ledger.
+  No statement says too little, and no mutant's excuse was broken,
+  after a search of some 330,000 inputs for each. Prose that claimed
+  more than the statements say was corrected, the README's among it.
+  Two wrong excuses in the trace are recorded and not yet mended. The
+  readers are of the kind that wrote the text, so this is not the
+  reader the item asks for.
 
 Still open: item 1 and the rest of item 5. Item 3 is open until the
 workflow has run once on GitHub.

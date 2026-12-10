@@ -27,7 +27,7 @@
       call gave back meets the specification.  The differential test uses
       it on what zlib gives back.
     - [uncompress_takes_common]: a stream that both readings of Deflate
-      take is decoded.
+      take is decoded, by whatever meets the relation without a memory error.
 
     What is not proven here:
 
@@ -498,8 +498,8 @@ Qed.
 
     The specification is stated with zlib's reading of Deflate.  A stream
     under the reading [common] of [DeflateZlibFacts.v] is a stream under
-    both readings, so it is a zlib stream as the RFCs have it, and
-    [uncompress] decodes it. *)
+    both readings, so it is a zlib stream as the RFCs have it, and what
+    meets the relation and does not return [Z_MEM_ERROR] decodes it. *)
 
 Lemma common_begins_with (source : list Z) (used : nat) (data : list Z) :
   used <= length source ->

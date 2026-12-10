@@ -3108,3 +3108,61 @@ Later again the same day, the decoder:
   - **Limits.** That the comments are now right is the judgement of
     the one who wrote them wrong. And line counts were kept by fitting
     the new words into the old lines, which makes some of them terse.
+- **Later again the same day: three more readers, for the rest of the
+  guide.** The first reading was of the trusted text. This one is of
+  what leans on it: the statements of the theorems, the reasons given
+  for the surviving mutants, and the trace, the ledger and the table of
+  differences. Same kind of reader, same rules, same limits.
+  [The record](../reviews/deflate-specification-model-reading.md) has a
+  second part for it. No definition, no proof and no test is changed.
+- **What they found.**
+  - **No statement says less than it is used for,** and every theorem
+    that is leaned on is in an assumption audit.
+  - **No mutant's excuse was broken.** The reader wrote the decoders
+    out in Python, held that to the real program on 614,000 inputs,
+    and then ran each mutant against the original on some 330,000
+    inputs chosen for the edges. The 96 listed as the same decoders
+    differed on none. The 5 holes differed only where the input is not
+    bytes.
+  - **The ledger and the table of differences are right** wherever
+    they were checked.
+  - **The prose said more than the statements, in about a dozen
+    places.** The README's Status said the decoder answers decoded
+    "when, and only when" the bytes are a stream, and left out "with
+    every byte used". As written that was false: a stream with bytes
+    after it is answered decoded. The guide said a stream both
+    readings take "is decoded by any function that meets the
+    specification", which is false of one that returns `Z_MEM_ERROR`.
+  - **The trace has a false excuse.** It leaves out section 1 of RFC
+    1950 as holding a sentence "that section 2.3 states in full".
+    Section 2.3 does not state it. It is the sentence that asks a
+    decompressor to take every conforming stream.
+  - **And one the record contradicts.** The sentence that defines an
+    optimal prefix code is excused as being about compressors, and
+    `Deflate.v` rests `full` on it.
+- **The extracted program stops on a large input.** Seen in passing by
+  the reader of the mutants, and run again for the record. With the
+  usual limit of 8 MB on its stack the program is killed by a stack
+  overflow on a stored block of 65,535 bytes. It decodes one of 40,000.
+  With no limit it decodes the larger one rightly. It is our program
+  that stops, not zlib and not the decoders in Rocq. Nothing fails
+  today: no input of the fixed set or of a campaign is that large. But
+  no input that large could be added without raising the limit.
+- **What was changed.**
+  - **Prose:** four sentences of the README, eight of the guide, three
+    comments in files of facts and of the decoder, and the head of
+    `trace/deflate.toml`.
+  - **Four reasons in `audit/mutants-model.toml`,** which did not say
+    enough: for a copy, that a distance is at least 1; for the fuel,
+    the count of blocks begun; and two smaller.
+- **What was not changed:** the entries of the trace, the audits, the
+  stack of the program, and a relation that holds of anything when the
+  source is not bytes. The record lists them.
+- **Limits.** As for the first reading. And three more.
+  - **The mutants were run in a writing-out by a reader, and not as
+    Rocq makes them.** It is a search and not a proof. For six of
+    them it is argument only.
+  - **The reasons for the 317 lines of zlib that the fixed set does
+    not reach were given to no reader.**
+  - **The corrected prose is again the judgement of the one who wrote
+    it wrong.**

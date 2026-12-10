@@ -265,3 +265,181 @@ was, and has as many lines as before.
   `inflate` is stated with the field.
 - **Whether the relation for `uncompress` should promise a data error
   for a source that has no header,** as U5 has it.
+
+# A second reading, of the rest of the guide
+
+Made later on 2026-12-09, in the same way and with the same limits:
+three more readers of the same kind, each started with no knowledge of
+the work, each told what to read and what not to, none able to change a
+file. The first reading was of Part A of the guide. This one is of Parts
+B and C.
+
+| Reader | What | Against |
+|---|---|---|
+| 4 | The statements of the theorems of Part B, and of the six proven on the day | The sentences that describe them in the guide and in the README |
+| 5 | The 101 mutants of the model listed as surviving, in `audit/mutants-model.toml` | The definitions, with the task of finding an input that tells a mutant from the original |
+| 6 | The entries of `trace/deflate.toml` and `trace/zlib.toml` that are not covered or pending, a sample of the rest, the table of differences, and the four ledger entries | The RFCs, the manual, zlib's source, and the definitions the entries name |
+
+As before, each thing a reader reported wrong was checked against both
+texts, and what a reader said it found right is the reader's word.
+
+## The result in short
+
+- **No statement says less than it is used for.** Every theorem that
+  the guide or the README leans on is in an assumption audit.
+- **No mutant's excuse was broken.** Reader 5 found no input that tells
+  any of the 96 from the original, and found that the 5 holes differ
+  only on input that is not bytes.
+- **The ledger and the table of differences are right** in every
+  quotation, line number and account of zlib's code that reader 6
+  checked.
+- **The prose claimed more than the statements say, in about a dozen
+  places.** Two were on the front page of the README, and one of those
+  was false as written. They are corrected.
+- **The trace has one excuse that is false and one that the rest of the
+  record contradicts.** Neither is corrected yet.
+- **The extracted program stops on a large input.** Found in passing by
+  reader 5, and confirmed by running it.
+
+## The statements
+
+All of these are prose that says more than the statement. None is a
+statement that says too little.
+
+| | The statement | The prose | What differs | Now |
+|---|---|---|---|---|
+| T1 | `inflate_exactly_all`: `inflate bytes = Decoded data (length bytes) <-> deflate bytes data` | README, Status: the decoder answers "decoded" for some bytes and some data "when, and only when, the relation says those bytes are a stream for that data" | "With every byte used" was left out. Without it the sentence is false: a stream with bytes after it is answered decoded, and those bytes are not a stream. `bytes_after` in `DeflateDecodeTests.v` is such an input. | Corrected |
+| T2 | `uncompress_takes_common` has the hypothesis `code a <> Z_MEM_ERROR` | The guide: such a stream "is decoded by any function that meets the specification". A comment in `UncompressFacts.v`: "`uncompress` decodes it" | False without the hypothesis: what always returns `Z_MEM_ERROR` meets the specification. And the comment read as if it were about zlib's function. | Corrected, both |
+| T3 | `uncompress2_spec_deterministic` concludes `said room a = said room a'` | README: the specification "fixes what a call gives back", and a call "gives back one thing" | `said` leaves out the two lengths when the result is not `Z_OK`, and the buffer past what is promised. The guide had it rightly: "as far as it speaks of it". | Corrected, in both places |
+| T4 | `invalid_begins_no_stream` and `beginning_incomplete` are each one direction | The guide: "nothing is claimed with them that is not also stated with the relations" | For bytes that begin no stream, which of invalid and incomplete is given is fixed by the decoder alone. The README says so. | Corrected |
+| T5 | `decode_zlib_dictionary`: for bytes, `Needs_dictionary id` exactly when `names_dictionary bytes id`, which asks for the four bytes of the identifier | "exactly when the header names one", in the guide and the README | A header that names a dictionary with three bytes after it is answered incomplete. And the input must be bytes. | Corrected, both |
+| T6 | `uncompress_spec` begins `all_bytes source ->` | `uncompress_codes`: "allows four return codes and no other" | For a source that is not bytes the relation holds of anything, a return code of 42 included. A call's source is always bytes, so this costs nothing in use. | The guide's row says "for a source that is bytes". The definition is as it was. |
+| T7 | `uncompress2_reference_meets_spec` | "The specification can be met" | Returning `Z_MEM_ERROR` always meets it, so that alone says little. `uncompress2_reference_no_mem_error` is what gives it weight, and Part B did not name it. | The guide's row names both |
+| T8 | `zlib_stream_unique` concludes `data = data'` | The guide: "so the three parts can be cut apart in one way" | The statement says nothing of the cut. | Corrected |
+| T9 | `flevel_not_needed` asks that both second bytes make a header with the same first byte and name no dictionary | The guide: "another that the format allows" | Left out. | Corrected |
+| T10 | `inflate_as_exactly` has four hypotheses | The guide: three | The fourth is that the input is bytes. | Corrected |
+| T11 | `stream_or_none` is `P \/ ~ P` | Its comment: "and which can be computed" | The statement does not say that. `begins_with_decoded` does. What the lemma shows is that it holds with no axiom. | Not changed |
+| T12 | | README: the zlib stream has a decoder with "the same theorems" | For `zlib_stream` there is no named counterpart of `stream_at_start_unique`, `invalid_no_stream` or `incomplete_no_stream`. They follow at once and are not stated. | Not changed |
+| T13 | `distance_codes_differ`: zlib's are the RFC's or `no_codes` | The head of `DeflateZlibFacts.v`: each lemma "says exactly what one reading has that the other has not" | `no_codes` takes `[0]` too, which the RFC's reading also has. The lemma is right as an equivalence. | Not changed |
+| T14 | `tree_lengths_are_full` asks that no length be above the longest | README, open item 4: "the lengths of the codes of every tree are full" | The condition is left out, and so is the tree of one leaf. | Not changed |
+
+**Also from reader 4.**
+
+- **Names.** The prefix `zlib_` means three things: the format of RFC
+  1950 (`zlib_stream`), the library's reading (`zlib_deflate`,
+  `zlib_1_4_stream`), and streams the library made (`zlib_text`). So
+  `zlib_stream_unique` is not about what zlib 1.4 takes, and
+  `zlib_deflate_unique` is. `allows_more r r'` means that `r'` allows
+  more. `no_code` and `no_codes` differ by a letter. No theorem named
+  `zlib_` says anything of zlib's C, and the files say so.
+- **The audits.** Every theorem that Part B or the README leans on is
+  listed. Of the seventeen examples behind "the Deflate relation holds
+  of seventeen streams made by zlib 1.4", two are listed and fifteen are
+  not. Nothing of `DeflateTests.v` is listed.
+
+## The surviving mutants
+
+- **How reader 5 worked.** It wrote the four decoders out in Python,
+  with a switch for each mutant. The unchanged writing-out was held to
+  the real extracted program on about 614,000 inputs of bytes, with no
+  difference. Each mutant was then run against the original on about
+  330,000 inputs, chosen to reach the edges: every row of both tables at
+  its last value, the tightest fuel, codes of 15 bits, a stored block of
+  65,535 bytes, all 65,536 pairs of header bytes.
+- **What it found.** For the 96 listed as the same decoders, no
+  difference on any input. For the 5 listed as holes, differences on
+  the inputs that are not bytes and on no other.
+- **What that is worth.** More than nothing checking the reasons, which
+  is how it stood. Less than a proof. The switches are the reader's
+  reading of each change, and the real mutants were not run. One mutant,
+  `read_symbol 1`, has no switch, and five more change a branch that no
+  input reaches, so for those the claim rests on argument.
+- **Four reasons did not say enough, and are reworded.** No mutant was
+  filed wrongly.
+  - **A copy.** The reason gave "a copy reaches back no further than
+    the output goes". What keeps the place in range is that a distance
+    is at least 1, which the table gives.
+  - **The fuel for the blocks.** "The number of bytes plus eight" is
+    not less than eight times the bytes for an input of one byte or
+    none. And the count that matters is of blocks begun.
+  - **The first value of each length** changes only for lengths from 1
+    up.
+  - **The header.** The reason spoke of pairs of bytes. It also needs
+    that an input with something that is not a byte never reaches the
+    header check, which is so.
+- **One thing noted and not changed.** If the fuel were one of the two
+  smaller amounts, the proof that the decoder is complete would likely
+  not go through as written, though the functions are the same. That is
+  a remark about a proof, not about the decoders.
+
+## The extracted program stops on a large input
+
+Found by reader 5 in passing, and run again for this record. The
+program that Rocq writes from the decoders, run with the usual limit on
+its stack, 8 MB, is killed by a stack overflow on a stored block of
+65,535 bytes. It decodes one of 40,000 bytes. With no limit on the
+stack it decodes the larger one too, rightly.
+
+- **This is about our program, and not about zlib or the decoders in
+  Rocq.**
+- **Nothing fails today.** The largest input of the fixed set is about
+  33,000 bytes, and the campaigns gave every one of their inputs to the
+  program.
+- **It is a limit on what can be tried.** An input of that size put in
+  the fixed set would stop the unchanged program. The README says of
+  the fixed set that "no input is large". This is one reason it could
+  not easily be otherwise.
+- **Not mended.** Raising the limit where the program is run would do
+  it.
+
+## The trace
+
+| | The entry | What is wrong | Now |
+|---|---|---|---|
+| R1 | The head of `trace/zlib.toml` leaves out section 1 of RFC 1950, as holding "a compliance sentence that section 2.3 states in full" | Section 2.3 does not state it. Section 1.4, lines 134 to 140, says "a compliant decompressor must be able to accept and decompress any data set that conforms". Section 2.3 only has a decompressor check three fields. So the one sentence of RFC 1950 that asks a decompressor to take every stream has no entry. The same sentence of RFC 1951 is traced. zlib 1.4 does not meet it for a block with 31 distance codes. Section 1.5, which defines a byte, is left out with no reason given. | Not changed |
+| R2 | `trace/deflate.toml`: "Given an alphabet with known symbol frequencies, the Huffman algorithm allows the construction of an optimal prefix code" is not covered, as "about how a compressor works" | `Deflate.v`, the ledger entry D0001 and the next trace entry all rest the rule `full` on this sentence. | Not changed |
+| R3 | Two entries of `trace/deflate.toml` have the status "definition" and name only the decoder and theorems about it: "A parser can decode the next symbol", and "the decoding algorithm for the actual data" | `DeflateDecode.v` is not trusted reading. What covers these is theorems. And the first names a function that has no tree, where `tree_code` and `full_code_is_a_tree` do say "walk the tree". | Not changed |
+| R4 | Two entries of `trace/zlib.toml` about CINFO and the window have the status "definition" | Their own notes say that what the sentence says of the window is not used. Reading note Z1 has the question as open. | Not changed |
+| R5 | Three passages of the manual have no entry: lines 63 to 65, which say what format `uncompress` reads; lines 181 to 191, the return codes; and line 1270, on the `_z` functions | `Uncompress.v` names the second as a source, and departs from the first on purpose. The head of the trace does not say that they are left out. | Not changed |
+| R6 | The table of FLEVEL in `trace/zlib.toml` is not covered, as "about what a compressor records of itself" | The three sentences beside it about a compressor are pending, for compression. | Not changed |
+| R7 | The head of `trace/deflate.toml`: "From `compressed` on, each definition takes a reading", and the notes are "R1 to R10" | The same wrong sentence that was in `Deflate.v`. | Corrected |
+| R8 | One entry with the status "test" names only a definition, `example_lengths` | Nothing is computed there. The next three entries have the tests. | Not changed |
+
+**One question a reader could not settle, settled here.** The table of
+differences says the two readings differed on 3974 inputs of the
+campaign, and the four ledger entries add up to 3959. The other 15 are
+the inputs that show several differences together.
+
+**What reader 6 says it compared and found right.** All 12 and 2
+entries of `trace/deflate.toml` that are not covered or pending, but R2.
+All 9 and 9 of `trace/zlib.toml`, but R6. About 45 other entries of the
+first and 24 of the second against the definitions and statements they
+name, but R3, R4 and R8. Each row of the table of differences against
+both definitions and against zlib's source. Every quotation of the RFC
+and every file and line of zlib in the four ledger entries, and the five
+inputs they give, decoded by hand.
+
+## What was not checked, in the second reading
+
+- **The reasons in `tests/differential/inflate_unreached.txt`,** for the
+  317 lines of zlib that the fixed set does not reach. No reader was
+  given them.
+- **The real mutants.** As above.
+- **Proofs.** No reader read one, so what the witnesses of
+  `zlib_takes_more` and `zlib_takes_less` are was not seen.
+- **`trace/adler32.toml`.**
+- **zlib 1.4 was not run by a reader.**
+
+## What is left from the second reading
+
+Not done, and none of it a change to a definition but the first.
+
+- **`uncompress_spec` holds of anything for a source that is not
+  bytes,** T6. Whether to say so in the file, or to state the relation
+  otherwise, is a decision.
+- **The trace:** R1 to R6 and R8. R1 would add entries for sections 1.4
+  and 1.5 of RFC 1950, and R5 for three passages of the manual, and
+  each changes the count of sentences that the documents state.
+- **The audits:** the fifteen examples and `DeflateTests.v`.
+- **The stack of the extracted program.**
+- **T11 to T14.**

@@ -55,8 +55,11 @@ are worth doing if you have the time.
 - **Proof scripts.** Everything between `Proof.` and `Qed.`
 - **The decoders, as specification.** `DeflateDecode.v` and
   `ZlibDecode.v` are functions that compute. They are not trusted
-  reading: nothing is claimed with them that is not also stated with the
-  relations, and theorems tie the two. They are very useful as an aid.
+  reading: of the answer "decoded" nothing is claimed with them that is
+  not also stated with the relations, and theorems tie the two. Of the
+  other answers less is tied: for bytes that begin no stream, which of
+  "invalid" and "incomplete" is given is fixed by the decoder alone.
+  They are very useful as an aid.
   See "Try it" below.
 - **The files of facts and tests, as specification.** They are evidence,
   not definitions. Part B says which statements in them to read.
@@ -284,23 +287,23 @@ strange one.
 | `zlib_takes_more`, `zlib_takes_less` | `DeflateStreamFacts.v` | Each reading has a stream that the other has not |
 | `common_is_both` | `DeflateZlibFacts.v` | A reading that is inside both: what it takes, both take |
 | `both_is_common` | `DeflateStreamFacts.v` | The converse: what both take, it takes, and the two readings give the same data. `common_exactly_both` states the two together. `zlib_stream_both_is_common` in `ZlibStreamFacts.v` is the same for the zlib stream |
-| `zlib_stream_unique` | `ZlibDecodeFacts.v` | A zlib stream stands for one piece of data only, so the three parts can be cut apart in one way |
-| `flevel_not_needed` | `ZlibDecodeFacts.v` | Change the second byte of the header to another that the format allows, and the bytes stand for the same data |
-| `decode_zlib_dictionary` | `ZlibDecodeFacts.v` | The decoder asks for a dictionary exactly when the header names one |
+| `zlib_stream_unique` | `ZlibDecodeFacts.v` | A zlib stream stands for one piece of data only |
+| `flevel_not_needed` | `ZlibDecodeFacts.v` | Change the second byte of the header to another that makes a header with the same first byte and names no dictionary, and the bytes stand for the same data |
+| `decode_zlib_dictionary` | `ZlibDecodeFacts.v` | For input that is bytes, the decoder asks for a dictionary exactly when the input begins with a header that names one and the four bytes of its identifier |
 | `stream_or_none` | `UncompressFacts.v` | A source begins with a stream or with none, so the specification of `uncompress` says something of every source |
 | `begins_with_unique` | `UncompressFacts.v` | And with at most one |
-| `uncompress2_reference_meets_spec` | `UncompressFacts.v` | The specification can be met |
+| `uncompress2_reference_meets_spec`, `uncompress2_reference_no_mem_error` | `UncompressFacts.v` | The specification can be met, and by something that never returns `Z_MEM_ERROR` |
 | `mem_error_meets_spec` | `UncompressFacts.v` | Returning `Z_MEM_ERROR` always meets it |
 | `uncompress2_spec_deterministic` | `UncompressFacts.v` | When the source begins with a stream and the result is not `Z_MEM_ERROR`, the specification fixes what is given back, as far as it speaks of it |
-| `uncompress_codes` | `UncompressFacts.v` | The specification allows four return codes and no other |
-| `uncompress_takes_common` | `UncompressFacts.v` | A stream that both readings take, with room, is decoded by any function that meets the specification |
+| `uncompress_codes` | `UncompressFacts.v` | For a source that is bytes, the specification allows four return codes and no other |
+| `uncompress_takes_common` | `UncompressFacts.v` | A stream that both readings take, with room, is decoded by any function that meets the specification and does not return `Z_MEM_ERROR` |
 
 Some of these are stated with small definitions of their own: `fits`,
 `returned`, `meets`, `meets2`, `said`, `common`. Each is a few lines,
 near the statement. `inflate_as_exactly` is the general theorem behind
 the first table, and has three hypotheses about the reading, `follows`,
-`covers` and `unambiguous`. You need not read those if you read the
-corollaries above, which have none.
+`covers` and `unambiguous`, and one that the input is bytes. You need
+not read those if you read the corollaries above, which have none.
 
 `full_code_is_a_tree` and its converse are stated with the three
 definitions of `spec/format/PrefixTree.v`, which is 59 lines. That file writes down the
