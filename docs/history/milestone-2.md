@@ -3208,3 +3208,38 @@ Later again the same day, the decoder:
     the old ones were, and no reader has seen them. The sentence about
     return codes is kept with the asterisk of its comment in it, since
     a passage has to be the source's own text.
+- **Later again the same day: the workflow of the mutants has run on
+  GitHub, and passed.** It was to run first on Sunday. The owner had it
+  started by hand instead, at 03:32 UTC on 2026-12-10, which is the
+  evening of 2026-12-09 here. It ran on `03a91d7`.
+  - **Nine jobs, all passing, in 42 minutes by the clock.** The first
+    found the toolchain image in the cache in 12 seconds. The eight
+    parts each took between 27 and 41 minutes, of which 9 to 15 were
+    building what the check needs.
+  - **The model.** The four parts took 1642, 1539, 1837 and 1632
+    seconds, four mutants at a time. Of 1036 mutants, 880 change the
+    decoders, 779 are killed and 101 survive: 96 listed as the same
+    decoders, 5 as holes, none unlisted.
+  - **`adler32.c`.** The four parts took 1122, 1106, 1441 and 908
+    seconds. Of 624 mutants, 525 are checked, 521 break a proof and 4
+    survive, all listed. No proof ran out of time.
+  - **Every count is the laptop's of this morning,** part by part, and
+    so is how each mutant was killed: by an answer, by an error of the
+    program, by running out of time, and by which proof file.
+  - **What had not been tried, and now has:** the image passing from
+    the cache to the jobs, the list of parts, the denominator taken
+    from that list, and the time on four processors.
+  - **The guess about time was wrong in the safe direction.** A part
+    takes about two and a half times as long there as on the laptop.
+    A whole check would have taken about two hours, and not the four
+    or more first feared. So the parts were not needed to fit GitHub's
+    limit of six hours. They make the run 42 minutes and not two
+    hours.
+  - **The reports are kept on GitHub until 2027-03-10,** eight files.
+    They are not in the repository, so the numbers 880 and 779 are
+    still held to nothing in the build.
+  - **Limits.** One run. The schedule itself has not fired: Sunday
+    will show whether it does. Since this run, `5879a39` changed the
+    trace and no file a mutant check reads. And a failed run still
+    stops nothing. Whether anyone is told of it is for GitHub's
+    settings, which were not looked at.

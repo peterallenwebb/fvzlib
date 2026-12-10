@@ -384,5 +384,10 @@ Still open: items 1, 3, 6 and 7, and the rest of item 5.
   readers are of the kind that wrote the text, so this is not the
   reader the item asks for.
 
-Still open: item 1 and the rest of item 5. Item 3 is open until the
-workflow has run once on GitHub.
+- **Item 3, done.** The workflow ran on GitHub, started by hand, and
+  every part passed: nine jobs in 42 minutes. Each count is the one
+  the laptop gave. A part takes two and a half times as long there as
+  here. A whole check would have taken about two hours, so the parts
+  were not needed to fit the limit of six. They make the run shorter.
+
+Still open: item 1 and the rest of item 5.

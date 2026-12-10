@@ -509,9 +509,9 @@ and nothing checks them. And the check of the mutants is outside `make
 full`, since it takes about 45 minutes with the fixed set as it is now, so a
 change to the decoders or to the fixed set can leave the list stale
 until someone runs it. Since 2026-12-09 a workflow,
-`.github/workflows/mutants.yml`, is written to run it once a week. That
-shortens how long a list can be stale. It does not put the check in the
-build.
+`.github/workflows/mutants.yml`, runs it once a week, and its first run
+passed. That shortens how long a list can be stale. It does not put the
+check in the build.
 
 ## Exit criteria
 

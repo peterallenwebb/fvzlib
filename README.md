@@ -196,8 +196,9 @@ Mutation testing is separate, since it takes most of an hour:
 the reference decoders, which takes about 45 minutes and needs `make
 differential` first: `tools/in-container.sh make model-mutants`. With
 `PART=K/N` either one checks part K of N of its mutants. A second
-workflow, `.github/workflows/mutants.yml`, is written to run both once a
-week on GitHub, each in four parts. It does not gate a push.
+workflow, `.github/workflows/mutants.yml`, runs both once a week on
+GitHub, each in four parts. It does not gate a push. Its first run,
+started by hand on 2026-12-09, passed in every part and took 42 minutes.
 
 A campaign is run by hand, after `make differential`:
 `tools/in-container.sh python3 -B tools/campaign.py --inputs 10000000`.
@@ -1440,7 +1441,7 @@ day.
 | 6. Traceability | An entry for every sentence of section 3 of RFC 1951, section 2 of RFC 1950, and the manual's text for the two functions. No entry pending except for a stated later milestone. | Met. Every sentence has an entry, which the check enforces: 101 for RFC 1951, and 60 for RFC 1950 and the manual. Thirteen are pending, each for a later milestone that its note states: compression, or the streaming model with its preset dictionaries. Twelve of the 60 were added on 2026-12-09, beyond what the criterion asks: sections 1.4 and 1.5 of RFC 1950, and three passages of the manual that the specification leans on. Section 1 of RFC 1950 had been left out for a reason that was not true, and its sentence that a decompressor must take every stream that conforms had no entry. The last two that were pending for this milestone are done: the RFC's definition of a prefix code by a binary tree is written down in `PrefixTree.v`, the theorem `full_code_is_a_tree` ties it to the codes of the relation, and the RFC's example is a test vector. The theorem was proven in one direction then, from a full list of lengths to a tree. The other, `tree_lengths_are_full`, was proven on 2026-12-09. Since later that day each pending entry names what it waits for, and the check fails if that work is marked closed in `trace/waits.toml`. |
 | 7. A differential test in every full build | The fixed set, and the harness that runs it on three builds of zlib and on `puff`. No disagreement outside the table of differences, and no report from the checkers. | For the owner to say. By its words it is met: the set has inputs from each of the four sources named, 1851 of raw Deflate and 1109 of the zlib stream, and no decoder disagrees outside the table. What the words do not show: the streams of raw Deflate that zlib made are seventeen, the generator follows the rules as we read them, and no input is large. |
 | 8. A campaign of at least ten million inputs | A recorded run: the count, the sources, the time, and every disagreement. Not met if the run is shorter, or a disagreement is unexplained. | For the owner to say. Ten million inputs were run, no input stopped a program of zlib's side, and no disagreement is unexplained. But 7,971,108 of them have different bytes, and the criterion does not say whether a repeat counts. The same inputs were run again on 2026-12-08, after the decoder's table of codes was changed, and gave the same counts. |
-| 9. Two checks on the test itself | Coverage of zlib's inflate code and the surviving mutants of the model, with a check that fails if a line is neither reached nor listed with a reason, or a survivor is unlisted. | For the owner to say. By its words it is met: of 1026 lines 709 are reached and 317 are listed, and all 101 surviving mutants are listed. What the words do not show: the reasons, and the arguments that 96 survivors are the same decoders, are our reading. And the check of the mutants is outside `make full`, since it takes about 45 minutes. Since 2026-12-09 a workflow is written to run it once a week. |
+| 9. Two checks on the test itself | Coverage of zlib's inflate code and the surviving mutants of the model, with a check that fails if a line is neither reached nor listed with a reason, or a survivor is unlisted. | For the owner to say. By its words it is met: of 1026 lines 709 are reached and 317 are listed, and all 101 surviving mutants are listed. What the words do not show: the reasons, and the arguments that 96 survivors are the same decoders, are our reading. And the check of the mutants is outside `make full`, since it takes about 45 minutes. Since 2026-12-09 a workflow runs it once a week, and its first run passed. |
 | 10. Every disagreement found, classified | Checked by the ledger. | Met. What was found is four places where zlib departs from the RFC as we read it, and each is a row of the table of differences and an entry of the ledger, D0001 to D0004. What the RFCs and the manual leave open is in the reading notes. No defect in zlib was found, so the ledger has no new finding. The entries record differences. They do not say whether zlib or the RFC is at fault, and nothing has been reported upstream. |
 | 11. A review guide | It exists before the milestone closes. | Met. [The guide](docs/reviews/deflate-specification-guide.md) exists. No one has made the review. |
 
@@ -1476,10 +1477,10 @@ day.
    data under both.
 5. **The check of the mutants is not in `make full`.** A change to the
    decoders or to the fixed set can leave its list stale until someone
-   runs it. Since 2026-12-09 a workflow is written to run it once a
-   week on GitHub, with the check of the mutants of `adler32.c`. So a
-   stale list would show within a week, as a failed run, and would not
-   stop a push.
+   runs it. Since 2026-12-09 a workflow runs it once a week on GitHub,
+   with the check of the mutants of `adler32.c`. Its first run, started
+   by hand that day, passed in every part. So a stale list would show
+   within a week, as a failed run, and would not stop a push.
 6. **No review.** The 903 lines of trusted reading have been read only
    by their author. On 2026-12-09 three models that had not seen the
    work read them against their sources. They found no definition that
@@ -1562,8 +1563,8 @@ None blocks Milestone 2.
    `.github/workflows/full.yml`. On every push to `main` and every pull
    request it builds the toolchain container, or takes it from a cache,
    and runs `make full` in it. Mutation testing is not part of it.
-   `.github/workflows/mutants.yml` is written to run the two mutant
-   checks once a week, and when started by hand.
+   `.github/workflows/mutants.yml` runs the two mutant checks once a
+   week, and when started by hand.
 
 ## Spikes
 
