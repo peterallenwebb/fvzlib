@@ -152,7 +152,7 @@ Definition zlib_stream_as (r : reading) (bytes data : list Z) : Prop :=
     msb_first trailer = adler32 data.
 
 (** [zlib_stream bytes data]: the bytes are a zlib stream as RFC 1950 and
-    RFC 1951 have it, and it stands for [data]. *)
+    RFC 1951 have it, with no preset dictionary, and it stands for [data]. *)
 Definition zlib_stream (bytes data : list Z) : Prop :=
   zlib_stream_as rfc_1951 bytes data.
 

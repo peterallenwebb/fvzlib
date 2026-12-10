@@ -453,8 +453,9 @@ easy to make and hard for a proof to catch.
     may be anything. So a stream is exactly its bytes: one more byte and
     it is not a stream, though it begins with one. Is that the notion
     you want? `Uncompress.v` is where bytes after a stream are allowed.
-14. **The reading as a record.** Every definition from `compressed` on
-    takes `r`, so that zlib's acceptance can be said with the same
+14. **The reading as a record.** Five definitions, `compressed`,
+    `dynamic_codes`, `block_body`, `blocks` and `deflate_as`,
+    take `r`, so that zlib's acceptance can be said with the same
     rules. That costs something in reading. Does it hide anything? In
     particular, is there a rule where the RFC's meaning depends on more
     than the four fields, so that giving the fields other values makes

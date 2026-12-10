@@ -373,9 +373,10 @@ Still open: items 1, 3, 6 and 7, and the rest of item 5.
   records, and places where the relation for `uncompress` promises
   less than the manual.
   [The findings](../reviews/deflate-specification-model-reading.md)
-  are recorded, and nothing in a trusted file is changed. The readers
-  are of the kind that wrote the text, so this is not the reader the
-  item asks for.
+  are recorded. Later the same day the comments and the reading notes
+  were put right, with no definition changed. The readers are of the
+  kind that wrote the text, so this is not the reader the item asks
+  for.
 
 Still open: item 1 and the rest of item 5. Item 3 is open until the
 workflow has run once on GitHub.

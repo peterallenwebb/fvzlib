@@ -40,9 +40,10 @@ its blind spots. README open item 6, "No review", stays open.
   true, choices that no reading note records, places where a relation
   promises less than the manual, and two wrong line numbers in the
   guide.
-- **Nothing in a trusted file was changed.** The two line numbers in the
-  guide are corrected. What else might be changed is listed at the end,
-  for the owner.
+- **The reading changed nothing in a trusted file.** It corrected the
+  two line numbers in the guide. Later the same day the comments and the
+  reading notes were put right, and no definition was changed. The end
+  of this record says what was done and what is left for the owner.
 
 The kinds are the guide's: wrong, weak, strong, silent choice, unclear.
 
@@ -225,20 +226,42 @@ names a dictionary.
 - **Windows other than 32K, preset dictionaries, gzip, inputs over 4
   GB,** and builds other than the default.
 
-## What might be changed, for the owner
+## What was changed afterwards, and what is left
 
-None of this is done. The first group changes comments in trusted files
-and no definition. A change there can change a count of lines that the
-build holds the documents to.
+Later on 2026-12-09, with the owner's word, the comments and the notes
+were put right. No definition was changed: each of the four trusted
+files, with its comments taken out, is character for character what it
+was, and has as many lines as before.
 
-- **Comments.** D3, add "for two or more symbols". D4, say which
-  definitions take a reading. D6, say the blocks are shortened, or put
-  the line back. S1, add "with no preset dictionary". F1, say that zlib
-  also asks for a code for 256 and that the relation has that from the
-  block having to end. U2 and U3, say what is so.
-- **Reading notes.** A note for D1 and one for D2. The RFC's example
-  for R5. Z2's "in every case". U4, U6 and U7 as choices. S2 in Z1.
-- **Definitions, which are decisions.** Whether `zlib_literal_code`
-  should ask for a code for 256, so that the field is what zlib tests.
-  Whether the relation for `uncompress` should promise a data error for
-  a source that has no header, as U5 has it.
+- **Comments.**
+  - D3: the comment over `full` says "for two or more symbols".
+  - D4: the head of `Deflate.v` names the five definitions that take a
+    reading, and the comment over `reading` no longer says that all
+    below it do.
+  - D5: the head says the notes are R1 to R12 and that the comments
+    name the ones they rest on. The comment over `full` names R3.
+  - D6: the two blocks say that they are the RFC's lines cut short.
+  - S1: the comment of `zlib_stream` says "with no preset dictionary".
+  - F1: the comment over `zlib_literal_code` says that zlib also
+    refuses a code that gives 256 no length, and why the definition
+    does not say so.
+  - U2 and U3: the head of `Uncompress.v` says that the relation is
+    meant to allow anything where the manual is silent, and that the
+    manual does not say whether its two sentences hold on an error.
+    The comment of `begins_no_stream` says the manual's entry is silent
+    on a preset dictionary.
+- **Reading notes.** Two new ones, R11 for D1 and R12 for D2. The RFC's
+  example under R5. A correction under Z2. S2 under Z1, U4, U5 and U6
+  under Z3, and U7 under Z4, each as a question for the owner and not as
+  a decision.
+- **The guide.** Question 14 names the five definitions.
+
+**Left, and not done. Both are decisions.**
+
+- **Whether `zlib_literal_code` should ask for a code for 256,** so that
+  the field is what zlib tests. It would change the decoders' checks,
+  the extracted program, and with it what the kept record of the
+  campaigns is tied to. It starts to matter when a proof about the C of
+  `inflate` is stated with the field.
+- **Whether the relation for `uncompress` should promise a data error
+  for a source that has no header,** as U5 has it.

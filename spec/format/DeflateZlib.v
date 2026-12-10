@@ -30,10 +30,10 @@ Import ListNotations.
 
 (** ** The literal and length code (reading note R1)
 
-    zlib takes a full code, as the RFC does.  It takes one thing more: a
-    code with a single symbol, of one bit, when the symbol is 256, the end
-    of the block.  A block with such a code holds nothing but its own
-    end. *)
+    zlib takes a full code, as the RFC does, and one thing more: a code of
+    a single symbol, of one bit, when the symbol is 256, the end of the
+    block.  zlib also refuses a code that gives 256 no length.  That is not
+    said here: a block cannot end without that code, so no stream has one. *)
 Definition end_only (lens : list nat) : Prop :=
   nth 256 lens 0 = 1 /\ forall m, m <> 256 -> nth m lens 0 = 0.
 

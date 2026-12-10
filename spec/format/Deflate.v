@@ -16,13 +16,13 @@
 
     Where the RFC leaves a question open, this file takes the reading
     closest to its text.  [docs/design/deflate-reading-notes.md] lists the
-    questions, under the names R1 to R10 that the comments here use.
+    questions, as R1 to R12.  The comments here name the ones they rest on.
 
     zlib does not follow the RFC's text in every one of those places.  So
-    that what zlib accepts can be said with the same definitions, the ones
-    from [compressed] on take a [reading], which fixes the four choices on
-    which the two differ.  [rfc_1951] is the reading of this file, and
-    [deflate] is defined with it.  zlib's reading is in [DeflateZlib.v].
+    that what zlib accepts can be said with the same definitions, five of
+    them take a [reading], which fixes the four choices on which the two
+    differ: [compressed], [dynamic_codes], [block_body], [blocks] and
+    [deflate_as].  [rfc_1951] is this file's.  zlib's is in [DeflateZlib.v].
 
     Not covered: preset dictionaries.
 
@@ -115,11 +115,11 @@ Definition code (lens : list nat) (n : nat) : option (list bool) :=
   | len => Some (code_bits len (code_value lens n))
   end.
 
-(** ** Which lists of lengths are a code (reading note R1)
+(** ** Which lists of lengths are a code (reading notes R1 and R3)
 
     The RFC calls the codes Huffman codes, and defines a Huffman code as an
-    optimal prefix code.  An optimal code leaves no code unused.  Lengths
-    that ask for more codes than exist are not a prefix code at all.
+    optimal prefix code.  One for two or more symbols leaves no code unused.
+    Lengths that ask for more codes than exist are not a prefix code at all.
 
     [space_used max lens] counts how much of the space of codes the lengths
     take up, in units of one code of [max] bits: a code of length [l] takes
@@ -219,7 +219,7 @@ Fixpoint copy (out : list Z) (distance count : nat) : list Z :=
 
     There are four places where a decoder has to choose and where zlib 1.4
     does not choose as the text of the RFC reads.  A [reading] says what is
-    chosen in each.  The definitions from here on take one.
+    chosen in each.  The definitions below that rest on a choice take one.
 
     [rfc_1951] is the reading closest to the RFC's text, as reading notes
     R1, R2 and R4 decided.  To read a definition below as the RFC, put
@@ -307,7 +307,7 @@ Inductive stored : list bool -> list Z -> list bool -> Prop :=
 Definition fixed_litlen : list nat :=
   repeat 8 144 ++ repeat 9 112 ++ repeat 7 24 ++ repeat 8 8.
 
-(** "Distance codes 0-31 are represented by (fixed-length) 5-bit codes".
+(** "Distance codes 0-31 are represented by (fixed-length) 5-bit codes".  R12.
 
     Reading note R7: "Literal/length values 286-287 will never actually
     occur in the compressed data", and "distance codes 30-31 will never
@@ -332,7 +332,7 @@ Fixpoint position (x : nat) (l : list nat) : nat :=
 
 (** The lengths of the code-length code, symbol by symbol, from the
     lengths [given] in the block, which are in the order above.  A symbol
-    whose length is not given has length 0. *)
+    whose length is not given has length 0: reading note R11. *)
 Definition code_length_code (given : list nat) : list nat :=
   map (fun symbol => nth (position symbol code_length_order) given 0)
       (seq 0 19).
@@ -354,8 +354,8 @@ Definition code_length_code (given : list nat) : list nat :=
                (7 bits of length)
 >>
 
-    Reading note R6: symbol 16 needs a length before it, and no repeat may
-    run past [total]. *)
+    These are the RFC's lines without "(0 = 3, ... , 3 = 6)" and its example.
+    Note R6: symbol 16 needs a length before it; no repeat may pass [total]. *)
 Inductive code_lengths (cl : list nat) (total : nat)
   : list nat -> list bool -> list nat -> list bool -> Prop :=
 | lengths_done done rest :
@@ -387,7 +387,7 @@ Inductive code_lengths (cl : list nat) (total : nat)
     code_lengths cl total (done ++ repeat 0 (11 + extra)) bits lens rest ->
     code_lengths cl total done (c ++ ebits ++ bits) lens rest.
 
-(** The two codes at the head of a dynamic block.
+(** The two codes at the head of a dynamic block.  The RFC's lines, cut short:
 
 <<
        5 Bits: HLIT, # of Literal/Length codes - 257 (257 - 286)
@@ -454,7 +454,7 @@ Inductive block_body (r : reading)
 
 (** "Each block of compressed data begins with 3 header bits containing the
     following data: first bit BFINAL, next 2 bits BTYPE".  "BFINAL is set
-    if and only if this is the last block of the data set."
+    if and only if this is the last block of the data set."  Note R12.
 
     [blocks r bits out out' rest]: the bits begin with a series of blocks,
     the last of which is the first to have BFINAL set. *)

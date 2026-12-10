@@ -3079,3 +3079,32 @@ Later again the same day, the decoder:
   - **Limits.** Earlier releases of zlib were not looked at. Where
     address zero can be read the outcome is worse than a stop, as the
     record says, and that was reasoned and not run.
+- **Later again the same day: the comments and the notes that the
+  reading found wanting are put right.** No definition is changed.
+  - **Eight comments in the four trusted files.** What each now says is
+    in
+    [the record of the reading](../reviews/deflate-specification-model-reading.md),
+    at its end. The one of most weight is over `full`: "One for two or
+    more symbols leaves no code unused", where it said that of every
+    optimal code.
+  - **No definition moved.** Each of the four files with its comments
+    taken out is character for character what it was. Each has as many
+    lines as before, 903 in all. The decoders extracted in the full
+    build are the program they were, `de4954bae9a7`.
+  - **The reading notes have two more, R11 and R12:** a code-length
+    symbol whose length is not sent has length zero, and BTYPE is a
+    number where the fixed distance codes are Huffman codes. The
+    relation already did both. Neither was put to the owner as a
+    decision.
+  - **R5 has the RFC's own example** for the repeat bits, which shows
+    how the RFC writes such bits as numerals.
+  - **Z2 is corrected:** `uncompr.c` does not set the two lengths "in
+    every case", and the manual's sentences about them have no
+    condition.
+  - **Five questions are written into Z1, Z3 and Z4 for the owner.**
+    None is decided, and the relation for `uncompress` is as it was.
+  - **Not done:** the two changes to definitions that the record
+    lists. Both are decisions.
+  - **Limits.** That the comments are now right is the judgement of
+    the one who wrote them wrong. And line counts were kept by fitting
+    the new words into the old lines, which makes some of them terse.

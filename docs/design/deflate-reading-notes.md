@@ -38,6 +38,8 @@ It is not a defect in the sense of the ledger until it is checked.
 | R8 | Must NLEN be the complement of LEN? | Stated as a fact | A mismatch is rejected |
 | R9 | Where does a stream end? | After the last block. Silent on the bits left in its byte. | Ignores them |
 | R10 | Is the overview right about every block? | It describes a dynamic block only | Not applicable |
+| R11 | What length has a code-length symbol whose length is not sent? | Silent | Zero |
+| R12 | Are BTYPE and the fixed distance codes numbers or codes? | Written as numerals, and as "5-bit codes" | BTYPE a number, least significant bit first. The distance codes Huffman codes. |
 
 R2 is the one place where the reading shows zlib and the RFC apart. R1
 and R4 are places where the RFC is open and zlib has chosen.
@@ -57,6 +59,13 @@ acceptance set of zlib records where zlib differs. The relation is
 
 The other seven were settled by the reading itself, each as its section
 says.
+
+R11 and R12 were added on 2026-12-09. They are two places where the
+relation had already chosen and no note said so. A reading of the text by
+models found them:
+[the record](../reviews/deflate-specification-model-reading.md), D1 and
+D2. Neither has been put to the project's owner as a decision. In each
+the relation does the one thing that makes zlib's own streams decode.
 
 Since 2026-12-03 the right-hand column is a definition too. The relation
 takes a reading, and `spec/format/DeflateZlib.v` has the one zlib
@@ -189,6 +198,18 @@ model, and the relation gives each the data it was made from. Had the
 order been the other way the data would have differed. The tests are
 `zlib_far` and `zlib_run` in `spec/format/DeflateDecodeTests.v`.
 
+**From the RFC alone, for the repeat bits.** Added on 2026-12-09, from
+the same reading by models. Section 3.2.7 has an example for symbol 16,
+at lines 704 to 707 of `references/rfc1951.txt`:
+
+> Example: Codes 8, 16 (+2 bits 11), 16 (+2 bits 10) will expand to 12
+> code lengths of 8 (1 + 6 + 5)
+
+The second repeat is of 5, so "10" stands for two: three and two more.
+That is the written string read as a numeral, most significant digit on
+the left, as this note takes section 3.2.5 to mean. It does not say in
+which order the two bits lie in the stream. Section 3.1.1 says that.
+
 ## R6. Repeats in the list of code lengths
 
 Symbol 16 means "Copy the previous code length 3 - 6 times". The RFC says
@@ -258,6 +279,42 @@ stored block is not.
 Section 3 is exact where section 2 is loose, and the definition follows
 section 3. The entries for these sentences in the trace file say so.
 
+## R11. Code-length symbols whose length is not sent
+
+Added on 2026-12-09. A dynamic block sends HCLEN + 4 lengths for the
+code-length alphabet, in the order 16, 17, 18, 0, 8, and so on. HCLEN + 4
+is from 4 to 19, and the alphabet has 19 symbols. The RFC does not say
+what length the symbols have whose lengths are not sent.
+
+**zlib 1.4, as read.** `inflate.c`, lines 817 and 818, sets them to
+zero.
+
+**In the relation.** Zero, which means the symbol has no code.
+`code_length_code` in `Deflate.v` says so. No other reading lets a block
+send fewer than 19 lengths, and zlib's own compressor does.
+
+## R12. BTYPE, and the fixed distance codes
+
+Added on 2026-12-09. R5 is about extra bits. Two more things are written
+in the RFC in a way that could be read either as a number or as a code.
+
+- **BTYPE.** Section 3.2.3 says "next 2 bits BTYPE" and lists the types
+  as 00, 01, 10 and 11. BTYPE is not a Huffman code, so by section 3.1.1
+  it is packed from its least significant bit. A dynamic block, "10", has
+  the bits 0 and then 1 in the stream.
+- **The fixed distance codes.** Section 3.2.6 says "Distance codes 0-31
+  are represented by (fixed-length) 5-bit codes". The section begins "The
+  Huffman codes for the two alphabets are fixed". So they are Huffman
+  codes of five bits each, packed from the most significant bit, and not
+  numbers of five bits.
+
+**In the relation.** As above. BTYPE is `number_bits 2 btype`. The fixed
+distance code is the code of the lengths `repeat 5 32`.
+
+**zlib 1.4.** The same, as read. Streams made by zlib with fixed and with
+dynamic blocks decode under the relation, in the fixed set of every full
+build. Read the other way they would not.
+
 ## RFC 1950 and the manual
 
 Section 2 of RFC 1950 and the manual's text for `uncompress` were read the
@@ -296,6 +353,14 @@ builds, through `inflate` after `inflateInit` and through `uncompress`.
 Those ask for a window of 32K. What zlib does when the caller asks for a
 smaller window, or for the window of the header, was not run.
 
+**A question the note did not weigh.** Added on 2026-12-09, from the
+reading by models, S2 of its record. Section 2.3 of RFC 1950 says a
+compressor "must produce streams with correct CMF", and a decompressor
+"must check CMF, FLG, and ADLER32". Is a CMF that names a window of 256
+bytes "correct" for data with a distance of 300? If it is not, such
+bytes are no stream as the RFC has it, and `zlib_stream` takes too much.
+The decision above stands until the owner looks at it again.
+
 ### Z2. What `uncompress2` reports when it fails
 
 The manual says that on return `*sourceLen` "is the number of source bytes
@@ -305,6 +370,14 @@ an error, nor what `*destLen` is then.
 **zlib 1.4, as read.** `uncompr.c` sets both in every case, to what was
 consumed and what was produced up to the point of the error. A stream
 that needs a preset dictionary is reported as a data error.
+
+**Corrected on 2026-12-09.** "In every case" is not exact. Two returns
+set neither: `uncompr.c` line 38, for a null pointer, and line 52, when
+`inflateInit` fails. And the manual's two sentences have no condition:
+"On exit, *destLen is the actual size of the uncompressed data", "On
+return, *sourceLen is the number of source bytes consumed". So what is
+open is whether they hold on an error, as the first paragraph says, and
+not whether the manual speaks of the values at all.
 
 **zlib 1.4, as run.** Since 2026-12-04 the fixed set of `make
 differential` gives every input of its zlib streams to `uncompress2`,
@@ -371,6 +444,26 @@ begins. It is not in the relation. Whether this is the right relation
 under the rule, and whether to add the stronger one, are for the owner to
 confirm.
 
+**Three more things for the owner, from the reading by models of
+2026-12-09.** None is decided, and the relation is as it was.
+
+- **The destination, when the source is no stream.** The manual says "In
+  the case where there is not enough room, uncompress() will fill the
+  output buffer with the uncompressed data up to that point." That
+  sentence is not kept to valid streams. For a source that begins with no
+  stream the relation says nothing of the destination. Saying it would
+  need the data that a beginning of a stream stands for, which Layer 1
+  does not have.
+- **A source with no header.** For a source of fewer than two bytes, or
+  one whose first two bytes are no header, a data error could be promised
+  with the definitions there are. zlib, as read, checks the header before
+  it asks for any room.
+- **A header that names a preset dictionary.** The manual's entry for
+  `uncompress` says nothing of it. Such bytes are neither "corrupted" nor
+  "incomplete". The relation counts them as beginning no stream, so it
+  asks for one of the two errors. zlib gives a data error. That the
+  relation asks for an error at all is a choice, made in the writing.
+
 ### Z4. Bytes after the stream
 
 The manual says that `uncompress` "decompresses the source buffer". It
@@ -389,6 +482,14 @@ For `uncompress` that promises more than the manual clearly does. This
 choice was made in the writing and has not been put to the project's
 owner. The other choice is to promise nothing for `uncompress` when bytes
 follow the stream.
+
+**One more choice in the same place.** Added on 2026-12-09. For
+`uncompress2` the relation says that on `Z_OK` the number of bytes
+consumed is exactly the length of the stream. The manual's words, "the
+number of source bytes consumed", do not say that no byte after the
+stream is consumed. zlib's code agrees with the relation, and its own
+comment says that `source + *sourceLen` "points to the first unused
+input byte". This too was chosen in the writing.
 
 ## What the reading did not question
 

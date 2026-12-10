@@ -10,8 +10,8 @@
     or cost.  Those belong to Layer 3.
 
     Each specification is a relation between the arguments of a call and
-    what the call gives back.  Where the manual makes no promise, the
-    relation allows anything.
+    what the call gives back.  Where the manual makes no promise it is
+    meant to allow anything.  What follows says where it does otherwise.
 
     The stream is the zlib stream as zlib 1.4 reads it, [zlib_1_4_stream]
     of [ZlibStream.v].  It is not the stream of the RFCs, [zlib_stream].
@@ -21,9 +21,9 @@
     Three things here are readings of the manual, which
     [docs/design/deflate-reading-notes.md] records.
 
-    - Z2.  The manual does not say what [*destLen] and [*sourceLen] are
-      when the function does not return [Z_OK].  Nothing is promised of
-      them then.
+    - Z2.  The manual does not say whether what it says of [*destLen] and
+      [*sourceLen] holds when the function does not return [Z_OK].
+      Nothing is promised of them then.
     - Z3.  A source that is not a stream, with little room: the manual
       has [Z_DATA_ERROR] for "corrupted or incomplete" input and
       [Z_BUF_ERROR] for "not enough room", and does not say which comes
@@ -67,8 +67,8 @@ Definition begins_with (source : list Z) (used : nat) (data : list Z)
   used <= length source /\ zlib_1_4_stream (firstn used source) data.
 
 (** No stream is at the beginning of [source].  The source may be
-    invalid, or it may end too soon, or its header may name a preset
-    dictionary. *)
+    invalid, or end too soon, or have a header that names a preset
+    dictionary.  Of that last case the manual's entry says nothing. *)
 Definition begins_no_stream (source : list Z) : Prop :=
   forall used data, ~ begins_with source used data.
 
