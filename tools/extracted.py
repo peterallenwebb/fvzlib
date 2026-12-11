@@ -25,6 +25,7 @@ are extracted as data types.
 import dataclasses
 import hashlib
 import pathlib
+import resource
 import shutil
 import subprocess
 import time
@@ -37,6 +38,26 @@ KINDS = ("deflate", "zlib")
 
 class Failed(Exception):
     pass
+
+
+def raise_stack():
+    """Give the program as much stack as the system allows.
+
+    The decoders that Rocq writes out are not tail-recursive, so they use
+    stack in step with the length of the input.  With the usual limit of
+    8 MB the program was killed by a stack overflow on a stored block of
+    65,535 bytes, seen on 2026-12-09.  It decodes one rightly with the
+    limit raised.  The limit is raised for the program's process only."""
+    soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
+    if soft != hard:
+        resource.setrlimit(resource.RLIMIT_STACK, (hard, hard))
+
+
+def large_stored():
+    """A stream that is one stored block of 65,535 bytes, the most a
+    stored block holds, and the data it stands for."""
+    data = bytes(i % 251 for i in range(65535))
+    return bytes([1, 0xff, 0xff, 0, 0]) + data, data
 
 
 @dataclasses.dataclass(frozen=True)
@@ -140,9 +161,15 @@ class Decoders:
             raise Failed(f"no extracted decoders for {kind}")
         text = "".join(f"{name} {data.hex() or '-'}\n"
                        for name, data in inputs)
+
+        def first():
+            raise_stack()
+            if before:
+                before()
+
         began = time.time()
         out = run([f"./{PROGRAM}", kind], self.where, text, timeout,
-                  before)
+                  first)
         seconds = max(time.time() - began, 0.001)
         self.took = (f"{len(inputs)} inputs, "
                      f"{sum(len(data) for _, data in inputs)} bytes, in "
@@ -163,3 +190,23 @@ class Decoders:
             answers.append((answer_of(row[1], row[0]),
                             answer_of(row[2], row[0])))
         return answers
+
+    def check_large(self):
+        """Fail unless the program decodes a large input: a stored block
+        of 65,535 bytes, under both readings.  It is not in the fixed set,
+        since Rocq's kernel does not run the decoders on an input of that
+        size in reasonable time, so this ties the program to nothing in
+        Rocq.  What the block stands for is known without a decoder.
+        Return the number of bytes of the input."""
+        stream, data = large_stored()
+        want = Answer("decoded", used=len(stream), data=data)
+        for kind in KINDS[:1]:
+            for answer in self.ask(kind, [("large_stored", stream)])[0]:
+                if answer != want:
+                    raise Failed(
+                        f"the extracted decoders do not decode a stored "
+                        f"block of {len(data)} bytes: they answer "
+                        f"{answer.kind}"
+                        + (f", {answer.used} bytes used" if answer.used
+                           else ""))
+        return len(stream)

@@ -385,6 +385,12 @@ def main():
     report.append(f"extracted decoders: Rocq wrote the decoders as "
                   f"{decoders.lines} lines of OCaml, which compile; the "
                   f"program's SHA-256 is {decoders.sha256}")
+    large = decoders.check_large()
+    report.append(f"extracted decoders, a large input: the program decodes a "
+                  f"stored block of 65535 bytes, an input of {large} bytes, "
+                  f"under both readings, with the limit on its stack raised. "
+                  f"That input is not in the fixed set, and Rocq's kernel "
+                  f"is not asked to check it")
 
     # ---- the Deflate decoder ----
     deflate_differential.check(WORK, VARIANTS, rocq, ROCQ_FLAGS, report,

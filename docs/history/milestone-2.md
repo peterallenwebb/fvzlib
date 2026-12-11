@@ -3243,3 +3243,70 @@ Later again the same day, the decoder:
     trace and no file a mutant check reads. And a failed run still
     stops nothing. Whether anyone is told of it is for GitHub's
     settings, which were not looked at.
+
+## 2026-12-10
+
+- **The last part of the guide is read by a model, and two things left
+  by yesterday's second reading are mended.** No definition and no
+  proof is changed. The extracted program is the one it was.
+- **The reasons for the lines of zlib that the test does not reach.**
+  One more reader, started with no knowledge of the work, was given
+  `tests/differential/inflate_unreached.txt`, zlib's three files as
+  built, and the two harnesses. Its task was to find a listed line that
+  the test's calls could reach with some input.
+  - **It found none.** For each of the 317 lines it worked out what
+    state, argument or macro the line needs, and where the test's calls
+    could set it.
+  - **Four reasons did not say enough, and are completed,** each
+    checked against the source first. Lines 131 to 135 of `inflate.c`
+    were put down to window bits of 0, and need more than that: a call
+    of `inflateReset()` on a stream that has read a header. Three
+    lines for a bad call also return for things the reason did not
+    name. The state `MEM` is set in a second place, in a function the
+    test never calls. And of the two checks that a table has room, the
+    file said "We have not checked that".
+  - **That one is now checked, by the reader.** It wrote out the sizes
+    `inflate_table()` works out and searched every full code. The most
+    a table needs is exactly 852 and exactly 592, which are zlib's two
+    limits. The search was run again here and gave the same. It is not
+    kept, and it is not zlib's `enough.c`.
+  - **An input at that limit, tried and not added.** The reader made a
+    dynamic block of 168 bytes whose tables are as large as the limits
+    allow, by its count. On zlib 1.4 as pinned, each of the three
+    builds decodes it to no data from all 168 bytes, the checked build
+    reports nothing, and our two decoders agree. It is in
+    [the record of the readings](../reviews/deflate-specification-model-reading.md).
+    It is not in the fixed set: an input added there can kill a mutant
+    listed as surviving, so it has to go with a run of the mutants.
+- **The assumption audit lists all seventeen streams made by zlib.**
+  It listed two. It also lists the 31 results of `DeflateTests.v`, of
+  which it listed none. The audit for Deflate has 155 results where it
+  had 109, all closed.
+- **The extracted program has the stack it needs.**
+  - **What was wrong.** With the usual limit of 8 MB the program was
+    killed by a stack overflow on a stored block of 65,535 bytes.
+  - **Mended.** `tools/extracted.py` raises the limit for the
+    program's process, as far as the system allows, and a campaign's
+    own call does the same. In the container there is no upper limit.
+  - **Checked in every full build.** The differential test has the
+    program decode that block, under both readings: 65,540 bytes in
+    under a second. With the limit left as it was, the same check
+    fails with the stack overflow.
+  - **What it showed about the fixed set.** That input cannot be put
+    there. Rocq's own decoder, run as the kernel runs the fixed set,
+    did not finish it in ten minutes. So the program on a large input
+    is tied to nothing in Rocq. The block is stored, so what it stands
+    for is known without a decoder.
+- **Limits.**
+  - **The reader read, and ran nothing on zlib.** A list of lines also
+    cannot show a branch never taken inside a line that runs. The
+    reader named some: the exits for `Z_BLOCK`, a failed allocation of
+    the state, and a stream that is not `sane`.
+  - **Same kind of reader as before.** README open item 6 stays open.
+  - **One large input, of one kind.** A stored block is the easiest
+    large input there is. A large block of codes was not tried, and
+    how the program's stack grows with it was not measured.
+  - **Why Rocq's decoder is so slow on a long stored block was not
+    looked into.**
+  - **Where a system does set an upper limit on the stack,** the
+    program stays under it, and the new check would fail there.

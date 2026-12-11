@@ -64,13 +64,25 @@ why bad-call
   stream, a stream with no state or with the state of another, a version
   or size of structure that is not the library's, or window bits out of
   range.  The two lines of inflateInit2_() are run only if
-  inflateReset2() refuses the window bits.
+  inflateReset2() refuses the window bits.  Three of the lines return for
+  more than that, and none of it happens either.  Line 92 also returns
+  for a stream with no allocator, and inflateInit2_() gives it one
+  before any check.  Line 96 also returns for a state that is none of
+  those there are, and every state the code sets is one of them.  Line
+  504 also returns for no room to write to, or no input where some is
+  said to be: the test gives a buffer for each, and uncompress2_z()
+  refuses those calls itself.
 
 why window-zero
   Window bits of 0, which ask inflate() to take the size of the window
   from the zlib header.  Only then can the window bits of a stream come
   to differ from those asked for.  inflateInit() asks for 15 and the test
   for -15.  tools/zlib_differential.py says that this is not tested.
+  The lines of inflateReset() need more than window bits of 0: a call of
+  inflateReset() or inflateSync() on a stream that has read such a
+  header.  The test reaches inflateReset() only from inflateReset2(),
+  which has just made the two the same.  So a case with window bits of 0
+  would run line 554 and not lines 131 to 135.
 
 why reset-in-use
   inflateReset2() on a stream that already has a window.  It is called
@@ -87,7 +99,12 @@ why flush-trees
 
 why memory
   A failed allocation of the window.  The test uses zlib's own
-  allocator, which did not fail.  The state MEM is set only there.
+  allocator, which did not fail.  That is what was seen, and not
+  something that cannot happen: the window is always 32768 bytes, and no
+  input makes its allocation fail.  The state MEM is set only there and
+  in inflateSetDictionary(), which the test never calls.  Lines 1126 and
+  1127 would also need inflate() to be called again after it has
+  returned Z_MEM_ERROR, which the test does not do.
 
 why sync-state
   The state after inflateSync(), which the test never calls, and a state
@@ -97,7 +114,12 @@ why enough
   Two checks in inflate_table() that a table has room.  The sizes of the
   tables, ENOUGH_LENS and ENOUGH_DISTS, were found by zlib's own
   examples/enough.c to be the most that any code of the allowed lengths
-  can need.  inftrees.h says so.  We have not checked that.
+  can need.  inftrees.h says so.  Line 218 does not need that: there the
+  table is the first one, of at most 512 or 64 places.  For line 287, a
+  reading by a model on 2026-12-10 wrote out the sizes that
+  inflate_table() works out and searched every full code.  It found the
+  most to be exactly 852 and 592, the two limits, so the check is never
+  true.  That search is not kept and is not zlib's enough.c.
 
 why strict
   Compiled only if INFLATE_STRICT is defined, which zlib's configure does

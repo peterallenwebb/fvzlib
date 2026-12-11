@@ -4,7 +4,8 @@
     context", meaning it depends on no axiom at all.  The build checks
     this.  See tools/check_assumptions.py. *)
 
-From fvzlib.format Require Import DeflateDecodeFacts DeflateDecodeTests
+From fvzlib.format Require Import DeflateTests DeflateDecodeFacts
+  DeflateDecodeTests
   DeflateCodeFacts DeflateCodeTests DeflateZlibFacts DeflateZlibTests
   DeflateDecodeComplete DeflateDecodeContinued DeflateStreamFacts
   PrefixTreeFacts PrefixTreeTests.
@@ -18,6 +19,21 @@ Print Assumptions DeflateDecodeFacts.inflate_used.
 Print Assumptions DeflateDecodeFacts.blocks_frame.
 Print Assumptions DeflateDecodeTests.zlib_text.
 Print Assumptions DeflateDecodeTests.zlib_skewed.
+Print Assumptions DeflateDecodeTests.zlib_empty.
+Print Assumptions DeflateDecodeTests.zlib_empty_stored.
+Print Assumptions DeflateDecodeTests.zlib_one_byte.
+Print Assumptions DeflateDecodeTests.zlib_ten_bytes.
+Print Assumptions DeflateDecodeTests.zlib_hello.
+Print Assumptions DeflateDecodeTests.zlib_hello_stored.
+Print Assumptions DeflateDecodeTests.zlib_hello_flushed.
+Print Assumptions DeflateDecodeTests.zlib_text_fixed.
+Print Assumptions DeflateDecodeTests.zlib_text_huffman.
+Print Assumptions DeflateDecodeTests.zlib_run.
+Print Assumptions DeflateDecodeTests.zlib_run_rle.
+Print Assumptions DeflateDecodeTests.zlib_all_bytes.
+Print Assumptions DeflateDecodeTests.zlib_far.
+Print Assumptions DeflateDecodeTests.zlib_four_values.
+Print Assumptions DeflateDecodeTests.zlib_four_values_flushed.
 Print Assumptions DeflateDecodeTests.beginnings_of_text.
 Print Assumptions DeflateZlibFacts.zlib_checks_follow.
 Print Assumptions DeflateZlibFacts.zlib_inflate_decoded.
@@ -118,3 +134,34 @@ Print Assumptions DeflateDecodeTests.text_cut_anywhere.
 Print Assumptions DeflateDecodeTests.nothing_begins_with_length_284_all_bits.
 Print Assumptions DeflateDecodeTests.nothing_begins_with_288_codes.
 Print Assumptions DeflateDecodeTests.nothing_begins_with_nothing_to_copy.
+Print Assumptions DeflateTests.bits_of_8.
+Print Assumptions DeflateTests.number_520.
+Print Assumptions DeflateTests.code_abcd.
+Print Assumptions DeflateTests.example_step_1.
+Print Assumptions DeflateTests.example_step_2.
+Print Assumptions DeflateTests.example_step_3.
+Print Assumptions DeflateTests.no_code_for_length_zero.
+Print Assumptions DeflateTests.example_is_full.
+Print Assumptions DeflateTests.one_bit_is_not_full.
+Print Assumptions DeflateTests.three_one_bit_codes_overfull.
+Print Assumptions DeflateTests.fixed_codes.
+Print Assumptions DeflateTests.fixed_litlen_has_288.
+Print Assumptions DeflateTests.all_at_most.
+Print Assumptions DeflateTests.fixed_litlen_full.
+Print Assumptions DeflateTests.fixed_dist_full.
+Print Assumptions DeflateTests.fixed_dist_codes.
+Print Assumptions DeflateTests.length_rows.
+Print Assumptions DeflateTests.distance_rows.
+Print Assumptions DeflateTests.length_table_codes.
+Print Assumptions DeflateTests.length_table_covers.
+Print Assumptions DeflateTests.distance_table_codes.
+Print Assumptions DeflateTests.distance_table_covers.
+Print Assumptions DeflateTests.copy_overlap.
+Print Assumptions DeflateTests.order_names_every_symbol.
+Print Assumptions DeflateTests.four_lengths_given.
+Print Assumptions DeflateTests.eight_and_sixteen_codes.
+Print Assumptions DeflateTests.repeat_example.
+Print Assumptions DeflateTests.bytes_ok.
+Print Assumptions DeflateTests.stream_of_nothing.
+Print Assumptions DeflateTests.stream_of_one_byte.
+Print Assumptions DeflateTests.stream_of_ten_bytes.

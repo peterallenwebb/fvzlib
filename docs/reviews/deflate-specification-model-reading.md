@@ -389,8 +389,14 @@ stack it decodes the larger one too, rightly.
   the fixed set would stop the unchanged program. The README says of
   the fixed set that "no input is large". This is one reason it could
   not easily be otherwise.
-- **Not mended.** Raising the limit where the program is run would do
-  it.
+- **Mended on 2026-12-10.** The limit is raised for the program's
+  process wherever the build or a campaign runs it, and every full build
+  now has the program decode that stored block of 65,535 bytes.
+- **What mending it showed.** The input cannot go into the fixed set.
+  Rocq's own decoder, run by the kernel as the fixed set is, did not
+  finish that one input in ten minutes. So the large input ties the
+  program to nothing in Rocq. What the block stands for is known without
+  a decoder, since it is stored.
 
 ## The trace
 
@@ -443,6 +449,78 @@ Not done, and none of it a change to a definition but the first.
   where it had 180. Four entries changed their status. The check of
   the numbers failed on four statements of the old counts until they
   were changed.
-- **The audits:** the fifteen examples and `DeflateTests.v`.
-- **The stack of the extracted program.**
+- **The audits:** mended on 2026-12-10. The fifteen examples and the 31
+  results of `DeflateTests.v` are listed, and the audit for Deflate has
+  155 results, all closed.
+- **The stack of the extracted program:** mended on 2026-12-10, as
+  above.
 - **T11 to T14.**
+
+# A third reading, of the lines of zlib that the test does not reach
+
+Made on 2026-12-10, with one more reader of the same kind, under the
+same rules. The second reading had left out
+`tests/differential/inflate_unreached.txt`: the 317 lines of zlib's
+inflate code that the fixed set does not run, each with a reason why the
+calls of the test cannot run it. The README says of those reasons that
+nothing checks them.
+
+- **The task.** To find a listed line that the test's calls could reach
+  with some input. Such a line would be a gap an input could close, and
+  not a line that cannot be reached.
+- **The result. None was found.** For each line the reader worked out
+  what state, argument or macro it needs, and looked for any place where
+  the test's calls could set it. The count of lines by reason adds up
+  to 317.
+- **Four reasons were true and did not say enough.** Each was checked
+  against the source and is now completed in the file.
+  - **`window-zero`,** for lines 131 to 135 of `inflate.c`. The reason
+    gave window bits of 0. Those lines need more: a call of
+    `inflateReset()` or `inflateSync()` on a stream that has read a
+    header, which the test never makes. A case with window bits of 0
+    would run line 554 and not these.
+  - **`bad-call`,** for lines 92, 96 and 504. Each also returns for
+    something the reason did not name: no allocator, a state that is
+    none of those there are, and no room to write to.
+  - **`memory`.** "The state MEM is set only there" was not exact: it is
+    also set in `inflateSetDictionary()`, which is never called. And
+    that the allocation "did not fail" is what was seen, not a reason
+    it cannot.
+  - **`enough`,** the two checks in `inflate_table()` that a table has
+    room. The reason said: "We have not checked that." Line 218 needs
+    no checking: the table there has at most 512 or 64 places. For line
+    287 the reader wrote out the sizes the function works out and
+    searched every full code. The most is exactly 852 and exactly 592,
+    which are the two limits. The search was run again for this record
+    and gave the same. It is the reader's and is not kept.
+- **The header's account of the calls is right** in all that bears on
+  the three files. The reader read the two harnesses against it.
+- **An input worth having, and not added.** The reader made a dynamic
+  block of 168 bytes whose two tables are exactly as large as the limits
+  allow, 852 and 592 places by its count. Run for this record on zlib
+  1.4 as pinned: each of the three builds decodes it to no data, using
+  all 168 bytes, and the checked build reports nothing. Our two decoders
+  decode it the same. The fixed set has no input made for this limit.
+  It is not added here. An input added to the fixed set can kill a
+  mutant that is listed as surviving, so it goes with a run of the
+  mutants.
+
+  ```
+  e5fc019024499224492255555555555555555555555555555555555555555555
+  5555555555555555555555555555555555555555555555555555555555555555
+  5555555555555555555555555555555555555555555555555555555555555555
+  5555555555555555555555555555555555555555555555555555555555555577
+  777777777777777777777777777777777777777777cfde3f12bbbbbbbbbbbb7b
+  444464f5ecfdff1c
+  ```
+
+- **Not checked.**
+  - **The reader ran nothing on zlib.** It read. A line-level list also
+    cannot show a branch never taken inside a line that runs. The reader
+    named some: the exits for `Z_BLOCK`, a failed allocation of the
+    state, and the arm for a stream that is not `sane`.
+  - **That the largest table is 852 and 592 rests on the reader's
+    writing-out of `inflate_table()`,** and on zlib's own word in
+    `inftrees.h`. zlib's `enough.c` was not run.
+  - **Whether the 168 bytes need the sizes the reader says** was not
+    measured on zlib.

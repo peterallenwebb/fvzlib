@@ -245,7 +245,8 @@ def program(mode, lines, unfinished):
     try:
         out = subprocess.run([str(PROGRAM), mode], input="".join(lines),
                              text=True, timeout=120 + len(lines),
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             preexec_fn=extracted.raise_stack)
     except subprocess.TimeoutExpired:
         if len(lines) == 1:
             unfinished.append(lines[0].split()[0])

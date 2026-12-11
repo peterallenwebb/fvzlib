@@ -391,3 +391,18 @@ Still open: items 1, 3, 6 and 7, and the rest of item 5.
   were not needed to fit the limit of six. They make the run shorter.
 
 Still open: item 1 and the rest of item 5.
+
+## Follow-up on 2026-12-10
+
+- **Item 1, still not done.** One more reading by a model, of the
+  reasons for the 317 lines of zlib that the fixed set does not reach.
+  It found no line that the test's calls could reach, and four reasons
+  that did not say enough, which are completed. With it every part of
+  the guide has been read once by a model. None has been read by a
+  person other than the author.
+- **Two things the second reading left are mended.** The assumption
+  audit lists all seventeen streams made by zlib. And the extracted
+  program is given the stack it needs, and decodes a stored block of
+  65,535 bytes in every full build.
+
+Still open: item 1 and the rest of item 5.
