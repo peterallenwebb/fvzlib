@@ -1,4 +1,4 @@
-(** [adler32_combine] with ticks: proven by the script. *)
+(** [adler32_combine] as it is: proven by the script. *)
 
 Require Import VST.floyd.proofauto.
 From fvzlib.format Require Import Bytes Adler32 Adler32Facts.
@@ -11,11 +11,9 @@ From fvzlib.proofs.adler32 Require Import adler32_clight Bridge Model Spec
 From fvzlib.proofs.adler32 Require Import Combine.
 Require Import Forms.
 
-Abbreviation TICKS := true.
-Abbreviation VPROG := Vprog_ticks.
+Abbreviation TICKS := false.
+Abbreviation VPROG := Vprog.
 Abbreviation GPROG :=
-  [combine_internal_ticked_spec; adler32_combine_ticked_funspec].
-Abbreviation FUNCTION := f_adler32_combine_ticked.
-Abbreviation SPEC := adler32_combine_ticked_funspec.
-
-Load script_combine_exported.
+  [combine_internal_spec; adler32_combine_funspec].
+Abbreviation FUNCTION := f_adler32_combine.
+Abbreviation SPEC := adler32_combine_funspec.

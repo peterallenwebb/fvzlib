@@ -1,7 +1,8 @@
 (** The script for [adler32_combine], which calls the internal function.
 
-    This file is not compiled by itself.  A file that proves one form
-    sets [TICKS], [VPROG], [GPROG], [FUNCTION] and [SPEC], and loads it.
+    This file is not compiled by itself.  [form.py] puts it after a file
+    that says what the form is, by setting [TICKS], [VPROG], [GPROG],
+    [FUNCTION] and [SPEC].
 
     A call is where the forms differ most.  With ticks the callee is
     given what is left of the budget and gives back what it spent, so the

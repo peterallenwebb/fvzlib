@@ -1,7 +1,8 @@
 (** The script for [adler32_z] with a buffer that is not empty.
 
-    This file is not compiled by itself.  A file that proves one form
-    sets [TICKS], [VPROG], [FUNCTION] and [SPEC], and loads it.
+    This file is not compiled by itself.  [form.py] puts it after a file
+    that says what the form is, by setting [TICKS], [VPROG], [FUNCTION]
+    and [SPEC].
 
     The text is the proof of [VerifTicked.v], with its invariants written
     with [locals] and [counter], and its ticks as [tick].  Where the form

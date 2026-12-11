@@ -1,8 +1,8 @@
 (** The script for the internal combine function.
 
-    This file is not compiled by itself.  A file that proves one form
-    sets [TICKS], [GUARDS], [VPROG], [GPROG], [FUNCTION] and [SPEC], and
-    loads it.
+    This file is not compiled by itself.  [form.py] puts it after a file
+    that says what the form is, by setting [TICKS], [GUARDS], [VPROG],
+    [GPROG], [FUNCTION] and [SPEC].
 
     The text is the proof of [Combine.v], with the tick of
     [CombineTicked.v] and the guard of [CombineGuarded.v] each as one

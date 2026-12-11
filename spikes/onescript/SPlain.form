@@ -1,0 +1,10 @@
+(** [syncsearch] as it is: the plain contract, proven by the script. *)
+
+Require Import VST.floyd.proofauto.
+From fvzlib.proofs.lib Require Import Ticks TickLogic.
+Require Import inflate_clight SyncModel SyncSpec Forms.
+
+Abbreviation TICKS := false.
+Abbreviation VPROG := Vprog.
+Abbreviation FUNCTION := f_syncsearch.
+Abbreviation SPEC := syncsearch_spec.

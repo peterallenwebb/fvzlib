@@ -6,8 +6,9 @@
     be run against each form.
 
     A form is two booleans: whether the function has ticks, and whether
-    it has guards.  A file that proves one form sets them, as [TICKS] and
-    [GUARDS], and then loads the script.
+    it has guards.  A file that says what one form is sets them, as
+    [TICKS] and [GUARDS].  [form.py] puts the script after it, and the two
+    together are compiled as one file.
 
     Three things in a script depend on the form.
 

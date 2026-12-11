@@ -17,5 +17,3 @@ Abbreviation VPROG := Vprog.
 Abbreviation GPROG := [combine_internal_spec].
 Abbreviation FUNCTION := f_adler32_combine_.
 Abbreviation SPEC := combine_internal_spec.
-
-Load script_combine_internal.

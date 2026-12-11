@@ -3377,3 +3377,52 @@ Later again the same day, the decoder:
 - **The decision is not made.** Whether the proofs of `adler32.c`
   should be replaced by scripts, how a failing step is to be found, and
   what to do for `goto` are open.
+- **The spike, second part: a proof written this way from the start.**
+  The first part joined proofs that existed. This part is in the same
+  directory, and its README has both.
+  - **A failing step is now found.** `form.py` puts a form's file and
+    the script together into one file at every build, compiles it, and
+    says which line of the script a reported line is. It takes the
+    place of `Load`. The eight forms of the first part were moved to
+    it, and their statements are still those proven by hand.
+  - **`inflate.c` went through clightgen,** for the first time: 12,989
+    lines of Rocq, which compile in about a second.
+  - **`syncsearch` is proven, plain and with ticks, from one script.**
+    It is 15 lines of `inflate.c`, a loop that looks for four bytes for
+    `inflateSync`. There was no proof to copy from. The script is 139
+    lines with six assertions. The cost is the length plus 2.
+  - **The two contracts are two forms of one,** shown as for
+    `adler32.c`. The guard transformation adds nothing to the function,
+    which is computed, so there is no third form.
+  - **Three things went differently in the two forms while it was
+    written.** A step that does nothing cannot stand as its own
+    sentence where the other form has no goal left. After the `return`
+    the plain form has no goal and the form with ticks has one. One
+    fact is needed with ticks only. Every other goal that was printed
+    was the same in both but for the counter.
+  - **Wrong versions fail.** A wrong cost left the plain form proven
+    and failed the form with ticks. A wrong witness, and a change to
+    the translated C, failed both.
+- **Limits of the second part.**
+  - **One function of 15 lines,** with one loop, no call, no guard, no
+    `switch` and no `goto`. Written in one sitting by the author of
+    `Forms.v`.
+  - **The contract is ours and no one has read it.** The model was
+    written from the C. That a count of 4 means the four bytes were
+    found is not proven of it.
+  - **A call with no input and a pointer to nothing is not covered,**
+    and `inflateSync` can make one. The function reads nothing in such
+    a call. The limit is the contract's.
+  - **Only the two contracts are proven.** No census, no bound on
+    steps, and the build check does not compare what the verifier is
+    given for `inflate.c` with what upstream compiles.
+  - **The file that Rocq checks is made at build time** and is not in
+    the repository. Stepping through one in an editor was not tried.
+  - **It is not the first C proof of an inflate function** that the
+    README says the three open decisions must come before. Nothing in
+    the record cites it.
+- **Beforehand it was said that the guard pass would probably add
+  nothing, and that clightgen on `inflate.c` might bring trouble.** The
+  first was so. The second was not: it took a second.
+- **The decision is still not made.** What to do for `goto`, and
+  whether the proofs of `adler32.c` should be replaced, are open.
