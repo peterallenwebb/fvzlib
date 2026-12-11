@@ -95,6 +95,7 @@ proofs:
 spikes:
 	$(MAKE) -C spikes/transfer
 	$(MAKE) -C spikes/termination
+	$(MAKE) -C spikes/onescript
 
 # The claim names things the proofs define, so this runs after them.
 claim:
@@ -132,6 +133,7 @@ clean:
 	$(MAKE) -C proofs/adler32_client clean
 	$(MAKE) -C spikes/transfer clean
 	$(MAKE) -C spikes/termination clean
+	$(MAKE) -C spikes/onescript clean
 	if [ -f $(ROCQ_MAKEFILE) ]; then $(MAKE) -f $(ROCQ_MAKEFILE) cleanall; fi
 	rm -f $(ROCQ_MAKEFILE) $(ROCQ_MAKEFILE).conf
 	rm -rf build

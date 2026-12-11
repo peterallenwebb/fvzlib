@@ -114,9 +114,11 @@ The limits:
   byte spends 1.
 - **The proofs repeat the plain ones.** The proof for `adler32_z` with
   ticks follows `Verif.v` step by step, with one more clause in each loop
-  invariant and one more step for each tick. We do not yet have a way to
-  run one proof script against both forms. A change to the function has
-  to be made in both.
+  invariant and one more step for each tick. When they were written we
+  had no way to run one proof script against both forms. A change to the
+  function has to be made in both. A spike of 2026-12-11,
+  [spikes/onescript](../../spikes/onescript/README.md), ran one script
+  against both. These proofs are as they were.
 - **Checking both directions mattered.** A first version of `with_ticks`
   dropped the arguments of the call. Its generated contracts could never
   be met, so every written contract implied them trivially. The converse
@@ -332,8 +334,9 @@ contract for the guarded function. VST can only prove the guard's jump
 unreachable, so the proof shows `len2` is never negative there.
 
 Two honest limits. The guarded proof repeats the steps of the plain proof,
-since we do not yet have a way to run one proof script against both forms of
-a function. And the step from "the guarded function never gets stuck" to
+since when it was written we had no way to run one proof script against both
+forms of a function. The spike named above has since run one script against
+both. And the step from "the guarded function never gets stuck" to
 "the original never takes a remainder of a negative value" is a statement
 about a whole program running, not about the function alone. It was the
 obligation T0003 in the ledger, and was proven on 2026-11-27. For the

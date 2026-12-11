@@ -1356,8 +1356,10 @@ Carried forward from this milestone.
 5. **Two kinds of zero-length call are outside the contracts.** They are
    limits of the tools and are recorded in the review of preconditions.
 6. **The proofs with ticks and with guards repeat the plain proofs by
-   hand.** We cannot yet run one proof script against several forms of a
-   function.
+   hand.** When they were written we had no way to run one proof script
+   against several forms of a function. A
+   [spike](spikes/onescript/README.md) of 2026-12-11 found one, for
+   ticks and guards. The proofs here are as they were, and still repeat.
 7. **One traceability sentence was pending.** It belonged to the stream
    format. Closed on 2026-12-04: the zlib stream is defined, and the
    sentence is mapped to that definition.
@@ -1555,7 +1557,11 @@ None blocks Milestone 2.
 
 1. **How to stop writing each proof two or three times.** The proof of a
    function with ticks repeats the proof without, and the proof with
-   guards repeats it again.
+   guards repeats it again. A [spike](spikes/onescript/README.md) of
+   2026-12-11 ran one script against each form, for three functions of
+   `adler32.c`, and got the statements that were proven by hand. It was
+   not tried on a function with a `goto`, and not on a proof written
+   that way from the start. The decision is not made.
 2. **When to take up the two unproven transformation theorems,** T0001 for
    goto and the second half of T0002 for ticks.
 3. **What client each file gets.** A statement about executions needs a
@@ -1578,4 +1584,5 @@ Small experiments that inform the decisions above.
 |---|---|---|
 | Contract transfer | Run. See [spikes/transfer/README.md](spikes/transfer/README.md). | A VST contract cannot be carried back to a function with a goto. A statement about executions can. The goto transformation and a toy function are kept there. |
 | Termination | Run. See [spikes/termination/README.md](spikes/termination/README.md). | A cost contract can be proven for real zlib code with ticks added. The main proofs have taken this over. One experiment is kept there: a client that refills the counter. |
+| One script | Run. See [spikes/onescript/README.md](spikes/onescript/README.md). | One proof script can be run against a function as it is, with ticks, with guards, and with both, where the forms differ by statements put in. Eight lemmas from three scripts, for functions of `adler32.c`, each with the statement proven by hand. A failing step is hard to find, and `goto` was not tried. |
 | Backward jumps | Planned | To find a transformation for the two loops in the fast inflate path |

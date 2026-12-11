@@ -3310,3 +3310,70 @@ Later again the same day, the decoder:
     looked into.**
   - **Where a system does set an upper limit on the stack,** the
     program stays under it, and the new check would fail there.
+
+## 2026-12-11
+
+- **A spike: one proof script for several forms of a function.** It is
+  about the first of the README's open decisions, which must be settled
+  before the first C proof of an inflate function, and does not block
+  this milestone. It is in `spikes/onescript`, with its own README.
+  Nothing in `proofs/adler32` is changed but two sentences of its
+  README.
+  - **The proofs written by hand were compared first.** For `adler32_z`
+    the ticked proof differs from the plain one in 162 of about 440
+    lines, all of five kinds: a step at each of six ticks, the counter
+    in each of 22 invariants, one more witness in three places, one
+    more closing step in eleven, and seven facts about the cost. The
+    guarded proof of the internal combine function is the plain one
+    with one block of 24 lines added. No step of a plain proof is done
+    otherwise in another form.
+  - **What was built.** `Forms.v` has the steps and the parts of an
+    invariant that depend on the form. A script is a lemma and its
+    proof in one file. A file for each form sets what the form is and
+    brings the script in with Rocq's `Load`.
+  - **What was proven.** Eight lemmas from three scripts: `adler32_z`
+    with a buffer, plain and ticked; the internal combine function,
+    plain, ticked, guarded, and guarded with ticks; and
+    `adler32_combine`, which makes a call, plain and ticked. Each
+    rests on the six allowed axioms.
+  - **The statements are those proven by hand.** `Same.v` compares
+    seven of them with the lemmas of `proofs/adler32`, term for term,
+    and does not compile otherwise.
+  - **The eighth form had no proof.** The internal combine function
+    with its guard and with ticks is made in the spike. The script
+    proves it with no line added.
+  - **One wrong cost** in a copy of the script left the plain form
+    proven and failed the ticked form at the next tick.
+  - **No slower.** 63 and 75 seconds for the two forms of `adler32_z`,
+    where the files written by hand take 65 and 80. One run each. The
+    spike adds about three minutes to a full build.
+- **Limits.**
+  - **Proofs that existed were joined.** The scripts were made from
+    the ticked proofs, mostly by a small program. That a new proof can
+    be written this way from the start was not tried.
+  - **Three functions of one small file,** and not every proof of that
+    file.
+  - **It works where the forms differ by statements put in.** The
+    transformation for `goto` copies code and moves it. Nothing was
+    tried on it.
+  - **A failing step is hard to find.** Rocq reports the line of the
+    `Load`, not the line of the script. The loading file and the script
+    were put together by hand to find one.
+  - **The plain proof carries two variables that stand for nothing,**
+    and three where there is a call. The script names the counter in
+    every invariant, and the plain contract has none.
+  - **The axiom check goes by a lemma's short name,** and here one name
+    is proven in several files. It would not notice a form left out of
+    the audit.
+  - **The rest are in the spike's README:** fixed names, invariants
+    that are harder to read, one guard and one call of one shape each.
+- **Two numbers given beforehand were wrong, and one thing was done
+  otherwise than said.**
+  - The first count of what the proofs differ in gave 31 invariants
+    and seven ticks. There are 22 and six.
+  - The comparison was to be reported before anything was built on it.
+    It was reported, and the building went on in the same sitting
+    without waiting for an answer.
+- **The decision is not made.** Whether the proofs of `adler32.c`
+  should be replaced by scripts, how a failing step is to be found, and
+  what to do for `goto` are open.
