@@ -169,7 +169,8 @@ C".
   that a proof can be carried through it. 5014 statements, 153 loops and
   a `switch` of 33 cases were not stepped through.
 - **Nothing was tried for the structure copies.** No transformation that
-  copies field by field was written, and no patch.
+  copies field by field was written, and no patch. A later spike wrote
+  such a transformation: see [spikes/structcopies](../structcopies/README.md).
 - **One target and one configuration.** The census is of what clightgen
   gives on x86-64 Linux with the flags of `proofs/zlib.mk`. Code that the
   preprocessor leaves out was not counted.

@@ -3537,3 +3537,57 @@ Later again the same day, the decoder:
   about structure copies: they were not looked for.
 - **No decision is made.** What T0001 should state, and what to do
   about the structure copies, are the owner's.
+- **Later again the same day: a spike splits the structure copies, and
+  a contract is proven through one.** It is in `spikes/structcopies`,
+  with its own README. Nothing is proven about what the split keeps,
+  and no ledger entry is written for it. No definition and no proof of
+  the record is changed.
+  - **Why.** Open decision 5 was new, with no evidence for any way
+    out of it.
+  - **A newer VST would not help.** 2.17 is the latest release. The
+    file of VST's development branch that makes the check still
+    refuses a structure copy. That is from its public pages, read
+    today, and no newer VST was installed.
+  - **The transformation.** A copy `a = b` of a `code` becomes loads
+    of the three fields of `b` into three new temporaries, and then
+    stores of them into the fields of `a`. One statement becomes six.
+  - **Its side conditions are checked by Rocq:** the fields are the
+    members of the structure, the structure has no padding, and the
+    temporaries are new.
+  - **VST accepts the three functions once split.** Its start works on
+    `inflate` with jumps removed and copies split, in 5 seconds, and
+    on `inflateBack` in 1. That is a form of the real function, where
+    this morning's was a probe.
+  - **A contract is proven for `inflate_table`, split,** for a code
+    whose lengths are all zero. The function then makes a table of
+    two entries that make decoding report an error. The proof passes
+    three loops and two of the four copies, and reaches the return:
+    248 lines, 28 seconds. Two wrong contracts were tried by hand and
+    fail.
+  - **A catch was found.** A copy moves bytes whatever they are. A
+    store of a field has no step in Clight if the value is undefined.
+    So the split function gets stuck where it copies a field that was
+    never written, and the function as it was does not. A ledger
+    entry could hold in one direction only, the one T0001 is stated
+    in. And a proof must show that what is copied was written.
+  - **What is checked.** 12 statements that Rocq computes and one
+    contract. Nine are printed for the axiom check: eight closed, and
+    the contract on the six allowed axioms. `make full` builds it.
+  - **Recorded.** Open decision 5 says what was found, and the README
+    has a row for the spike.
+- **Limits of this spike.**
+  - **The contract covers one corner,** and is ours and unread. The
+    two copies of `inflate_table` that store at a computed index are
+    not passed, nor any of the 14 in `inflate` and `inflateBack`.
+  - **No proof step was taken in `inflate` or `inflateBack`.**
+  - **The patch was not tried,** and the alternatives were not
+    weighed.
+  - **Whether zlib only ever copies entries that were written** was
+    not examined.
+- **Beforehand it was said that the argument depends on the structure
+  having no padding, that the new temporaries might clash with VST,
+  and that a newer VST might support such copies.** The first was so
+  and is checked. The other two were not so. A few proof steps were
+  promised on `inflate_table`, and a contract for one corner was
+  proven. Nothing was said of the catch.
+- **No decision is made.**

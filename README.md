@@ -1599,8 +1599,17 @@ None blocks Milestone 2.
    18: seven in `inflate`, seven in `inflateBack` and four in
    `inflate_table`. Each copies an entry of a decoding table, four bytes.
    The rule for such a construct is a transformation on the Clight with a
-   ledger entry, and a patch to the source as the fallback. Neither was
-   written or tried. This must be settled before a C proof of any of the
+   ledger entry, and a patch to the source as the fallback. A second
+   [spike](spikes/structcopies/README.md) of the same day wrote such a
+   transformation: each copy becomes loads and stores of the three
+   fields. VST accepts the three functions once split, and one contract
+   is proven through two split copies, for `inflate_table` on a code
+   whose lengths are all zero. Two things stand against it. That it
+   keeps behaviour is not proven, and no ledger entry is written. And
+   the split function gets stuck where it copies a field that was never
+   written, which the copy does not, so a proof must show more. The
+   patch was not tried, and the latest VST refuses these copies as the
+   pinned one does. This must be settled before a C proof of any of the
    three functions. It was found late and is listed last for that reason
    only.
 
@@ -1614,4 +1623,5 @@ Small experiments that inform the decisions above.
 | Termination | Run. See [spikes/termination/README.md](spikes/termination/README.md). | A cost contract can be proven for real zlib code with ticks added. The main proofs have taken this over. One experiment is kept there: a client that refills the counter. |
 | One script | Run. See [spikes/onescript/README.md](spikes/onescript/README.md). | One proof script can be run against a function as it is, with ticks, with guards, and with both, where the forms differ by statements put in. Eight lemmas from three scripts, for functions of `adler32.c`, each with the statement proven by hand. Two more from a script written from the start, for `syncsearch` of `inflate.c`. `goto` was not tried. |
 | Forward jumps | Run. See [spikes/forwardjumps/README.md](spikes/forwardjumps/README.md). | The removal of forward gotos was run on the real functions, with no proof. It applies to `inflateBack` as it is, and to `inflate` once its side condition is weakened. VST then refuses both, and `inflate_table`, for statements that copy a structure: 18 in all, and none elsewhere in the library. With those taken out, as a probe, VST starts on `inflate`. |
+| Structure copies | Run. See [spikes/structcopies/README.md](spikes/structcopies/README.md). | A transformation that copies a structure field by field takes the 18 copies out, and VST then starts on `inflate`, `inflateBack` and `inflate_table`. One contract is proven through it, for `inflate_table` on a code whose lengths are all zero. Nothing is proven about what the transformation keeps, and it gets stuck on a field that was never written where the copy does not. |
 | Backward jumps | Planned | To find a transformation for the two loops in the fast inflate path |
