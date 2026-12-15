@@ -675,6 +675,13 @@ What the contract transfer spike found. It is described in
 - **Only three files are affected.** The twelve library files without goto,
   including `adler32.c`, have their functional contracts proven directly on
   the real code.
+- **That last point does not hold for `inftrees.c`.** A
+  [spike](spikes/forwardjumps/README.md) of 2026-12-15 found that VST
+  refuses `inflate_table`, which has no goto, because four of its
+  statements copy a structure. It refuses `inflate` and `inflateBack` for
+  the same reason, with seven such statements each, whether their gotos
+  are removed or not. No other function of the library has one. What to
+  do about them is open decision 5.
 
 **Decided 2026-11-24, provisionally:** for the three files with goto, our
 claims take the form of statements about executions. Upstream source stays
@@ -717,7 +724,7 @@ Where the transformations stand:
 
 | Transformation | Ledger entry | Behavior preservation |
 |---|---|---|
-| Removing forward gotos | [T0001](ledger/T0001-goto-elimination.md) | Not proven. Tried on a toy function only. |
+| Removing forward gotos | [T0001](ledger/T0001-goto-elimination.md) | Not proven. Run on a toy function, and on 2026-12-15 on `inflate` and `inflateBack`. As stated it does not cover `inflate`. |
 | Adding a tick counter | [T0002](ledger/T0002-tick-instrumentation.md) | Two theorems. One is proven and one is not. |
 | Adding arithmetic guards | [T0003](ledger/T0003-arithmetic-guards.md) | Proven, in the direction the claim for `adler32.c` needs |
 
@@ -1568,7 +1575,13 @@ None blocks Milestone 2.
    a function with a `goto`, a `switch` or a guard of its own. The
    decision is not made.
 2. **When to take up the two unproven transformation theorems,** T0001 for
-   goto and the second half of T0002 for ticks.
+   goto and the second half of T0002 for ticks. A
+   [spike](spikes/forwardjumps/README.md) of 2026-12-15 ran the removal
+   of T0001 on the real functions. It applies to `inflateBack`. It
+   refuses `inflate`, whose cleanup code begins with a macro written
+   `do { ... } while (0)`, until its side condition is weakened. So the
+   theorem to prove is not quite the one T0001 states. Which one it
+   should be is not decided.
 3. **What client each file gets.** A statement about executions needs a
    whole program. For `adler32.c` it is one small client. Whether later
    files get one each, or one general client, is not decided.
@@ -1580,6 +1593,16 @@ None blocks Milestone 2.
    and runs `make full` in it. Mutation testing is not part of it.
    `.github/workflows/mutants.yml` runs the two mutant checks once a
    week, and when started by hand.
+5. **What to do about statements that copy a structure.** VST does not
+   support them, and refuses a function that has one before a proof can
+   start. The [spike](spikes/forwardjumps/README.md) of 2026-12-15 found
+   18: seven in `inflate`, seven in `inflateBack` and four in
+   `inflate_table`. Each copies an entry of a decoding table, four bytes.
+   The rule for such a construct is a transformation on the Clight with a
+   ledger entry, and a patch to the source as the fallback. Neither was
+   written or tried. This must be settled before a C proof of any of the
+   three functions. It was found late and is listed last for that reason
+   only.
 
 ## Spikes
 
@@ -1590,4 +1613,5 @@ Small experiments that inform the decisions above.
 | Contract transfer | Run. See [spikes/transfer/README.md](spikes/transfer/README.md). | A VST contract cannot be carried back to a function with a goto. A statement about executions can. The goto transformation and a toy function are kept there. |
 | Termination | Run. See [spikes/termination/README.md](spikes/termination/README.md). | A cost contract can be proven for real zlib code with ticks added. The main proofs have taken this over. One experiment is kept there: a client that refills the counter. |
 | One script | Run. See [spikes/onescript/README.md](spikes/onescript/README.md). | One proof script can be run against a function as it is, with ticks, with guards, and with both, where the forms differ by statements put in. Eight lemmas from three scripts, for functions of `adler32.c`, each with the statement proven by hand. Two more from a script written from the start, for `syncsearch` of `inflate.c`. `goto` was not tried. |
+| Forward jumps | Run. See [spikes/forwardjumps/README.md](spikes/forwardjumps/README.md). | The removal of forward gotos was run on the real functions, with no proof. It applies to `inflateBack` as it is, and to `inflate` once its side condition is weakened. VST then refuses both, and `inflate_table`, for statements that copy a structure: 18 in all, and none elsewhere in the library. With those taken out, as a probe, VST starts on `inflate`. |
 | Backward jumps | Planned | To find a transformation for the two loops in the fast inflate path |

@@ -3476,3 +3476,64 @@ Later again the same day, the decoder:
     of one is for GitHub's settings, which were still not looked at.
     The run was read two days after it ended, and only because it was
     asked after.
+- **Later the same day: a spike runs the removal of forward jumps on
+  the real functions.** It is in `spikes/forwardjumps`, with its own
+  README. Nothing is proven about behaviour, and T0001 is as unproven
+  as before. No definition and no proof of the record is changed.
+  - **Why.** Open decisions 1 and 2 both turn on `goto`. The removal
+    had been run on a toy function only.
+  - **The removal refuses `inflate` as it is.** The code at the label
+    begins with the macro `RESTORE()`, written `do { ... } while (0)`.
+    clightgen gives that as a loop that ends in a `break`, and the
+    side condition allows no `break`.
+  - **A weaker condition admits it:** no `break` or `continue` leaves
+    the copied code. The result has no jump and no label. It has 5014
+    statements of Clight where `inflate` has 1574, since 37 jumps each
+    become a copy of 94 statements.
+  - **`inflateBack` needs no change.** 21 jumps, 16 statements at the
+    label, 910 statements before and 1224 after.
+  - **`inflate_fast` is not for this removal,** as expected. Its two
+    jumps go backward.
+  - **VST refuses the result anyway, for structure copies.** Its
+    `start_function` begins with a check that refuses a statement
+    that copies a structure. `inflate` has seven, `inflateBack` seven
+    and `inflate_table` four. Each copies an entry of a decoding
+    table, four bytes. This was not known.
+  - **No other function of the library has one.** The check was run on
+    all 160 functions that clightgen gives for the fifteen source
+    files. `gzprintf` is refused for another reason: it takes a
+    variable number of arguments.
+  - **`inftrees.c` has no jump and is affected.** The README said the
+    twelve files without `goto` have contracts proven directly on the
+    real code. It now says where that does not hold.
+  - **With the copies taken out, VST starts on `inflate`,** in 3
+    seconds with the jumps removed and in 1 second with them left in.
+    That is a probe of a function that is not `inflate`. The start
+    does not look for a jump.
+  - **What is checked.** 28 statements that Rocq computes and one
+    lemma, of which 19 are printed for the axiom check: all closed.
+    The whole spike builds in about half a minute, and `make full`
+    builds it.
+  - **Recorded.** The README has a row for the spike, a sentence under
+    open decision 2, and a new open decision 5 for the structure
+    copies. The ledger entry T0001 has a dated note that, as stated,
+    it does not cover `inflate`.
+- **Limits of the spike.**
+  - **No proof was carried past the start.** That VST starts on a body
+    of 5014 statements, 153 loops and a `switch` of 33 cases does not
+    show that a proof can be carried through it.
+  - **Nothing was tried for the structure copies:** no transformation
+    and no patch.
+  - **The weaker condition is ours.** That it keeps behaviour is an
+    argument in the spike's README, and not a proof.
+  - **One target and one configuration.** Code the preprocessor leaves
+    out was not counted.
+  - **The counting functions were written for the spike** and no one
+    has read them. Their counts of jumps agree with the README's.
+- **Beforehand it was said that the removal might not handle the real
+  shape, and that Rocq might be slow on so large a function.** The
+  first was so, though for the code at the label and not for the
+  jumps out of the `switch`. The second was not. Nothing was said
+  about structure copies: they were not looked for.
+- **No decision is made.** What T0001 should state, and what to do
+  about the structure copies, are the owner's.

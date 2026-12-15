@@ -18,6 +18,7 @@ spikes/transfer/toy.v
 proofs/adler32/adler32_clight.v
 proofs/adler32_client/client_clight.v
 spikes/onescript/inflate_clight.v
+spikes/forwardjumps/*_clight.v
 
 # Made by spikes/onescript/form.py from a form and a script
 spikes/onescript/made_*.v
