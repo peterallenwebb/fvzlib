@@ -3426,3 +3426,53 @@ Later again the same day, the decoder:
   first was so. The second was not: it took a second.
 - **The decision is still not made.** What to do for `goto`, and
   whether the proofs of `adler32.c` should be replaced, are open.
+
+## 2026-12-15
+
+- **The workflow of the mutants has run on its schedule, and passed.**
+  This is a record of a run and of a reading of it. Nothing in the
+  build is changed.
+  - **The schedule fires.** The run was set for Sunday 2026-12-13 at
+    05:23 UTC. GitHub started it at 05:30, on `4a5b2d3`. That was left
+    open on 2026-12-09, when the first run was started by hand.
+  - **Nine jobs, all passing, in 49 minutes by the clock.** The image
+    came from the cache in 6 seconds. The eight parts each took
+    between 32 and 48 minutes, on four processors.
+  - **The model.** The four parts took 1420, 1590, 1409 and 2183
+    seconds. Of 1036 mutants, 880 change the decoders, 779 are killed
+    and 101 survive: 96 listed as the same decoders, 5 as holes, none
+    unlisted.
+  - **`adler32.c`.** The four parts took 1170, 1358, 1171 and 1063
+    seconds. Of 624 mutants, 525 are checked, 521 break a proof and 4
+    survive, all listed.
+  - **The eight reports were read against those of the first run.**
+    Six are the same line for line, the times aside. The four of
+    `adler32.c` are among them. Two of the model differ, in how two
+    mutants are killed.
+  - **Two mutants that were killed by a stack overflow are now killed
+    by running out of time.** They are `decode_stored 7` and
+    `value_of 2` of `DeflateDecode.v`, each a 2 made a 3. So the kills
+    by an error of the program are 1 and were 3, and the kills by time
+    are 4 and were 2. The kills by an answer are 774, as before.
+  - **The likely cause is the change of 2026-12-10,** which gives the
+    extracted program the stack the system allows. A mutant that goes
+    on too deep then runs until its time is up. This was not tried:
+    it is read from the commits between the two runs, of which only
+    `dd45a57` changed how the extracted program is run.
+  - **A kill by time costs the whole time allowed.** That is set from
+    how long the unchanged program takes on the same machine, and was
+    273 and 355 seconds in the two parts. Part 4 of the model now has
+    three such kills and is the longest part, at 48 minutes. A job's
+    limit is 350 minutes.
+  - **The reports are kept on GitHub until 2027-03-13,** eight files.
+    They are not in the repository. The counts were compared with the
+    README's by hand, and agree. They are still held to nothing in the
+    build.
+  - **Limits.** No commit since the first run changed the decoders,
+    the fixed set, `adler32.c` or its proofs. So the same result was
+    to be expected, and the run has not yet caught a stale list. It
+    shows that the schedule fires and that the lists are still
+    current. A failed run still stops nothing. Whether anyone is told
+    of one is for GitHub's settings, which were still not looked at.
+    The run was read two days after it ended, and only because it was
+    asked after.

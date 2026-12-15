@@ -201,6 +201,7 @@ differential` first: `tools/in-container.sh make model-mutants`. With
 workflow, `.github/workflows/mutants.yml`, runs both once a week on
 GitHub, each in four parts. It does not gate a push. Its first run,
 started by hand on 2026-12-09, passed in every part and took 42 minutes.
+Its first run on the schedule, on 2026-12-13, passed in every part too.
 
 A campaign is run by hand, after `make differential`:
 `tools/in-container.sh python3 -B tools/campaign.py --inputs 10000000`.
