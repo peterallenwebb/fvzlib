@@ -136,7 +136,8 @@ entry through a pointer needs them wherever it comes from.
   store into a table at a computed index are not, and none of the 14 in
   `inflate` and `inflateBack`.
 - **No proof step was taken in `inflate` or `inflateBack`.** They start.
-  The limits of the spike on forward jumps stand.
+  The limits of the spike on forward jumps stand. A later spike took
+  steps in `inflate`: see [spikes/inflatestep](../inflatestep/README.md).
 - **The patch and the change to VST were not tried.** A patch to the
   three source files would take the copies out with no transformation
   and no obligation, at the cost the README gives for patches.

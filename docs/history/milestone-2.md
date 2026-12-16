@@ -3655,3 +3655,67 @@ Later again the same day, the decoder:
   subtracts: they took the 12 lemmas, and more of the work than the
   loops did.
 - **No decision is made.**
+- **In the evening of the same day: a spike takes the first proof steps
+  inside `inflate`, and reaches a return in two corners.** It is in
+  `spikes/inflatestep`, with its own README. The function is `inflate`
+  with its jumps removed and its structure copies split, and nothing
+  is proven of either transformation. No definition and no proof of
+  the record is changed.
+  - **Why.** The three spikes of the day made forms that VST starts
+    on. Whether a proof can work inside the largest of them, 5049
+    statements with a `switch` of 33 cases, was the largest unknown
+    left.
+  - **The `switch` is not the obstacle it was feared to be.** VST
+    takes it in about 20 seconds and gives a goal for each case. The
+    32 that are not the mode's are closed in a quarter of a second.
+  - **The first corner: `inflate` called at its end state.** It
+    answers `Z_STREAM_END` and sets the data type. The proof passes
+    the call of `inflateStateCheck`, the checks of the buffers, the
+    `switch`, and the copy of the cleanup code in the case of DONE,
+    to its return. 93 lines, about a minute and a half.
+  - **The second corner: `inflate` called after the last block of a
+    raw stream.** It drops the bits beyond a whole byte, sets the
+    mode to DONE and answers `Z_STREAM_END`. The proof goes round
+    the loop of the function twice. The first time it leaves the
+    `switch` by a `break`. The second time the case of CHECK runs on
+    into the case of LENGTH, and that into the case of DONE. 130
+    lines, about two minutes.
+  - **Two devices were needed, and neither writes a state down.** A
+    rule, proven, that a loop which runs once does what its body
+    does: the macros are such loops. And a way to join the two
+    branches of a test in the state the first one reaches.
+  - **`inflateStateCheck` has a contract, proven on the function as
+    it is.** It is the first function of `inflate.c` with one, after
+    `syncsearch`. It is a spike's, with a contract no one has read,
+    and is not the first C proof of an inflate function that the
+    open decisions must come before.
+  - **Three wrong contracts were tried by hand,** and the script
+    stops on each at the last step.
+  - **What is checked.** Four results are printed for the axiom
+    check, each on the six allowed axioms. `make full` builds it. Its
+    files take a little under four minutes. The full check took 25
+    minutes with it, against 24 the time before.
+  - **Recorded.** The README has a row for the spike.
+- **Limits of this spike.**
+  - **Nothing is decoded in either corner.** No byte is read or
+    written, and 29 of the 33 cases are not entered.
+  - **There is no window in either corner.** With one, the cleanup
+    code calls `updatewindow`, which has no contract.
+  - **The contracts are ours and unread,** and nothing shows that
+    their preconditions can be met, beyond the wrong postconditions
+    that were refused.
+  - **Two of the 23 places where a case runs on are passed,** and one
+    of the 38 copies of the cleanup code.
+  - **The rule for a loop that runs once does not cover a body that
+    returns,** as the macros with a copy of the cleanup code do.
+  - **The loop of the function has no invariant.** It was unrolled
+    once, with the state between written by hand.
+- **Beforehand it was said that the `switch` was where a proof was
+  most likely to stop, that the loops that run once would need a
+  small rule, that the cleanup code would go through with long
+  conditions, and that the call would need a contract.** The first
+  was not so. The other three were. It was not known whether a proof
+  would reach the return, and it does. Nothing was said of a second
+  corner: the first did not pass a case that runs on, and the second
+  was added for that.
+- **No decision is made.**
