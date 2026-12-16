@@ -100,6 +100,7 @@ spikes:
 	$(MAKE) -C spikes/structcopies
 	$(MAKE) -C spikes/backwardjumps
 	$(MAKE) -C spikes/inflatestep
+	$(MAKE) -C spikes/needbits
 
 # The claim names things the proofs define, so this runs after them.
 claim:
@@ -142,6 +143,7 @@ clean:
 	$(MAKE) -C spikes/structcopies clean
 	$(MAKE) -C spikes/backwardjumps clean
 	$(MAKE) -C spikes/inflatestep clean
+	$(MAKE) -C spikes/needbits clean
 	if [ -f $(ROCQ_MAKEFILE) ]; then $(MAKE) -f $(ROCQ_MAKEFILE) cleanall; fi
 	rm -f $(ROCQ_MAKEFILE) $(ROCQ_MAKEFILE).conf
 	rm -rf build

@@ -125,7 +125,9 @@ were tried by hand and are not kept.
   the 38 copies of the cleanup code, the same one in both corners.
 - **The rule for a loop that runs once does not cover a body that
   returns.** Many of the macros hold a copy of the cleanup code, which
-  does. None of those was passed.
+  does. None of those was passed. A later spike
+  made the rule general and passed two: see
+  [spikes/needbits](../needbits/README.md).
 - **The loop of the function has no invariant.** It was unrolled once,
   and the state between was written by hand: 16 lines.
 - **Nothing is said of termination.**

@@ -3719,3 +3719,56 @@ Later again the same day, the decoder:
   corner: the first did not pass a case that runs on, and the second
   was added for that.
 - **No decision is made.**
+
+## 2026-12-16
+
+- **A spike reads input inside `inflate`: one byte, the header of a
+  stored block.** It is in `spikes/needbits`, with its own README. The
+  function is `inflate` with its jumps removed and its structure copies
+  split, and nothing is proven of either transformation. No definition
+  and no proof of the record is changed.
+  - **Why.** The spike of the evening before read no byte, and its
+    rule for a loop that runs once did not cover a body that returns.
+    Every case that decodes begins with the macro `NEEDBITS`, which
+    has such a body.
+  - **The rule is made general, and proven.** The body of a loop that
+    runs once may end, break, continue or return.
+  - **With no input, `inflate` answers `Z_BUF_ERROR`.** The proof
+    passes `NEEDBITS` into `PULLBYTE`, where the copy of the cleanup
+    code returns. 87 lines, about a minute and a half.
+  - **With one byte, `inflate` reads the header of a stored block.**
+    The byte is 0. The function counts it as used, clears the
+    last-block flag, sets the mode to STORED and answers `Z_OK`. The
+    proof goes round the loop of the function twice, and returns from
+    a second `NEEDBITS` that finds no more input. 150 lines, about
+    three minutes.
+  - **No loop needed an invariant.** The loop of the function and the
+    `while` loop of `NEEDBITS` were unrolled by a rule VST has, and
+    the states between were left for the proof to fill in.
+  - **VST's tactic for a `switch` does not take one on a computed
+    value.** `inflate` switches on two bits of its bit buffer. VST's
+    rule covers it, applied by hand with the value given.
+  - **Three wrong versions were tried by hand:** two contracts, on
+    which the script stops at the last step, and a contract with
+    another byte, on which it stops at the read.
+  - **What is checked.** Three results are printed for the axiom
+    check, each on the six allowed axioms. `make full` builds it. Its
+    files take a little under five minutes.
+  - **Recorded.** The README has a row for the spike.
+- **Limits of this spike.**
+  - **One byte, and it is fixed.** With a byte that is not fixed, the
+    proof would need facts about bits where it now computes.
+  - **Nothing is written to the output,** and no table is built. The
+    case of STORED is left at its first `NEEDBITS`.
+  - **There is no window in either corner,** as before.
+  - **Unrolling is not an invariant.** A loop that copies or decodes
+    will need one.
+  - **The contracts are ours and unread.**
+- **Beforehand it was said that the rule could be made general and
+  the first corner would reach its return, that the second would stop
+  somewhere after the read, that the `while` loop would need an
+  invariant, and that VST would not be slow.** The first and the last
+  were so. The second corner did not stop: it reaches a return. The
+  `while` loop needed no invariant. Nothing was said of the `switch`
+  on a computed value.
+- **No decision is made.**
