@@ -78,7 +78,8 @@ build time and is not kept.
   it equals what the removal function returns.
 - **`inflate_fast` was expected not to apply.** Its two labels are inside
   loops and its jumps go backward. That is for the planned spike on
-  backward jumps.
+  backward jumps. It was run later: see
+  [spikes/backwardjumps](../backwardjumps/README.md).
 
 ## The weaker side condition
 

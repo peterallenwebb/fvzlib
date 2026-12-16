@@ -3591,3 +3591,67 @@ Later again the same day, the decoder:
   promised on `inflate_table`, and a contract for one corner was
   proven. Nothing was said of the catch.
 - **No decision is made.**
+- **Later still the same day: a spike makes the backward jumps of
+  `inflate_fast` into loops, and a contract is proven round one.** It
+  is in `spikes/backwardjumps`, with its own README. Nothing is proven
+  about what the transformation keeps, and no ledger entry is written
+  for it. No definition and no proof of the record is changed.
+  - **Why.** It was the last of the three things the census of this
+    morning found between VST and the inflate files, and the only one
+    not tried. The README called its treatment not yet designed.
+  - **The transformation.** The code at a label becomes the body of a
+    loop that ends in a `break`. A jump to the label becomes
+    `continue`. A `break` in that code would now leave only the new
+    loop, so it first sets a flag, and the flag is tested after the
+    loop.
+  - **Its side conditions are checked by Rocq,** for each of the two
+    labels: the label is found once, the code at it has no label and
+    no `continue` that would leave it, no jump to the label is left,
+    and the flag is a new name. The label `dodist` is inside the code
+    at `dolen` and has to go first. The other order is refused.
+  - **What it makes of `inflate_fast`.** 308 statements become 325.
+    Two jumps and two labels become none. Seven loops become nine,
+    and there are two flags.
+  - **VST accepts the result, and a contract is proven for it.** The
+    first bit of the input chooses a link in the length table, and
+    the next bit chooses the end of the block. The proof goes round
+    the loop made at `dolen` once, by the `continue` that was the
+    jump, leaves it by a flagged `break`, and reaches the return: 160
+    lines, 12 small lemmas, about a minute and a half. Four wrong
+    versions were tried by hand, two contracts and two
+    transformations, and the script stops on each.
+  - **On the function as it is the same script stops:** at the label,
+    and with VST's rule for a label applied by hand, at the jump.
+  - **No catch like that of the split was found.** The statements the
+    transformation adds set a temporary to a constant, test it,
+    `break` and `continue`. None can get stuck. That is an argument.
+    No theorem says it.
+  - **What is checked.** 12 statements that Rocq computes and one
+    contract. Ten are printed for the axiom check: nine closed, and
+    the contract on the six allowed axioms. `make full` builds it,
+    and takes about three minutes longer.
+  - **Recorded.** The README has a new open decision, 6, for the
+    backward jumps, and the row for the spike says what was found.
+- **Limits of this spike.**
+  - **The contract covers one corner,** and is ours and unread. Its
+    table is not one that `inflate_table` is shown to make. Nothing
+    shows that its precondition can be met, beyond the wrong
+    postconditions that were refused.
+  - **The loop made at `dodist` is not passed.** A wrong
+    transformation there would not be noticed.
+  - **Most of `inflate_fast` is not reached:** no literal, no length,
+    no distance, no copy.
+  - **Nothing is said of termination.** The made loop ends when an
+    entry is not a link. That rests on the tables and was not
+    examined.
+  - **A patch was not tried,** and the alternatives were not weighed.
+- **Beforehand it was said that a plain loop would not do because of
+  the breaks, that a flag or the like would be needed, that Rocq would
+  not be slow, and that there might be a catch like the last one.**
+  The first three were so. No catch was found. A few proof steps were
+  promised, and a contract for one corner was proven. It was not said
+  that VST's tactic stops at the label, before the jump. Nothing was
+  said of the pointers that the end of the function compares and
+  subtracts: they took the 12 lemmas, and more of the work than the
+  loops did.
+- **No decision is made.**

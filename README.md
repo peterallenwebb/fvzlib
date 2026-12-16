@@ -656,6 +656,9 @@ Planned treatment:
   simplest behavior-preservation proof.
 - **Backward jumps in the fast loop.** These need separate treatment, since
   copying the target does not work for a jump backward. Not yet designed.
+  A [spike](spikes/backwardjumps/README.md) of 2026-12-15 wrote one
+  candidate: the code at each label becomes a loop. It is not adopted, and
+  whether to adopt it is open decision 6.
 
 What the contract transfer spike found. It is described in
 [spikes/transfer/README.md](spikes/transfer/README.md).
@@ -1610,8 +1613,22 @@ None blocks Milestone 2.
    written, which the copy does not, so a proof must show more. The
    patch was not tried, and the latest VST refuses these copies as the
    pinned one does. This must be settled before a C proof of any of the
-   three functions. It was found late and is listed last for that reason
+   three functions. It was found late and is listed late for that reason
    only.
+6. **What to do about the two backward jumps of `inflate_fast`.** A VST
+   proof cannot pass a jump, and the removal of T0001 does not apply to
+   one that goes backward. A [spike](spikes/backwardjumps/README.md) of
+   2026-12-15 wrote a transformation: the code at each label becomes a
+   loop, a jump becomes `continue`, and a `break` in that code sets a
+   flag that is tested after the loop. Its side conditions hold for
+   `inflate_fast` and are checked. VST accepts the result, and one
+   contract is proven for it, on a path that goes round the loop made at
+   `dolen` once. No catch like that of the split was found: nothing the
+   transformation adds can get stuck. That is argued and not proven,
+   and no ledger entry is written. The loop made at `dodist` is not
+   passed by any proof. A patch that writes the two loops in the C
+   source was not tried. This must be settled before a C proof of
+   `inflate_fast`.
 
 ## Spikes
 
@@ -1624,4 +1641,4 @@ Small experiments that inform the decisions above.
 | One script | Run. See [spikes/onescript/README.md](spikes/onescript/README.md). | One proof script can be run against a function as it is, with ticks, with guards, and with both, where the forms differ by statements put in. Eight lemmas from three scripts, for functions of `adler32.c`, each with the statement proven by hand. Two more from a script written from the start, for `syncsearch` of `inflate.c`. `goto` was not tried. |
 | Forward jumps | Run. See [spikes/forwardjumps/README.md](spikes/forwardjumps/README.md). | The removal of forward gotos was run on the real functions, with no proof. It applies to `inflateBack` as it is, and to `inflate` once its side condition is weakened. VST then refuses both, and `inflate_table`, for statements that copy a structure: 18 in all, and none elsewhere in the library. With those taken out, as a probe, VST starts on `inflate`. |
 | Structure copies | Run. See [spikes/structcopies/README.md](spikes/structcopies/README.md). | A transformation that copies a structure field by field takes the 18 copies out, and VST then starts on `inflate`, `inflateBack` and `inflate_table`. One contract is proven through it, for `inflate_table` on a code whose lengths are all zero. Nothing is proven about what the transformation keeps, and it gets stuck on a field that was never written where the copy does not. |
-| Backward jumps | Planned | To find a transformation for the two loops in the fast inflate path |
+| Backward jumps | Run. See [spikes/backwardjumps/README.md](spikes/backwardjumps/README.md). | A transformation that makes the code at a label into a loop takes the two backward jumps out of `inflate_fast`, with a flag for the breaks that the new loop would catch. VST accepts the result. One contract is proven for it, through one round of the loop made at `dolen`. On the function as it is the same script stops at the label, and then at the jump. Nothing is proven about what the transformation keeps. |

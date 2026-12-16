@@ -98,6 +98,7 @@ spikes:
 	$(MAKE) -C spikes/onescript
 	$(MAKE) -C spikes/forwardjumps
 	$(MAKE) -C spikes/structcopies
+	$(MAKE) -C spikes/backwardjumps
 
 # The claim names things the proofs define, so this runs after them.
 claim:
@@ -138,6 +139,7 @@ clean:
 	$(MAKE) -C spikes/onescript clean
 	$(MAKE) -C spikes/forwardjumps clean
 	$(MAKE) -C spikes/structcopies clean
+	$(MAKE) -C spikes/backwardjumps clean
 	if [ -f $(ROCQ_MAKEFILE) ]; then $(MAKE) -f $(ROCQ_MAKEFILE) cleanall; fi
 	rm -f $(ROCQ_MAKEFILE) $(ROCQ_MAKEFILE).conf
 	rm -rf build
