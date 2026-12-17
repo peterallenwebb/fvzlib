@@ -3857,3 +3857,47 @@ Later again the same day, the decoder:
   two and a half, about as long as for the fixed byte. Nothing was
   said of the read, which needs the byte to be under 256.
 - **No decision is made.**
+- **A spike states that contract in the specification's words.** It is
+  in `spikes/speclink`, with its own README. It is the first statement
+  about `inflate` that uses a definition of the Milestone 2
+  specification. No definition and no proof of the record is changed.
+  - **Why.** The contract of the spike before says what a header of a
+    stored block is by two operations on the byte as a number. The
+    specification says it by the bits of the byte, and nothing related
+    the two.
+  - **The two wordings are joined.** A byte under 256 meets the
+    condition of the spike before exactly when its bits, as
+    `bits_of_byte` gives them, are a first bit, then `number_bits 2 0`,
+    then a pad. The pad has five bits, and bit 0 of the byte is the
+    first bit. This is proven by a check of all 256 bytes.
+  - **The contract is restated.** Before, the byte's bits are
+    `final :: number_bits 2 0 ++ pad`. After, the last-block flag is
+    `final`, the mode is STORED, and no bits are held.
+  - **It follows from the contract already proven,** by VST's rule for
+    a contract that asks more and promises less. The function is not
+    gone through again.
+  - **Five wrong versions were tried by hand:** a contract that says
+    nothing of the byte's bits, one with the bits of a block of type 1,
+    one with the flag the other way round, one that leaves the mode at
+    TYPE, and a check that gives the pad four bits. Each fails.
+  - **What is checked.** Six results are printed for the axiom check:
+    the derivation and the contract on the six allowed axioms, the
+    other four on none. `make full` builds it. Its files take 24
+    seconds.
+  - **Recorded.** The README has a row for the spike.
+- **Limits of this spike.**
+  - **It joins two statements about one byte, not two programs.** It
+    does not say that `inflate` decodes what the specification says a
+    stream stands for. No rule of `blocks` or `stored` is used in a
+    proof.
+  - **Still one byte.**
+  - **The check of all 256 bytes does not grow** to numbers of 16 or 32
+    bits.
+  - **The state of `inflate` is not yet related to a place in the
+    stream.**
+  - **The restated contract is ours and unread.**
+- **Beforehand it was said that the fact would go through by checking
+  every byte, that the derivation was where it would most likely stop,
+  and that it would add under a minute to the full check.** The first
+  and the last were so. The derivation did not stop.
+- **No decision is made.**

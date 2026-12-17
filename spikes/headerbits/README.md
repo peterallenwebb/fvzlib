@@ -108,7 +108,8 @@ as long to run.
 - **The contract is in its own words.** What a header of a stored block
   is, is said here by two operations on the byte. It is not said by the
   definitions of the Milestone 2 specification, and nothing relates the
-  two.
+  two. A later spike restates it by those definitions: see
+  [spikes/speclink](../speclink/README.md).
 - **The proof names one temporary by its number,** `_t'104`, which
   clightgen chose. Another translation may number it otherwise.
 - **Unrolling is not an invariant.** A loop that copies or decodes will
