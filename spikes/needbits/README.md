@@ -114,7 +114,9 @@ argument `flush` is not `Z_FINISH`. There is no window.
 
 - **One byte, and it is fixed.** The second corner is for the byte 0.
   The other 31 headers of a stored block that is not the last, and the
-  other types of block, are not covered.
+  other types of block, are not covered. A later spike covers every
+  header of a stored block: see
+  [spikes/headerbits](../headerbits/README.md).
 - **Still nothing is written to the output,** and no table is built.
   The case of STORED is entered and left at its first `NEEDBITS`.
 - **There is no window in either corner,** as before: with one, the

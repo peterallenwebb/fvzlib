@@ -3807,3 +3807,53 @@ Later again the same day, the decoder:
     full check's minutes. Running the spikes that do not depend on each
     other side by side would save more. That is not done.
 - **No decision is made.**
+
+## 2026-12-17
+
+- **A spike frees the byte: `inflate` reads any header of a stored
+  block.** It is in `spikes/headerbits`, with its own README. The
+  function is `inflate` with its jumps removed and its structure copies
+  split, and nothing is proven of either transformation. No definition
+  and no proof of the record is changed.
+  - **Why.** The spike of the day before proved the same for the byte
+    0, and its proof computes what the bit buffer holds. That works
+    only for a byte that is a number.
+  - **The contract.** One byte `b` is available, under 256, with its
+    two type bits 0. There are 64 such bytes, which is proven.
+    `inflate` reads it, sets the last-block flag to bit 0 of `b` and
+    the mode to STORED, and answers `Z_OK`. The data type is 64 if the
+    flag is set.
+  - **Six facts about bits take the place of computing:** three about
+    numbers, and three about what the machine computes for the macros
+    `PULLBYTE`, `DROPBITS` and `BITS`.
+  - **The inner `switch` is given its value with a proof** from the
+    precondition. The tactic of the spike before computed it, and with
+    a variable that does not come back.
+  - **The test of the last-block flag has two branches that can be
+    taken.** Both are, in one proof.
+  - **Four wrong versions were tried by hand:** two contracts wrong in
+    what they say afterwards, on which the script stops at the last
+    step; one that says nothing of the type bits, on which it stops at
+    the `switch`; and one whose byte may be as large as 511, on which
+    it stops at the read.
+  - **What is checked.** Eight results are printed for the axiom
+    check: the contract on the six allowed axioms, the other seven on
+    none. `make full` builds it. Its files take about two and a half
+    minutes.
+  - **Recorded.** The README has a row for the spike.
+- **Limits of this spike.**
+  - **Still one byte and one type of block:** 64 of the 256 bytes.
+  - **Nothing is written to the output,** and there is no window.
+  - **The contract is in its own words.** It is not stated by the
+    definitions of the Milestone 2 specification.
+  - **The facts about bits have been used on one path:** one byte
+    pulled into an empty buffer.
+  - **The proof names one temporary by the number clightgen gave it.**
+  - **The contract is ours and unread.**
+- **Beforehand it was said that five to ten facts about bits would do,
+  that the `switch` was where it would most likely stop, that the flag
+  would add a branch in one proof, and that the proof would run for
+  perhaps five minutes.** The first three were so. The proof runs for
+  two and a half, about as long as for the fixed byte. Nothing was
+  said of the read, which needs the byte to be under 256.
+- **No decision is made.**
