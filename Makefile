@@ -99,7 +99,8 @@ proofs:
 # SPIKES must name every directory of spikes/, so that none is left
 # unchecked: the first line of the recipe checks that.
 SPIKES := transfer termination onescript forwardjumps structcopies \
-          backwardjumps inflatestep needbits headerbits speclink
+          backwardjumps inflatestep needbits headerbits speclink \
+          lengths
 
 spikes:
 	@test "$(sort $(SPIKES))" = \

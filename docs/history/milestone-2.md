@@ -3901,3 +3901,58 @@ Later again the same day, the decoder:
   and that it would add under a minute to the full check.** The first
   and the last were so. The derivation did not stop.
 - **No decision is made.**
+- **A spike reads the lengths of a stored block, with an invariant for
+  the loop.** It is in `spikes/lengths`, with its own README. The
+  function is `inflate` with its jumps removed and its structure copies
+  split, and nothing is proven of either transformation. No definition
+  and no proof of the record is changed.
+  - **Why.** The proofs before end where the lengths begin. They had
+    pulled one byte into an empty buffer, and had unrolled every loop.
+  - **The contract.** Five bytes are available: any header of a stored
+    block, two bytes of a length that is not 0, and two of its
+    complement. `inflate` reads them, stores the length, sets the mode
+    to COPY and answers `Z_OK`. Nothing is copied, since no input is
+    left.
+  - **The loop of `NEEDBITS(32)` has an invariant,** the first inside
+    `inflate`. It is not written down. The proof writes the four values
+    the loop changes by a number that is 0, and a tactic takes the
+    state as it stands and makes that number a variable. VST's tactic
+    for a loop takes the result.
+  - **A byte is pulled at a place that is a variable.** The facts
+    about it are proven by cases on the four places.
+  - **The check of the lengths is passed** by seven facts. One, about
+    the exclusive or with 65535, is proven by a check of all 65536
+    pairs of bytes.
+  - **Five wrong versions were tried by hand:** two contracts wrong in
+    what they say afterwards, on which the script stops at the last
+    step; one without the complement, on which it stops at the check;
+    one that allows a length of 0, on which it stops at the test for
+    something to copy; and an invariant that counts four bits to a
+    byte, on which it stops in the body of the loop.
+  - **What is checked.** Eleven results are printed for the axiom
+    check: the contract on the six allowed axioms, the other ten on
+    none. `make full` builds it. Its files take about three and a half
+    minutes.
+  - **Recorded.** The README has a row for the spike.
+- **Limits of this spike.**
+  - **No data is copied.** The copy calls `zmemcpy`, which has no
+    contract.
+  - **A length of 0 and a wrong complement are left out,** and `flush`
+    is not `Z_TREES`.
+  - **The facts about the bytes in the loop are by cases,** which does
+    not grow to a loop that goes round a number of times that is not
+    fixed.
+  - **The invariant is taken from the state because the loop changes
+    only four variables.** A loop that writes memory will need more.
+  - **The contract is in its own words,** not the specification's.
+  - **The contract is ours and unread.**
+- **Beforehand it was said that the invariant was where it would most
+  likely stop, that the check would need two or three new facts, and
+  that the proof would run for perhaps five minutes.** The invariant
+  did not stop: VST's tactic took it at the first trial. The check
+  needed seven facts. The proof runs for three and a half minutes, the
+  longest so far.
+- **The `full` run in CI took 57 minutes on the commit before this
+  one,** against 47 the time before, for a spike of 24 seconds. That
+  is taken to be the machine it ran on.
+- **No decision is made.**

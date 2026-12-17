@@ -104,7 +104,8 @@ as long to run.
 - **There is no window,** as before.
 - **The facts about bits have been used on one path only:** one byte
   pulled into an empty buffer. A buffer that holds bits of several
-  bytes has not been met.
+  bytes has not been met. A later spike meets one, and gives its loop
+  an invariant: see [spikes/lengths](../lengths/README.md).
 - **The contract is in its own words.** What a header of a stored block
   is, is said here by two operations on the byte. It is not said by the
   definitions of the Milestone 2 specification, and nothing relates the
