@@ -3772,3 +3772,38 @@ Later again the same day, the decoder:
   `while` loop needed no invariant. Nothing was said of the `switch`
   on a computed value.
 - **No decision is made.**
+- **`make full` builds each spike once.** Until now three spikes built
+  what they depend on before their own files, every time. In one full
+  check `spikes/forwardjumps` was built four times and
+  `spikes/structcopies` twice. No definition, no proof and no contract
+  is changed.
+  - **How.** The Makefile at the top names the spikes in order of
+    dependence and gives each `DEPS_BUILT=1`. With that a spike builds
+    only its own files. Called by itself, a spike builds what it
+    depends on first, as before.
+  - **`spikes/needbits` follows the same rule.** Its Makefile built
+    `spikes/inflatestep` only if that had not been built, and so could
+    use a build that was out of date. That is gone.
+  - **Two smaller repeats went too.** `spikes/transfer` built
+    `proofs/lib` again just after the proofs, and `spikes/forwardjumps`
+    compiled one file of `spikes/transfer` again.
+  - **The list is checked.** `make spikes` fails if its list does not
+    name every directory of `spikes/`.
+  - **What it saves.** The spikes took 1046 seconds, timed one by one
+    as the full check ran them. Built once each, from nothing, they
+    took 896: two and a half minutes less. The eight lines of the axiom
+    check are the same.
+  - **Three wrong versions were tried by hand.** A list that leaves
+    spikes out is refused at once. With a file of `spikes/termination`
+    broken, the run stops there. With a spike placed before the one it
+    depends on, and that one not built, the run stops at once.
+- **Limits of this change.**
+  - **The saving is small.** Beforehand it was said to be three to six
+    minutes. It is two and a half, of a full check of 29 and a half.
+  - **A wrong order is caught only where the dependency is not built:**
+    on a fresh checkout, as in CI. On a tree already built, a spike
+    placed too early is compiled against the files of the run before.
+  - **The spikes still run one after another.** They are 15 of the
+    full check's minutes. Running the spikes that do not depend on each
+    other side by side would save more. That is not done.
+- **No decision is made.**

@@ -131,8 +131,7 @@ argument `flush` is not `Z_FINISH`. There is no window.
 - **Nothing is said of termination.**
 - **Each trial is slow.** The second proof takes three minutes to run.
 - **It adds to the full check:** its files take a little under five
-  minutes. Its Makefile does not build the spikes it depends on a second
-  time: see there.
+  minutes.
 - **One target and one configuration.**
 - **Few wrong versions were tried:** three contracts, and no wrong
   function.
@@ -170,7 +169,7 @@ argument `flush` is not `Z_FINISH`. There is no window.
 | `NoInput.v` | The contract and `body_inflate_no_input` |
 | `StoredHeader.v` | The contract and `body_inflate_stored` |
 | `AxiomAudit.v` | Prints what the results rest on |
-| `Makefile` | Builds these files, and `spikes/inflatestep` first if it has not been built, and checks the axioms |
+| `Makefile` | Builds `spikes/inflatestep`, then these files, and checks the axioms |
 
 ## Building
 
@@ -181,5 +180,6 @@ tree. Then, in the toolchain container:
 tools/in-container.sh make -C spikes/needbits
 ```
 
-It takes about five minutes if `spikes/inflatestep` is built, and about
-ten if not.
+It builds `spikes/inflatestep` first, and what that depends on, and takes
+about ten minutes. `make full` builds each spike once: there this one
+takes a little under five.

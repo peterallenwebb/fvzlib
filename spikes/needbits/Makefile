@@ -7,11 +7,12 @@
 #               macro NEEDBITS, and check the axioms
 #   make clean  remove build products
 #
-# This needs ../inflatestep built, and through it ../structcopies and
-# ../forwardjumps.  It builds ../inflatestep only if that has not been
-# built: `make full` builds it just before, and building it again takes
-# five minutes.  After a change there, build it by hand first.  This is
-# exploratory and not part of `make check`.
+# This builds ../inflatestep first, which builds ../structcopies and
+# ../forwardjumps.  The steps and the contract for inflateStateCheck are
+# taken from there.  Called from the top of the repository, as `make
+# full` does, this is given DEPS_BUILT=1 and builds only its own files:
+# ../inflatestep was built just before.  This is exploratory and not
+# part of `make check`.
 
 ROOT  := ../..
 FLAGS := -Q ../transfer "" -Q ../forwardjumps "" -Q ../structcopies "" \
@@ -20,7 +21,9 @@ FILES := Returning NoInput StoredHeader
 
 .PHONY: all clean
 all:
-	test -f ../inflatestep/Contracts.vo || $(MAKE) -C ../inflatestep
+ifndef DEPS_BUILT
+	$(MAKE) -C ../inflatestep
+endif
 	for f in $(FILES); do rocq compile $(FLAGS) $$f.v || exit 1; done
 	python3 $(ROOT)/tools/check_axioms.py --flags '$(FLAGS)' .
 

@@ -92,15 +92,22 @@ proofs:
 	$(MAKE) -C proofs/adler32
 	$(MAKE) -C proofs/adler32_client
 
+# Each spike once, in order of dependence: a spike comes after the ones it
+# reads.  DEPS_BUILT=1 tells a spike that those have just been built, so
+# it builds only its own files.  Called by itself, `make -C spikes/NAME`,
+# a spike builds what it depends on first.  Needs `make proofs` first.
+# SPIKES must name every directory of spikes/, so that none is left
+# unchecked: the first line of the recipe checks that.
+SPIKES := transfer termination onescript forwardjumps structcopies \
+          backwardjumps inflatestep needbits
+
 spikes:
-	$(MAKE) -C spikes/transfer
-	$(MAKE) -C spikes/termination
-	$(MAKE) -C spikes/onescript
-	$(MAKE) -C spikes/forwardjumps
-	$(MAKE) -C spikes/structcopies
-	$(MAKE) -C spikes/backwardjumps
-	$(MAKE) -C spikes/inflatestep
-	$(MAKE) -C spikes/needbits
+	@test "$(sort $(SPIKES))" = \
+	    "$(sort $(patsubst spikes/%/Makefile,%,$(wildcard spikes/*/Makefile)))" \
+	  || { echo "spikes: SPIKES does not name every directory of spikes/"; \
+	       exit 1; }
+	for d in $(SPIKES); do \
+	  $(MAKE) -C spikes/$$d DEPS_BUILT=1 || exit 1; done
 
 # The claim names things the proofs define, so this runs after them.
 claim:
@@ -136,14 +143,7 @@ clean:
 	$(MAKE) -C proofs/lib clean
 	$(MAKE) -C proofs/adler32 clean
 	$(MAKE) -C proofs/adler32_client clean
-	$(MAKE) -C spikes/transfer clean
-	$(MAKE) -C spikes/termination clean
-	$(MAKE) -C spikes/onescript clean
-	$(MAKE) -C spikes/forwardjumps clean
-	$(MAKE) -C spikes/structcopies clean
-	$(MAKE) -C spikes/backwardjumps clean
-	$(MAKE) -C spikes/inflatestep clean
-	$(MAKE) -C spikes/needbits clean
+	for d in $(SPIKES); do $(MAKE) -C spikes/$$d clean || exit 1; done
 	if [ -f $(ROCQ_MAKEFILE) ]; then $(MAKE) -f $(ROCQ_MAKEFILE) cleanall; fi
 	rm -f $(ROCQ_MAKEFILE) $(ROCQ_MAKEFILE).conf
 	rm -rf build

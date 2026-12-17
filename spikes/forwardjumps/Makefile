@@ -8,7 +8,10 @@
 #
 # GotoElim.v is the one in ../transfer, and is compiled there.  The files
 # named *_clight.v are made here by clightgen, and are not kept in the
-# repository.  This is exploratory and not part of `make check`.
+# repository.  Called from the top of the repository, as `make full`
+# does, this is given DEPS_BUILT=1 and does not compile GotoElim.v:
+# ../transfer was built just before.  This is exploratory and not part
+# of `make check`.
 
 ROOT    := ../..
 PATCHED := $(ROOT)/build/zlib-patched
@@ -21,7 +24,9 @@ FILES   := Leave Made Census Start
 
 .PHONY: all clean
 all: $(CLIGHT)
+ifndef DEPS_BUILT
 	rocq compile -Q ../transfer "" ../transfer/GotoElim.v
+endif
 	for f in $(SOURCES); do \
 	  rocq compile -Q . "" $${f}_clight.v || exit 1; done
 	for f in $(FILES); do rocq compile $(FLAGS) $$f.v || exit 1; done
