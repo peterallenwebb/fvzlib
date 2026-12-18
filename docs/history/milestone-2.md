@@ -4074,3 +4074,59 @@ Later again the same day, the decoder:
   facts about the value of bits serve. It adds about half a minute.
   The specification was also called reviewed, which was not right.
 - **No decision is made.**
+- **A spike gives the loop of `inflate` an invariant.** It is in
+  `spikes/loopinvariant`, with its own README. The function is
+  `inflate` with its jumps removed and its structure copies split, and
+  nothing is proven of either transformation. No definition and no
+  proof of the record is changed.
+  - **Why.** Every proof before goes round the loop of the function a
+    fixed number of times, unrolled. That does not grow to a stream of
+    several blocks.
+  - **What is proven.** The contract of `spikes/storedcopy`, again, by
+    an invariant in the place of the unrolling. Nothing new is proven
+    about `inflate`.
+  - **The invariant is written down.** On this path the loop comes
+    back to its head at five places, and the invariant says the state
+    is that of one of them. Ten things differ from place to place,
+    each given by cases on the place. The rest is the same at all
+    five. The temporaries of the cases are left out, and twelve
+    variables are kept.
+  - **The body is proven once, by cases on the place.** The steps in
+    each case are those of the unrolled proof, copied. Each case ends
+    by showing the state is the invariant at the next place, and the
+    last returns.
+  - **It went through at the first trial.**
+  - **Five wrong versions were tried by hand, and all fail:** a wrong
+    mode at a place, a wrong count of bytes left, and a place left
+    out, on each of which the proof stops at the end of the case
+    before; the pointer to the next output byte left out, on which it
+    stops at the call of `memcpy`; and an invariant that says nothing
+    of the output, which the loop keeps and on which the proof stops
+    at the last step.
+  - **What is checked.** One result is printed for the axiom check, on
+    the six allowed axioms. `make full` builds it. Its file takes
+    about five minutes, against six and a half for the unrolled proof.
+  - **Recorded.** The README has a row for the spike.
+- **Limits of this spike.**
+  - **The invariant is for this one path.** It names five places of
+    one call on one kind of stream, and does not relate the state to a
+    place in a stream.
+  - **The places are a chain:** from each the loop goes to the next.
+    The body still has five cases for five times round. No case goes
+    back to an earlier place.
+  - **An invariant for one block does not show that one for several
+    is as easy.**
+  - **The steps are copied from the unrolled proof, not shared.**
+  - **Why it is quicker was not looked into.**
+  - **It rests on the assumed contract for `memcpy`** and on the two
+    transformations, as before.
+- **Beforehand it was said that the invariant's form was where it
+  would most likely stop, that the temporaries would be dropped and
+  the place said by a number, and that the proof would be about as
+  long and about as slow as the one it stands beside.** It did not
+  stop. The temporaries were dropped and the place is a number. It is
+  as long, 370 lines against 349, and quicker.
+- **The `full` run in CI took 57 minutes on the commit that added the
+  copy spike,** against 42 on the one before. The spike accounts for
+  about seven of the fifteen.
+- **No decision is made.**

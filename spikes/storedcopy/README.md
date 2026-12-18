@@ -162,7 +162,9 @@ by computing. With `n` it needs arithmetic.
 - **A length of 0 and a wrong complement are left out,** as before.
 - **The loop of the function is unrolled, five times.** That serves for
   one block. A stream of many blocks needs an invariant for that loop,
-  and none has been given.
+  and none is given here. A later spike gives one, and proves this
+  contract again by it: see
+  [spikes/loopinvariant](../loopinvariant/README.md).
 - **The contract is in its own words.** The data is a list of numbers,
   each made a byte. Nothing here relates it to what the specification
   says this stream decodes to. A later spike does, and derives a
