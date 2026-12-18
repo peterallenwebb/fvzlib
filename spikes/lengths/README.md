@@ -137,7 +137,9 @@ The proof is 279 lines, against 186 for the header alone.
 ## Limits
 
 - **The lengths are read, and no data is copied.** The copy calls
-  `zmemcpy`, which has no contract.
+  `zmemcpy`, which has no contract. A later spike assumes one, and
+  proves a contract through the copy: see
+  [spikes/storedcopy](../storedcopy/README.md).
 - **A length of 0 is left out.** `inflate` then goes back for the next
   block, which is another path.
 - **A wrong complement is left out.** That path ends in an error.

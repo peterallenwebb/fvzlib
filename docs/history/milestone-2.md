@@ -3956,3 +3956,72 @@ Later again the same day, the decoder:
   one,** against 47 the time before, for a spike of 24 seconds. That
   is taken to be the machine it ran on.
 - **No decision is made.**
+- **A spike copies a stored block to the output, on a contract for
+  `memcpy` that is assumed.** It is in `spikes/storedcopy`, with its
+  own README. The function is `inflate` with its jumps removed and its
+  structure copies split, and nothing is proven of either
+  transformation. No definition and no proof of the record is changed.
+  - **Why.** The proofs before end where the copy begins. No function
+    had been called but `inflateStateCheck`, and nothing had been
+    written outside the stream and its state.
+  - **The contract.** One call decodes a whole stream: a raw stream
+    that is one stored block, the last, with a length `n` that is not
+    0 and `n` bytes of data; room for at least `n` bytes of output;
+    `flush` is `Z_FINISH`. `inflate` reads the `5 + n` bytes, writes
+    the data to the output, sets the mode to DONE and answers
+    `Z_STREAM_END`. It is the first contract that says what `inflate`
+    writes, and the first for a whole stream.
+  - **The copy is a call of `memcpy`.** Its contract has the shape of
+    the one in VST's examples, and was written here. It is assumed: it
+    is one of the contracts the proof may use, it is not an axiom, and
+    the axiom check does not show it. What is proven is that if
+    `memcpy` meets it, `inflate` meets its own.
+  - **`updatewindow` is kept out by the choice of the call.** Once
+    output is written `inflate` calls it as it leaves, unless the last
+    block is finished and `flush` is `Z_FINISH`, or an error was met.
+  - **VST took the call at the first trial,** once the input was split
+    after its five bytes and the output after `n`. Five facts about
+    arrays and pointers were needed.
+  - **The loop of the function is gone round five times,** unrolled,
+    with no state written down between.
+  - **Six other versions were tried by hand.** Five are refused: no
+    room asked for the data, on which the script stops at the test of
+    the room; `flush` as `Z_NO_FLUSH`, on which it stops at the test
+    before `updatewindow`; a stream that may have a check, on which it
+    stops in the case of CHECK; the data reversed, on which it stops
+    at the last step; and a contract for `memcpy` that says nothing of
+    what is written, on which it stops where the output is put
+    together. One is accepted: a contract that says nothing of what
+    the output holds. It was meant as a wrong one, and it is only
+    weaker.
+  - **What is checked.** Six results are printed for the axiom check,
+    each on the six allowed axioms. `make full` builds it. Its files
+    take about six and a half minutes, the most of any spike.
+  - **Recorded.** The README has a row for the spike.
+- **Limits of this spike.**
+  - **The contract for `memcpy` is assumed,** unproven and unread. It
+    is the first result here that rests on a contract for a function
+    that is not proven.
+  - **Only a whole stream in one call:** a last block, a raw stream,
+    `Z_FINISH`, all the input and room for all the output. A call
+    that writes output and leaves before the last block is finished,
+    or without `Z_FINISH`, goes on to `updatewindow`, unless it met an
+    error. A stream with a check goes on to the function for the
+    check.
+  - **The loop of the function is unrolled.** A stream of many blocks
+    needs an invariant for it, and none has been given.
+  - **The contract is in its own words,** not the specification's, and
+    a contract that says nothing of the output is proven too.
+  - **The contract is ours and unread.**
+- **Beforehand it was said that the call was where it would most
+  likely stop, that a length that is a variable would cost little,
+  that the way from the last block to the end was known ground, and
+  that the proof would run for about four minutes.** The call did not
+  stop. The length cost one stop, where a change of form needs
+  arithmetic once `n` is in it. The way to the end went through at the
+  first trial. The proof runs for six and a half minutes. Nothing was
+  said of a wrong version that would be accepted.
+- **The `full` run in CI took 42 minutes on the commit before this
+  one,** with one more spike than the run of 57 minutes. That bears
+  out taking the 57 to be the machine it ran on.
+- **No decision is made.**
