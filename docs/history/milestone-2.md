@@ -4025,3 +4025,52 @@ Later again the same day, the decoder:
   one,** with one more spike than the run of 57 minutes. That bears
   out taking the 57 to be the machine it ran on.
 - **No decision is made.**
+- **A spike restates the contract for a whole stream in the
+  specification's words.** It is in `spikes/specstream`, with its own
+  README. No definition and no proof of the record is changed.
+  - **Why.** The contract of `spikes/storedcopy` says its stream by
+    its bytes. The specification says a stream by `deflate_as`, and
+    nothing related the two.
+  - **The contract.** `deflate_as r stream data` holds, under any
+    reading `r`; the bits of `stream` begin with a set BFINAL and type
+    0; and `data` is not empty. Then `inflate`, called as in
+    `spikes/storedcopy`, writes `data` to the output and answers
+    `Z_STREAM_END`. It is the first statement here that joins what the
+    specification says a stream stands for to what `inflate` writes.
+  - **A fact in pure Rocq joins the two wordings.** A stream of the
+    specification whose first block is stored and is the last is five
+    bytes and then its data, and the five bytes meet the conditions of
+    the earlier contract. The other direction is proven too, so
+    nothing is lost by the new wording.
+  - **The contract follows from the one already proven,** by VST's
+    rule for a contract that asks more and promises less. The function
+    is not gone through again.
+  - **Six wrong versions were tried by hand, and all fail:** empty
+    data allowed; the output as the data reversed; three contracts for
+    other streams, on which the fact does not apply, which shows only
+    that this derivation cannot be used for them; and the fact with
+    the length said to be the complement.
+  - **What is checked.** Eight results are printed for the axiom
+    check: six on no axioms, and the derivation and the contract on
+    the six allowed. `make full` builds it. Its files take about half
+    a minute.
+  - **Recorded.** The README has a row for the spike.
+- **Limits of this spike.**
+  - **One kind of stream:** one stored block, the last, not empty,
+    whole in one call with `Z_FINISH`.
+  - **It rests on what the earlier contract rests on:** the assumed
+    contract for `memcpy`, and the two transformations of which
+    nothing is proven.
+  - **Only one direction about `inflate`:** what it does with a
+    stream, not that what it accepts is one.
+  - **The specification has been read only by its author,** and the
+    contract now leans on it. The contract is ours and unread.
+- **Beforehand it was said that the fact was where it would most
+  likely stop, that it would take one or two hundred lines, that two
+  bytes as a number of 16 bits would go through by a check of all
+  65536 pairs, and that it would add under a minute to the full
+  check.** The fact stopped four times on small steps and went
+  through, in about 130 lines. No check of pairs was run: the record's
+  facts about the value of bits serve. It adds about half a minute.
+  The specification was also called reviewed, which was not right.
+- **No decision is made.**

@@ -164,8 +164,10 @@ by computing. With `n` it needs arithmetic.
   one block. A stream of many blocks needs an invariant for that loop,
   and none has been given.
 - **The contract is in its own words.** The data is a list of numbers,
-  each made a byte. Nothing relates it to what the specification says
-  this stream decodes to.
+  each made a byte. Nothing here relates it to what the specification
+  says this stream decodes to. A later spike does, and derives a
+  contract in the specification's words: see
+  [spikes/specstream](../specstream/README.md).
 - **Nothing says each number of the data is under 256.** The memory
   that holds them says it, and the contract does not.
 - **A contract that says nothing of the output is proven too.** See

@@ -100,7 +100,7 @@ proofs:
 # unchecked: the first line of the recipe checks that.
 SPIKES := transfer termination onescript forwardjumps structcopies \
           backwardjumps inflatestep needbits headerbits speclink \
-          lengths storedcopy
+          lengths storedcopy specstream
 
 spikes:
 	@test "$(sort $(SPIKES))" = \
