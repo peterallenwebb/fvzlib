@@ -4199,3 +4199,64 @@ Later again the same day, the decoder:
   `spikes/loopinvariant`.** With the run of 57 before them, the run of
   42 was the quick one, not the others the slow ones.
 - **No decision is made.**
+- **The full check builds spikes side by side.** No proof and no
+  definition is changed. Each spike is still built once, by its own
+  `Makefile`, with the same commands.
+  - **Why.** The full check took 51 minutes here and about an hour in
+    continuous integration, and the fifteen spikes were built one after
+    another, about 40 minutes of it.
+  - **A spike is built after the spikes it reads.** What it reads is
+    taken from its own `Makefile`, every `-Q ../NAME` there, so there
+    is no second list to keep in step. Rocq can load a file of another
+    spike by no other way.
+  - **Memory is the limit, not processors.** Measured here, the proofs
+    of three spikes hold 6.5, 6.7 and 9.7 GB, and the others 4.5 GB at
+    most. The machine in continuous integration has 16 GB and 4
+    processors. It cannot hold two of the three at once.
+  - **So the rule depends on the machine's memory.** With under 30 GB
+    the three are built one at a time, and two spikes at once at most.
+    With 30 GB or more they are built side by side like the rest, three
+    spikes at once. What is checked is the same.
+  - **`tools/build_spike.py` builds one spike and prints its time and
+    the most memory it held.** It fails, on any machine, for a spike
+    that held more than 5.5 GB and is not named among the large ones in
+    the `Makefile`. So that list cannot go out of date unnoticed.
+  - **Tried on made-up spikes:** the order, with memory short and with
+    memory to spare; a spike that fails, with one that waits on it; a
+    list that does not name every directory; a spike that reads a
+    directory that is not a spike; a large one that the list does not
+    name; and one that holds much memory and is not named.
+  - **Measured on the real spikes, here.** One after another they take
+    2419 seconds. In the mode for a machine with under 30 GB they take
+    2118, which is 5 minutes less. With all side by side, three at
+    once, they take 1713, which is under 12 minutes less.
+  - **Recorded.** The README and `docs/moving-to-linux.md` said the full
+    check takes about eight minutes. That was long out of date, and is
+    corrected in both.
+- **Limits of this change.**
+  - **Nothing is proven by it.**
+  - **It does not shorten the chain** of spikes that each read the one
+    before, which is 22 minutes and grows with each proof on that line.
+  - **In continuous integration the saving is about 5 minutes of an
+    hour,** if the machine there is as much slower on each part as it
+    is on the whole. Its runs have varied by more than that, from 57 to
+    67 minutes, so one run will not show it.
+  - **The mode for a machine with under 30 GB was run here, on a
+    machine with 61 GB.** It has not yet been run where memory is
+    short.
+  - **The limit of 5.5 GB and the threshold of 30 GB are from one day's
+    measurements on one machine.**
+  - **`docs/moving-to-linux.md` is behind in other ways.** Its table of
+    the steps of the full check names two spikes and lacks the steps
+    added since. That is left as it is.
+- **Beforehand it was said that the full check would take about 40
+  minutes here in place of 51, and about 60 in continuous integration
+  in place of 75, and that memory there might be short.** Memory is
+  short: the two largest proofs do not fit together in 16 GB, which
+  was not known until it was measured. Here the saving holds, since
+  this machine has memory to spare. In continuous integration it is
+  about 5 minutes, not 15. The figure of 75 was wrong too: the run on
+  the commit before took 62.
+- **The `full` run in CI took 62 minutes on the commit that added
+  `spikes/storedblocks`.**
+- **No decision is made.**

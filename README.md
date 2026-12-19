@@ -166,8 +166,13 @@ git submodule update --init
 tools/in-container.sh make full
 ```
 
-That runs every check and every proof. It takes about eight minutes once
-the toolchain container exists. The first run builds the container, which
+That runs every check and every proof. Once the toolchain container
+exists it takes about forty minutes on a machine with 16 processors and
+61 GB of memory, and about an hour in continuous integration, on 4
+processors and 16 GB. Most of that is the spikes. They are built side by
+side where one does not read another. The proofs of three of them hold
+from 6.5 to 9.7 GB each, and a machine with under 30 GB builds those
+three one at a time. The first run builds the container, which
 took about fifteen minutes on a 16-core machine and will take longer on a
 smaller one. See [The build environment](#the-build-environment-a-container)
 and [docs/moving-to-linux.md](docs/moving-to-linux.md).

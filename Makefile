@@ -92,23 +92,65 @@ proofs:
 	$(MAKE) -C proofs/adler32
 	$(MAKE) -C proofs/adler32_client
 
-# Each spike once, in order of dependence: a spike comes after the ones it
-# reads.  DEPS_BUILT=1 tells a spike that those have just been built, so
-# it builds only its own files.  Called by itself, `make -C spikes/NAME`,
-# a spike builds what it depends on first.  Needs `make proofs` first.
+# Each spike once.  A spike is built after the spikes it reads, and
+# spikes that do not wait for each other are built at the same time,
+# SPIKE_JOBS at once.  What a spike reads is taken from its own Makefile:
+# every `-Q ../NAME` there.  Rocq can load a file of another spike by no
+# other way, so no spike is built before one it can read.  DEPS_BUILT=1
+# tells a spike that those have been built, so it builds only its own
+# files.  Called by itself, `make -C spikes/NAME`, a spike builds what it
+# depends on first.  Needs `make proofs` first.
+#
 # SPIKES must name every directory of spikes/, so that none is left
-# unchecked: the first line of the recipe checks that.
+# unchecked: the first line of the recipe checks that.  The order of the
+# list is the order `make clean` takes.
+#
+# SPIKE_HEAVY names the spikes whose proofs hold much memory: on
+# 2026-12-18 from 6.5 to 9.7 GB each, against 4.5 GB at most for the
+# others.  A machine with 16 GB, which the one in continuous integration
+# is, cannot hold two of them at once.  So where the machine has under
+# 30 GB they are built one at a time, in the order of the list, and two
+# spikes at once at most.  With 30 GB or more they are built side by
+# side like the rest, three spikes at once.  tools/build_spike.py prints
+# what each spike held, and fails on any machine for one that held much
+# and is not named here.
 SPIKES := transfer termination onescript forwardjumps structcopies \
           backwardjumps inflatestep needbits headerbits speclink \
           lengths storedcopy specstream loopinvariant storedblocks
+SPIKE_HEAVY := storedcopy loopinvariant storedblocks
+SPIKE_ROOMY := $(shell awk '/^MemTotal/ { if ($$2 >= 30 * 1024 * 1024) \
+  print "yes" }' /proc/meminfo 2>/dev/null)
+SPIKE_JOBS ?= $(if $(SPIKE_ROOMY),3,2)
+SPIKE_APART := $(if $(SPIKE_ROOMY),,$(SPIKE_HEAVY))
+
+spike_reads = $(filter-out $(1),$(sort $(shell \
+  grep -o -E -e '-Q \.\./[a-z0-9_]+' spikes/$(1)/Makefile | sed 's|.*/||')))
 
 spikes:
 	@test "$(sort $(SPIKES))" = \
 	    "$(sort $(patsubst spikes/%/Makefile,%,$(wildcard spikes/*/Makefile)))" \
 	  || { echo "spikes: SPIKES does not name every directory of spikes/"; \
 	       exit 1; }
-	for d in $(SPIKES); do \
-	  $(MAKE) -C spikes/$$d DEPS_BUILT=1 || exit 1; done
+	@test -z "$(filter-out $(SPIKES),$(foreach s,$(SPIKES),$(call spike_reads,$(s))))" \
+	  || { echo "spikes: a spike reads a directory that SPIKES does not name"; \
+	       exit 1; }
+	@test -z "$(filter-out $(SPIKES),$(SPIKE_HEAVY))" \
+	  || { echo "spikes: SPIKE_HEAVY names a directory that SPIKES does not"; \
+	       exit 1; }
+	$(MAKE) -j$(SPIKE_JOBS) --output-sync=recurse $(SPIKES:%=spike-%)
+
+# One spike, after the spikes it reads.  The + lets the spike's own make
+# take its place among the jobs.
+.PHONY: $(SPIKES:%=spike-%)
+$(SPIKES:%=spike-%): spike-%:
+	+python3 -B tools/build_spike.py $* \
+	    $(if $(filter $*,$(SPIKE_HEAVY)),--heavy)
+$(foreach s,$(SPIKES),$(eval spike-$(s): $(patsubst %,spike-%,$(call spike_reads,$(s)))))
+
+# Where memory is short, each spike of SPIKE_HEAVY waits for the one
+# named before it.
+one_by_one = $(if $(word 2,$(1)),$(eval spike-$(word 2,$(1)): | spike-$(firstword $(1)))$(call one_by_one,$(wordlist 2,$(words $(1)),$(1))))
+$(call one_by_one,$(SPIKE_APART))
 
 # The claim names things the proofs define, so this runs after them.
 claim:

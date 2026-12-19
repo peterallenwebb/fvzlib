@@ -37,7 +37,8 @@ Podman.
    compiles OCaml, Rocq, CompCert, and VST from source. That took about
    fifteen minutes on a 16-core machine and 31 minutes on a hosted runner
    with 4 processors. Later runs reuse the image, and `make full` then
-   takes about eight minutes.
+   took about eight minutes when this was written. On 2026-12-18 it takes
+   about forty, most of it the spikes: see the README.
 
    `make full` is the one command behind Milestone 1's first two exit
    criteria. It runs, in order:
