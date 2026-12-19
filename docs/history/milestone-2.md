@@ -4130,3 +4130,72 @@ Later again the same day, the decoder:
   copy spike,** against 42 on the one before. The spike accounts for
   about seven of the fifteen.
 - **No decision is made.**
+
+## 2026-12-18
+
+- **A spike decodes a stream of several stored blocks.** It is in
+  `spikes/storedblocks`, with its own README. The function is `inflate`
+  with its jumps removed and its structure copies split, and nothing is
+  proven of either transformation. No definition and no proof of the
+  record is changed.
+  - **Why.** The invariant of `spikes/loopinvariant` is for one block,
+    and its five places are a chain. It proves nothing the unrolled
+    proof did not. With several blocks the loop goes round a number of
+    times that depends on the stream.
+  - **The contract.** One call decodes a raw stream of any number of
+    stored blocks: each a header that says a stored block, a length
+    that is not 0, its complement and its data, with the last-block
+    flag on the last block and on no other. There is room for all the
+    data, and `flush` is `Z_FINISH`. `inflate` writes the data of all
+    the blocks, in order, and answers `Z_STREAM_END`.
+  - **The invariant says the stream is split around one block,** with
+    the blocks before it done, and at which of five places the loop is
+    with that block. The counts and the pointers are said by how long
+    the blocks before are.
+  - **One case goes back.** After a block that is not the last, the
+    next header is read in the same time round, and the loop is at the
+    lengths again, with the block just done among the blocks before.
+  - **A byte is read at a place that is not fixed, and each array is
+    split in three for the copy.** Twenty-two facts about a list of
+    blocks and the arrays are proven for that, and two streams are
+    given as examples that meet the conditions.
+  - **Each case was tried alone,** with the others set aside, which an
+    invariant allows. A trial took about two minutes against six.
+  - **Five wrong versions were tried by hand, and all fail:** the data
+    in the wrong order, on which the proof stops at the last step; no
+    room asked, on which it stops at the test of the room; headers of
+    any type, on which it stops at the `switch` on the type; the
+    last-block flag allowed before the last block, on which the fact
+    about the flag cannot be proven; and an invariant where the block
+    that is done does not join the blocks before, on which it stops at
+    the end of that case.
+  - **What is checked.** Eleven results are printed for the axiom
+    check: seven on no axioms, four on the six allowed. `make full`
+    builds it. Its files take about six minutes.
+  - **Recorded.** The README has a row for the spike.
+- **Limits of this spike.**
+  - **Stored blocks only, and no empty block.** `inflate` takes an
+    empty stored block, and the contract leaves it out.
+  - **Only a whole stream in one call,** with `Z_FINISH`, all the input
+    and room for all the output.
+  - **The contract is in its own words,** a list of blocks. Nothing
+    relates it to the specification's `deflate_as`.
+  - **It rests on the assumed contract for `memcpy`** and on the two
+    transformations, as before.
+  - **The steps for one block are now in three proofs,** copied and
+    not shared.
+  - **The contract is ours and unread.**
+- **Beforehand it was said that it would most likely stop at the places
+  in the input and the output, that a hundred or two hundred lines of
+  facts about lists would be needed, that the invariant's form would
+  hold, and that the proof would run for five or six minutes.** It
+  stopped nine times, each on a small thing: three at the read of a
+  byte at a place that is not fixed, two in the facts about the output
+  split in three, and four on a type written two ways and on names
+  that are words of VST's. The facts are 295 lines with their notes.
+  The invariant's form held. The proof runs for about six minutes.
+- **The `full` run in CI took 59 minutes on the commit that added
+  `spikes/specstream`, and 67 on the one that added
+  `spikes/loopinvariant`.** With the run of 57 before them, the run of
+  42 was the quick one, not the others the slow ones.
+- **No decision is made.**

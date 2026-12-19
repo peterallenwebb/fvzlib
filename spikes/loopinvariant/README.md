@@ -132,7 +132,8 @@ The proof is 370 lines, against 349 for the unrolled one.
   the form: a case could go back to an earlier place. None does here.
 - **An invariant for one block does not show that one for several is as
   easy.** That needs a count of the blocks done, and the input and the
-  output said by it.
+  output said by it. A later spike does it: see
+  [spikes/storedblocks](../storedblocks/README.md).
 - **The steps are copied from `StoredCopy.v`, not shared.** There are
   now two scripts of some 300 lines that go the same way.
 - **Why it is quicker was not looked into.** It may be that less state
@@ -166,7 +167,9 @@ The proof is 370 lines, against 349 for the unrolled one.
   it.** That is what unrolling could not give.
 - **Several stored blocks are the next step for this method:** place 3
   goes back to place 0 when the block was not the last, and the
-  invariant counts the blocks done.
+  invariant counts the blocks done. As it turned out in
+  `spikes/storedblocks`, it goes back to place 1: the next header is
+  read in the same time round.
 - **No decision is made here.**
 
 ## Files
