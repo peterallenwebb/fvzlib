@@ -106,7 +106,7 @@ proofs:
 # list is the order `make clean` takes.
 #
 # SPIKE_HEAVY names the spikes whose proofs hold much memory: on
-# 2026-12-19 from 6.5 to 9.7 GB each, against 4.6 GB at most for the
+# 2026-12-19 from 4.5 to 9.7 GB each, against 3.5 GB at most for the
 # others.  A machine with 16 GB, which the one in continuous integration
 # is, cannot hold two of them at once.  So where the machine has under
 # 30 GB they are built one at a time, in the order of the list, and two
@@ -118,7 +118,7 @@ SPIKES := transfer termination onescript forwardjumps structcopies \
           backwardjumps inflatestep needbits headerbits speclink \
           lengths storedcopy specstream loopinvariant storedblocks \
           specblocks badlengths
-SPIKE_HEAVY := storedcopy loopinvariant storedblocks
+SPIKE_HEAVY := lengths storedcopy loopinvariant storedblocks badlengths
 SPIKE_ROOMY := $(shell awk '/^MemTotal/ { if ($$2 >= 30 * 1024 * 1024) \
   print "yes" }' /proc/meminfo 2>/dev/null)
 SPIKE_JOBS ?= $(if $(SPIKE_ROOMY),3,2)

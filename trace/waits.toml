@@ -26,7 +26,7 @@ state = "closed"
 
 [[work]]
 name = "the streaming model"
-what = "Calling inflate piece by piece, and preset dictionaries.  docs/design/milestone-2.md names it as the milestone after Milestone 2.  It is not specified yet."
+what = "Calling inflate piece by piece, and preset dictionaries.  docs/design/milestone-2.md names it as the milestone after Milestone 2.  By the decision of 2026-12-19 it comes after Milestone 3, docs/design/milestone-3.md.  It is not specified yet."
 state = "later"
 
 [[work]]

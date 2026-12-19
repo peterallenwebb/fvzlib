@@ -4441,3 +4441,95 @@ Later again the same day, the decoder:
   - **The first campaign's speed is not explained.**
 - **The spikes are outside the milestone.** Closing it claims nothing
   about them.
+- **Milestone 3 is proposed and adopted.** Its specification is
+  [docs/design/milestone-3.md](../design/milestone-3.md). No definition
+  and no proof is changed.
+  - **The owner's rule.** Asking for the proposal on 2026-12-19, the
+    owner said: "From this point on, if we should plan to reduce long
+    term risks by seeking out the most unclear and risky steps, and
+    doing them first." And that the proposal be "informed by a
+    consideration of what we have done so far, what the obstacles have
+    been, and what they reveal about the remaining risks and
+    difficulties."
+  - **What it rests on.** Three readings made for it: of the two
+    retrospectives and the README's risks and open decisions; of the
+    limits that each of the seventeen spikes records; and of the
+    fourteen source files of zlib that are not yet done.
+  - **What it says of the obstacles.** The verifier refuses constructs
+    that zlib uses; what was done about them is not proven; results
+    rest on things assumed; estimates were wrong in both directions;
+    criteria were met as worded with the question open; the proofs are
+    large for what they prove; and no one else has read the work.
+  - **What it draws from them.** The least proven part of the method
+    is its foundation. The work went where it was working. The claim
+    needs things no step has tried.
+  - **What was proposed.** Seven questions about the proof of
+    `inflate`, in order: whether a proof of that size can be checked
+    in pieces; what the rest of the library holds that the verifier
+    refuses; whether a result can be carried back to the function zlib
+    compiles; whether the decoding tables can be tied to the
+    specification; the window and allocation; the fast loop; and
+    termination of the code as shipped. An answer of no counts as a
+    result.
+- **The owner took nine decisions on it, one by one,** each put with
+  the choices and a recommendation. The answers are in the owner's
+  words.
+  - **Whether the milestone is the seven questions, with the streaming
+    model after.** "Middle course": questions 1, 2 and 3 first, then
+    the streaming model, then questions 4, 5 and 6. The recommendation
+    had been all seven first.
+  - **Which questions are in it, and in what order.** "Yes, 1, 2, 3,
+    7." Question 7, termination, is with the first three.
+  - **The length of time for each.** "Yes, set them": 2, 2, 15 and 10
+    days on which the question is worked on, with question 3 reported
+    at the end of each of its three parts.
+  - **What counts as yes for question 1.** "Yes, both": no check holds
+    more than 5.5 GB, and the largest check does not grow when a case
+    is added.
+  - **Whether a patch to zlib's source is an acceptable answer.** "Yes,
+    by kind of patch": where it is local and mechanical and leaves the
+    control flow as it is. Otherwise the transformation is named as an
+    assumption in the claim and the question goes back to the owner.
+  - **Whether the answers enter the record.** "Yes, by kind": the
+    foundation theorems and the survey do, each theorem's statement
+    put to the owner to read. The rest stays in `spikes/` until read.
+  - **The machine in continuous integration.** "Yes, leave and
+    tighten": it stays as it is until question 1 is answered, and the
+    build keeps proofs over 4 GB apart from the others where memory is
+    short.
+  - **Whether the rule goes into the README.** "Yes, add it": under
+    "How we will work", as "The riskiest steps first". Its first
+    sentence is the owner's. The two after it, on how it is applied,
+    were proposed with it.
+  - **Whether the file is fixed before the review of the
+    specification.** "Yes, fix now." The review had been set, that
+    morning, as due before the specification of the next milestone is
+    fixed. It is now due before the specification of the streaming
+    model is fixed. The reason given: none of the four questions is
+    proven against the specification of Deflate. It was said with the
+    recommendation that this loosens a date set the same day.
+- **What the decisions change in the plan.** The order is now the
+  foundations, then the streaming model, then the parts of the
+  decoder. One consequence is recorded in the specification: the
+  streaming model will be specified before any proof has needed the
+  state between two calls of `inflate`.
+- **The build rule is tightened, by the seventh decision.** A spike
+  that holds more than 4 GB, where it was 5.5, has to be named among
+  the large ones, and two more are: `lengths` and `badlengths`. Where
+  memory is short the five are built one at a time. The reason is a
+  run in continuous integration in which a proof of 4.6 GB finished
+  one minute before the largest, of 9.7 GB, started; together they
+  would have held over 14 GB of the machine's 16.
+- **Limits.**
+  - **The ranking of the risks is the drafter's judgement.** The record
+    shows such judgements wrong more often than right.
+  - **The lengths of time are guesses.**
+  - **The reading of zlib's source was by a model and was not
+    checked,** beyond the few facts the specification quotes.
+  - **Its drafter wrote the spikes it leans on,** and recommended the
+    change to the review's date while being the one who would get on
+    with the work.
+  - **The tightened rule has been run here, where memory is not
+    short.** Its first run where memory is short will be in continuous
+    integration.
+- **Milestone 3 is not begun.**

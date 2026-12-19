@@ -115,6 +115,9 @@ As of 2026-12-19.
   [Where each of its eleven exit criteria stands](#where-each-exit-criterion-stands)
   is set out below: eleven are met as worded, three of them by the
   owner's word on that day.
+- **[Milestone 3](#milestone-3-the-foundations-of-the-proofs-of-inflate)
+  was adopted on 2026-12-19 and is not begun.** It asks whether the
+  foundations of the C proofs of `inflate` hold.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md), and
@@ -171,9 +174,9 @@ That runs every check and every proof. Once the toolchain container
 exists it takes about forty minutes on a machine with 16 processors and
 61 GB of memory, and about an hour in continuous integration, on 4
 processors and 16 GB. Most of that is the spikes. They are built side by
-side where one does not read another. The proofs of three of them hold
-from 6.5 to 9.7 GB each, and a machine with under 30 GB builds those
-three one at a time. The first run builds the container, which
+side where one does not read another. The proofs of five of them hold
+from 4.5 to 9.7 GB each, and a machine with under 30 GB builds those
+five one at a time. The first run builds the container, which
 took about fifteen minutes on a 16-core machine and will take longer on a
 smaller one. See [The build environment](#the-build-environment-a-container)
 and [docs/moving-to-linux.md](docs/moving-to-linux.md).
@@ -333,6 +336,10 @@ the start.
   states: proven as is, proven after a named patch, or excluded with a stated
   reason. That table is both the progress tracker and the final result.
   Its present form is under [Status](#status).
+- **The riskiest steps first.** Decided 2026-12-19. Work is planned by
+  seeking out the most unclear and risky steps and doing them first, to
+  reduce long-term risk. A step whose answer could change the plan is taken
+  before the steps that would build on it. An answer of no is a result.
 
 ## Objectives
 
@@ -1534,7 +1541,10 @@ forward.
    has all of it. These are readings by the kind of model that wrote
    the text. They are not the review, and this item stays open. On
    2026-12-19, closing the milestone, the owner set the review as due
-   before the specification of the next milestone is fixed.
+   before the specification of the next milestone is fixed. Later that
+   day, adopting Milestone 3, the owner moved that: the review is due
+   before the specification of the streaming model is fixed. Milestone 3
+   is not proven against the specification, and the streaming model is.
 7. **The first campaign ran at half the speed of its pilot on the same
    inputs,** and that is not explained. The second, on 2026-12-08, kept
    the pace of its pilot and took 4 hours and 37 minutes where the
@@ -1553,6 +1563,40 @@ No criterion is unmet as it is worded, and the owner closed the
 milestone on 2026-12-19. Items 1, 2 and 3 were decisions, and are made.
 Items 5, 6 and 7 are carried forward, with the weakness under criterion
 7 and the question of item 3.
+
+### Milestone 3: the foundations of the proofs of inflate
+
+Proposed and adopted on 2026-12-19. Not begun. The specification is
+[docs/design/milestone-3.md](docs/design/milestone-3.md), and this is a
+summary of it.
+
+It was written under the owner's rule of that day: to plan by seeking
+out the most unclear and risky steps and doing them first. It sets out
+what has been done, what stood in the way, and the risks that remain,
+and takes four of them as questions, in this order. Each has a length of
+time, and when that is spent without an answer the work stops and the
+owner decides.
+
+| | Question | Days |
+|---|---|---|
+| 1 | Can the proof of a function as large as `inflate` be checked in pieces? | 2 |
+| 2 | What does the rest of the library hold that the verifier refuses? | 2 |
+| 3 | Can a result be carried back to the function that zlib compiles? In three parts: the theorem for forward jumps, the theorem for structure copies, and one contract taken through to a statement about executions | 15 |
+| 7 | Can termination be said of the code as shipped? | 10 |
+
+- **An answer of no is a result.** A question is answered by a theorem,
+  or by a recorded obstruction with the smallest example that shows it.
+- **Nothing in it decodes more than the spikes do.** It finds out
+  whether the proofs that follow can stand.
+- **The order of what follows is changed.** The earlier plan put the
+  streaming model next. Now the foundations come first, then the
+  streaming model, then the parts of the decoder: the decoding tables,
+  the window and its allocation, and the fast loop. Those are questions
+  4, 5 and 6 of the specification.
+- **Open decisions 2, 3 and 5 below are taken up in question 3,** and
+  decision 1 after question 7.
+- **The review of the specification of Milestone 2 is due before the
+  specification of the streaming model is fixed.**
 
 ## Related work
 
@@ -1590,7 +1634,8 @@ F*.
 Listed roughly in order of consequence. The first three were raised by the
 [retrospective of Milestone 1](docs/retrospectives/milestone-1.md). All
 three must be settled before the first C proof of an inflate function.
-None blocks Milestone 2.
+None blocks Milestone 2. Milestone 3, adopted on 2026-12-19, takes up 2,
+3 and 5 in its third question, and leaves 1 until after its last.
 
 1. **How to stop writing each proof two or three times.** The proof of a
    function with ticks repeats the proof without, and the proof with

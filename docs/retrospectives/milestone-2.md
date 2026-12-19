@@ -424,7 +424,9 @@ criterion stands is in the
 - **Whether to report the four differences is taken up after the
   specification is reviewed.**
 - **The review is carried forward,** and is due before the
-  specification of the next milestone is fixed.
+  specification of the next milestone is fixed. Later the same day, on
+  adopting Milestone 3, the owner moved that to before the
+  specification of the streaming model is fixed.
 
 The open question for the plan, above, stands: the plan for the next
 milestone should say when each of the three decisions that must come
