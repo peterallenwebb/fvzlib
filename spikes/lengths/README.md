@@ -142,7 +142,9 @@ The proof is 279 lines, against 186 for the header alone.
   [spikes/storedcopy](../storedcopy/README.md).
 - **A length of 0 is left out.** `inflate` then goes back for the next
   block, which is another path.
-- **A wrong complement is left out.** That path ends in an error.
+- **A wrong complement is left out.** That path ends in an error. A
+  later spike goes that way: see
+  [spikes/badlengths](../badlengths/README.md).
 - **`flush` is not `Z_TREES`.** With it `inflate` leaves before the
   case of COPY.
 - **The facts about the bytes in the loop are proven by cases.** There

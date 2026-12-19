@@ -4315,3 +4315,74 @@ Later again the same day, the decoder:
   not stop. The pieces served. It is about 230 lines beside the
   contract's statement, and half a minute.
 - **No decision is made.**
+
+## 2026-12-19
+
+- **The `full` run in CI on the build change took 70 minutes,** in the
+  mode for a machine short of memory: two spikes at once, the three
+  large proofs one at a time. Nothing was killed for memory, and the
+  peaks there are those measured here to within a percent.
+  - **That machine was slower throughout than the one before.** The
+    parts the change does not touch took 23 to 26 percent longer.
+  - **Within the run the spikes took 2933 seconds,** against 3341 for
+    their times added up: 408 seconds less, about 7 minutes.
+  - **So the saving there is about 7 minutes,** near the 5 that was
+    said, and the machine's variation hides it in the total.
+- **A spike goes through a call that `inflate` rejects.** It is in
+  `spikes/badlengths`, with its own README. The function is `inflate`
+  with its jumps removed and its structure copies split, and nothing is
+  proven of either transformation. No definition and no proof of the
+  record is changed.
+  - **Why.** Every contract before is for a call that `inflate`
+    accepts. No error path had been gone through, and no contract had
+    named a global of the program.
+  - **The contract.** At least five bytes are available: any header of
+    a stored block, last or not, and four bytes whose two numbers do
+    not add up to 65535. `inflate` reads the five, stores a pointer to
+    the program's message in the stream, sets the mode to BAD and
+    answers `Z_DATA_ERROR`. It holds for any `flush`. Nothing is
+    written.
+  - **The message is named in the contract** as the program's global.
+    VST took that as it stands, and the store of the message needed one
+    step.
+  - **A fact in pure Rocq: such bytes are no Deflate stream of the
+    specification,** under any reading, whatever follows them. If they
+    were, the first block would be a stored block, its pad would have
+    five bits, and the four bytes would be its length and the
+    complement of its length.
+  - **One contract says both:** it follows from the first, and adds the
+    fact to what holds afterwards.
+  - **Four wrong versions were tried by hand, and all fail:** the
+    answer said to be `Z_OK`, and another message of the program, on
+    each of which the proof stops at the last step; lengths allowed to
+    agree, on which it stops at the check; and the fact without its
+    condition, on which its proof stops at the last step.
+  - **What is checked.** Six results are printed for the axiom check:
+    three on no axioms, three on the six allowed. `make full` builds
+    it. Its files take about four minutes and hold 4.6 GB at most, the
+    most of the spikes not counted as large.
+  - **Recorded.** The README has a row for the spike.
+- **Limits of this spike.**
+  - **One error and one kind of bytes:** wrong lengths in the first
+    block of the stream.
+  - **It does not say that `inflate` rejects all that the
+    specification rejects.**
+  - **The fact is added to the contract, not drawn from the function.**
+    It holds of the bytes whatever `inflate` does.
+  - **What the message says is not checked,** only which global the
+    field points at.
+  - **The loop of the function is unrolled,** three times.
+  - **It rests on the two transformations,** and not on the assumed
+    contract for `memcpy`: nothing is copied.
+  - **The contract is ours and unread.**
+- **Beforehand it was said that the message was where it would most
+  likely stop, that the fact would take about a hundred lines, and
+  that the proof would take about four minutes and might count among
+  the large ones.** The message did not stop. The fact is 99 lines
+  with its notes. The proof takes three and a half minutes and holds
+  4.6 GB, under the limit of 5.5. It stopped four times in all, each
+  on a small thing: VST's notation takes 22 variables in a contract
+  and the global made 23; the check that passed is given as a test
+  that is true, not as an equation; a step of tidying named a variable
+  already replaced; and a name was used twice in the fact's proof.
+- **No decision is made.**
