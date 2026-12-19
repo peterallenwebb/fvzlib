@@ -28,8 +28,8 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Above this a spike has to be named in SPIKE_HEAVY.  On 2026-12-19 the
-# spikes not named there held at most 4570 MB, and those named at least
-# 6538 MB.
+# spikes not named there held at most 4612 MB, and those named at least
+# 6537 MB.
 LIMIT_MB = 5500
 
 

@@ -314,7 +314,9 @@ make every stream. The test ties it down: the reference decoder is
 proven to decode exactly the streams of the relation, and it answers
 each generated stream as the generator says.
 
-Whether criterion 7 is met is for the owner to say. By its words it is:
+Whether criterion 7 is met was for the owner to say. On 2026-12-19 the
+owner said that it is, "while recording it as a potential weakness to
+follow up on project completion". By its words it is:
 the fixed set has inputs from each of the four sources, the harness runs
 it on three builds of zlib and on `puff`, no decoder disagrees outside
 the table of differences, and the checkers report nothing. What the
@@ -372,7 +374,8 @@ went through. Why the first run took 2.8 times as long is not found.
 The faster table and the smaller number of processes account for a
 factor of about 1.4.
 
-Whether criterion 8 is met is for the owner to say. Ten million inputs
+Whether criterion 8 is met was for the owner to say. On 2026-12-19 the
+owner said that it is: repeats count. Ten million inputs
 went through the extracted decoder, the run is recorded, and no
 disagreement is unexplained. But 7,971,108 of the inputs have different
 bytes and the rest repeat one of those. The criterion fails if the run
@@ -500,7 +503,8 @@ the nine that the tool makes and Rocq accepts as definitions, and one to
 each one of those is `code_table_is` or a lemma under it. A failed proof
 is the proof as written. It does not show the theorem false.
 
-Whether criterion 9 is met is for the owner to say. By its words it is:
+Whether criterion 9 is met was for the owner to say. On 2026-12-19 the
+owner said that it is. By its words it is:
 every line of the three files is reached or listed, and every surviving
 mutant is listed as the same function or as a hole. Three things are
 known that the words do not show. The reasons a line cannot be reached,
@@ -531,7 +535,9 @@ check in the build.
 
 Where each of the eleven stood on 2026-12-07 is in
 [the README](../../README.md#where-each-exit-criterion-stands). Eight
-are met as worded, and 7, 8 and 9 are for the owner to say.
+were met as worded when this was written, and 7, 8 and 9 were for the
+owner to say. On 2026-12-19 the owner said that each of those is met,
+and closed the milestone.
 
 Criterion 10 needs a word. A disagreement between zlib and the model is
 one of four things, and each has a place:

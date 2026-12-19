@@ -109,7 +109,8 @@ Every full build runs the case and requires these answers.
 ## What is not known
 
 - **Whether this should be reported.** Nothing has been sent to zlib's
-  maintainers, and whether to do so is not decided.
+  maintainers. On 2026-12-19 the project's owner decided that whether to
+  do so is taken up after the specification has been reviewed.
 - **Whether it is a fault.** This entry records a difference. It does
   not say that zlib is wrong, or that the RFC is. The reading of the RFC
   is ours: see the reading note.

@@ -441,8 +441,12 @@ input decodes to, so the relation has nothing to measure "enough room"
 by. A stronger rule is possible for input that ends too soon: a data
 error whenever there is room for the data of some stream that the input
 begins. It is not in the relation. Whether this is the right relation
-under the rule, and whether to add the stronger one, are for the owner to
+under the rule, and whether to add the stronger one, were for the owner to
 confirm.
+
+**Confirmed on 2026-12-19.** The owner confirmed the relation as it is
+written, with nothing added now. The stronger rule is not added. It and
+the three things below stay open here.
 
 **Three more things for the owner, from the reading by models of
 2026-12-09.** None is decided, and the relation is as it was.
@@ -479,9 +483,9 @@ after it, and `uncompress2` reports the length of the stream.
 **For the definition.** As written on 2026-12-04, the relation is stated
 for a source that begins with a stream. Bytes after it change nothing.
 For `uncompress` that promises more than the manual clearly does. This
-choice was made in the writing and has not been put to the project's
-owner. The other choice is to promise nothing for `uncompress` when bytes
-follow the stream.
+choice was made in the writing. The other choice is to promise nothing
+for `uncompress` when bytes follow the stream. Both were put to the
+project's owner on 2026-12-19, who kept the relation as it is written.
 
 **One more choice in the same place.** Added on 2026-12-09. For
 `uncompress2` the relation says that on `Z_OK` the number of bytes
@@ -489,7 +493,8 @@ consumed is exactly the length of the stream. The manual's words, "the
 number of source bytes consumed", do not say that no byte after the
 stream is consumed. zlib's code agrees with the relation, and its own
 comment says that `source + *sourceLen` "points to the first unused
-input byte". This too was chosen in the writing.
+input byte". This too was chosen in the writing, and the owner kept it
+on 2026-12-19.
 
 ## What the reading did not question
 

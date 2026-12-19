@@ -4386,3 +4386,58 @@ Later again the same day, the decoder:
   that is true, not as an equation; a step of tidying named a variable
   already replaced; and a name was used twice in the fact's proof.
 - **No decision is made.**
+- **Milestone 2 is closed.** By the owner, on 2026-12-19, after the
+  decisions that were open before it were taken one by one. Each was
+  put with what the record says, the choices, and a recommendation.
+  The owner's answers are given here in the owner's words. No
+  definition and no proof is changed.
+  - **Criterion 7, the differential test in every full build.** "Yes,
+    met, while recording it as a potential weakness to follow up on
+    project completion." The weakness is what the words of the
+    criterion do not show: seventeen streams of raw Deflate made by
+    zlib, a generator that follows the rules as we read them, and no
+    large input.
+  - **Criterion 8, the campaign of ten million inputs.** "Repeats
+    count." So it is met as worded. The recommendation had been the
+    other way: to count only inputs with different bytes, of which
+    there are 7,971,108, and to run on. The record goes on stating
+    that figure.
+  - **Criterion 9, the two checks on the test itself.** "Yes, met."
+  - **Reading note Z3,** what `uncompress` promises for a source that
+    is no stream. "Yes, confirm": the relation as it is written, with
+    nothing added now. The stronger rule and the three smaller points
+    stay open in the reading note.
+  - **Reading note Z4,** bytes after the stream. "Yes, keep both": the
+    promise of `Z_OK` for `uncompress`, and the count of bytes consumed
+    for `uncompress2`, as written.
+  - **Whether to report the four differences, D0001 to D0004.** "After
+    the review." Nothing is sent, and the question is taken up once the
+    specification has been reviewed.
+  - **Whether to close.** Asked whether to close now, with the review
+    carried forward and due before the next milestone's specification
+    is fixed: "Yes, close now."
+- **What was changed for it.**
+  - **The README:** the three criteria read as met, with the day and
+    the owner's words; the two reading notes as confirmed; the list of
+    what was open before closing is now the milestone's open items;
+    and the status says the milestone is closed.
+  - **`trace/waits.toml`:** Milestone 2 is closed, so the trace check
+    now fails if a sentence still waits for it. None does.
+  - **`audit/numbers.toml`:** the count of criteria that were for the
+    owner to say is replaced by the count of criteria met by the
+    owner's word, which is three.
+  - **The design, the reading notes, the four ledger entries and the
+    retrospective** each say what was decided, with the day.
+- **Carried forward as open.**
+  - **The weakness of the fixed set,** to the completion of the
+    project.
+  - **Z3's open points.**
+  - **Whether to report the four differences,** to after the review.
+  - **The review.** The trusted reading has been read only by its
+    author. The owner's review is due before the specification of the
+    next milestone is fixed.
+  - **The check of the mutants is outside `make full`,** and runs
+    weekly.
+  - **The first campaign's speed is not explained.**
+- **The spikes are outside the milestone.** Closing it claims nothing
+  about them.

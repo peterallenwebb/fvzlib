@@ -409,14 +409,14 @@ after = "#### Where each exit criterion stands"
 before = "#### How far its question is answered"
 
 [[number]]
-name = "exit criteria of Milestone 2 for the owner to say"
+name = "exit criteria of Milestone 2 met by the owner's word"
 stated = [
-  ["README.md", "(N) are for the owner to say. - **No one outside"],
-  ["README.md", "(N) are for the owner to say. Criteria 4, 6 and 10"],
+  ["README.md", "met as worded, (N) of them by the owner's word"],
+  ["README.md", "met as worded, (N) by the owner's word"],
 ]
 [number.count]
 file = "README.md"
-pattern = '^\| \d+\. [^|]*\|[^|]*\| For the owner to say\. '
+pattern = '^\| \d+\. [^|]*\|[^|]*\| Met\. The owner said '
 after = "#### Where each exit criterion stands"
 before = "#### How far its question is answered"
 

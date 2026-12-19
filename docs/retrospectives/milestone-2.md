@@ -1,7 +1,9 @@
 # Milestone 2 retrospective
 
-Written 2026-12-07. The milestone is not closed. Closing it is the
+Written 2026-12-07, when the milestone was not closed. Closing it is the
 owner's decision, and this file is written to be beside that decision.
+The owner closed it on 2026-12-19: see the follow-up of that day, at the
+end.
 
 This file looks back at the milestone. It is not a claim and adds no
 result. The record of what was done is in
@@ -406,3 +408,24 @@ Still open: item 1 and the rest of item 5.
   65,535 bytes in every full build.
 
 Still open: item 1 and the rest of item 5.
+
+## Follow-up on 2026-12-19
+
+The owner closed the milestone, after taking the open decisions one by
+one. This adds no result. What was decided, in the owner's words, is in
+the [history](../history/milestone-2.md) under that day, and where each
+criterion stands is in the
+[README](../../README.md#where-each-exit-criterion-stands).
+
+- **Criteria 7, 8 and 9 are met,** by the owner's word. For 8, repeats
+  count. For 7 the weakness of the fixed set is recorded, to follow up
+  on the completion of the project.
+- **Reading notes Z3 and Z4 are confirmed as written.**
+- **Whether to report the four differences is taken up after the
+  specification is reviewed.**
+- **The review is carried forward,** and is due before the
+  specification of the next milestone is fixed.
+
+The open question for the plan, above, stands: the plan for the next
+milestone should say when each of the three decisions that must come
+before the first C proof of an inflate function is settled.

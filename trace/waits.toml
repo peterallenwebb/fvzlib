@@ -21,8 +21,8 @@ state = "closed"
 
 [[work]]
 name = "Milestone 2"
-what = "The inflate reference model, docs/design/milestone-2.md."
-state = "open"
+what = "The inflate reference model, docs/design/milestone-2.md.  Closed on 2026-12-19."
+state = "closed"
 
 [[work]]
 name = "the streaming model"

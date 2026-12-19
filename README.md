@@ -32,7 +32,7 @@ was done on which day is in [docs/history](docs/history/milestone-1.md).
 
 ## Status
 
-As of 2026-12-02.
+As of 2026-12-19.
 
 - **One of zlib's fifteen library source files is done: `adler32.c`.** Its
   five functions are proven memory safe, and proven to return what the
@@ -45,8 +45,8 @@ As of 2026-12-02.
   open, and the compiled library.
 - **Milestone 1 is closed,** with open items listed under
   [Milestone 1](#milestone-1-adler-32-end-to-end).
-  [Milestone 2](#milestone-2-the-inflate-reference-model) is specified and
-  begun. The Deflate format is written as a relation, traced to RFC 1951.
+  [Milestone 2](#milestone-2-the-inflate-reference-model) was closed on
+  2026-12-19, with open items listed under it. The Deflate format is written as a relation, traced to RFC 1951.
   There is a decoder, proven to decode exactly what the relation allows:
   it answers "decoded", with every byte used, for some bytes and some
   data when, and only when, the relation says those bytes are a stream
@@ -110,10 +110,11 @@ As of 2026-12-02.
   now a second definition beside the RFC's, and
   [a table](docs/design/deflate-differences.md) says where they differ.
   Each difference is proven real: there are bytes that one definition
-  takes and the other does not. The milestone is not closed.
+  takes and the other does not. The owner closed the milestone on
+  2026-12-19.
   [Where each of its eleven exit criteria stands](#where-each-exit-criterion-stands)
-  is set out below: eight are met as worded, and three are for the
-  owner to say.
+  is set out below: eleven are met as worded, three of them by the
+  owner's word on that day.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md), and
@@ -1390,7 +1391,8 @@ them up is among the [open decisions](#open-decisions).
 
 ### Milestone 2: the inflate reference model
 
-Specified and begun on 2026-12-02. Not closed. The specification is
+Specified and begun on 2026-12-02. Closed on 2026-12-19, by the owner's
+decision. The specification is
 [docs/design/milestone-2.md](docs/design/milestone-2.md), and this is a
 summary of it. What has been done so far is in
 [docs/history/milestone-2.md](docs/history/milestone-2.md). What went
@@ -1445,9 +1447,11 @@ made private first.** A doubtful case is held back.
 
 #### Where each exit criterion stands
 
-Written on 2026-12-07. The milestone is not closed, and closing it is the
-owner's decision. Work has been done on all eleven criteria. Eight are
-met as worded, and three are for the owner to say. Criteria 4, 6 and 10
+Written on 2026-12-07, and brought up to date on 2026-12-19, when the
+owner closed the milestone. Work has been done on all eleven criteria.
+Eleven are met as worded, three by the owner's word: criteria 7, 8 and 9
+were for the owner to say, and on 2026-12-19 the owner said that each is
+met. Criteria 4, 6 and 10
 were not met when this was first written, and were met later the same
 day.
 
@@ -1457,12 +1461,12 @@ day.
 | 2. An executable decoder | A decoder with four outcomes: decoded, invalid, incomplete, and needs a dictionary. Test vectors computed at build time. Not met if any outcome is left unspecified for some input. | Met. There is a decoder for each of the two readings, of raw Deflate and of the zlib stream. Each is a function that answers for every input, with three outcomes for raw Deflate and the fourth for the zlib stream, and the build computes test vectors for each. What the answers mean is proven: decoded as under criterion 3, invalid only if no stream begins with the bytes, incomplete for every beginning of a stream, and a dictionary exactly when the input is bytes that begin with a header that names one and the four bytes of its identifier. For bytes that begin no stream and end early, the decoder alone fixes whether the answer is invalid or incomplete. |
 | 3. A theorem that ties the two | In both directions, depending on no axiom. One direction alone is half met. | Met. `inflate_exactly_all`, `zlib_inflate_exactly_all`, `decode_zlib_exactly_all` and `decode_zlib_1_4_exactly_all`, one for each decoder. Each is an equivalence: the decoder answers decoded, with all the bytes used, exactly when the relation says the bytes are a stream for that data. The assumption audit finds no axiom under any of them. |
 | 4. The acceptance set of zlib 1.4 | The set, and a theorem stating exactly how it differs from the RFC's. Checked by the assumption audit, and by the table of differences with a ledger entry for each difference the manual does not document. Not met if a known difference is described in prose only. | Met. The set is a definition, zlib's reading in `DeflateZlib.v`. Four lemmas say exactly how its four fields differ from the RFC's, and for each there are bytes proven to be a stream under one reading and not under the other. The manual documents none of the four, and each has a ledger entry: [D0001](ledger/D0001-inflate-literal-code-of-end-of-block-only.md), [D0002](ledger/D0002-inflate-distance-code-lengths-all-zero.md), [D0003](ledger/D0003-inflate-more-than-30-distance-codes.md) and [D0004](ledger/D0004-inflate-length-code-284-as-258.md). What the words do not show: that zlib accepts exactly this set is evidence from the tests and not a proof. `common_is_both`, which says what streams the two readings share, was proven in one direction only until 2026-12-09, when `both_is_common` proved the other. |
-| 5. A specification of `uncompress` and `uncompress2` | Relations in Layer 2, with theorems that the specification can be met and that it fixes the result. | Met. `Uncompress.v`, 152 lines, has a relation for each function. `uncompress2_reference_meets_spec` and `uncompress_reference_meets_spec` show that each can be met. `uncompress2_spec_deterministic` shows that for a source that begins with a stream, a memory error aside, a call of `uncompress2` gives back one thing, as far as the specification speaks of it. The audit finds no axiom. For a source that begins with no stream the relation allows either of two errors. Two choices in it, reading notes Z3 and Z4, wait for the owner. |
+| 5. A specification of `uncompress` and `uncompress2` | Relations in Layer 2, with theorems that the specification can be met and that it fixes the result. | Met. `Uncompress.v`, 152 lines, has a relation for each function. `uncompress2_reference_meets_spec` and `uncompress_reference_meets_spec` show that each can be met. `uncompress2_spec_deterministic` shows that for a source that begins with a stream, a memory error aside, a call of `uncompress2` gives back one thing, as far as the specification speaks of it. The audit finds no axiom. For a source that begins with no stream the relation allows either of two errors. Two choices in it, reading notes Z3 and Z4, were put to the owner on 2026-12-19, who confirmed both as they are written. |
 | 6. Traceability | An entry for every sentence of section 3 of RFC 1951, section 2 of RFC 1950, and the manual's text for the two functions. No entry pending except for a stated later milestone. | Met. Every sentence has an entry, which the check enforces: 101 for RFC 1951, and 60 for RFC 1950 and the manual. Thirteen are pending, each for a later milestone that its note states: compression, or the streaming model with its preset dictionaries. Twelve of the 60 were added on 2026-12-09, beyond what the criterion asks: sections 1.4 and 1.5 of RFC 1950, and three passages of the manual that the specification leans on. Section 1 of RFC 1950 had been left out for a reason that was not true, and its sentence that a decompressor must take every stream that conforms had no entry. The last two that were pending for this milestone are done: the RFC's definition of a prefix code by a binary tree is written down in `PrefixTree.v`, the theorem `full_code_is_a_tree` ties it to the codes of the relation, and the RFC's example is a test vector. The theorem was proven in one direction then, from a full list of lengths to a tree. The other, `tree_lengths_are_full`, was proven on 2026-12-09. Since later that day each pending entry names what it waits for, and the check fails if that work is marked closed in `trace/waits.toml`. |
-| 7. A differential test in every full build | The fixed set, and the harness that runs it on three builds of zlib and on `puff`. No disagreement outside the table of differences, and no report from the checkers. | For the owner to say. By its words it is met: the set has inputs from each of the four sources named, 1851 of raw Deflate and 1109 of the zlib stream, and no decoder disagrees outside the table. What the words do not show: the streams of raw Deflate that zlib made are seventeen, the generator follows the rules as we read them, and no input is large. The largest is about 33,000 bytes. Since 2026-12-10 the extracted program also decodes a stored block of 65,535 bytes in every full build, which it could not do before its stack limit was raised. That input is outside the fixed set: Rocq's own decoder did not finish it in ten minutes, so nothing in Rocq is tied to it. |
-| 8. A campaign of at least ten million inputs | A recorded run: the count, the sources, the time, and every disagreement. Not met if the run is shorter, or a disagreement is unexplained. | For the owner to say. Ten million inputs were run, no input stopped a program of zlib's side, and no disagreement is unexplained. But 7,971,108 of them have different bytes, and the criterion does not say whether a repeat counts. The same inputs were run again on 2026-12-08, after the decoder's table of codes was changed, and gave the same counts. |
-| 9. Two checks on the test itself | Coverage of zlib's inflate code and the surviving mutants of the model, with a check that fails if a line is neither reached nor listed with a reason, or a survivor is unlisted. | For the owner to say. By its words it is met: of 1026 lines 709 are reached and 317 are listed, and all 101 surviving mutants are listed. What the words do not show: the reasons, and the arguments that 96 survivors are the same decoders, are our reading. And the check of the mutants is outside `make full`, since it takes about 45 minutes. Since 2026-12-09 a workflow runs it once a week, and its first run passed. |
-| 10. Every disagreement found, classified | Checked by the ledger. | Met. What was found is four places where zlib departs from the RFC as we read it, and each is a row of the table of differences and an entry of the ledger, D0001 to D0004. What the RFCs and the manual leave open is in the reading notes. No defect in zlib was found, so the ledger has no new finding. The entries record differences. They do not say whether zlib or the RFC is at fault, and nothing has been reported upstream. |
+| 7. A differential test in every full build | The fixed set, and the harness that runs it on three builds of zlib and on `puff`. No disagreement outside the table of differences, and no report from the checkers. | Met. The owner said so on 2026-12-19, "while recording it as a potential weakness to follow up on project completion". By its words it is met: the set has inputs from each of the four sources named, 1851 of raw Deflate and 1109 of the zlib stream, and no decoder disagrees outside the table. What the words do not show, which is that weakness: the streams of raw Deflate that zlib made are seventeen, the generator follows the rules as we read them, and no input is large. The largest is about 33,000 bytes. Since 2026-12-10 the extracted program also decodes a stored block of 65,535 bytes in every full build, which it could not do before its stack limit was raised. That input is outside the fixed set: Rocq's own decoder did not finish it in ten minutes, so nothing in Rocq is tied to it. |
+| 8. A campaign of at least ten million inputs | A recorded run: the count, the sources, the time, and every disagreement. Not met if the run is shorter, or a disagreement is unexplained. | Met. The owner said on 2026-12-19 that repeats count. Ten million inputs were run, no input stopped a program of zlib's side, and no disagreement is unexplained. But 7,971,108 of them have different bytes, and the criterion does not say whether a repeat counts. The same inputs were run again on 2026-12-08, after the decoder's table of codes was changed, and gave the same counts. |
+| 9. Two checks on the test itself | Coverage of zlib's inflate code and the surviving mutants of the model, with a check that fails if a line is neither reached nor listed with a reason, or a survivor is unlisted. | Met. The owner said so on 2026-12-19. By its words it is met: of 1026 lines 709 are reached and 317 are listed, and all 101 surviving mutants are listed. What the words do not show: the reasons, and the arguments that 96 survivors are the same decoders, are our reading. And the check of the mutants is outside `make full`, since it takes about 45 minutes. Since 2026-12-09 a workflow runs it once a week, and its first run passed. |
+| 10. Every disagreement found, classified | Checked by the ledger. | Met. What was found is four places where zlib departs from the RFC as we read it, and each is a row of the table of differences and an entry of the ledger, D0001 to D0004. What the RFCs and the manual leave open is in the reading notes. No defect in zlib was found, so the ledger has no new finding. The entries record differences. They do not say whether zlib or the RFC is at fault, and nothing has been reported upstream. On 2026-12-19 the owner decided that whether to report them is taken up after the specification is reviewed. |
 | 11. A review guide | It exists before the milestone closes. | Met. [The guide](docs/reviews/deflate-specification-guide.md) exists. No one has made the review. |
 
 #### How far its question is answered
@@ -1480,14 +1484,27 @@ day.
   tried. It is not a proof about zlib's C, which this milestone does not
   attempt.
 
-#### Open before it closes
+#### Open items
 
-1. **Criteria 7, 8 and 9 are for the owner to say.** For 8 the question
-   is whether an input that repeats another counts.
-2. **Two choices in the specification of `uncompress` wait for the
-   owner:** reading notes Z3 and Z4.
-3. **Whether to report the four differences to zlib's maintainers** is
-   not decided. The ledger entries D0001 to D0004 say that nothing has
+The first three were decisions for the owner, who made them on
+2026-12-19 and then closed the milestone. The others are carried
+forward.
+
+1. **Criteria 7, 8 and 9 were for the owner to say.** Closed on
+   2026-12-19: the owner said that each is met, and for 8 that repeats
+   count. Criterion 7 is met "while recording it as a potential
+   weakness to follow up on project completion". The weakness is what
+   the words of the criterion do not show: seventeen streams of raw
+   Deflate made by zlib, a generator that follows the rules as we read
+   them, and no large input. It is carried forward to the completion of
+   the project.
+2. **Two choices in the specification of `uncompress` waited for the
+   owner:** reading notes Z3 and Z4. Closed on 2026-12-19: the owner
+   confirmed both as they are written, with nothing added. The other
+   points that Z3 lists stay open in the reading note.
+3. **Whether to report the four differences to zlib's maintainers.**
+   Decided on 2026-12-19: it is taken up after the specification is
+   reviewed. The ledger entries D0001 to D0004 say that nothing has
    been sent.
 4. **Two theorems had no converse.** Closed on 2026-12-09, for both.
    The converse of `full_code_is_a_tree` is `tree_lengths_are_full`: the
@@ -1515,7 +1532,9 @@ day.
    2026-12-10, read the reasons for the lines of zlib that the test
    does not reach, and found none of them reachable. The same record
    has all of it. These are readings by the kind of model that wrote
-   the text. They are not the review, and this item stays open.
+   the text. They are not the review, and this item stays open. On
+   2026-12-19, closing the milestone, the owner set the review as due
+   before the specification of the next milestone is fixed.
 7. **The first campaign ran at half the speed of its pilot on the same
    inputs,** and that is not explained. The second, on 2026-12-08, kept
    the pace of its pilot and took 4 hours and 37 minutes where the
@@ -1530,8 +1549,10 @@ day.
    this says nothing of the others. And the kept inputs kill none of the
    101 mutants of the model that the fixed set lets live.
 
-No criterion is now unmet as it is worded. Items 1, 2 and 3 are
-decisions. The others would be carried forward.
+No criterion is unmet as it is worded, and the owner closed the
+milestone on 2026-12-19. Items 1, 2 and 3 were decisions, and are made.
+Items 5, 6 and 7 are carried forward, with the weakness under criterion
+7 and the question of item 3.
 
 ## Related work
 
