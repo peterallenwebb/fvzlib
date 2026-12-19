@@ -187,6 +187,8 @@ next.
   Nothing here relates it to `deflate_as` of the specification.
   `spikes/specstream` did that for one block, and it does not carry
   over without an argument over the specification's series of blocks.
+  A later spike makes that argument, in one direction: see
+  [spikes/specblocks](../specblocks/README.md).
 - **It rests on the assumed contract for `memcpy`** of
   `spikes/storedcopy`, which is unproven and unread, and which the
   axiom check does not show.

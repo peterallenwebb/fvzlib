@@ -4260,3 +4260,58 @@ Later again the same day, the decoder:
 - **The `full` run in CI took 62 minutes on the commit that added
   `spikes/storedblocks`.**
 - **No decision is made.**
+- **A spike restates the contract for several stored blocks in the
+  specification's words.** It is in `spikes/specblocks`, with its own
+  README. No definition and no proof of the record is changed.
+  - **Why.** The contract of `spikes/storedblocks` says its stream by a
+    list of blocks. The specification says a stream by rules over a
+    series of blocks, and nothing related the two for more than one
+    block.
+  - **A fact along the list joins them, in one direction.** The bytes
+    of a list of stored blocks are a Deflate stream of the
+    specification, under any reading, and stand for the data of the
+    blocks. It is stated for any output before the blocks, which is
+    what the specification's rule carries.
+  - **The contract.** `deflate stream data` or `zlib_deflate stream
+    data` holds, and `stream` is the bytes of a list of stored blocks.
+    Then `inflate`, called as in `spikes/storedblocks`, writes `data`
+    and answers `Z_STREAM_END`. Nothing is asked about what the blocks
+    hold.
+  - **The record's uniqueness theorems are used,** for the first time
+    in a contract about `inflate`: the stream stands for the data of
+    the blocks by the fact, and for nothing else by `deflate_unique`
+    or `zlib_deflate_unique`.
+  - **The contract follows from the one already proven,** by VST's rule
+    for a contract that asks more and promises less.
+  - **Two streams are shown to be Deflate streams of RFC 1951,** the
+    two examples of `spikes/storedblocks`.
+  - **It went through at the first trial, in both files.**
+  - **Four wrong versions were tried by hand, and all fail:** the
+    output as the data reversed; the list not asked to be of stored
+    blocks, on which only this derivation fails; the fact with the
+    data in the wrong order; and the bits of a block with the
+    complement before the length.
+  - **What is checked.** Nine results are printed for the axiom check:
+    seven on no axioms, and the derivation and the contract on the six
+    allowed. `make full` builds it. Its files take about half a
+    minute.
+  - **Recorded.** The README has a row for the spike.
+- **Limits of this spike.**
+  - **The stream is still named by the contract's own list.** The
+    specification has no word for "every block is stored".
+  - **One direction only.** A stream of the specification whose blocks
+    are all stored need not be one of the contract's: the contract
+    leaves out a block with no data.
+  - **Two readings, not any,** since uniqueness is proven for those
+    two.
+  - **It rests on what the earlier contract rests on:** the assumed
+    contract for `memcpy`, and the two transformations of which nothing
+    is proven.
+  - **The specification has been read only by its author,** and the
+    contract now leans on its theorems too.
+- **Beforehand it was said that the induction's statement was where it
+  would most likely stop, that the pieces for one block would serve,
+  and that it would take under 200 lines and under a minute.** It did
+  not stop. The pieces served. It is about 230 lines beside the
+  contract's statement, and half a minute.
+- **No decision is made.**
