@@ -8,8 +8,10 @@
 #               ../storedblocks from them, once with the places of the
 #               loop inside the proof and once with each place a lemma;
 #               prove a contract for lengths that do not agree the
-#               second way; say what each check cost; and check the
-#               axioms
+#               second way; take out the largest case, the one that
+#               reads the code lengths, and prove a lemma for each of
+#               two paths through it; say what each check cost; and
+#               check the axioms
 #   make clean  remove build products
 #
 # This builds ../storedblocks and ../badlengths first, and what they
@@ -34,7 +36,8 @@ FILES := Pieces State \
          JoinInside \
          BlocksInv BlocksPlace0 BlocksPlace1 BlocksPlace2 BlocksPlace3 \
          BlocksPlace4 JoinBlocks \
-         WrongSpec WrongPlace0 WrongPlace1 WrongPlace2 JoinWrong
+         WrongSpec WrongPlace0 WrongPlace1 WrongPlace2 JoinWrong \
+         Largest CleanupShort CodelensState CodelensNoInput CodelensNoEnd
 
 .PHONY: all clean
 all:

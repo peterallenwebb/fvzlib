@@ -8,6 +8,7 @@ Require Cleanup JoinInside.
 Require BlocksPlace0 BlocksPlace1 BlocksPlace2 BlocksPlace3 BlocksPlace4.
 Require JoinBlocks.
 Require WrongPlace0 WrongPlace1 WrongPlace2 JoinWrong.
+Require Largest CleanupShort CodelensNoInput CodelensNoEnd.
 
 (* the pieces are the function's *)
 Print Assumptions Pieces.split_body_is_the_body.
@@ -51,3 +52,11 @@ Print Assumptions WrongPlace2.wrong_place_2.
 Print Assumptions JoinInside.body_inflate_stored_blocks_in_pieces.
 Print Assumptions JoinBlocks.body_inflate_stored_blocks_by_places.
 Print Assumptions JoinWrong.body_inflate_wrong_lengths.
+
+(* the largest case: that it is the function's, and the lemmas for two
+   paths through it *)
+Print Assumptions Largest.run_codelens.
+Print Assumptions Largest.leave_copy_is_the_cleanup.
+Print Assumptions CleanupShort.cleanup_short.
+Print Assumptions CodelensNoInput.codelens_no_input.
+Print Assumptions CodelensNoEnd.codelens_no_end.

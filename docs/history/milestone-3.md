@@ -84,8 +84,10 @@ The questions the entries refer to by number are in the specification.
   and `spikes/badlengths`, so it is built after both, and takes about
   twelve minutes.
 - **Limits.**
-  - **Nine cases of 33, and the easy ones.** The cases done have at
-    most 240 statements. The largest not tried has 671.
+  - **Nine cases of 33, and the easy ones,** when the answer was
+    reported. The cases done had at most 240 statements, and the
+    largest not tried 671. Two paths through that one were tried later
+    the same day, as said below.
   - **The pieces fix much:** `flush` as `Z_FINISH`, no wrapper, no
     window. The cleanup lemma is for two modes and goes through the
     code once for each of eight paths. With more left free there are
@@ -98,4 +100,46 @@ The questions the entries refer to by number are in the specification.
   - **No one has read the contracts.** By the owner's decision the work
     stays in `spikes/` until they have been read.
   - **The measurements are of one machine on one day.**
+- **The answer was reported, and the largest case was tried the same
+  day.** It was put to the owner that the two criteria are met as
+  worded, that the yes rests on nine easy cases, and that the largest
+  case be tried before the question is judged answered. The owner said
+  to start.
+  - **What was said beforehand.** That it fits, at under 2 GB if the
+    cost grows as over the cases done. That the path where the input
+    runs out would show what is held with a piece of that size in the
+    goal. That it may stop at the state in that mode, which no spike
+    had described.
+  - **What was built.** The case that reads the code lengths, of 671
+    statements, is taken out of the function. A lemma is proven for
+    each of two paths through it, and one for the cleanup code in that
+    mode.
+  - **What was found.** Where no input is left the function returns
+    `Z_BUF_ERROR`: 25 seconds and 1.1 GB. Where the last length is
+    read and there is no end-of-block code, the case ends by a `break`
+    with the mode BAD: 53 seconds and 1.5 GB. The cleanup lemma takes
+    57 seconds and holds 1.5 GB.
+  - **The path named beforehand measures little.** It leaves the loop
+    at the first read, and the rest of the case is dropped at the first
+    step. The second path was added for that reason, without being
+    asked for. It goes once through the body of the loop and through
+    the code after it to the first error exit.
+  - **Nine wrong versions fail,** the slowest after 69 seconds. One is
+    false only where the length stored is at place 256.
+  - **What was so of what was said.** That it fits: so, for two paths.
+    What the first path would show: half so. The stop at the state:
+    not so. It stopped six times, each small, and the two lemmas were
+    proven in under an hour.
+  - **Limits.** Two paths, not the case. Neither goes through a repeat
+    code, another turn of the loop, or the calls that build the tables.
+    What a proof of the whole case holds is not known. The lemmas are
+    used in no contract, and nothing shows that a call can meet their
+    preconditions. The table is any table.
+  - **The build.** The spike now has 27 checks and takes about fifteen
+    minutes of the full check, which takes 55 here. No check holds more
+    than 2.4 GB.
+- **Whether question 1 is answered is the owner's to say.** Three
+  things wait on that: whether the error path as a second contract is
+  what the second criterion asked, what is done about the machine in
+  continuous integration, and the reading of the contracts.
 - **Questions 2, 3 and 7 are not begun.**

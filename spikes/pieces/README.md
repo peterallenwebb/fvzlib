@@ -6,7 +6,9 @@ Exploratory. Not part of `make check`. It is run by `make full`.
 
 This is question 1 of
 [Milestone 3](../../docs/design/milestone-3.md). It was given two days
-and took one.
+and took one. The largest case of the `switch` was tried later the same
+day, after the answer had been reported: see
+[The largest case](#the-largest-case).
 
 ## The question
 
@@ -32,9 +34,9 @@ things.
 **Yes to both. The second holds only where each place of the loop is a
 lemma too.**
 
-1. **No check holds more than 2.4 GB.** There are 22 checks. The
+1. **No check holds more than 2.4 GB.** There are 27 checks. The
    largest piece is the cleanup code, at 2.2 GB. The lemmas for the
-   cases hold under 1 GB each.
+   nine easy cases hold under 1 GB each.
 2. **The contract of `spikes/storedblocks` is proven again from the
    pieces,** by a check of 69 seconds and 1.6 GB. As one proof it takes
    445 seconds and 9.7 GB.
@@ -46,6 +48,11 @@ lemma too.**
    the joining proof, one place holds 1.6 GB and five hold 2.0 GB, and
    2.4 GB with its `Qed`. With each place a lemma, one place holds
    1450 MB and five hold 1455 MB, and 1.6 GB with its `Qed`.
+5. **Two paths through the largest case fit.** The case that reads the
+   code lengths has 671 statements, almost three times the largest of
+   the nine. A lemma for each of two paths through it is checked in
+   25 and 53 seconds, and holds 1.1 GB and 1.5 GB. They are two
+   paths, not the case.
 
 **The error path was added as a second contract, not into the first
 proof.** The stream of the first contract has no block with wrong
@@ -78,9 +85,17 @@ and 61 GB. `make` prints these lines.
 | `WrongSpec` | Wrong lengths: the contract and the invariant | 1 | 617 |
 | `WrongPlace0` to `WrongPlace2` | Wrong lengths: once round the loop from each place | 5 | 684 to 687 |
 | `JoinWrong` | Wrong lengths: the proof that names the three | 81 | 1411 |
+| `Largest` | The largest case, taken out of the function | 0 | 481 |
+| `CleanupShort` | The cleanup code where the input has run out, on two paths | 57 | 1522 |
+| `CodelensState` | The largest case: what it reads of the state | 4 | 682 |
+| `CodelensNoInput` | The largest case: no input is left | 25 | 1112 |
+| `CodelensNoEnd` | The largest case: the last code length, and no end-of-block code | 53 | 1514 |
 
-All 22 take 730 seconds, one after another. A file that holds more than
-5500 MB fails the build.
+The first 22 rows are from the build before the largest case was
+added, which took 730 seconds with its check of the axioms. The last
+five are from a build of all 27 later the same day. In the full check
+the 27 and the check of the axioms take 879 seconds, one after another.
+A file that holds more than 5500 MB fails the build.
 
 **How a joining proof grows.** These were measured by hand on versions
 with places left out, which are not kept. Only the last row is printed
@@ -162,9 +177,86 @@ code as the first contract does. Only the lemma for the case STORED is
 new, and it shares its first half with the other lemma for that case
 by copying.
 
-## Ten wrong versions fail
+## The largest case
 
-They were tried by hand and are not kept.
+**Tried after the answer was reported, at the owner's word.** The yes
+above rested on nine easy cases. The largest case not tried had 671
+statements against 240, and what one check holds for it was not known.
+
+**The case.** It is the case of mode 16198, CODELENS. It reads the code
+lengths of a block with its own codes, in a loop, and then builds the
+two tables by calls to `inflate_table`. `Largest.v` takes it out of the
+function as the nine were taken, and proves by computing that it runs
+on into the next case, and that the first copy of the cleanup code in
+it is the same statement as the others.
+
+**The state.** `CodelensState.v` adds to `loop_at` what the case reads:
+how many lengths are read, how many there are, the table that decodes
+them, the lengths read so far. The table is any table of the right
+type, somewhere in memory.
+
+**Two lemmas, each for one path.**
+
+- **No input is left** (`CodelensNoInput.v`). A length is still to be
+  read. The entry of the table for the bits held asks for more bits
+  than are held, and there is no input. The function returns
+  `Z_BUF_ERROR`, with the mode as it was and the local copies written
+  back. The lemma uses a lemma for the cleanup code in this mode
+  (`CleanupShort.v`), at the copy inside the case, by the same rule as
+  the others.
+- **The last length, and no end-of-block code**
+  (`CodelensNoEnd.v`). One length is still to be read. The bits held
+  are enough for the entry, and the entry is a length below 16. The
+  case drops the entry's bits and stores the length, and the loop
+  ends. The length at place 256 is 0, so the case stores the message,
+  sets the mode to BAD, and ends by a `break`.
+
+**What each goes through.** The first leaves the loop at the first
+read: the rest of the case is dropped at the first step and never gone
+through. So it measures little more than holding the piece. The second
+was added for that reason. It goes through the body of the loop once,
+with the three branches for the repeat codes in the goal until the test
+that passes them by, then through the loop's test again, and through
+the code after the loop to its first error exit.
+
+| | Statements | Seconds | MB at most |
+|---|---|---|---|
+| The largest of the nine cases, two lemmas (`CaseTypedo`) | 240 | 14 | 954 |
+| The largest case, no input left | 671 | 25 | 1112 |
+| The largest case, the last length | 671 | 53 | 1514 |
+| The cleanup code in this mode, two paths | 94 | 57 | 1522 |
+
+**They are used in no contract.** No proof here reaches this case: the
+two cases before it, TABLE and LENLENS, are not done. So nothing shows
+that a call can meet the precondition of either lemma.
+
+## Nineteen wrong versions fail
+
+Ten for the two contracts and their pieces, and nine for the largest
+case. They are not kept.
+
+**For the largest case.** Each was compiled with a limit of fifteen
+minutes. All nine failed, the slowest after 69 seconds.
+
+- A lemma that the function answers 0 where no input is left: what the
+  cleanup lemma returns is not what is claimed.
+- A lemma that the function leaves where the bits held are enough for
+  the entry: the branch that leaves cannot be taken.
+- A lemma that the mode is left as it was after the last length:
+  it cannot be closed.
+- A lemma given that the length at place 256 was 0 before the store,
+  not after it: the read of that place cannot be decided. This one is
+  false only where the length stored is at place 256.
+- A lemma that the entry's bits are not dropped: it cannot be closed.
+- A lemma that the loop ends where another length is still to be read:
+  the branch that ends it cannot be taken.
+- A cleanup lemma that answers -3: it cannot be closed.
+- A fact that the case runs on into another than the next: computing
+  does not give it.
+- A fact that the copy of the cleanup code is the whole case DONE:
+  computing does not give it.
+
+**For the two contracts and their pieces.** They were tried by hand.
 
 - A contract that answers `Z_BUF_ERROR`: the joining proof stops at its
   last step, where what the place lemma returns is to be the
@@ -188,7 +280,7 @@ They were tried by hand and are not kept.
 - A place lemma that says the loop is next at a place it does not
   reach: it stops where the state is to be the invariant's.
 
-None of the ten was only weaker than the right version.
+None of the nineteen was only weaker than the right version.
 
 ## What stood in the way
 
@@ -223,18 +315,47 @@ the rest were small.**
 It did not stop at the idea. Every stop was in how a rule, a statement
 or a step was written.
 
+**The largest case stopped six times, each small.** Its two lemmas
+were proven in under an hour.
+
+- **VST writes an entry of the table with other implicit arguments**
+  than the hypothesis about it has, so a rewrite with the hypothesis
+  found nothing. A tactic now finds the entry as VST writes it.
+- **A name given to the entry's place was put back** by VST's tactic
+  for entailments, which uses any equation it finds. The equation is
+  now cleared once it has been used.
+- **A tactic that read the three fields hid which read failed.** It
+  was written out until the reads went through.
+- **A test that is the last statement of the loop's body** is not taken
+  by the tactic for a test with code after it. An empty statement is
+  put after it.
+- **The rest were a scope and the form of a fact** about a shift that
+  was already in the form needed.
+
 ## Limits
 
-- **Nine cases of 33, and the easy ones.** The cases tried have from 1
-  to 240 statements. The largest case not tried has 671, and two more
-  have 326 and 280. What a lemma for one of those holds is not known.
+- **Ten cases of 33.** Nine are the easy ones, of 1 to 240 statements.
+  The tenth is the largest, of 671, and it is entered on two paths
+  only. Neither goes through a repeat code, a second turn of the loop
+  that reads another length, or the calls that build the tables. The
+  two next largest, of 326 and 280, are not tried.
+- **What a proof of the whole of the largest case holds is not known.**
+  A path costs what it goes through. A lemma for every turn of the
+  loop, with an invariant, was not tried, and the tables it builds are
+  question 4 of the milestone, which comes later.
+- **The lemmas for the largest case are used in no contract.** Nothing
+  shows that a call can meet their preconditions. The table is any
+  table: nothing ties it to what `inflate_table` builds. The two
+  lemmas copy their first steps as text.
 - **The pieces fix much.** `flush` is `Z_FINISH`, there is no wrapper
   and no window, and the stream's own fields do not change before the
   cleanup. A piece for the general case has more arguments and more
   paths.
 - **The cleanup lemma is for two modes,** DONE and BAD, with `flush` as
   `Z_FINISH`, no window, and some input read. It goes through the
-  code eight times, once for each path. The cleanup code has tests on
+  code eight times, once for each path. A second lemma is for the mode
+  CODELENS where all the input is read and nothing is written, on two
+  more paths. The cleanup code has tests on
   the window, on `flush` and on the mode that this fixes. With those
   free there are more paths, and whether one lemma for each path stays
   small enough is not known.
@@ -263,7 +384,7 @@ or a step was written.
 - **Nothing is said of termination.**
 - **The measurements are of one build on one machine.** Memory was
   within 2 percent between builds on the same day. Time varied more.
-- **It adds to the full check:** about twelve minutes, of which two are
+- **It adds to the full check:** about fifteen minutes, of which two are
   `JoinInside`, kept only for the comparison.
 - **One target and one configuration.**
 
@@ -287,12 +408,28 @@ or a step was written.
 - **Nothing was said of what cost the most time:** the two hours in a
   lemma that did not fit, and the two forms of the loop's body.
 
+Of the largest case, said before it was tried:
+
+- **That it fits, at under 2 GB if the cost grows as it did over the
+  cases done.** So, for the two paths: 1.1 GB and 1.5 GB.
+- **That the path where the input runs out would show what is held
+  with a piece of that size in the goal.** Half so. That path drops the
+  rest of the case at its first step. The second path was added to
+  carry more of the case through.
+- **That it may stop at the state in that mode, with the table in
+  memory, which no spike had described.** Not so. The state is seven
+  more things owned, and the one stop there was in how VST writes an
+  entry.
+
 ## What it means
 
 - **The cost of a check follows the size of the statement it goes
   through, not the size of the function.** A case of 100 to 240
   statements is checked in seconds and under 1 GB, inside a function
-  of 5049.
+  of 5049. A path through the case of 671 is checked in under a minute
+  and 1.5 GB.
+- **Two paths through a large case were each a check of its own.**
+  Whether every path of such a case can be, and its loop, is not shown.
 - **A proof of `inflate` can be a list of lemmas:** one for each case,
   one for each place of the loop, and a proof that names them and
   stays the same size.
@@ -316,7 +453,11 @@ or a step was written.
 | `JoinInside.v` | `body_inflate_stored_blocks_in_pieces` |
 | `BlocksInv.v`, `BlocksPlace0.v` to `BlocksPlace4.v`, `JoinBlocks.v` | The invariant by place, five place lemmas, and `body_inflate_stored_blocks_by_places` |
 | `WrongSpec.v`, `WrongPlace0.v` to `WrongPlace2.v`, `JoinWrong.v` | The second contract, its invariant, three place lemmas, and `body_inflate_wrong_lengths` |
-| `AxiomAudit.v` | Prints what 33 of the results rest on |
+| `Largest.v` | `case_codelens`, what runs from its mode, and that the copy of the cleanup code in it is `cleanup` |
+| `CleanupShort.v` | Two lemmas for the cleanup code in the mode CODELENS, and `cleanup_short` over them |
+| `CodelensState.v` | `lengths_at`, and the tactics that read an entry of the table |
+| `CodelensNoInput.v`, `CodelensNoEnd.v` | `codelens_no_input` and `codelens_no_end` |
+| `AxiomAudit.v` | Prints what 38 of the results rest on |
 | `Makefile` | Builds `spikes/storedblocks` and `spikes/badlengths`, then these files one at a time with the cost of each, and checks the axioms |
 
 The cost of each file is printed by `tools/compile_each.py`, which is
@@ -333,4 +474,4 @@ tools/in-container.sh make -C spikes/pieces
 
 It builds `spikes/storedblocks` and `spikes/badlengths` first, and what
 they depend on. `make full` builds each spike once: there this one
-takes about twelve minutes.
+takes about fifteen minutes.

@@ -119,7 +119,7 @@ As of 2026-12-19.
   was adopted on 2026-12-19 and begun the same day.** It asks whether
   the foundations of the C proofs of `inflate` hold. The first of its
   four questions, whether the proof can be checked in pieces, has an
-  answer of yes from a spike, which the owner has not yet read.
+  answer of yes from a spike, which the owner has not yet judged.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md), and
@@ -179,7 +179,7 @@ processors and 16 GB. Most of that is the spikes. They are built side by
 side where one does not read another. The proofs of five of them hold
 from 4.5 to 9.7 GB each, and a machine with under 30 GB builds those
 five one at a time. The spike of 2026-12-19, `spikes/pieces`, adds
-about twelve minutes of its own, which those two figures do not
+about fifteen minutes of its own, which those two figures do not
 include. The first run builds the container, which
 took about fifteen minutes on a 16-core machine and will take longer on a
 smaller one. See [The build environment](#the-build-environment-a-container)
@@ -1618,8 +1618,11 @@ owner decides.
   - **The error path was added as a second contract, not into the
     first proof.** Whether that is what the second criterion asked is
     for the owner to say.
-  - **It covers nine easy cases of 33.** What a lemma for one of the
-    large cases holds is not known.
+  - **It covers nine easy cases of 33, and two paths through the
+    largest.** A lemma for each of the two paths is checked in under a
+    minute and holds 1.1 GB and 1.5 GB. What a proof of the whole
+    of a large case holds is not known.
+  - **Whether the question is answered is for the owner to say.**
   - **The work stays in `spikes/`** until its contracts have been read.
 - **Questions 2, 3 and 7 are not begun.**
 
@@ -1749,4 +1752,4 @@ Small experiments that inform the decisions above.
 | A stream of several stored blocks | Run. See [spikes/storedblocks/README.md](spikes/storedblocks/README.md). | A contract is proven for one call that decodes a raw stream of any number of stored blocks, each not empty, with `flush` as `Z_FINISH`: `inflate` writes the data of all the blocks, in order, and answers `Z_STREAM_END`. The loop of the function goes round a number of times that depends on the stream, and its invariant says the stream is split around one block, with the blocks before it done. One case goes back: after a block that is not the last, the next header is read and the loop is at the lengths again. A byte is read at a place that is not fixed, and each array is split in three for the copy. The contract is in its own words, a list of blocks, and nothing relates it to the specification. It rests on the assumed contract for `memcpy` and on the two transformations, of which nothing is proven. |
 | A stream of stored blocks, in the specification's words | Run. See [spikes/specblocks/README.md](spikes/specblocks/README.md). | The contract for several stored blocks is restated with the specification's `deflate`: for a Deflate stream that stands for some data, under the reading of RFC 1951 or under zlib's, and that is the bytes of a list of stored blocks, `inflate` writes that data and answers `Z_STREAM_END`. A fact along the list shows that the bytes of such a list are a Deflate stream, under any reading, and stand for the data of the blocks; that they stand for nothing else is by the record's uniqueness theorems, used here for the first time in a contract about `inflate`. The contract follows from the one already proven. That the stream is one of stored blocks is still said by the contract's own list, since the specification has no word for it, and only one direction is shown. It rests on the assumed contract for `memcpy` and on the two transformations, of which nothing is proven. |
 | A stored block whose lengths do not agree | Run. See [spikes/badlengths/README.md](spikes/badlengths/README.md). | A contract is proven for a call that `inflate` rejects: the header of a stored block, last or not, and four bytes whose two numbers do not add up to 65535. `inflate` reads the five bytes, stores a pointer to the program's message, sets the mode to BAD and answers `Z_DATA_ERROR`, for any `flush`. It is the first error path gone through, and the first contract that names a global of the program. A fact in pure Rocq shows that such bytes are no Deflate stream of the specification, under any reading, whatever follows them, and one contract says both. It is one error and one kind of bytes: it does not say that `inflate` rejects all that the specification rejects. It rests on the two transformations, of which nothing is proven, and not on the assumed contract for `memcpy`. |
-| The proof of `inflate`, checked in pieces | Run. See [spikes/pieces/README.md](spikes/pieces/README.md). | Question 1 of Milestone 3. The cases of the `switch` of `inflate` and its cleanup code are taken out of the function by Rocq, and a lemma is proven for each of nine cases and for the cleanup code, each checked alone. The contract for several stored blocks is proven again from them, by a check of 69 seconds and 1.6 GB, against 445 seconds and 9.7 GB as one proof. No check holds more than 2.4 GB. A second contract, for lengths that do not agree, is proven from the same pieces and one new lemma, and the largest check stays the same. A proof that joins the pieces grows with the places of the loop it joins, unless each place is a lemma too: then five places hold 5 MB more than one. The error path was added as a second contract, not into the first proof. Nine easy cases of 33 are done, and the largest case not tried has almost three times the statements of the largest tried. It rests on the assumed contract for `memcpy` and on two transformations of which nothing is proven. |
+| The proof of `inflate`, checked in pieces | Run. See [spikes/pieces/README.md](spikes/pieces/README.md). | Question 1 of Milestone 3. The cases of the `switch` of `inflate` and its cleanup code are taken out of the function by Rocq, and a lemma is proven for each of nine cases and for the cleanup code, each checked alone. The contract for several stored blocks is proven again from them, by a check of 69 seconds and 1.6 GB, against 445 seconds and 9.7 GB as one proof. No check holds more than 2.4 GB. A second contract, for lengths that do not agree, is proven from the same pieces and one new lemma, and the largest check stays the same. A proof that joins the pieces grows with the places of the loop it joins, unless each place is a lemma too: then five places hold 5 MB more than one. The error path was added as a second contract, not into the first proof. Nine easy cases of 33 are done. The largest case, which reads the code lengths and has almost three times the statements of the largest of the nine, is entered on two paths: a lemma for each is checked in under a minute and holds 1.1 GB and 1.5 GB. They are used in no contract, and what a proof of the whole of that case holds is not known. It rests on the assumed contract for `memcpy` and on two transformations of which nothing is proven. |
