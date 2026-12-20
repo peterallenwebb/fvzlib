@@ -1,0 +1,336 @@
+# Spike: the proof of `inflate`, checked in pieces
+
+Run on 2026-12-19 on the project's first target, x86-64 Linux, in the
+toolchain container, with Rocq 9.2.0, CompCert 3.18 and VST 2.17.
+Exploratory. Not part of `make check`. It is run by `make full`.
+
+This is question 1 of
+[Milestone 3](../../docs/design/milestone-3.md). It was given two days
+and took one.
+
+## The question
+
+`spikes/storedblocks` proves a contract for `inflate` over five easy
+cases of its `switch`. The check takes about seven minutes and holds
+9.7 GB. The function has 33 cases, and most are harder. A proof of the
+whole function as one check does not fit a machine.
+
+The question was whether the proof can be checked in pieces: a lemma
+for each case of the `switch` and one for the cleanup code, each
+checked alone, and the contract proven from them.
+
+**What counts as yes was set by the owner beforehand.** Both of two
+things.
+
+1. No one check holds more than 5.5 GB.
+2. The largest check does not grow when a case is added: the error
+   path of `spikes/badlengths` is added in pieces, and the measurement
+   is made again.
+
+## The answer
+
+**Yes to both. The second holds only where each place of the loop is a
+lemma too.**
+
+1. **No check holds more than 2.4 GB.** There are 22 checks. The
+   largest piece is the cleanup code, at 2.2 GB. The lemmas for the
+   cases hold under 1 GB each.
+2. **The contract of `spikes/storedblocks` is proven again from the
+   pieces,** by a check of 69 seconds and 1.6 GB. As one proof it takes
+   445 seconds and 9.7 GB.
+3. **With the error path added, the largest check is the same.** A
+   contract for lengths that do not agree is proven from the same
+   pieces and one new lemma. Its new checks hold 0.6 to 1.4 GB.
+4. **A proof that joins the pieces grows with the places it joins,
+   unless each place is a lemma.** With the places of the loop inside
+   the joining proof, one place holds 1.6 GB and five hold 2.0 GB, and
+   2.4 GB with its `Qed`. With each place a lemma, one place holds
+   1450 MB and five hold 1455 MB, and 1.6 GB with its `Qed`.
+
+**The error path was added as a second contract, not into the first
+proof.** The stream of the first contract has no block with wrong
+lengths, so that proof never passes the error path. Whether that is
+what the second criterion asked is for the owner to say.
+
+**It rests, as before, on a contract for `memcpy` that is assumed,** and
+on two transformations of which nothing is proven.
+
+## What each check cost
+
+From one build of this directory alone, on a machine with 16 processors
+and 61 GB. `make` prints these lines.
+
+| Check | Contents | Seconds | MB at most |
+|---|---|---|---|
+| `Pieces` | The cases and the cleanup code, taken out of the function | 2 | 516 |
+| `State` | The state at a case, and the rules for using a piece | 1 | 616 |
+| `CaseType` | Case TYPE | 3 | 636 |
+| `CaseTypedo` | Case TYPEDO: a stored header read, and the last block done | 14 | 954 |
+| `CaseStored` | Case STORED, lengths that agree | 14 | 919 |
+| `CaseStoredBad` | Case STORED, lengths that do not agree | 16 | 924 |
+| `CaseCopy` | Cases COPY_ and COPY | 11 | 906 |
+| `CaseCheck` | Cases CHECK and LENGTH | 6 | 715 |
+| `Cleanup` | The cleanup code, on eight paths | 232 | 2182 |
+| `JoinInside` | Stored blocks: the places inside the joining proof | 125 | 2353 |
+| `BlocksInv` | Stored blocks: the invariant by place | 1 | 615 |
+| `BlocksPlace0` to `BlocksPlace4` | Stored blocks: once round the loop from each place | 6 to 10 | 702 to 813 |
+| `JoinBlocks` | Stored blocks: the proof that names the five | 69 | 1622 |
+| `WrongSpec` | Wrong lengths: the contract and the invariant | 1 | 617 |
+| `WrongPlace0` to `WrongPlace2` | Wrong lengths: once round the loop from each place | 5 | 684 to 687 |
+| `JoinWrong` | Wrong lengths: the proof that names the three | 81 | 1411 |
+
+All 22 take 730 seconds, one after another. A file that holds more than
+5500 MB fails the build.
+
+**How a joining proof grows.** These were measured by hand on versions
+with places left out, which are not kept. Only the last row is printed
+by the build.
+
+| Stored blocks | Places inside, MB | Each place a lemma, MB |
+|---|---|---|
+| The code before the loop only | 1201 | 1201 |
+| With one place | 1629 to 1655 | 1450 |
+| With three places | not measured | 1450 |
+| With five places | 2018 | 1455 |
+| With five places and `Qed` | 2353 | 1622 |
+
+For the second contract: 1309 MB for the code before the loop, 1364 MB
+with its three place lemmas, 1411 MB with `Qed`. With the places
+inside, measured by hand, it held 1775 MB with `Qed`.
+
+## How a piece is made
+
+**A piece is a statement that Rocq takes out of the function.** No
+statement is copied by hand.
+
+- `Pieces.v` computes the cases of the `switch` over the mode from the
+  body of `f_inflate_split`, and gives nine of them names. The cleanup
+  code is what is left of the case DONE after it sets the answer.
+- A fact for each case says what runs when the mode is that case: the
+  case, then the cases after it. A case that does not end by a `break`
+  or a `return` runs on into the next. Each fact is proven by
+  computing.
+
+**A lemma about a piece says how the piece can end.** There are four
+ways: by running on, by a `break`, by a `continue`, by a `return`. The
+lemma gives the state for each, and "never" for those the case does not
+take.
+
+- The state is one definition, `loop_at`: what the variables of
+  `inflate` hold and what memory is owned. What does not change on
+  these paths is fixed, and what does is an argument.
+- The lemma is proven in the context of the whole function, so it can
+  be used inside a proof about the function.
+
+**A piece is used by one rule.** `use_piece` takes the lemma for a
+case and the code that follows the case. The state before has to give
+the lemma's. Each way of ending has to give what is asked there.
+
+**The `switch` is taken by a rule of its own.** VST's tactic for a
+`switch` makes a goal for each of the 33 cases, and each carries the
+rest of the function. `switch_runs` takes the one case the mode names.
+
+**A place of the loop is a lemma about the whole body of the loop.**
+From the state of the invariant at one place, once round the loop ends
+in the invariant again, or returns what the contract says. The joining
+proof goes through the code before the loop, gives the loop its
+invariant, and names a lemma for each place.
+
+## The two contracts
+
+**Stored blocks.** The contract of `spikes/storedblocks`, as it is
+there, proven twice: with the places inside the joining proof
+(`JoinInside.v`) and with each place a lemma (`JoinBlocks.v`).
+
+**Wrong lengths.** New here, and less general than the contract of
+`spikes/badlengths`.
+
+- **Before.** The input is the header byte of a stored block, last or
+  not, four bytes whose two numbers do not add up to 65535, and any
+  bytes after. The mode is TYPE, no bits are held, there is no window
+  and no wrapper. The argument `flush` is `Z_FINISH`.
+- **After.** The function answers `Z_DATA_ERROR`. Five bytes are
+  counted as read and none as written. The mode is BAD, the message is
+  the program's string, and the bit buffer holds the 32 bits of the
+  two numbers.
+- **What is less general.** In `spikes/badlengths` the arguments
+  `flush` and `wrap` are any values. Here they are `Z_FINISH` and 0,
+  because the pieces fix them.
+
+It uses the lemma for the case TYPEDO and the lemma for the cleanup
+code as the first contract does. Only the lemma for the case STORED is
+new, and it shares its first half with the other lemma for that case
+by copying.
+
+## Ten wrong versions fail
+
+They were tried by hand and are not kept.
+
+- A contract that answers `Z_BUF_ERROR`: the joining proof stops at its
+  last step, where what the place lemma returns is to be the
+  contract's.
+- A contract that counts four bytes as read: the lemma for the last
+  place cannot be closed.
+- A place lemma that takes the `switch` to the case STORED while the
+  mode is TYPEDO: it stops there.
+- A place lemma that uses the lemma for the case TYPEDO on the case
+  STORED: the lemma is about another statement and does not apply.
+- A lemma for the case STORED that says the mode is set to DONE: it
+  cannot be closed.
+- A cleanup lemma that says the function returns 0 where the answer
+  was 1: it cannot be closed.
+- A fact that the case TYPE runs on into the case STORED: computing
+  does not give it.
+- A place lemma that uses the lemma for lengths that agree, given that
+  they do not: it is refused.
+- A joining proof that gives one place the lemma for another: the
+  lemma does not apply. It failed in 94 seconds.
+- A place lemma that says the loop is next at a place it does not
+  reach: it stops where the state is to be the invariant's.
+
+None of the ten was only weaker than the right version.
+
+## What stood in the way
+
+**It stopped more than twenty times. One stop took over two hours, and
+the rest were small.**
+
+- **A wrong lemma tried before the right one ran for over two hours.**
+  The proof that joins the eight cleanup lemmas tried each in turn
+  until one fitted. Where a lemma does not fit, Rocq unfolds both
+  statements and compares them at length. The process was stopped by
+  hand, and how long one such failure takes was not measured. The
+  proof now names the lemma for each case.
+- **The cleanup code as one lemma held 4.7 GB** at its `Qed`, with its
+  eight paths in one proof. As eight lemmas it holds 2.2 GB.
+- **The body of the function as VST keeps it is half evaluated.** The
+  first search for the `switch` found nothing. The pieces are taken
+  from the body evaluated as VST's own first step evaluates it, and
+  one fact says the two are the same.
+- **The loop's body begins with an empty statement.** VST drops it and
+  puts one at the end before it shows the body. The first place lemmas
+  were about one form and the joining proof had the other, and the
+  mismatch was found only by comparing the parts one by one. One rule
+  now relates the two forms.
+- **The case TYPE runs on into TYPEDO with the mode still TYPE.** The
+  lemmas for TYPEDO first fixed the mode. It is now an argument.
+- **The rest were names and forms:** four names that are words of
+  VST's or already in use, a notation that needed an import, two scopes,
+  a fact about the lengths written two ways, a bound the cleanup code
+  needs so that an addition does not overflow, and a return condition
+  that VST's tactic for entailments does not take.
+
+It did not stop at the idea. Every stop was in how a rule, a statement
+or a step was written.
+
+## Limits
+
+- **Nine cases of 33, and the easy ones.** The cases tried have from 1
+  to 240 statements. The largest case not tried has 671, and two more
+  have 326 and 280. What a lemma for one of those holds is not known.
+- **The pieces fix much.** `flush` is `Z_FINISH`, there is no wrapper
+  and no window, and the stream's own fields do not change before the
+  cleanup. A piece for the general case has more arguments and more
+  paths.
+- **The cleanup lemma is for two modes,** DONE and BAD, with `flush` as
+  `Z_FINISH`, no window, and some input read. It goes through the
+  code eight times, once for each path. The cleanup code has tests on
+  the window, on `flush` and on the mode that this fixes. With those
+  free there are more paths, and whether one lemma for each path stays
+  small enough is not known.
+- **The error path is a second contract.** One proof that passes both
+  the good blocks and a bad one was not made. It needs new facts about
+  a stream that ends in a bad block.
+- **With `Qed`, a joining proof was measured at one size only.** The
+  figures for one, three and five places are without `Qed`.
+- **The code before the loop is not a piece.** Each joining proof goes
+  through it, at 1.2 to 1.3 GB and about a minute. It could be a lemma.
+- **The steps of a case are still copied.** The two lemmas for the
+  case STORED share their first half as text. The steps are also in
+  `spikes/storedblocks` and the spikes before it.
+- **It rests on the assumed contract for `memcpy`** of
+  `spikes/storedcopy`, which is unproven and unread, and which the
+  axiom check does not show.
+- **It rests on two transformations of which nothing is proven:** the
+  removal of jumps and the split of the structure copies. The pieces
+  are pieces of the transformed function. With the jumps removed, the
+  cleanup code is in the function 37 times, and one lemma serves every
+  copy because the copies are the same statement.
+- **The contracts are ours, and no one has read them.** Nothing shows
+  that the precondition of the second can be met, beyond the wrong
+  versions that failed. Its input is a list of numbers, and the
+  precondition is met only where each is a byte.
+- **Nothing is said of termination.**
+- **The measurements are of one build on one machine.** Memory was
+  within 2 percent between builds on the same day. Time varied more.
+- **It adds to the full check:** about twelve minutes, of which two are
+  `JoinInside`, kept only for the comparison.
+- **One target and one configuration.**
+
+## What was said beforehand
+
+- **A yes on the first criterion.** So: 2.4 GB against 5.5 GB.
+- **Less sure of the second, and about two in three that both hold.**
+  Both hold, the second not as first built. With the places inside the
+  joining proof it grew by about 100 MB a place.
+- **That it would be hard to say a case as a lemma: to name the piece
+  without copying it by hand, and to say where the case leaves to.**
+  Half so. Naming the piece stopped once, on the half-evaluated body.
+  Saying where a case leaves to did not stop: four ways of ending, each
+  with a state.
+- **That cases that fall through would be hard.** Not so. The fact
+  that one case runs on into the next is proven by computing. One stop
+  came from it: the mode that TYPEDO is entered with.
+- **That the check that joins the pieces still handles the whole
+  function and may hold as much as the proof does now.** Not so: 1.6 GB
+  against 9.7 GB. It grew with its places until they were made lemmas.
+- **Nothing was said of what cost the most time:** the two hours in a
+  lemma that did not fit, and the two forms of the loop's body.
+
+## What it means
+
+- **The cost of a check follows the size of the statement it goes
+  through, not the size of the function.** A case of 100 to 240
+  statements is checked in seconds and under 1 GB, inside a function
+  of 5049.
+- **A proof of `inflate` can be a list of lemmas:** one for each case,
+  one for each place of the loop, and a proof that names them and
+  stays the same size.
+- **A wrong lemma has to fail fast.** A proof that tries lemmas until
+  one fits can run for hours. Every use here names its lemma.
+- **A case can be worked on alone,** in seconds. In
+  `spikes/storedblocks` a trial of one case took two minutes.
+- **The machine in continuous integration holds every check here** with
+  room to spare. The owner's decision of 2026-12-19 left that machine
+  as it is until this question was answered.
+- **No decision is made here.**
+
+## Files
+
+| File | Contents |
+|---|---|
+| `Pieces.v` | `mode_cases`, the nine cases, `cleanup`, `loop_body`, and what runs from each mode |
+| `State.v` | `loop_at`, `returned`, the rules `use_piece`, `use_returning_piece`, `use_whole`, `use_returning_whole`, `once_round`, `switch_runs` and `with_gvars`, and the tactics |
+| `CaseType.v` to `CaseCheck.v` | Eleven lemmas for nine cases |
+| `Cleanup.v` | Eight lemmas for the paths of the cleanup code, and `cleanup_returns` over them |
+| `JoinInside.v` | `body_inflate_stored_blocks_in_pieces` |
+| `BlocksInv.v`, `BlocksPlace0.v` to `BlocksPlace4.v`, `JoinBlocks.v` | The invariant by place, five place lemmas, and `body_inflate_stored_blocks_by_places` |
+| `WrongSpec.v`, `WrongPlace0.v` to `WrongPlace2.v`, `JoinWrong.v` | The second contract, its invariant, three place lemmas, and `body_inflate_wrong_lengths` |
+| `AxiomAudit.v` | Prints what 33 of the results rest on |
+| `Makefile` | Builds `spikes/storedblocks` and `spikes/badlengths`, then these files one at a time with the cost of each, and checks the axioms |
+
+The cost of each file is printed by `tools/compile_each.py`, which is
+new with this spike.
+
+## Building
+
+`make check` at the top of the repository first, for the patched zlib
+tree. Then, in the toolchain container:
+
+```bash
+tools/in-container.sh make -C spikes/pieces
+```
+
+It builds `spikes/storedblocks` and `spikes/badlengths` first, and what
+they depend on. `make full` builds each spike once: there this one
+takes about twelve minutes.
