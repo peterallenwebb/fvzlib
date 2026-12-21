@@ -1,0 +1,1396 @@
+# What the verifier makes of the fourteen source files of zlib that have
+# no proof.  Question 2 of Milestone 3.  audit/survey/README.md says what
+# it means and what it does not show.
+#
+# tools/check_survey.py finds all of this afresh in every full build, and
+# fails unless this file says exactly what it finds.  The entries for the
+# probes, for what is called from outside zlib and for the functions are
+# written by `tools/check_survey.py --write`.  The notes are written by
+# hand.
+#
+# A function has
+#   start       "starts": VST's start accepts it, with a contract that
+#               says nothing.  "refused": it does not, and `reason` says
+#               why
+#   statements  the statements of the Clight that clightgen gives for it
+#   loops       the loops among them
+# and then each count of audit/survey/Counts.v that is not zero:
+#   jumps, labels          a goto, and a label
+#   copies                 a statement that copies a structure
+#   union_members          a member of a union read or written
+#   pointers_ordered       two pointers compared by <, >, <= or >=
+#   pointers_subtracted    one pointer subtracted from another
+#   casts_to_wider         a pointer to numbers made into a pointer to
+#                          wider numbers
+#   casts_to_narrower      the same, to narrower numbers
+#   pointers_to_numbers    a pointer made into a number
+#   numbers_to_pointers    a number that is not a constant made into a
+#                          pointer
+#   pointer_calls          a call through a pointer to a function
+#   builtins               a statement that is a compiler builtin
+#   addressed_locals       local variables whose address is taken
+#   calls_outside_zlib     the functions it calls that zlib does not
+#                          define
+
+# ---- lines of zlib's source that bear on memory that is read before it
+# ---- is written.  No count finds this.
+
+[[note]]
+file = "deflate.c"
+line = 1470
+words = "Therefore uninitialized memory will be accessed"
+
+[[note]]
+file = "deflate.c"
+line = 341
+words = "written, then zero those bytes in order to avoid memory check reports"
+
+# ---- what VST does with the smallest example of each construct:
+# ---- audit/survey/Probe.v
+
+[[probe]]
+says = "union read by the member written: proven"
+
+[[probe]]
+says = "union read by the other member: no value"
+
+[[probe]]
+says = "bytes read as a word: refused"
+
+[[probe]]
+says = "first byte of a number: refused"
+
+[[probe]]
+says = "pointer masked as a number: asks that it be null"
+
+[[probe]]
+says = "pointers compared for order: asks that they be in one object"
+
+# ---- the functions called that zlib does not define
+
+[[outside]]
+name = "__builtin_va_start"
+calls = 1
+files = ["gzwrite.c"]
+variadic = false
+
+[[outside]]
+name = "__errno_location"
+calls = 13
+files = ["gzread.c", "gzwrite.c"]
+variadic = false
+
+[[outside]]
+name = "calloc"
+calls = 1
+files = ["zutil.c"]
+variadic = false
+
+[[outside]]
+name = "close"
+calls = 2
+files = ["gzread.c", "gzwrite.c"]
+variadic = false
+
+[[outside]]
+name = "fcntl"
+calls = 2
+files = ["gzlib.c"]
+variadic = true
+
+[[outside]]
+name = "free"
+calls = 25
+files = ["gzlib.c", "gzread.c", "gzwrite.c", "zutil.c"]
+variadic = false
+
+[[outside]]
+name = "lseek64"
+calls = 5
+files = ["gzlib.c"]
+variadic = false
+
+[[outside]]
+name = "malloc"
+calls = 9
+files = ["gzlib.c", "gzread.c", "gzwrite.c", "zutil.c"]
+variadic = false
+
+[[outside]]
+name = "memchr"
+calls = 1
+files = ["gzread.c"]
+variadic = false
+
+[[outside]]
+name = "memcpy"
+calls = 34
+files = ["deflate.c", "gzread.c", "gzwrite.c", "infback.c", "inflate.c", "trees.c"]
+variadic = false
+
+[[outside]]
+name = "memmove"
+calls = 1
+files = ["gzwrite.c"]
+variadic = false
+
+[[outside]]
+name = "memset"
+calls = 10
+files = ["deflate.c", "gzwrite.c", "inflate.c"]
+variadic = false
+
+[[outside]]
+name = "open"
+calls = 1
+files = ["gzlib.c"]
+variadic = true
+
+[[outside]]
+name = "read"
+calls = 1
+files = ["gzread.c"]
+variadic = false
+
+[[outside]]
+name = "snprintf"
+calls = 3
+files = ["gzlib.c"]
+variadic = true
+
+[[outside]]
+name = "strerror"
+calls = 4
+files = ["gzread.c", "gzwrite.c"]
+variadic = false
+
+[[outside]]
+name = "strlen"
+calls = 6
+files = ["gzlib.c", "gzwrite.c"]
+variadic = false
+
+[[outside]]
+name = "vsnprintf"
+calls = 1
+files = ["gzwrite.c"]
+variadic = false
+
+[[outside]]
+name = "write"
+calls = 2
+files = ["gzwrite.c"]
+variadic = false
+
+# ---- the functions of the fourteen files, in the order of each file
+
+[[function]]
+file = "compress.c"
+name = "compress2_z"
+start = "starts"
+statements = 65
+loops = 1
+pointers_subtracted = 1
+addressed_locals = 1
+
+[[function]]
+file = "compress.c"
+name = "compress2"
+start = "starts"
+statements = 7
+loops = 0
+addressed_locals = 1
+
+[[function]]
+file = "compress.c"
+name = "compress_z"
+start = "starts"
+statements = 2
+loops = 0
+
+[[function]]
+file = "compress.c"
+name = "compress"
+start = "starts"
+statements = 2
+loops = 0
+
+[[function]]
+file = "compress.c"
+name = "compressBound_z"
+start = "starts"
+statements = 5
+loops = 0
+
+[[function]]
+file = "compress.c"
+name = "compressBound"
+start = "starts"
+statements = 6
+loops = 0
+
+[[function]]
+file = "crc32.c"
+name = "byte_swap"
+start = "starts"
+statements = 1
+loops = 0
+
+[[function]]
+file = "crc32.c"
+name = "multmodp"
+start = "starts"
+statements = 17
+loops = 1
+
+[[function]]
+file = "crc32.c"
+name = "x2nmodp"
+start = "starts"
+statements = 14
+loops = 1
+
+[[function]]
+file = "crc32.c"
+name = "get_crc_table"
+start = "starts"
+statements = 1
+loops = 0
+
+[[function]]
+file = "crc32.c"
+name = "crc_word"
+start = "starts"
+statements = 9
+loops = 1
+
+[[function]]
+file = "crc32.c"
+name = "crc_word_big"
+start = "starts"
+statements = 9
+loops = 1
+
+[[function]]
+file = "crc32.c"
+name = "crc32_z"
+start = "starts"
+statements = 208
+loops = 7
+casts_to_wider = 1
+casts_to_narrower = 2
+pointers_to_numbers = 1
+addressed_locals = 1
+
+[[function]]
+file = "crc32.c"
+name = "crc32"
+start = "starts"
+statements = 2
+loops = 0
+
+[[function]]
+file = "crc32.c"
+name = "crc32_combine_gen64"
+start = "starts"
+statements = 5
+loops = 0
+
+[[function]]
+file = "crc32.c"
+name = "crc32_combine_gen"
+start = "starts"
+statements = 2
+loops = 0
+
+[[function]]
+file = "crc32.c"
+name = "crc32_combine_op"
+start = "starts"
+statements = 5
+loops = 0
+
+[[function]]
+file = "crc32.c"
+name = "crc32_combine64"
+start = "starts"
+statements = 3
+loops = 0
+
+[[function]]
+file = "crc32.c"
+name = "crc32_combine"
+start = "starts"
+statements = 2
+loops = 0
+
+[[function]]
+file = "deflate.c"
+name = "slide_hash"
+start = "starts"
+statements = 34
+loops = 2
+
+[[function]]
+file = "deflate.c"
+name = "read_buf"
+start = "starts"
+statements = 29
+loops = 0
+calls_outside_zlib = ["memcpy"]
+
+[[function]]
+file = "deflate.c"
+name = "fill_window"
+start = "starts"
+statements = 143
+loops = 2
+calls_outside_zlib = ["memcpy", "memset"]
+
+[[function]]
+file = "deflate.c"
+name = "deflateInit_"
+start = "starts"
+statements = 2
+loops = 0
+
+[[function]]
+file = "deflate.c"
+name = "deflateInit2_"
+start = "starts"
+statements = 158
+loops = 0
+pointer_calls = 5
+calls_outside_zlib = ["memset"]
+
+[[function]]
+file = "deflate.c"
+name = "deflateStateCheck"
+start = "starts"
+statements = 52
+loops = 0
+
+[[function]]
+file = "deflate.c"
+name = "deflateSetDictionary"
+start = "starts"
+statements = 112
+loops = 3
+calls_outside_zlib = ["memset"]
+
+[[function]]
+file = "deflate.c"
+name = "deflateGetDictionary"
+start = "starts"
+statements = 25
+loops = 0
+calls_outside_zlib = ["memcpy"]
+
+[[function]]
+file = "deflate.c"
+name = "deflateResetKeep"
+start = "starts"
+statements = 49
+loops = 0
+
+[[function]]
+file = "deflate.c"
+name = "lm_init"
+start = "starts"
+statements = 33
+loops = 1
+calls_outside_zlib = ["memset"]
+
+[[function]]
+file = "deflate.c"
+name = "deflateReset"
+start = "starts"
+statements = 7
+loops = 0
+
+[[function]]
+file = "deflate.c"
+name = "deflateSetHeader"
+start = "starts"
+statements = 12
+loops = 0
+
+[[function]]
+file = "deflate.c"
+name = "deflatePending"
+start = "starts"
+statements = 22
+loops = 0
+
+[[function]]
+file = "deflate.c"
+name = "deflateUsed"
+start = "starts"
+statements = 10
+loops = 0
+
+[[function]]
+file = "deflate.c"
+name = "deflatePrime"
+start = "starts"
+statements = 58
+loops = 2
+
+[[function]]
+file = "deflate.c"
+name = "deflateParams"
+start = "starts"
+statements = 82
+loops = 1
+calls_outside_zlib = ["memset"]
+
+[[function]]
+file = "deflate.c"
+name = "deflateTune"
+start = "starts"
+statements = 10
+loops = 0
+
+[[function]]
+file = "deflate.c"
+name = "deflateBound_z"
+start = "starts"
+statements = 103
+loops = 2
+
+[[function]]
+file = "deflate.c"
+name = "deflateBound"
+start = "starts"
+statements = 6
+loops = 0
+
+[[function]]
+file = "deflate.c"
+name = "putShortMSB"
+start = "starts"
+statements = 8
+loops = 0
+
+[[function]]
+file = "deflate.c"
+name = "flush_pending"
+start = "starts"
+statements = 31
+loops = 0
+calls_outside_zlib = ["memcpy"]
+
+[[function]]
+file = "deflate.c"
+name = "deflate"
+start = "starts"
+statements = 709
+loops = 10
+pointer_calls = 1
+calls_outside_zlib = ["memcpy", "memset"]
+
+[[function]]
+file = "deflate.c"
+name = "deflateEnd"
+start = "starts"
+statements = 51
+loops = 0
+pointer_calls = 5
+
+[[function]]
+file = "deflate.c"
+name = "deflateCopy"
+start = "starts"
+statements = 132
+loops = 0
+pointers_subtracted = 1
+pointer_calls = 10
+calls_outside_zlib = ["memcpy"]
+
+[[function]]
+file = "deflate.c"
+name = "longest_match"
+start = "starts"
+statements = 166
+loops = 2
+pointers_ordered = 1
+pointers_subtracted = 1
+
+[[function]]
+file = "deflate.c"
+name = "deflate_stored"
+start = "starts"
+statements = 344
+loops = 1
+calls_outside_zlib = ["memcpy"]
+
+[[function]]
+file = "deflate.c"
+name = "deflate_fast"
+start = "starts"
+statements = 267
+loops = 2
+union_members = 6
+
+[[function]]
+file = "deflate.c"
+name = "deflate_slow"
+start = "starts"
+statements = 338
+loops = 2
+union_members = 8
+
+[[function]]
+file = "deflate.c"
+name = "deflate_rle"
+start = "starts"
+statements = 268
+loops = 2
+union_members = 6
+pointers_ordered = 1
+pointers_subtracted = 1
+
+[[function]]
+file = "deflate.c"
+name = "deflate_huff"
+start = "starts"
+statements = 134
+loops = 1
+union_members = 2
+
+[[function]]
+file = "gzclose.c"
+name = "gzclose"
+start = "starts"
+statements = 11
+loops = 0
+
+[[function]]
+file = "gzlib.c"
+name = "gz_reset"
+start = "starts"
+statements = 13
+loops = 0
+
+[[function]]
+file = "gzlib.c"
+name = "gz_open"
+start = "starts"
+statements = 141
+loops = 1
+calls_outside_zlib = ["fcntl", "free", "lseek64", "malloc", "open", "snprintf", "strlen"]
+
+[[function]]
+file = "gzlib.c"
+name = "gzopen"
+start = "starts"
+statements = 2
+loops = 0
+
+[[function]]
+file = "gzlib.c"
+name = "gzopen64"
+start = "starts"
+statements = 2
+loops = 0
+
+[[function]]
+file = "gzlib.c"
+name = "gzdopen"
+start = "starts"
+statements = 14
+loops = 0
+calls_outside_zlib = ["free", "malloc", "snprintf"]
+
+[[function]]
+file = "gzlib.c"
+name = "gzbuffer"
+start = "starts"
+statements = 24
+loops = 0
+
+[[function]]
+file = "gzlib.c"
+name = "gzrewind"
+start = "starts"
+statements = 24
+loops = 0
+calls_outside_zlib = ["lseek64"]
+
+[[function]]
+file = "gzlib.c"
+name = "gzseek64"
+start = "starts"
+statements = 105
+loops = 0
+calls_outside_zlib = ["lseek64"]
+
+[[function]]
+file = "gzlib.c"
+name = "gzseek"
+start = "starts"
+statements = 6
+loops = 0
+
+[[function]]
+file = "gzlib.c"
+name = "gztell64"
+start = "starts"
+statements = 19
+loops = 0
+
+[[function]]
+file = "gzlib.c"
+name = "gztell"
+start = "starts"
+statements = 6
+loops = 0
+
+[[function]]
+file = "gzlib.c"
+name = "gzoffset64"
+start = "starts"
+statements = 24
+loops = 0
+calls_outside_zlib = ["lseek64"]
+
+[[function]]
+file = "gzlib.c"
+name = "gzoffset"
+start = "starts"
+statements = 6
+loops = 0
+
+[[function]]
+file = "gzlib.c"
+name = "gzeof"
+start = "starts"
+statements = 18
+loops = 0
+
+[[function]]
+file = "gzlib.c"
+name = "gzerror"
+start = "starts"
+statements = 27
+loops = 0
+
+[[function]]
+file = "gzlib.c"
+name = "gzclearerr"
+start = "starts"
+statements = 18
+loops = 0
+
+[[function]]
+file = "gzlib.c"
+name = "gz_error"
+start = "starts"
+statements = 32
+loops = 0
+calls_outside_zlib = ["free", "malloc", "snprintf", "strlen"]
+
+[[function]]
+file = "gzlib.c"
+name = "gz_intmax"
+start = "starts"
+statements = 1
+loops = 0
+
+[[function]]
+file = "gzread.c"
+name = "gz_load"
+start = "starts"
+statements = 49
+loops = 1
+calls_outside_zlib = ["__errno_location", "read", "strerror"]
+
+[[function]]
+file = "gzread.c"
+name = "gz_avail"
+start = "starts"
+statements = 46
+loops = 1
+addressed_locals = 1
+
+[[function]]
+file = "gzread.c"
+name = "gz_look"
+start = "starts"
+statements = 123
+loops = 0
+calls_outside_zlib = ["free", "malloc", "memcpy"]
+
+[[function]]
+file = "gzread.c"
+name = "gz_decomp"
+start = "starts"
+statements = 76
+loops = 1
+
+[[function]]
+file = "gzread.c"
+name = "gz_fetch"
+start = "starts"
+statements = 58
+loops = 1
+
+[[function]]
+file = "gzread.c"
+name = "gz_skip_have"
+start = "starts"
+statements = 24
+loops = 0
+
+[[function]]
+file = "gzread.c"
+name = "gz_skip"
+start = "starts"
+statements = 34
+loops = 1
+
+[[function]]
+file = "gzread.c"
+name = "gz_read"
+start = "starts"
+statements = 107
+loops = 1
+addressed_locals = 1
+calls_outside_zlib = ["memcpy"]
+
+[[function]]
+file = "gzread.c"
+name = "gzread"
+start = "starts"
+statements = 60
+loops = 0
+calls_outside_zlib = ["__errno_location", "strerror"]
+
+[[function]]
+file = "gzread.c"
+name = "gzfread"
+start = "starts"
+statements = 48
+loops = 0
+
+[[function]]
+file = "gzread.c"
+name = "gzgetc"
+start = "starts"
+statements = 45
+loops = 0
+addressed_locals = 1
+
+[[function]]
+file = "gzread.c"
+name = "gzgetc_"
+start = "starts"
+statements = 2
+loops = 0
+
+[[function]]
+file = "gzread.c"
+name = "gzungetc"
+start = "starts"
+statements = 106
+loops = 1
+pointers_ordered = 1
+
+[[function]]
+file = "gzread.c"
+name = "gzgets"
+start = "starts"
+statements = 101
+loops = 1
+pointers_subtracted = 1
+calls_outside_zlib = ["memchr", "memcpy"]
+
+[[function]]
+file = "gzread.c"
+name = "gzdirect"
+start = "starts"
+statements = 19
+loops = 0
+
+[[function]]
+file = "gzread.c"
+name = "gzclose_r"
+start = "starts"
+statements = 32
+loops = 0
+calls_outside_zlib = ["close", "free"]
+
+[[function]]
+file = "gzwrite.c"
+name = "gz_init"
+start = "starts"
+statements = 50
+loops = 0
+calls_outside_zlib = ["free", "malloc"]
+
+[[function]]
+file = "gzwrite.c"
+name = "gz_comp"
+start = "starts"
+statements = 147
+loops = 3
+pointers_ordered = 1
+pointers_subtracted = 2
+calls_outside_zlib = ["__errno_location", "strerror", "write"]
+
+[[function]]
+file = "gzwrite.c"
+name = "gz_zero"
+start = "starts"
+statements = 62
+loops = 1
+calls_outside_zlib = ["memset"]
+
+[[function]]
+file = "gzwrite.c"
+name = "gz_write"
+start = "starts"
+statements = 96
+loops = 2
+pointers_subtracted = 1
+calls_outside_zlib = ["memcpy"]
+
+[[function]]
+file = "gzwrite.c"
+name = "gzwrite"
+start = "starts"
+statements = 23
+loops = 0
+
+[[function]]
+file = "gzwrite.c"
+name = "gzfwrite"
+start = "starts"
+statements = 30
+loops = 0
+
+[[function]]
+file = "gzwrite.c"
+name = "gzputc"
+start = "starts"
+statements = 54
+loops = 0
+pointers_subtracted = 1
+addressed_locals = 1
+
+[[function]]
+file = "gzwrite.c"
+name = "gzputs"
+start = "starts"
+statements = 35
+loops = 0
+calls_outside_zlib = ["strlen"]
+
+[[function]]
+file = "gzwrite.c"
+name = "gz_vacate"
+start = "starts"
+statements = 28
+loops = 0
+pointers_ordered = 1
+calls_outside_zlib = ["memmove"]
+
+[[function]]
+file = "gzwrite.c"
+name = "gzvprintf"
+start = "starts"
+statements = 110
+loops = 0
+pointers_subtracted = 1
+calls_outside_zlib = ["vsnprintf"]
+
+[[function]]
+file = "gzwrite.c"
+name = "gzprintf"
+start = "refused"
+reason = "variable arguments"
+statements = 4
+loops = 0
+addressed_locals = 1
+calls_outside_zlib = ["__builtin_va_start"]
+
+[[function]]
+file = "gzwrite.c"
+name = "gzflush"
+start = "starts"
+statements = 35
+loops = 0
+
+[[function]]
+file = "gzwrite.c"
+name = "gzsetparams"
+start = "starts"
+statements = 55
+loops = 0
+
+[[function]]
+file = "gzwrite.c"
+name = "gzclose_w"
+start = "starts"
+statements = 42
+loops = 0
+calls_outside_zlib = ["close", "free"]
+
+[[function]]
+file = "infback.c"
+name = "inflateBackInit_"
+start = "starts"
+statements = 49
+loops = 0
+pointer_calls = 1
+
+[[function]]
+file = "infback.c"
+name = "inflateBack"
+start = "refused"
+reason = "structure copy"
+statements = 910
+loops = 87
+jumps = 21
+labels = 1
+copies = 7
+pointer_calls = 19
+addressed_locals = 3
+calls_outside_zlib = ["memcpy"]
+
+[[function]]
+file = "infback.c"
+name = "inflateBackEnd"
+start = "starts"
+statements = 17
+loops = 0
+pointer_calls = 1
+
+[[function]]
+file = "inffast.c"
+name = "inflate_fast"
+start = "starts"
+statements = 308
+loops = 7
+jumps = 2
+labels = 2
+pointers_ordered = 4
+pointers_subtracted = 5
+
+[[function]]
+file = "inflate.c"
+name = "inflateStateCheck"
+start = "starts"
+statements = 29
+loops = 0
+
+[[function]]
+file = "inflate.c"
+name = "inflateResetKeep"
+start = "starts"
+statements = 34
+loops = 0
+
+[[function]]
+file = "inflate.c"
+name = "inflateReset"
+start = "starts"
+statements = 27
+loops = 0
+pointer_calls = 1
+
+[[function]]
+file = "inflate.c"
+name = "inflateReset2"
+start = "starts"
+statements = 45
+loops = 0
+pointer_calls = 1
+
+[[function]]
+file = "inflate.c"
+name = "inflateInit2_"
+start = "starts"
+statements = 45
+loops = 0
+pointer_calls = 2
+calls_outside_zlib = ["memset"]
+
+[[function]]
+file = "inflate.c"
+name = "inflateInit_"
+start = "starts"
+statements = 2
+loops = 0
+
+[[function]]
+file = "inflate.c"
+name = "inflatePrime"
+start = "starts"
+statements = 28
+loops = 0
+
+[[function]]
+file = "inflate.c"
+name = "updatewindow"
+start = "starts"
+statements = 60
+loops = 0
+pointer_calls = 1
+calls_outside_zlib = ["memcpy"]
+
+[[function]]
+file = "inflate.c"
+name = "inflate"
+start = "refused"
+reason = "structure copy"
+statements = 1574
+loops = 116
+jumps = 37
+labels = 1
+copies = 7
+addressed_locals = 3
+calls_outside_zlib = ["memcpy"]
+
+[[function]]
+file = "inflate.c"
+name = "inflateEnd"
+start = "starts"
+statements = 19
+loops = 0
+pointer_calls = 2
+
+[[function]]
+file = "inflate.c"
+name = "inflateGetDictionary"
+start = "starts"
+statements = 27
+loops = 0
+calls_outside_zlib = ["memcpy"]
+
+[[function]]
+file = "inflate.c"
+name = "inflateSetDictionary"
+start = "starts"
+statements = 36
+loops = 0
+
+[[function]]
+file = "inflate.c"
+name = "inflateGetHeader"
+start = "starts"
+statements = 13
+loops = 0
+
+[[function]]
+file = "inflate.c"
+name = "syncsearch"
+start = "starts"
+statements = 23
+loops = 1
+
+[[function]]
+file = "inflate.c"
+name = "inflateSync"
+start = "starts"
+statements = 80
+loops = 1
+pointer_calls = 1
+addressed_locals = 1
+
+[[function]]
+file = "inflate.c"
+name = "inflateSyncPoint"
+start = "starts"
+statements = 12
+loops = 0
+
+[[function]]
+file = "inflate.c"
+name = "inflateCopy"
+start = "starts"
+statements = 59
+loops = 0
+pointers_ordered = 2
+pointers_subtracted = 3
+pointer_calls = 3
+calls_outside_zlib = ["memcpy", "memset"]
+
+[[function]]
+file = "inflate.c"
+name = "inflateUndermine"
+start = "starts"
+statements = 8
+loops = 0
+
+[[function]]
+file = "inflate.c"
+name = "inflateValidate"
+start = "starts"
+statements = 25
+loops = 0
+
+[[function]]
+file = "inflate.c"
+name = "inflateMark"
+start = "starts"
+statements = 20
+loops = 0
+
+[[function]]
+file = "inflate.c"
+name = "inflateCodesUsed"
+start = "starts"
+statements = 8
+loops = 0
+pointers_subtracted = 1
+
+[[function]]
+file = "inftrees.c"
+name = "inflate_table"
+start = "refused"
+reason = "structure copy"
+statements = 240
+loops = 11
+copies = 4
+pointers_subtracted = 1
+addressed_locals = 3
+
+[[function]]
+file = "inftrees.c"
+name = "inflate_fixed"
+start = "starts"
+statements = 4
+loops = 0
+
+[[function]]
+file = "trees.c"
+name = "bi_reverse"
+start = "starts"
+statements = 11
+loops = 1
+
+[[function]]
+file = "trees.c"
+name = "bi_flush"
+start = "starts"
+statements = 26
+loops = 0
+
+[[function]]
+file = "trees.c"
+name = "bi_windup"
+start = "starts"
+statements = 24
+loops = 0
+
+[[function]]
+file = "trees.c"
+name = "gen_codes"
+start = "starts"
+statements = 24
+loops = 2
+union_members = 2
+addressed_locals = 1
+
+[[function]]
+file = "trees.c"
+name = "tr_static_init"
+start = "starts"
+statements = 1
+loops = 0
+
+[[function]]
+file = "trees.c"
+name = "init_block"
+start = "starts"
+statements = 28
+loops = 3
+union_members = 4
+
+[[function]]
+file = "trees.c"
+name = "_tr_init"
+start = "starts"
+statements = 11
+loops = 0
+
+[[function]]
+file = "trees.c"
+name = "pqdownheap"
+start = "starts"
+statements = 57
+loops = 1
+union_members = 8
+
+[[function]]
+file = "trees.c"
+name = "gen_bitlen"
+start = "starts"
+statements = 104
+loops = 6
+union_members = 10
+
+[[function]]
+file = "trees.c"
+name = "build_tree"
+start = "starts"
+statements = 105
+loops = 4
+union_members = 9
+
+[[function]]
+file = "trees.c"
+name = "scan_tree"
+start = "starts"
+statements = 50
+loops = 1
+union_members = 13
+
+[[function]]
+file = "trees.c"
+name = "send_tree"
+start = "starts"
+statements = 264
+loops = 2
+union_members = 17
+
+[[function]]
+file = "trees.c"
+name = "build_bl_tree"
+start = "starts"
+statements = 19
+loops = 1
+union_members = 1
+
+[[function]]
+file = "trees.c"
+name = "send_all_trees"
+start = "starts"
+statements = 116
+loops = 1
+union_members = 2
+
+[[function]]
+file = "trees.c"
+name = "_tr_stored_block"
+start = "starts"
+statements = 50
+loops = 0
+calls_outside_zlib = ["memcpy"]
+
+[[function]]
+file = "trees.c"
+name = "_tr_flush_bits"
+start = "starts"
+statements = 1
+loops = 0
+
+[[function]]
+file = "trees.c"
+name = "_tr_align"
+start = "starts"
+statements = 55
+loops = 0
+union_members = 3
+
+[[function]]
+file = "trees.c"
+name = "compress_block"
+start = "starts"
+statements = 206
+loops = 1
+union_members = 12
+
+[[function]]
+file = "trees.c"
+name = "detect_data_type"
+start = "starts"
+statements = 38
+loops = 2
+union_members = 5
+
+[[function]]
+file = "trees.c"
+name = "_tr_flush_block"
+start = "starts"
+statements = 95
+loops = 0
+
+[[function]]
+file = "trees.c"
+name = "_tr_tally"
+start = "starts"
+statements = 32
+loops = 0
+union_members = 6
+
+[[function]]
+file = "uncompr.c"
+name = "uncompress2_z"
+start = "starts"
+statements = 90
+loops = 1
+casts_to_narrower = 1
+addressed_locals = 1
+
+[[function]]
+file = "uncompr.c"
+name = "uncompress2"
+start = "starts"
+statements = 11
+loops = 0
+addressed_locals = 2
+
+[[function]]
+file = "uncompr.c"
+name = "uncompress_z"
+start = "starts"
+statements = 3
+loops = 0
+addressed_locals = 1
+
+[[function]]
+file = "uncompr.c"
+name = "uncompress"
+start = "starts"
+statements = 3
+loops = 0
+addressed_locals = 1
+
+[[function]]
+file = "zutil.c"
+name = "zlibVersion"
+start = "starts"
+statements = 1
+loops = 0
+
+[[function]]
+file = "zutil.c"
+name = "zlibCompileFlags"
+start = "starts"
+statements = 30
+loops = 0
+
+[[function]]
+file = "zutil.c"
+name = "zError"
+start = "starts"
+statements = 8
+loops = 0
+
+[[function]]
+file = "zutil.c"
+name = "zcalloc"
+start = "starts"
+statements = 6
+loops = 0
+calls_outside_zlib = ["calloc", "malloc"]
+
+[[function]]
+file = "zutil.c"
+name = "zcfree"
+start = "starts"
+statements = 1
+loops = 0
+calls_outside_zlib = ["free"]

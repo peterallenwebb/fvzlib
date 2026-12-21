@@ -223,3 +223,89 @@ The questions the entries refer to by number are in the specification.
 - **Exit criterion 1 is met,** its second part by the owner's word.
 - **Question 1 used one of its two days.**
 - **Questions 2, 3 and 7 are not begun.**
+
+## 2026-12-21
+
+- **Question 2 was begun, and has an answer.** The question is what
+  the fourteen source files without a proof hold that the verifier
+  refuses. It was given two days and took part of one. The work is
+  [audit/survey](../../audit/survey/README.md) and
+  `tools/check_survey.py`.
+  - **What was said beforehand.** That most functions start, and that
+    the refusals are of the three kinds known: jumps, structure copies
+    and a variable number of arguments. That one or two kinds not yet
+    seen would turn up, most likely in the file layer. That difficulty
+    lay in translating the file layer, and in giving every function a
+    contract by a tool. And that the start refuses only what stops a
+    proof from beginning.
+  - **What was built.** A tool that translates the files, gives each
+    function a contract that says nothing, and runs VST's start on it.
+    Counts, computed by Rocq, of what a proof of each function has to
+    deal with. Six facts about what CompCert's semantics gives. Six
+    small functions, with VST tried on each. And a table of all of it,
+    which the tool holds to what it finds in every full build.
+  - **Nothing new is refused at the start.** 151 of 155 functions
+    start. `inflate`, `inflateBack` and `inflate_table` are refused
+    for a statement that copies a structure, and `gzprintf` for its
+    variable number of arguments, as the survey of 2026-12-15 found
+    by one check. The 48 other functions of the file layer start.
+  - **Four things would stop a proof at a step.**
+    - A pointer made into a number and masked has no value in
+      CompCert's semantics. `crc32_z` does it, at `crc32.c` line 647,
+      for an input of 47 bytes or more.
+    - VST refuses to read bytes as a word, and the first byte of a
+      number. `crc32_z` does both.
+    - VST gives no value to a union read by a member other than the
+      one written, even of the same type. 114 places in 17 functions
+      of `trees.c` and `deflate.c` read or write a member of a union.
+      How many read the other member was not counted.
+    - Two pointers have an order and a difference only inside one
+      block of memory. They are compared in 11 places of 7 functions
+      and subtracted in 20 places of 13. `inflateCopy` is the one place
+      known where they are not in one object.
+  - **Where they are.** The first three are in the CRC-32 of the gzip
+    wrapper and in compression, not in the code that decodes a zlib
+    stream. The fourth is there too: `inflate_fast` compares pointers
+    in 4 places and subtracts them in 5, and a proof has to show at
+    each that they are in one buffer.
+  - **What is called from outside zlib:** 19 functions in 122 calls.
+    Six are calls of the operating system, all in the file layer, and
+    three take a variable number of arguments.
+  - **What was so of what was said.** That most start, for the kinds
+    known: so. New kinds in the file layer: not so at the start, and
+    half so at a step, where there are four and none is in the file
+    layer. That giving contracts by a tool would be hard: not so.
+    What the start does not see: so, and the counts, the facts and
+    the probes were added for it.
+  - **An error in what was said.** That translating the file layer
+    would be hard was said without reading the record: the survey of
+    2026-12-15 had translated all fifteen files. It is the second time
+    in two days that something was told to the owner that the record
+    already had.
+  - **Three things were added that the question did not ask for:** the
+    facts about CompCert's semantics, the probes, and the two lines of
+    `deflate.c` about memory read before it is written, which the
+    tool checks are still there.
+  - **Limits.** VST's start is the start: that a function starts does
+    not show that it can be proven. Only what was thought of is
+    counted, and a count is of shapes: it does not say whether two
+    pointers point into one object, or which member of a union was
+    written. A probe is one small function, and does not show that no
+    proof exists by another way. A rule of VST for a union read by
+    another member was looked for by name only. The 47 bytes are read
+    from the source. One target, and the flags of `proofs/zlib.mk`.
+    The counting functions are unread.
+  - **The build.** `make survey` is part of `make full`, after the
+    check of the numbers. It takes about half a minute. Eight results
+    are audited: five rest on no axiom and three on the allowed ones.
+- **Exit criterion 2 is met as worded.** The table has every function
+  of the fourteen files, as started or as refused for a reason, and
+  the tool fails if one is left out or if a reason is not borne out
+  by what VST says and by a count. Whether the question is answered is
+  the owner's to say.
+- **No open decision of the README is changed by it.** It finds the
+  same 18 structure copies and the same 60 jumps. It raises matters
+  for later that are not due in this milestone: what is done about
+  `crc32_z`, about the unions of the compressor, about `inflateCopy`,
+  and about contracts for the calls of the operating system.
+- **Questions 3 and 7 are not begun.**

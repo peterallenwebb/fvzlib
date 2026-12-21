@@ -120,7 +120,9 @@ As of 2026-12-19.
   the foundations of the C proofs of `inflate` hold. The first of its
   four questions, whether the proof can be checked in pieces, was
   answered yes on 2026-12-20, the second of its two criteria by the
-  owner's word.
+  owner's word. The second, what the rest of the library holds that
+  the verifier refuses, has an answer from a survey of 2026-12-21,
+  which the owner has not yet judged.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md), and
@@ -277,6 +279,7 @@ What is in `audit/`:
 | `mutants-adler32.toml` | The mutants of `adler32.c` that survive mutation testing, each with its reason |
 | `mutants-model.toml` | The mutants of the reference decoders that the differential test does not catch, each as the same decoders or as a hole in the test, with its reason |
 | `numbers.toml` | Numbers that this README and the reviewers' guides state, each with how it is counted afresh and the words it is stated in |
+| `survey/` | The survey of the fourteen source files without a proof: the table of what VST makes of each function, the counts, six facts about CompCert's semantics, six probes, and a README |
 
 This layout is provisional until the open decision about it is settled.
 
@@ -1630,7 +1633,26 @@ owner decides.
   - **The work stays in `spikes/`.** The owner reads the contract that
     question 3 carries through, and the assumed contract for `memcpy`,
     before part three of that question starts.
-- **Questions 2, 3 and 7 are not begun.**
+- **Question 2 has an answer, found on 2026-12-21.**
+  [audit/survey](audit/survey/README.md) gives every function of the
+  fourteen source files without a proof to VST's start, and counts
+  what a proof of each would meet. `make full` holds its table to what
+  is found.
+  - **151 of 155 functions start.** The four refused are the three
+    with a statement that copies a structure, and `gzprintf`. Nothing
+    new is refused at the start.
+  - **Four things would stop a proof at a step:** a pointer made into
+    a number and masked, and bytes read as a word, both in `crc32_z`;
+    a union read by a member other than the one written, which the
+    compressor's trees may do; and two pointers compared that are not
+    in one object, in `inflateCopy`.
+  - **The first three are not in the code that decodes a zlib
+    stream.** `inflate_fast` does compare and subtract pointers, and a
+    proof has to show at each place that they are in one buffer.
+  - **That a function starts does not show that it can be proven,**
+    and only what was thought of is counted.
+  - **Whether the question is answered is for the owner to say.**
+- **Questions 3 and 7 are not begun.**
 
 ## Related work
 

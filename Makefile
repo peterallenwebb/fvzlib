@@ -9,7 +9,8 @@
 #                 zlib, the check of the kept record of the campaigns,
 #                 the inputs kept from them given to zlib and the decoders
 #                 again, the check of the numbers that the documents
-#                 state, every proof, and the check of what the claim
+#                 state, the survey of the rest of zlib with the
+#                 verifier, every proof, and the check of what the claim
 #                 refers to.  Run it inside the pinned switch:
 #                   opam exec --switch=fvzlib -- make full
 #                 It fails anywhere but the project's first target, x86-64
@@ -45,7 +46,7 @@ UPSTREAM ?= upstream/zlib
 
 .PHONY: all check clean full env-check build-check differential proofs \
         spikes claim mutants model-mutants campaign-record \
-        campaign-inputs numbers
+        campaign-inputs numbers survey
 
 all: $(ROCQ_MAKEFILE)
 	$(MAKE) -f $(ROCQ_MAKEFILE)
@@ -86,6 +87,14 @@ campaign-inputs:
 # that `differential` has just written.
 numbers:
 	python3 -B tools/check_numbers.py
+
+# Every function of the source files that have no proof, given to VST's
+# start and counted for what a proof of it would meet.
+# audit/survey/table.toml is the table, and this fails unless the table
+# says what is found.  Needs the pinned toolchain, including VST, and
+# the patched zlib tree.
+survey:
+	python3 -B tools/check_survey.py $(if $(JOBS),--jobs $(JOBS))
 
 proofs:
 	$(MAKE) -C proofs/lib
@@ -178,6 +187,7 @@ full:
 	$(MAKE) campaign-record
 	$(MAKE) campaign-inputs
 	$(MAKE) numbers
+	$(MAKE) survey
 	$(MAKE) proofs
 	$(MAKE) spikes
 	$(MAKE) claim
