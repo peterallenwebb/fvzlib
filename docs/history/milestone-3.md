@@ -143,3 +143,83 @@ The questions the entries refer to by number are in the specification.
   what the second criterion asked, what is done about the machine in
   continuous integration, and the reading of the contracts.
 - **Questions 2, 3 and 7 are not begun.**
+
+## 2026-12-20
+
+- **The two changes of the day before had their runs in continuous
+  integration, and both passed.**
+  - **The pieces:** 114 minutes. About 90 had been said. All 22 checks
+    of the spike ran there, and none held more than 2.3 GB. The spike
+    took 22 minutes there, against 12 here.
+  - **The largest case:** 96 minutes. About two hours had been said.
+    All 27 checks ran there, and none held more than 2.3 GB. The two
+    lemmas for the largest case took 37 and 80 seconds and held 1.1
+    and 1.5 GB.
+  - **The time of a run there has now been guessed wrong three times,**
+    twice too high and once too low. The last four runs took 90, 74,
+    114 and 96 minutes. The time varies between runs by more than one
+    spike adds.
+- **The owner judged question 1.** Four things waited on the owner.
+  They were taken one by one, each put with the choices and a
+  recommendation. The answer is in the owner's words.
+
+  | | Question | Decision |
+  |---|---|---|
+  | 1 | Whether question 1 is answered, given that the error path was added as a second contract and not into the first proof | "Yes, by my word." Question 1 is answered yes. The second criterion is met by the owner's word. The other choices were to make one proof that passes good blocks and then a bad one, with the day that is left, or to record the second criterion as not met as worded |
+  | 2 | What is done about the machine in continuous integration, now that the question is answered | "Yes, leave it." It stays at 4 processors and 16 GB, and the build still keeps every proof over 4 GB apart from the others where memory is short. The other choices were to shorten the build or to take a larger machine. If a run there passes two hours, the matter goes back to the owner |
+  | 3 | When the owner reads the contracts | "Yes, at part three." Before part three of question 3 starts, the contract that it carries through and the assumed contract for `memcpy` are put to the owner with a guide. The work of question 1 stays in `spikes/`. The other choices were to read those two now, to read every statement now, or not to read |
+  | 4 | What five observations about zlib's own code are, which had been held back and were not checked | "Yes, verify first." And when they had been checked: "Yes, all five." All five may be written. The recommendation had been to write four and keep the fifth held, and of the fifth the owner said: "The security implications of 5 don't seem severe enough to hold it back, to me." |
+
+- **Five observations about zlib's own code, held back and now
+  recorded.** The reading of zlib's source for the proposal of this
+  milestone, on 2026-12-19, noted five things that looked like faults.
+  They were told to the owner and kept out of every file, under the
+  rule that a change that reveals a possible vulnerability is not
+  pushed. No one had checked them. On 2026-12-20 each was checked
+  against the source of zlib 1.4 as pinned, outside the tracked tree,
+  and a small program was run for four of them. All five are as noted.
+  The files are the same in the pristine and the patched tree.
+
+  | | Where | What the code does | How it was checked | What it is |
+  |---|---|---|---|---|
+  | 1 | `compress.c` line 70 | `compress2` reads `*destLen` before it calls `compress2_z`, whose check for a null pointer is at line 32. `compress` calls `compress2` | Run: `compress2_z` with a null length returns `Z_STREAM_ERROR`; `compress` and `compress2` are killed by a segmentation fault | The same as `uncompress2` at `uncompr.c` line 86, which is in [the record of 2026-12-09](milestone-2.md). A call the manual nowhere allows, answered in two ways by two families of functions |
+  | 2 | `compress.c` line 63 | `compress2_z`, given no destination and no room, passes its check; `deflate` refuses a null `next_out` at once; the function then subtracts the null destination from the null `next_out` | Read. Run to see that the path is reached: it returns `Z_STREAM_ERROR` and a length of 0. The compiler's checker has no check for this and reports nothing | Undefined in ISO C; the machines in use give 0. The manual gives `Z_STREAM_ERROR` only for an invalid level |
+  | 3 | `gzlib.c` line 431 | `gzseek` forward on a file opened for reading and not yet read adds 0 to `x.next`, which nothing has set since the state came from `malloc` | Read only | A value used that was never set. Undefined in ISO C. The pointer is not used to reach memory before it is set |
+  | 4 | `inflate.c` line 1383 | `inflateCopy` asks whether `lencode` lies inside the state's own table. After a fixed block it points into the fixed table of `inffixed.h` | Run with the compiler's check for a comparison of pointers into different objects: it reports line 1383 | Undefined in ISO C. On flat memory it gives the answer that was meant |
+  | 5 | `gzwrite.c` lines 80 and 115 | Each of the two loops of `gz_comp` calls `write`, adds what it returned to its pointer, and goes round again while data is left. A return of 0 leaves the pointer where it was | Run with a `write` that returns 0 for a request that is not empty: it is called 100000 times with the same request, when writing compressed and when writing directly | A loop that does not end, where `write` takes nothing and reports no error. The bytes of a stream cannot cause it: the descriptor has to behave so |
+
+  - **None can be set off by compressed data.** The first needs the
+    caller's mistake, and the fifth a `write` that behaves as above.
+    None was seen to corrupt memory: on the target the first faults at
+    address zero.
+  - **What they mean for the project.** The verifier is expected to
+    refuse the third and the fourth; question 2 will show. The fifth
+    bears on termination: the file layer's write ends only under an
+    assumption about `write`, or with a change to the loop.
+  - **A fix for the fifth was put to the owner:** a `write` that takes
+    none of a request that is not empty is treated as a stall, by the
+    path the file layer already has for a destination that cannot take
+    data now. It is written by hand, and is not applied and not tested.
+  - **They are in this record and not in the ledger.** Whether any is a
+    finding as F0001 is has not been decided. No patch is made. Nothing
+    has been said of them to zlib's maintainers.
+  - **Limits.** One compiler, one target, one input for each program,
+    built with flags close to the default build and not the project's
+    configured one. The programs are not in the tree. Other places of
+    the same kind were not looked for. Earlier releases of zlib were not looked
+    at, and whether the maintainers know of any of the five was not
+    checked.
+  - **Two errors in the telling.** The first of the five was told to
+    the owner as new and as the same kind as F0001. Half of it, the
+    half about `uncompress2`, was already in the record, which says it
+    is not a finding as F0001 is: there the manual allows the null
+    pointer, and here it does not. The record was not searched before
+    the five were told. Both were corrected to the owner the same day.
+- **What the yes rests on is unchanged.** Nine easy cases and two
+  paths through the largest. One proof that passes both good blocks
+  and a bad one was not made. The figures for a joining proof with
+  places left out were measured by hand and are not printed by the
+  build.
+- **Exit criterion 1 is met,** its second part by the owner's word.
+- **Question 1 used one of its two days.**
+- **Questions 2, 3 and 7 are not begun.**

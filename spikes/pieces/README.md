@@ -56,8 +56,8 @@ lemma too.**
 
 **The error path was added as a second contract, not into the first
 proof.** The stream of the first contract has no block with wrong
-lengths, so that proof never passes the error path. Whether that is
-what the second criterion asked is for the owner to say.
+lengths, so that proof never passes the error path. On 2026-12-20 the
+owner accepted that: the second criterion is met by the owner's word.
 
 **It rests, as before, on a contract for `memcpy` that is assumed,** and
 on two transformations of which nothing is proven.
@@ -440,7 +440,12 @@ Of the largest case, said before it was tried:
 - **The machine in continuous integration holds every check here** with
   room to spare. The owner's decision of 2026-12-19 left that machine
   as it is until this question was answered.
-- **No decision is made here.**
+- **The decisions were the owner's, on 2026-12-20.** The question is
+  answered yes, the second criterion by the owner's word. The machine
+  in continuous integration stays as it is. The contract that question
+  3 carries through, and the contract for `memcpy`, are read by the
+  owner before part three of that question; this work stays in
+  `spikes/`.
 
 ## Files
 

@@ -118,8 +118,9 @@ As of 2026-12-19.
 - **[Milestone 3](#milestone-3-the-foundations-of-the-proofs-of-inflate)
   was adopted on 2026-12-19 and begun the same day.** It asks whether
   the foundations of the C proofs of `inflate` hold. The first of its
-  four questions, whether the proof can be checked in pieces, has an
-  answer of yes from a spike, which the owner has not yet judged.
+  four questions, whether the proof can be checked in pieces, was
+  answered yes on 2026-12-20, the second of its two criteria by the
+  owner's word.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md), and
@@ -1606,7 +1607,8 @@ owner decides.
 
 **Where it stands.**
 
-- **Question 1 has an answer of yes, found on 2026-12-19.**
+- **Question 1 is answered yes.** The answer was found on 2026-12-19,
+  and the owner judged it on 2026-12-20.
   [spikes/pieces](spikes/pieces/README.md) proves the contract for
   several stored blocks again from lemmas that are each checked alone.
   - **No check holds more than 2.4 GB,** against the 5.5 GB that was
@@ -1616,14 +1618,18 @@ owner decides.
     the loop, where each place is a lemma of its own. With the places
     inside the joining proof it does grow.
   - **The error path was added as a second contract, not into the
-    first proof.** Whether that is what the second criterion asked is
-    for the owner to say.
+    first proof.** The owner accepted that: the second criterion is
+    met by the owner's word.
   - **It covers nine easy cases of 33, and two paths through the
     largest.** A lemma for each of the two paths is checked in under a
     minute and holds 1.1 GB and 1.5 GB. What a proof of the whole
     of a large case holds is not known.
-  - **Whether the question is answered is for the owner to say.**
-  - **The work stays in `spikes/`** until its contracts have been read.
+  - **The machine in continuous integration stays as it is,** by the
+    owner's decision of 2026-12-20. Every check of the spike ran there
+    at under 2.4 GB.
+  - **The work stays in `spikes/`.** The owner reads the contract that
+    question 3 carries through, and the assumed contract for `memcpy`,
+    before part three of that question starts.
 - **Questions 2, 3 and 7 are not begun.**
 
 ## Related work
