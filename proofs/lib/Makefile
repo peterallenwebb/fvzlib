@@ -5,7 +5,8 @@
 #   make clean  remove build products
 
 FILES := Census Guard Ticks TickLogic Executions TickStatements TickBound \
-         Soundness GuardSound ClightDeterminate Jumps JumpsSound
+         Soundness GuardSound ClightDeterminate Jumps JumpsSound \
+         Reach Copies CopiesSound
 
 .PHONY: all clean
 all:

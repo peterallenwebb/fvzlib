@@ -538,3 +538,188 @@ Later the same day.
   - **The general theorem is in a spike,** and no one has read its
     statement.
 - **Part two of question 3 is not begun.**
+
+Later the same day.
+
+- **The spike on an outside call was committed.** The full check passed
+  on its tree in 57 minutes. It was not pushed at once: a run in
+  continuous integration was going, on the commit of the removal of
+  jumps, and a push would have cut it short. The owner said to push
+  when that run had ended.
+- **Part two of question 3 was begun at its least clear step:** whether
+  the theorem it asks for is true. Asked "Shall I start with the
+  example and the table of the 18 copies?", the owner said: "Yes,
+  start". [spikes/splitoverlap](../../spikes/splitoverlap/README.md)
+  has the account.
+- **The theorem is not true as the design states it.** Part two asks
+  for a proof "that the split keeps behaviour where the split function
+  does not get stuck".
+  - **CompCert's copy of a structure has a step only if source and
+    destination are in different blocks, at the same place, or apart.**
+    The split does its loads before its stores and has steps whatever
+    the overlap.
+  - **The smallest example is proven.** From one state, with the
+    destination two bytes after the source, the copy has no step and
+    the split of it runs to its end. The split is the function that is
+    applied to `inflate`.
+  - **CompCert's interpreter says the same of a whole program:**
+    "Undefined behavior" for the copy, and a run to the end for the
+    split. `make full` checks both.
+  - **The record had nothing on this.** The spike of 2026-12-15 found
+    one way in which the split is stricter than the copy, a field never
+    written. This is a way in which it is looser.
+- **For zlib's eighteen copies there seems to be a way.**
+  - **Each has a variable of the function on one side, whole:** `here`
+    or `last`. Rocq computes it, for the three functions.
+  - **Such a variable's block is four bytes, and four bytes that can be
+    reached in a block of four are the whole block.** So where the
+    split's loads have values, the other side is in another block or at
+    the same place, and CompCert's condition holds. That is proven for
+    one memory.
+  - **What is not proven:** that the block of a variable has only its
+    own bytes all the while the function runs, and the theorem itself.
+- **What it leaves to the owner.** Three ways: the theorem, for a split
+  that is applied only where one side is a variable of the function; a
+  test in front of each split copy, which changes the functions the
+  spikes use; or the patch already accepted as the fallback. The first
+  is what the work points to. No choice is made.
+- **What was said beforehand, and what was so.** That the example
+  exists: so. That none of the eighteen can overlap in fact: so, by an
+  argument. That an invariant would be heavy: that was said of another
+  one, which is not needed; the one that is needed looks light and was
+  not foreseen.
+- **Limits.** The example is one state and not a whole program. The
+  interpreter's run is a test of CompCert C on one program. Nothing
+  here runs a copy of zlib. Whether zlib only copies entries that were
+  written, the other half of part two, is not looked at.
+
+Later still, the same day.
+
+- **The run in continuous integration on the removal of jumps
+  passed,** in 100 minutes, and the spike on an outside call was pushed
+  when it had ended, as the owner had said. Nothing was cut short.
+- **The owner took three decisions,** each put with its context and
+  the choices. The answers are in the owner's words.
+
+  | | What was asked | The owner's answer, and what it means |
+  |---|---|---|
+  | a | Which way for the split of structure copies: the theorem for copies with a variable of the function on one side, a test in front of each copy, or the patch | "The theorem". The recommendation had been the same |
+  | b | Which way for `memcpy`: keep the hypothesis and put the claim about bytes down as owed, prove the claim about bytes now, or build zlib with its own `zmemcpy` | "Keep the hypothesis". The claim about bytes is owed before any claim about `inflate` is made outside the project. That it is owed was the recommendation, and was in the question; the owner's words name the hypothesis only |
+  | c | Whether the owner had read `proofs/lib/Jumps.v` and the two statements of the theorem for jumps, which the milestone asks of a foundation | "I have not read Jumps.v, and will have to do it at a later date. Assume for now that I agree it is correct and document it as something I will owe you by the end of the project, with a note about the risk implied, which I accept." |
+
+  - **What is owed, and the risk, are in
+    [the ledger entry](../../ledger/T0001-goto-elimination.md).** In
+    short: Rocq checks the proof, and no one but its author has checked
+    that the statement says what is meant. If it does not, every result
+    about `inflate` that goes through it is about another function than
+    the one believed, and nothing in the build would show it. The
+    owner accepts that until the reading.
+  - **The milestone's seventh criterion is not met by this.** It asks
+    that the statement be read. It has been put, and the reading is
+    owed.
+- **The owner left for about four hours, and asked that the work go on
+  meanwhile.** "I will be leaving the laptop unattended for about the
+  next 4 hours. Can you proceed autonomously during that time?"
+  - **What was said in answer.** That the three decisions would be
+    recorded and the theorem for the split begun; that nothing would be
+    pushed, no list of allowed axioms or trusted definition changed, no
+    fault of zlib written down, and no decision of the owner's taken.
+  - **One question was left with the owner and had no answer:** whether
+    to commit, without pushing, each piece that passes the full check.
+    So nothing was committed.
+- **The spike on the overlapping copy passed the full check,** in 58
+  minutes. A copy of that step is kept outside the tree, so that it can
+  be committed by itself if the owner wants.
+- **Part two of question 3: the theorem for the split is proven.**
+  [spikes/copiesproven](../../spikes/copiesproven/README.md) has the
+  account, and [T0004](../../ledger/T0004-structure-copies.md) is a new
+  ledger entry.
+  - **The theorem.** Let `tp` be a program `p` with the copies of some
+    functions split, and let every memory `tp` reaches be within the
+    reach of a pointer. If `tp` never goes wrong, `p` never goes wrong,
+    and every behaviour of `p` is a behaviour of `tp`: `copies_split`
+    and `copies_split_behaviour`, in `proofs/lib/CopiesSound.v`.
+  - **A second way in which the split is not the copy was found while
+    the theorem was thought through.** The address of a field is
+    computed in the arithmetic of pointers, which wraps round at 2^64,
+    and CompCert's memory has no such bound. A structure two bytes
+    before 2^64 has its third field at offset 0. The split reads it
+    there, and the copy reads straight on. The example is proven, in
+    `spikes/splitoverlap/Wrap.v`.
+  - **So the theorem has a premise that was not in what was put to the
+    owner:** that memory is within the reach of a pointer. It is not a
+    check on the function. The owner chose "the theorem" without
+    knowing of it.
+  - **The premise can be had** for a program from a computed check on
+    its variables, and one hypothesis: that no outside function makes a
+    block larger than a pointer can reach.
+    `proofs/lib/Reach.v` proves that. **The hypothesis is new.** It is
+    of the kind of the two `proofs/lib/Soundness.v` takes, and it
+    stands in the statement, not among the axioms. Whether it is
+    accepted is the owner's, and is not decided.
+  - **A third way was seen and ruled out by a check:** the split finds
+    the destination before each of its three stores, and the copy
+    once. So a destination that is not a variable has to be reached
+    through a pointer whose value does not depend on memory. No example
+    of it is proven.
+  - **The split checks more than it did:** that one side of every copy
+    is a variable of the function, that such a destination is found
+    without reading memory, and that no expression reads one of the
+    three temporaries. All eighteen copies of zlib pass.
+  - **The split that is proven gives the functions the spikes use,**
+    for `inflate`, `inflateBack` and `inflate_table`. Rocq computes
+    that. And the removal of jumps and the split apply in turn to the
+    whole of `inflate.c`.
+  - **It joins to VST, on one small program of ours** with the three
+    kinds of copy zlib has. With its copies split it is verified in
+    VST, and the program as clightgen translates it then never goes
+    wrong: `written_never_goes_wrong`.
+  - **The proof is a backward simulation,** and needs nothing about
+    Clight being determinate. The six statements of a split copy are
+    followed one by one inside one lemma, from the fact that the split
+    program is never stuck. So no state in the middle of a copy is ever
+    related to anything, which had been named beforehand as the least
+    sure part.
+  - **What it rests on.** Four of the six allowed axioms and three of
+    the five further ones. Not VST. No list was changed.
+  - **The size.** 2955 lines in three files.
+- **Nineteen wrong versions, and the mistake of the day before made
+  again.** Twelve were tried first, each taking a check away, and all
+  failed. Seven of them failed where the checks are taken apart, before
+  any use of what was missing, which shows little. That is what
+  happened with the removal of jumps on 2026-12-21. It was caught by
+  looking at where each failed. For the seven a deeper version was
+  made, and each fails where the fact is used.
+- **What was said beforehand, and what was so.** That the simulation
+  would be the least sure part: it was avoided, as above. That the fact
+  about bytes would need facts about CompCert's encoding: so, about 80
+  lines. That the invariant about a variable's block would be easy: so.
+  That it would be of the order of the theorem for jumps: it is nearly
+  twice that. Nothing was said of fields that wrap round, nor of a
+  destination that moves.
+- **Limits.**
+  - **No program with `inflate` in it has been taken through the
+    theorem.** That is part three.
+  - **Whether zlib only copies entries that were written is not looked
+    at.** It is the other half of part two. Where zlib copied a field
+    never written, the split function would be stuck and no proof of
+    it could pass.
+  - **The hypothesis about outside functions is not accepted by
+    anyone.** The theorem `copies_split` does not take it, and takes
+    the premise about memory itself.
+  - **The owner has not read the statements,** and the work was done
+    while the owner was away.
+  - **One shape of structure, and one small program.**
+- **The full check failed once, at its last step, and the fault was in
+  this change.** The claim for `adler32.c` says how it stands to every
+  entry of the ledger, and T0004 was not listed there. It is now
+  listed, as not relied on: `adler32.c` copies no structure. The
+  claim's text also said that two of the three entries about
+  transformations were not proven. That had not been so since T0001
+  was proven on 2026-12-21, and it now says what holds. Nothing else
+  of the claim is changed. Every step before the last had passed, and
+  the whole check was run again.
+- **Open decision 5 of the README is settled:** the copies are split,
+  and the split is proven for them. That the split is stuck on a field
+  never written stands as it was.
+- **Part three of question 3, and question 7, are not begun.**

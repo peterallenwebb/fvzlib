@@ -1,9 +1,9 @@
 # Analyses and transformations over the syntax tree
 
 Rocq functions over Clight syntax trees that the proofs share, and the
-general theorems about them. `Census.v`, `Guard.v`, `Ticks.v`, `TickLogic.v`
-and `Jumps.v` compute and prove nothing by themselves. The others state and
-prove theorems about any program.
+general theorems about them. `Census.v`, `Guard.v`, `Ticks.v`, `TickLogic.v`,
+`Jumps.v` and `Copies.v` compute and prove nothing by themselves. The others
+state and prove theorems about any program.
 
 | File | Contents |
 |---|---|
@@ -19,6 +19,9 @@ prove theorems about any program.
 | `ClightDeterminate.v` | `clight_determinate` and `clight_receptive`: from one state Clight takes one step, apart from what the outside world answers. CompCert proves neither for the semantics the project uses. Needs CompCert only. |
 | `Jumps.v` | Removes the forward jumps to one label of a function, by putting a copy of the code at the label in place of each. Computes, and proves nothing. |
 | `JumpsSound.v` | `jumps_removed`: if a program without its jumps never goes wrong, the program as written never goes wrong, and behaves as the other does. Ledger entry T0001. Needs CompCert only. |
+| `Reach.v` | `within_reach`: no byte of a memory is at the last offset a pointer can hold. And `reachable_within_reach`: it holds of every memory a program reaches, given a computed check and a hypothesis about outside functions. Needs CompCert only. |
+| `Copies.v` | Splits a copy of a structure of the shape of zlib's `code` into loads and stores of its three fields. Computes, and proves nothing. |
+| `CopiesSound.v` | `copies_split`: if a program with its copies split never goes wrong, and its memory is within the reach of a pointer, the program as written never goes wrong, and behaves as the other does. Ledger entry T0004. Needs CompCert only. |
 
 ## The census
 
@@ -106,6 +109,51 @@ that.
 No program with `inflate` in it has been taken through the theorem. One
 small program has: see [spikes/jumpsproven](../../spikes/jumpsproven/README.md),
 and the [ledger entry](../../ledger/T0001-goto-elimination.md).
+
+## The split of structure copies
+
+VST refuses a statement that copies a whole structure. `inflate`,
+`inflateBack` and `inflate_table` have eighteen, each a copy of an entry
+of a decoding table. `Copies.v` writes such a copy as loads of the three
+fields into three new temporaries, and then stores of them.
+
+It is for that one shape of structure: three fields at offsets 0, 1 and
+2, of one, one and two bytes. It refuses a function unless the three
+temporaries differ, none is a parameter, none is read by the function,
+and every copy has a variable of the function on one side, named whole.
+Where that side is the source, the destination has to be reached through
+a pointer whose value does not depend on memory.
+
+What a proof about the split program says of the program as written is
+in `CopiesSound.v`. It was recorded in the ledger as the obligation T0004
+and proven on 2026-12-22.
+
+- **`copies_split`.** If the split program never goes wrong, and every
+  memory it reaches is within the reach of a pointer, the program as
+  written never goes wrong.
+- **`copies_split_behaviour`.** And every behaviour of the program as
+  written is then a behaviour of the split program.
+- **`copies_split_checked`.** The same two, with the premise about
+  memory had from `Reach.v`.
+
+The split is not the copy, and the theorem is false without its checks
+and its premise. A copy onto a place that overlaps its source in part
+has no step in Clight, and its split runs. And the address of a field is
+computed in the arithmetic of pointers, which wraps round, where a copy
+of the whole reads straight on. Each has a proven example in
+[spikes/splitoverlap](../../spikes/splitoverlap/README.md).
+
+`Reach.v` is where the premise comes from. `within_reach` says that no
+byte of a memory is at the last offset a pointer can hold, or past it.
+It holds of every memory a program reaches if its variables are no
+larger than that, which a computed check decides, and if no outside
+function makes a block that is. The second is a hypothesis, about what
+CompCert leaves open, and is not proven.
+
+No program with `inflate` in it has been taken through the theorem. One
+small program has: see
+[spikes/copiesproven](../../spikes/copiesproven/README.md), and the
+[ledger entry](../../ledger/T0004-structure-copies.md).
 
 ## From VST's logic to executions
 

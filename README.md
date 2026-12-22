@@ -124,11 +124,16 @@ As of 2026-12-19.
   the verifier refuses, was answered by a survey of 2026-12-21, and
   the owner took it as answered that day. The third has three parts.
   The first, a theorem that the removal of forward jumps keeps a
-  program's behaviour, was proven the same day. The owner has not yet
-  read its statement, and no program with `inflate` in it has been
-  taken through it. A spike of 2026-12-22 found how a contract that
-  is assumed, as the one for `memcpy` is, can be carried to a
-  statement about executions: as a hypothesis of that statement.
+  program's behaviour, was proven the same day. The second, the same
+  for the split of structure copies, was proven on 2026-12-22, for
+  copies of the shape zlib has and under a premise about memory;
+  whether zlib only copies entries that were written is not yet looked
+  at. The owner has not read the statement of either, takes the first
+  as correct for now, and owes the reading by the end of the project.
+  No program with `inflate` in it has been taken through either. A
+  spike of 2026-12-22 found how a contract that is assumed, as the one
+  for `memcpy` is, can be carried to a statement about executions: as a
+  hypothesis of that statement, which the owner decided to keep.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md), and
@@ -757,6 +762,7 @@ Where the transformations stand:
 | Removing forward gotos | [T0001](ledger/T0001-goto-elimination.md) | Proven on 2026-12-21, in both directions, for a removal that covers `inflate` and `inflateBack`. Used for one small program. No program with `inflate` in it has been taken through it. |
 | Adding a tick counter | [T0002](ledger/T0002-tick-instrumentation.md) | Two theorems. One is proven and one is not. |
 | Adding arithmetic guards | [T0003](ledger/T0003-arithmetic-guards.md) | Proven, in the direction the claim for `adler32.c` needs |
+| Splitting structure copies | [T0004](ledger/T0004-structure-copies.md) | Proven on 2026-12-22, in both directions, for copies with a variable of the function on one side, which all eighteen of zlib's are, and under a premise that memory is within the reach of a pointer. Used for one small program. No program with `inflate` in it has been taken through it. |
 
 A statement about executions has been made for one whole program so far, a
 client of `adler32.c`. See
@@ -1686,7 +1692,10 @@ owner decides.
     spikes prove contracts for have also had their structure copies
     split, of which nothing is proven.
   - **The owner has not read the statement,** which the milestone asks
-    of a foundation.
+    of a foundation. It was put to the owner on 2026-12-22. The owner
+    takes it as correct for now, owes the reading by the end of the
+    project, and accepts the risk of that, which
+    [the ledger entry](ledger/T0001-goto-elimination.md) sets out.
 - **A spike of 2026-12-22 looked at the least clear step of part
   three before part two:** whether a contract that is only assumed,
   for a function from outside the program, can be carried to a
@@ -1703,12 +1712,51 @@ owner decides.
   - **The assumption then stands in the statement,** as a hypothesis
     that the outside functions meet their contracts. It is in VST's
     words, about VST's model of memory, and not a claim about bytes.
-  - **Three ways to go on are put to the owner,** and none is chosen:
-    keep that hypothesis; prove the contract from a claim about bytes,
-    which was not tried; or build zlib with its own `zmemcpy`, which
-    is not the default build.
-- **Parts two and three of question 3, and question 7, are not
-  begun.**
+  - **The owner decided on 2026-12-22 to keep that hypothesis.** The
+    other ways were to prove the contract from a claim about bytes,
+    which was not tried, or to build zlib with its own `zmemcpy`, which
+    is not the default build. The claim about bytes is put down as
+    owed, before any claim about `inflate` is made outside the project.
+- **Part two of question 3 was begun on 2026-12-22 at its least clear
+  step, and the theorem it asks for is not true as stated.**
+  [spikes/splitoverlap](spikes/splitoverlap/README.md) has the account.
+  - **The split has steps where the copy has none:** where source and
+    destination overlap in part. The smallest example is proven, and
+    CompCert's interpreter says the same of a whole program.
+  - **All eighteen of zlib's copies have a variable of the function on
+    one side,** and with such a side an overlap in part cannot arise
+    where the split runs. One lemma of that argument is proven. The
+    theorem is not.
+  - **Of three ways on, the owner chose the theorem,** on 2026-12-22.
+    The others were a test in front of each split copy, and the patch.
+- **The theorem of part two is proven, found on 2026-12-22: the split
+  of structure copies keeps behaviour,** for copies of zlib's shape and
+  under a premise about memory.
+  [T0004](ledger/T0004-structure-copies.md) is the ledger entry, the
+  theorem is in [proofs/lib](proofs/lib/README.md), and
+  [spikes/copiesproven](spikes/copiesproven/README.md) has the
+  account. It was done while the owner was away.
+  - **The theorem.** If the split program never goes wrong, and every
+    memory it reaches is within the reach of a pointer, the program as
+    written never goes wrong, and whatever it does the split program
+    does.
+  - **The premise was not foreseen.** The address of a field wraps
+    round at 2^64, and a copy of the whole structure reads straight on.
+    Without the premise the theorem is false, and the example is
+    proven.
+  - **The premise can be had** from a computed check and one new
+    hypothesis: that no outside function makes a block larger than a
+    pointer can reach. Whether to accept that hypothesis is the
+    owner's, and is not decided.
+  - **The split that is proven gives the functions the spikes use,**
+    for `inflate`, `inflateBack` and `inflate_table`. Both
+    transformations apply in turn to the whole of `inflate.c`.
+  - **One small program has gone the whole way.** No program with
+    `inflate` in it has.
+  - **The other half of part two is not looked at:** whether zlib only
+    copies entries that were written.
+  - **The owner has not read the statements.**
+- **Part three of question 3, and question 7, are not begun.**
 
 ## Related work
 
@@ -1799,7 +1847,12 @@ None blocks Milestone 2. Milestone 3, adopted on 2026-12-19, takes up 2,
    patch was not tried, and the latest VST refuses these copies as the
    pinned one does. This must be settled before a C proof of any of the
    three functions. It was found late and is listed late for that reason
-   only.
+   only. **Settled on 2026-12-22:** the owner chose the theorem, and it
+   was proven that day for copies with a variable of the function on
+   one side, which all eighteen are. It is ledger entry
+   [T0004](ledger/T0004-structure-copies.md). That the split function
+   gets stuck on a field never written stands as it was: whether zlib
+   only copies entries that were written is not yet looked at.
 6. **What to do about the two backward jumps of `inflate_fast`.** A VST
    proof cannot pass a jump, and the removal of T0001 does not apply to
    one that goes backward. A [spike](spikes/backwardjumps/README.md) of
@@ -1838,6 +1891,8 @@ Small experiments that inform the decisions above.
 | A stream of several stored blocks | Run. See [spikes/storedblocks/README.md](spikes/storedblocks/README.md). | A contract is proven for one call that decodes a raw stream of any number of stored blocks, each not empty, with `flush` as `Z_FINISH`: `inflate` writes the data of all the blocks, in order, and answers `Z_STREAM_END`. The loop of the function goes round a number of times that depends on the stream, and its invariant says the stream is split around one block, with the blocks before it done. One case goes back: after a block that is not the last, the next header is read and the loop is at the lengths again. A byte is read at a place that is not fixed, and each array is split in three for the copy. The contract is in its own words, a list of blocks, and nothing relates it to the specification. It rests on the assumed contract for `memcpy` and on the two transformations, of which nothing is proven. |
 | A stream of stored blocks, in the specification's words | Run. See [spikes/specblocks/README.md](spikes/specblocks/README.md). | The contract for several stored blocks is restated with the specification's `deflate`: for a Deflate stream that stands for some data, under the reading of RFC 1951 or under zlib's, and that is the bytes of a list of stored blocks, `inflate` writes that data and answers `Z_STREAM_END`. A fact along the list shows that the bytes of such a list are a Deflate stream, under any reading, and stand for the data of the blocks; that they stand for nothing else is by the record's uniqueness theorems, used here for the first time in a contract about `inflate`. The contract follows from the one already proven. That the stream is one of stored blocks is still said by the contract's own list, since the specification has no word for it, and only one direction is shown. It rests on the assumed contract for `memcpy` and on the two transformations, of which nothing is proven. |
 | A stored block whose lengths do not agree | Run. See [spikes/badlengths/README.md](spikes/badlengths/README.md). | A contract is proven for a call that `inflate` rejects: the header of a stored block, last or not, and four bytes whose two numbers do not add up to 65535. `inflate` reads the five bytes, stores a pointer to the program's message, sets the mode to BAD and answers `Z_DATA_ERROR`, for any `flush`. It is the first error path gone through, and the first contract that names a global of the program. A fact in pure Rocq shows that such bytes are no Deflate stream of the specification, under any reading, whatever follows them, and one contract says both. It is one error and one kind of bytes: it does not say that `inflate` rejects all that the specification rejects. It rests on the two transformations, of which nothing is proven, and not on the assumed contract for `memcpy`. |
-| The proof of `inflate`, checked in pieces | Run. See [spikes/pieces/README.md](spikes/pieces/README.md). | Question 1 of Milestone 3. The cases of the `switch` of `inflate` and its cleanup code are taken out of the function by Rocq, and a lemma is proven for each of nine cases and for the cleanup code, each checked alone. The contract for several stored blocks is proven again from them, by a check of 69 seconds and 1.6 GB, against 445 seconds and 9.7 GB as one proof. No check holds more than 2.4 GB. A second contract, for lengths that do not agree, is proven from the same pieces and one new lemma, and the largest check stays the same. A proof that joins the pieces grows with the places of the loop it joins, unless each place is a lemma too: then five places hold 5 MB more than one. The error path was added as a second contract, not into the first proof. Nine easy cases of 33 are done. The largest case, which reads the code lengths and has almost three times the statements of the largest of the nine, is entered on two paths: a lemma for each is checked in under a minute and holds 1.1 GB and 1.5 GB. They are used in no contract, and what a proof of the whole of that case holds is not known. It rests on the assumed contract for `memcpy` and on two transformations. Nothing was proven of either then. The removal of jumps was proven on 2026-12-21, and nothing is proven of the split of structure copies. |
+| The proof of `inflate`, checked in pieces | Run. See [spikes/pieces/README.md](spikes/pieces/README.md). | Question 1 of Milestone 3. The cases of the `switch` of `inflate` and its cleanup code are taken out of the function by Rocq, and a lemma is proven for each of nine cases and for the cleanup code, each checked alone. The contract for several stored blocks is proven again from them, by a check of 69 seconds and 1.6 GB, against 445 seconds and 9.7 GB as one proof. No check holds more than 2.4 GB. A second contract, for lengths that do not agree, is proven from the same pieces and one new lemma, and the largest check stays the same. A proof that joins the pieces grows with the places of the loop it joins, unless each place is a lemma too: then five places hold 5 MB more than one. The error path was added as a second contract, not into the first proof. Nine easy cases of 33 are done. The largest case, which reads the code lengths and has almost three times the statements of the largest of the nine, is entered on two paths: a lemma for each is checked in under a minute and holds 1.1 GB and 1.5 GB. They are used in no contract, and what a proof of the whole of that case holds is not known. It rests on the assumed contract for `memcpy` and on two transformations. Nothing was proven of either then. The removal of jumps was proven on 2026-12-21, and the split of structure copies on 2026-12-22, under a premise about memory. |
 | The removal of forward jumps, proven | Run. See [spikes/jumpsproven/README.md](spikes/jumpsproven/README.md). | Part one of question 3 of Milestone 3. The theorem is in `proofs/lib` and is ledger entry T0001: if a program with the jumps of some functions removed never goes wrong, the program as written never goes wrong, and whatever it does the other does. Here a small program of ours, two of whose functions leave a loop by a jump, is verified in VST without its jumps, and is shown by the theorem never to go wrong as clightgen translates it. The removal that is proven computes, for `inflate` and `inflateBack`, the functions the earlier spikes use. It checks two things more than the earlier removal, which the proof needed. Ten wrong versions of the removal were tried against the proof: nine fail, and one passes, which shows one check to be stricter than it need be. No program with `inflate` in it has been taken through the theorem, backward jumps are not covered, and the owner has not read the statement. |
 | A call of a function from outside, and an assumed contract | Run. See [spikes/outsidecall/README.md](spikes/outsidecall/README.md). | Done before part two of question 3 of Milestone 3, as the least clear step of part three. `inflate` calls `memcpy`, and every contract proven for it takes one for `memcpy` as given. A program verified as the client of `adler32.c` was, with VST's empty specification of outside functions, reaches no call of an outside function: that is proven, so that way cannot carry such a contract. VST makes a specification of outside functions from contracts. A small program of ours that calls `memcpy` is verified against it, and a second theorem beside `proofs/lib/Soundness.v` takes it to the statement that it never goes wrong, under a hypothesis that the outside functions meet their contracts. The hypothesis is in VST's words, about VST's model of memory, and is not a claim about bytes: that would take a proof that was not tried. A function no path reaches is given a contract with a false precondition, proven without a step in its body. No contract of `inflate` is carried, the hypothesis is asked of every outside function and not of `memcpy` alone, and that any `memcpy` meets it is not shown. |
+| The split of a structure copy, and a copy that overlaps | Run. See [spikes/splitoverlap/README.md](spikes/splitoverlap/README.md). | The first step of part two of question 3 of Milestone 3. The theorem that part asks for, that the split keeps behaviour where the split function does not get stuck, is not true as stated. In CompCert's semantics a copy of a structure has a step only if source and destination are in different blocks, at the same place, or apart, and the split has steps whatever the overlap. From one state, with the destination two bytes after the source, the copy is proven to have no step and its split to run to the end. CompCert's interpreter calls the same copy undefined in a whole program and runs its split. All eighteen copies of zlib have a variable of the function on one side, whole, and its block is four bytes: where the split's loads have values, the other side is then in another block or at the same place. That is proven for one memory. That a variable's block keeps to its own bytes while the function runs was not proven there, nor the theorem: both were later the same day. A second example, of fields that wrap round the end of the address space, was added then. Whether zlib only copies entries that were written is not looked at. |
+| The split of structure copies, proven | Run. See [spikes/copiesproven/README.md](spikes/copiesproven/README.md). | Part two of question 3 of Milestone 3, but for one half. The theorem is in `proofs/lib` and is ledger entry T0004: if a program with the copies of some functions split never goes wrong, and every memory it reaches is within the reach of a pointer, the program as written never goes wrong, and whatever it does the other does. It is for copies with a variable of the function on one side, which all eighteen of zlib's are. The premise about memory was not foreseen: the address of a field wraps round at 2^64 and a copy of the whole does not, and without the premise the theorem is false. It can be had from a computed check and a new hypothesis about outside functions, which the owner has not accepted. Here a small program of ours with the three kinds of copy zlib has is verified in VST with its copies split, and shown by the theorem never to go wrong as written. The split that is proven computes, for `inflate`, `inflateBack` and `inflate_table`, the functions the earlier spikes use, and both transformations apply in turn to the whole of `inflate.c`. Nineteen wrong versions fail. No program with `inflate` in it has been taken through the theorem, whether zlib only copies entries that were written is not looked at, and the owner has not read the statement. |

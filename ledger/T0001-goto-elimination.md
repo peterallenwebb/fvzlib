@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Kind | Transformation obligation |
-| Status | Proven on 2026-12-21, as `jumps_removed` and `jumps_removed_behaviour` in proofs/lib/JumpsSound.v. The owner has not yet read the statement. No program that has `inflate` in it has been taken through the theorem: see "What is not proven". |
+| Status | Proven on 2026-12-21, as `jumps_removed` and `jumps_removed_behaviour` in proofs/lib/JumpsSound.v. The owner has not read the statement, takes it as correct for now, and owes the reading by the end of the project: see "The reading that is owed". No program that has `inflate` in it has been taken through the theorem: see "What is not proven". |
 | Recorded | 2026-11-24 |
 
 ## The transformation
@@ -41,6 +41,17 @@ The proof is a simulation, as was expected when the obligation was recorded. `p`
 The simulation goes from `tp` to `p`. The theorems need the other direction. CompCert gives it for a first program that is receptive and a second that is determinate. CompCert proves the first of Clight, for the other of its two semantics, and does not prove the second. proofs/lib/ClightDeterminate.v proves both, as `clight_receptive` and `clight_determinate`.
 
 The three files are 1574 lines: 242 for the removal, 197 for determinacy and 1135 for the theorem. The estimate was several hundred.
+
+## The reading that is owed
+
+The milestone asks that the statement of a foundation be read by the owner. On 2026-12-22 the statement was put to the owner with a guide: the two theorems, and proofs/lib/Jumps.v, which is the one file of ours they depend on. The owner said:
+
+> I have not read Jumps.v, and will have to do it at a later date. Assume for now that I agree it is correct and document it as something I will owe you by the end of the project, with a note about the risk implied, which I accept.
+
+- **What is owed.** A reading of proofs/lib/Jumps.v, 242 lines with no proof in it, and of the two statements at the end of proofs/lib/JumpsSound.v. By the end of the project.
+- **The risk.** Rocq checks the proof. No one but its author has checked that the statement says what is meant. If the removal does something other than what is meant, accepts a function it should refuse, or is not the removal the later proofs use, then every result about `inflate` that goes through this entry is about another function than the one believed, and nothing in the build would show it.
+- **What stands against it, all by the same author as the statement.** Rocq computes that the removal gives the functions the spikes use. Ten wrong versions were tried. Four functions it must refuse are refused.
+- **The owner accepts that risk** until the reading is done.
 
 ## What is not proven
 

@@ -252,9 +252,9 @@ Everything below is trusted, not proven.
 
 ## Unproven obligations
 
-The ledger holds three obligations about program transformations. One is
-now proven, and two are stated and not proven. The claim stands to them
-as follows.
+The ledger holds four entries about program transformations. Three are
+proven. The fourth, T0002, is two theorems, of which one is proven and
+one is not. The claim stands to them as follows.
 
 - **[T0003](../ledger/T0003-arithmetic-guards.md), relied on, and proven
   on 2026-11-27.** If a program with guards never goes wrong, then in the
@@ -266,6 +266,8 @@ as follows.
   is about cost, and the claim says nothing about cost.
 - **[T0001](../ledger/T0001-goto-elimination.md), not relied on.** It is
   about goto, and `adler32.c` has none.
+- **[T0004](../ledger/T0004-structure-copies.md), not relied on.** It is
+  about copies of a structure, and `adler32.c` has none.
 
 The ledger also holds four differences between zlib's `inflate` and RFC
 1951, recorded on 2026-12-07:
