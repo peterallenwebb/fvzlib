@@ -5,6 +5,12 @@ CompCert 3.18, and VST 2.17. Run again on 2026-11-25 on the project's first
 target, x86-64 Linux, in the toolchain container, where every file checks.
 Exploratory. Not part of the main build.
 
+**Since then.** The theorem this spike found to be needed for goto, T0001,
+was proven on 2026-12-21: see
+[spikes/jumpsproven](../jumpsproven/README.md). The removal it is about is
+now `proofs/lib/Jumps.v`. `GotoElim.v` here is kept as it was. What follows
+is as it was written in 2026-11.
+
 ## The question
 
 Two of our decisions transform the Clight syntax tree before proving

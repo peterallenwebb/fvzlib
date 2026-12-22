@@ -18,6 +18,11 @@ and whether VST will then start on the result.
 
 Nothing was proven about any function. T0001 is as unproven as before.
 
+**Since then.** T0001 was proven on 2026-12-21, with the weaker side
+condition of this spike: see
+[spikes/jumpsproven](../jumpsproven/README.md). What follows is as it was
+written on 2026-12-15.
+
 ## The answer
 
 **The removal refuses `inflate` as it is written, and applies with a

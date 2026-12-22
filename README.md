@@ -121,8 +121,12 @@ As of 2026-12-19.
   four questions, whether the proof can be checked in pieces, was
   answered yes on 2026-12-20, the second of its two criteria by the
   owner's word. The second, what the rest of the library holds that
-  the verifier refuses, has an answer from a survey of 2026-12-21,
-  which the owner has not yet judged.
+  the verifier refuses, was answered by a survey of 2026-12-21, and
+  the owner took it as answered that day. The third has three parts.
+  The first, a theorem that the removal of forward jumps keeps a
+  program's behaviour, was proven the same day. The owner has not yet
+  read its statement, and no program with `inflate` in it has been
+  taken through it.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md), and
@@ -748,7 +752,7 @@ Where the transformations stand:
 
 | Transformation | Ledger entry | Behavior preservation |
 |---|---|---|
-| Removing forward gotos | [T0001](ledger/T0001-goto-elimination.md) | Not proven. Run on a toy function, and on 2026-12-15 on `inflate` and `inflateBack`. As stated it does not cover `inflate`. |
+| Removing forward gotos | [T0001](ledger/T0001-goto-elimination.md) | Proven on 2026-12-21, in both directions, for a removal that covers `inflate` and `inflateBack`. Used for one small program. No program with `inflate` in it has been taken through it. |
 | Adding a tick counter | [T0002](ledger/T0002-tick-instrumentation.md) | Two theorems. One is proven and one is not. |
 | Adding arithmetic guards | [T0003](ledger/T0003-arithmetic-guards.md) | Proven, in the direction the claim for `adler32.c` needs |
 
@@ -1376,7 +1380,7 @@ Carried forward from this milestone.
    cover termination.
 2. **[T0001](ledger/T0001-goto-elimination.md) is unproven.** The claim
    does not rely on it, since `adler32.c` has no goto. The three files
-   with goto will.
+   with goto will. It was proven on 2026-12-21, in Milestone 3.
 3. **Statements about executions are made for one client program.** They
    hold under two hypotheses about external calls, rest on five axioms
    beyond the six, and say that the program does not get stuck. The values
@@ -1656,10 +1660,33 @@ owner decides.
     written by the other.
   - **That a function starts does not show that it can be proven,**
     and only what was thought of is counted.
-  - **The owner has not taken the question as answered.** Asked on
-    2026-12-21, the owner had the count of the unions followed up,
-    which is the point above.
-- **Questions 3 and 7 are not begun.**
+  - **The owner took the question as answered on 2026-12-21,** after
+    having the count of the unions followed up, which is the point
+    above.
+- **Part one of question 3 has an answer, found on 2026-12-21: the
+  removal of forward jumps is proven to keep behaviour.**
+  [T0001](ledger/T0001-goto-elimination.md) is stated in Rocq and
+  proven, in [proofs/lib](proofs/lib/README.md).
+  [spikes/jumpsproven](spikes/jumpsproven/README.md) has the account.
+  - **The theorem.** If the program without jumps never goes wrong,
+    the program as written never goes wrong, and whatever it does the
+    other does. It is about any program, in CompCert's semantics.
+  - **It covers `inflate`.** The check on the code at the label is the
+    weaker one of 2026-12-15, and the removal that is proven gives the
+    functions the spikes use, for `inflate` and `inflateBack`.
+  - **The removal checks two things more than it did,** which the
+    proof needed. Neither changes what it computes.
+  - **CompCert does not prove Clight determinate, and the theorem
+    needs it.** That is proven too.
+  - **One small program has gone the whole way:** verified in VST
+    without its jumps, and shown never to go wrong as written.
+  - **No program with `inflate` in it has.** And the functions the
+    spikes prove contracts for have also had their structure copies
+    split, of which nothing is proven.
+  - **The owner has not read the statement,** which the milestone asks
+    of a foundation.
+- **Parts two and three of question 3, and question 7, are not
+  begun.**
 
 ## Related work
 
@@ -1717,8 +1744,10 @@ None blocks Milestone 2. Milestone 3, adopted on 2026-12-19, takes up 2,
    of T0001 on the real functions. It applies to `inflateBack`. It
    refuses `inflate`, whose cleanup code begins with a macro written
    `do { ... } while (0)`, until its side condition is weakened. So the
-   theorem to prove is not quite the one T0001 states. Which one it
-   should be is not decided.
+   theorem to prove is not quite the one T0001 states. **Settled for
+   T0001 on 2026-12-21:** it was taken up in Milestone 3 and proven
+   with the weaker condition. The half about ticks is question 7 of
+   that milestone.
 3. **What client each file gets.** A statement about executions needs a
    whole program. For `adler32.c` it is one small client. Whether later
    files get one each, or one general client, is not decided.
@@ -1787,4 +1816,5 @@ Small experiments that inform the decisions above.
 | A stream of several stored blocks | Run. See [spikes/storedblocks/README.md](spikes/storedblocks/README.md). | A contract is proven for one call that decodes a raw stream of any number of stored blocks, each not empty, with `flush` as `Z_FINISH`: `inflate` writes the data of all the blocks, in order, and answers `Z_STREAM_END`. The loop of the function goes round a number of times that depends on the stream, and its invariant says the stream is split around one block, with the blocks before it done. One case goes back: after a block that is not the last, the next header is read and the loop is at the lengths again. A byte is read at a place that is not fixed, and each array is split in three for the copy. The contract is in its own words, a list of blocks, and nothing relates it to the specification. It rests on the assumed contract for `memcpy` and on the two transformations, of which nothing is proven. |
 | A stream of stored blocks, in the specification's words | Run. See [spikes/specblocks/README.md](spikes/specblocks/README.md). | The contract for several stored blocks is restated with the specification's `deflate`: for a Deflate stream that stands for some data, under the reading of RFC 1951 or under zlib's, and that is the bytes of a list of stored blocks, `inflate` writes that data and answers `Z_STREAM_END`. A fact along the list shows that the bytes of such a list are a Deflate stream, under any reading, and stand for the data of the blocks; that they stand for nothing else is by the record's uniqueness theorems, used here for the first time in a contract about `inflate`. The contract follows from the one already proven. That the stream is one of stored blocks is still said by the contract's own list, since the specification has no word for it, and only one direction is shown. It rests on the assumed contract for `memcpy` and on the two transformations, of which nothing is proven. |
 | A stored block whose lengths do not agree | Run. See [spikes/badlengths/README.md](spikes/badlengths/README.md). | A contract is proven for a call that `inflate` rejects: the header of a stored block, last or not, and four bytes whose two numbers do not add up to 65535. `inflate` reads the five bytes, stores a pointer to the program's message, sets the mode to BAD and answers `Z_DATA_ERROR`, for any `flush`. It is the first error path gone through, and the first contract that names a global of the program. A fact in pure Rocq shows that such bytes are no Deflate stream of the specification, under any reading, whatever follows them, and one contract says both. It is one error and one kind of bytes: it does not say that `inflate` rejects all that the specification rejects. It rests on the two transformations, of which nothing is proven, and not on the assumed contract for `memcpy`. |
-| The proof of `inflate`, checked in pieces | Run. See [spikes/pieces/README.md](spikes/pieces/README.md). | Question 1 of Milestone 3. The cases of the `switch` of `inflate` and its cleanup code are taken out of the function by Rocq, and a lemma is proven for each of nine cases and for the cleanup code, each checked alone. The contract for several stored blocks is proven again from them, by a check of 69 seconds and 1.6 GB, against 445 seconds and 9.7 GB as one proof. No check holds more than 2.4 GB. A second contract, for lengths that do not agree, is proven from the same pieces and one new lemma, and the largest check stays the same. A proof that joins the pieces grows with the places of the loop it joins, unless each place is a lemma too: then five places hold 5 MB more than one. The error path was added as a second contract, not into the first proof. Nine easy cases of 33 are done. The largest case, which reads the code lengths and has almost three times the statements of the largest of the nine, is entered on two paths: a lemma for each is checked in under a minute and holds 1.1 GB and 1.5 GB. They are used in no contract, and what a proof of the whole of that case holds is not known. It rests on the assumed contract for `memcpy` and on two transformations of which nothing is proven. |
+| The proof of `inflate`, checked in pieces | Run. See [spikes/pieces/README.md](spikes/pieces/README.md). | Question 1 of Milestone 3. The cases of the `switch` of `inflate` and its cleanup code are taken out of the function by Rocq, and a lemma is proven for each of nine cases and for the cleanup code, each checked alone. The contract for several stored blocks is proven again from them, by a check of 69 seconds and 1.6 GB, against 445 seconds and 9.7 GB as one proof. No check holds more than 2.4 GB. A second contract, for lengths that do not agree, is proven from the same pieces and one new lemma, and the largest check stays the same. A proof that joins the pieces grows with the places of the loop it joins, unless each place is a lemma too: then five places hold 5 MB more than one. The error path was added as a second contract, not into the first proof. Nine easy cases of 33 are done. The largest case, which reads the code lengths and has almost three times the statements of the largest of the nine, is entered on two paths: a lemma for each is checked in under a minute and holds 1.1 GB and 1.5 GB. They are used in no contract, and what a proof of the whole of that case holds is not known. It rests on the assumed contract for `memcpy` and on two transformations. Nothing was proven of either then. The removal of jumps was proven on 2026-12-21, and nothing is proven of the split of structure copies. |
+| The removal of forward jumps, proven | Run. See [spikes/jumpsproven/README.md](spikes/jumpsproven/README.md). | Part one of question 3 of Milestone 3. The theorem is in `proofs/lib` and is ledger entry T0001: if a program with the jumps of some functions removed never goes wrong, the program as written never goes wrong, and whatever it does the other does. Here a small program of ours, two of whose functions leave a loop by a jump, is verified in VST without its jumps, and is shown by the theorem never to go wrong as clightgen translates it. The removal that is proven computes, for `inflate` and `inflateBack`, the functions the earlier spikes use. It checks two things more than the earlier removal, which the proof needed. Ten wrong versions of the removal were tried against the proof: nine fail, and one passes, which shows one check to be stricter than it need be. No program with `inflate` in it has been taken through the theorem, backward jumps are not covered, and the owner has not read the statement. |

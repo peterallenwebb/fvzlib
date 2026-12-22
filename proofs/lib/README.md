@@ -1,8 +1,9 @@
 # Analyses and transformations over the syntax tree
 
 Rocq functions over Clight syntax trees that the proofs share, and the
-general theorems about them. The first four files compute and prove nothing
-by themselves. The others state and prove theorems about any program.
+general theorems about them. `Census.v`, `Guard.v`, `Ticks.v`, `TickLogic.v`
+and `Jumps.v` compute and prove nothing by themselves. The others state and
+prove theorems about any program.
 
 | File | Contents |
 |---|---|
@@ -15,6 +16,9 @@ by themselves. The others state and prove theorems about any program.
 | `TickBound.v` | The first of the two, proven: an execution that spends few ticks takes few steps. Needs CompCert only. |
 | `Soundness.v` | `verified_program_never_goes_wrong`: a program VST has verified never goes wrong in CompCert's semantics. Applies VST's soundness theorem and adds what it does not give. |
 | `GuardSound.v` | `guards_removed`: if a program with guards never goes wrong, then in the program without them no guard's condition ever holds. Ledger entry T0003. Needs CompCert only. |
+| `ClightDeterminate.v` | `clight_determinate` and `clight_receptive`: from one state Clight takes one step, apart from what the outside world answers. CompCert proves neither for the semantics the project uses. Needs CompCert only. |
+| `Jumps.v` | Removes the forward jumps to one label of a function, by putting a copy of the code at the label in place of each. Computes, and proves nothing. |
+| `JumpsSound.v` | `jumps_removed`: if a program without its jumps never goes wrong, the program as written never goes wrong, and behaves as the other does. Ledger entry T0001. Needs CompCert only. |
 
 ## The census
 
@@ -71,6 +75,37 @@ program never goes wrong, the original passes through matching states, and
 in each of them every test for the statement about to run evaluates to
 false. It does not show that the original itself never goes wrong. See the
 [ledger entry](../../ledger/T0003-arithmetic-guards.md).
+
+## The removal of forward jumps
+
+zlib's `inflate` and `inflateBack` leave their main loop by `goto` to a
+label near the end of the function. VST has no rule for `goto`. `Jumps.v`
+puts a copy of the code at the label in place of each jump, and takes
+the label away.
+
+It refuses a function unless four checks pass: the code at the label has
+no jump, no label, and no `break` or `continue` that would leave it; that
+code returns on every path; no statement before the label has a label of
+the same name in it; and no jump is left afterwards.
+
+What a proof about the program without jumps says of the program as
+written is in `JumpsSound.v`. It was recorded in the ledger as the
+obligation T0001 and proven on 2026-12-21.
+
+- **`jumps_removed`.** If the program without jumps never goes wrong,
+  the program as written never goes wrong.
+- **`jumps_removed_behaviour`.** And every behaviour of the program as
+  written is then a behaviour of the program without jumps.
+
+Unlike `guards_removed`, this goes all the way: it shows that the program
+as written cannot get stuck. That takes a simulation in each direction.
+One is proven here. The other is had from it by a theorem of CompCert's,
+which needs Clight to be determinate, and `ClightDeterminate.v` proves
+that.
+
+No program with `inflate` in it has been taken through the theorem. One
+small program has: see [spikes/jumpsproven](../../spikes/jumpsproven/README.md),
+and the [ledger entry](../../ledger/T0001-goto-elimination.md).
 
 ## From VST's logic to executions
 

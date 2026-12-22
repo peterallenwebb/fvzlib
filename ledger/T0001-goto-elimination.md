@@ -3,34 +3,72 @@
 | Field | Value |
 |---|---|
 | Kind | Transformation obligation |
-| Status | Unproven. Anything that relies on it rests on it as a stated assumption. |
+| Status | Proven on 2026-12-21, as `jumps_removed` and `jumps_removed_behaviour` in proofs/lib/JumpsSound.v. The owner has not yet read the statement. No program that has `inflate` in it has been taken through the theorem: see "What is not proven". |
 | Recorded | 2026-11-24 |
 
 ## The transformation
 
-GotoElim.v in spikes/transfer replaces each forward goto to a cleanup label by a copy of the cleanup code, under side conditions it checks: the cleanup code contains no jump, label, break, or continue, and returns on every path.
+`remove_jumps` in proofs/lib/Jumps.v. It puts a copy of the code at a label in place of each jump to that label, and takes the label away. It is for a function that jumps forward to one label near its end, as `inflate` and `inflateBack` do.
+
+It refuses a function unless four checks pass.
+
+| Check | What it says | Since |
+|---|---|---|
+| `closed` | The code at the label has no jump and no label, and no `break` or `continue` that would leave it | 2026-12-15, in spikes/forwardjumps. Before that no `break` was allowed at all, and `inflate` was refused |
+| `always_returns` | Every path through that code ends in a `return` | 2026-11-24 |
+| `label_first` | No statement before the label has a label of the same name in it | 2026-12-21. The proof needed it |
+| `goto_free` | No jump is left afterwards. So every jump of the function went to the one label | 2026-12-21. The proof needed it |
+
+`remove_jumps_program` applies it to the functions of a program that a list names, each with its label, and leaves every other definition as it is.
+
+The removal began as GotoElim.v in spikes/transfer, and its first check was weakened in spikes/forwardjumps. Those files are kept as they were. The function in proofs/lib computes the same body and checks more.
 
 ## The obligation
 
-If the transformed program never gets stuck, the original program takes corresponding steps and has the same observable behavior.
+As recorded on 2026-11-24: if the transformed program never gets stuck, the original program takes corresponding steps and has the same observable behavior.
+
+## The theorem
+
+In proofs/lib/JumpsSound.v. It is stated in CompCert's semantics of Clight and is about any program. Let `tp` be what `remove_jumps_program` makes of the program `p`.
+
+- **`jumps_removed`.** If `tp` never goes wrong, `p` never goes wrong.
+- **`jumps_removed_behaviour`.** If `tp` never goes wrong, every behaviour of `p` is a behaviour of `tp`. A behaviour is CompCert's: the events of an execution, and how it ends, with the value `main` returns if it ends.
+
+`tp` is the program VST can prove things about. `p` is the program that is compiled. So the two carry what a VST proof shows to the program as written.
+
+The proof is a simulation, as was expected when the obligation was recorded. `p` follows each step of `tp`. Where `tp` runs a copy of the code at the label, `p` first jumps to the label and then runs the code there. From then on the two run the same code with different things waiting to be done after it. That makes no difference because the code returns on every path and never gets to what waits. This is what the first two checks are for, and it is an invariant of the simulation: `match_cont`, whose rule `mc_base` allows the two programs to differ in what waits only where the statement now running can be left by a `return` and in no other way.
+
+The simulation goes from `tp` to `p`. The theorems need the other direction. CompCert gives it for a first program that is receptive and a second that is determinate. CompCert proves the first of Clight, for the other of its two semantics, and does not prove the second. proofs/lib/ClightDeterminate.v proves both, as `clight_receptive` and `clight_determinate`.
+
+The three files are 1574 lines: 242 for the removal, 197 for determinacy and 1135 for the theorem. The estimate was several hundred.
+
+## What is not proven
+
+- **Anything about a program with `inflate` in it.** The removal that is proven gives, for `inflate` and for `inflateBack`, exactly the functions the spikes have used: that is computed, in spikes/jumpsproven. But the theorem is about a whole program with a `main`, and none that calls `inflate` has been taken through it. The functions the spikes prove contracts for have also had their structure copies split, by a second transformation of which nothing is proven.
+- **The converse.** That every behaviour of `tp` that is not a wrong one is a behaviour of `p`. It follows from the simulation by a theorem of CompCert's whose proof takes an axiom of choice, `ClassicalEpsilon.constructive_indefinite_description`, which the project's audit does not allow. It is not stated.
+- **Backward jumps.** `inflate_fast` has two, and the removal refuses it. The transformation for those has no theorem.
+- **A function with jumps to more than one label.** The removal refuses it.
+
+## What it rests on
+
+Four of the six axioms the contract proofs use: excluded middle, functional extensionality, and the two behind the real numbers. And two axioms of CompCert about external functions and inline assembly, `Events.external_functions_properties` and `Events.inline_assembly_properties`, which are in audit/execution-axioms.txt. Excluded middle comes with CompCert's theory of behaviours. It does not use VST.
+
+Its premise, that the transformed program never goes wrong, comes from VST through proofs/lib/Soundness.v, which adds two hypotheses about external calls. That path brings in three more axioms.
 
 ## What relies on it
 
-Nothing yet. It will be relied on for inflate.c, infback.c, and inffast.c.
+One small program so far: `written_never_goes_wrong` in spikes/jumpsproven/Join.v. Two functions of that program leave a loop by a jump. The program without the jumps is verified in VST, and the theorem gives that the program as clightgen translates it never goes wrong.
 
-## Evidence so far
+It will be relied on for inflate.c and infback.c.
 
-The transformation is applied to a toy function and a VST contract is proven for the result. Transfer.v proves, for that toy, that CompCert's semantics sends the goto to exactly the code the transformation copies.
+## Evidence beside the theorem
 
-On 2026-12-15 the transformation was run on the real functions, in spikes/forwardjumps, with no proof.
+- **Ten wrong versions of the removal were tried against the proof,** on 2026-12-21. Each of the four checks was taken out in turn, and six changes were made to what `closed` and `always_returns` accept. The proof fails for nine, each at the place that needs what was taken away.
+- **One passes, and it shows a check that is stricter than it need be.** `closed` does not allow a `continue` in the second part of a loop, where Clight has no step for it. The theorem holds without that: both programs are stuck there alike. The check is kept, so that the removal accepts no more than the one the spikes used.
+- **Four small functions that the removal must refuse are refused,** each for one check and no other. They are in spikes/jumpsproven/Wrong.v. What would go wrong with each is said there and not proven.
 
-- It applies to inflateBack of infback.c as it is.
-- It refuses inflate of inflate.c. The cleanup code there begins with a macro written do { ... } while (0), which is a loop that ends in a break, and the side conditions allow no break.
-- A weaker condition admits inflate: no break or continue leaves the cleanup code. It is `closed` of Leave.v in that spike.
-- inflate_fast of inffast.c has backward jumps, and is not for this transformation.
+## History
 
-So this entry, as stated above, does not cover inflate. Whether to restate it with the weaker condition is not decided.
-
-## What a proof would take
-
-A simulation between two Clight programs with equal memories, in the style of a CompCert compiler pass. Estimated at several hundred lines.
+- **2026-11-24.** Recorded, in prose. The removal was applied to a toy function and a VST contract was proven for the result. Transfer.v in spikes/transfer proved, for that toy, that CompCert's semantics sends the jump to exactly the code the removal copies.
+- **2026-12-15.** The removal was run on the real functions, in spikes/forwardjumps, with no proof. It applied to `inflateBack`. It refused `inflate`, whose code at the label begins with a macro written `do { ... } while (0)`: a loop that ends in a `break`. A weaker check admitted it: no `break` or `continue` leaves that code. That it was enough was "an argument and not a proof".
+- **2026-12-21.** Proven, with the weaker check, as part one of question 3 of Milestone 3.

@@ -370,3 +370,93 @@ The questions the entries refer to by number are in the specification.
   about `crc32_z`, about `inflateCopy`, and about contracts for the
   calls of the operating system.
 - **Questions 3 and 7 are not begun.**
+
+Later the same day.
+
+- **The two runs in continuous integration passed.** The run on the
+  commit of the survey took 96 minutes, and the run on the commit that
+  corrects it took 100. The correction was pushed after the first had
+  ended, so nothing was cut short.
+- **The owner took question 2 as answered.** Asked "Do you take
+  Question 2 as answered, so that I start part one of Question 3?", the
+  owner said: "Yes, start". The recommendation had been to take it as
+  answered. With it was said what is still thin and is not asked by the
+  criterion: that VST refuses to read bytes as a word was tested at the
+  step only, as the union had been, and what is said of the pointers of
+  `inflate_fast` and of the 17 reads is from reading the source.
+- **Question 3, part one: the removal of forward jumps is proven.**
+  T0001 is stated in Rocq and proven, the day it was begun. It was
+  given five days.
+  [spikes/jumpsproven](../../spikes/jumpsproven/README.md) has the
+  account, and [the ledger entry](../../ledger/T0001-goto-elimination.md)
+  is rewritten.
+  - **The theorem.** Let `tp` be a program `p` with the jumps of some
+    functions removed. If `tp` never goes wrong, `p` never goes wrong:
+    `jumps_removed`. And every behaviour of `p` is then a behaviour of
+    `tp`: `jumps_removed_behaviour`. Both are in
+    `proofs/lib/JumpsSound.v`, about any program, in CompCert's
+    semantics.
+  - **It is for the weaker check of 2026-12-15,** which lets the code at
+    the label hold a `break` that a loop of its own takes. That it was
+    enough had been "an argument and not a proof".
+  - **The removal checks two things more than it did.** That no
+    statement before the label has a label of the same name in it, and
+    that no jump is left. The first was found by reading the removal
+    against CompCert's search for a label before the proof was begun.
+    Neither changes what is computed. They are a gap in the project's
+    removal and not in zlib.
+  - **The removal that is proven gives the functions the spikes use,**
+    for `inflate` and for `inflateBack`. Rocq computes that.
+  - **CompCert does not prove Clight determinate,** and the theorem
+    needs it, to turn a simulation one way into one the other way.
+    `proofs/lib/ClightDeterminate.v` proves it, and proves Clight
+    receptive for the semantics the project uses. This was named
+    beforehand as the most unclear point and was done first.
+  - **It joins to VST, on one small program of ours.** Two functions of
+    `jump.c` leave a loop by a jump. The program without them is
+    verified in VST, and the program as clightgen translates it then
+    never goes wrong: `written_never_goes_wrong`.
+  - **Ten wrong versions of the removal were tried against the proof.**
+    Nine fail. One passes: `closed` forbids a `continue` in the second
+    part of a loop, and the theorem holds without that. The check is
+    stricter than it need be, and is kept.
+  - **The first run of four of them proved nothing.** The proof named
+    all four checks where it took them apart, so it failed as soon as
+    one was missing, before any use of it. That line was rewritten and
+    the four run again, and each then fails where the missing check is
+    used.
+  - **A third theorem was proven and taken out.** The converse, that
+    what `tp` does without going wrong `p` does. CompCert's theorem for
+    it rests on an axiom of choice that the audit does not allow. No
+    list of allowed axioms was changed.
+  - **What it rests on.** Four of the six allowed axioms and two of the
+    five further ones. Not VST.
+  - **The size.** 1574 lines in three files. The ledger's estimate was
+    several hundred.
+- **What was said beforehand, and what was so.** That the answer would
+  be yes with stricter conditions: so. That the direction was the most
+  unclear point: so, and it was had with no new assumption. That the
+  code at the label run elsewhere would be hard: less than expected.
+  That the removal checked too little: so, in two places and not one.
+  The record was read before anything was said, which had been missed
+  twice in the two days before.
+- **Limits.**
+  - **No program with `inflate` in it has been taken through the
+    theorem.** It is about a whole program, and `inflate.c` has no
+    `main`. That is part three.
+  - **The functions the spikes prove contracts for have also had their
+    structure copies split.** Nothing is proven of the split. That is
+    part two.
+  - **The owner has not read the statement.** The theorem is a
+    foundation, and the milestone's seventh criterion asks that its
+    statement be put to the owner and read.
+  - **One small program** has gone the whole way, and what is said of
+    it is that it does not get stuck and behaves as the program without
+    jumps does.
+  - **Backward jumps are not covered.** `inflate_fast` is refused, as
+    before.
+  - **What would go wrong with a function the removal refuses is said
+    in words** and not proven by a pair of programs that differ.
+- **Open decision 2 of the README is settled for T0001:** it is taken
+  up and proven. The half about ticks stays for question 7.
+- **Parts two and three of question 3, and question 7, are not begun.**

@@ -9,12 +9,18 @@
     The modules are required and not imported, so each axiom is printed
     under one fixed name. *)
 
-From fvzlib.proofs.lib Require Soundness GuardSound.
+From fvzlib.proofs.lib Require Soundness GuardSound ClightDeterminate
+  JumpsSound.
 From fvzlib.proofs.adler32_client Require Client Guarded.
 
-(** The two general theorems, which are about any program. *)
+(** The general theorems, which are about any program.  The last three
+    are not used by this client: they are printed here so that
+    [make proofs] checks what they rest on, and not only a spike. *)
 Print Assumptions Soundness.verified_program_never_goes_wrong.
 Print Assumptions GuardSound.guards_removed.
+Print Assumptions ClightDeterminate.clight_determinate.
+Print Assumptions JumpsSound.jumps_removed.
+Print Assumptions JumpsSound.jumps_removed_behaviour.
 
 (** The client: each function's contract, the whole program in VST's
     logic, and what follows for executions. *)
