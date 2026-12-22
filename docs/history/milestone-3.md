@@ -460,3 +460,81 @@ Later the same day.
 - **Open decision 2 of the README is settled for T0001:** it is taken
   up and proven. The half about ticks stays for question 7.
 - **Parts two and three of question 3, and question 7, are not begun.**
+
+## 2026-12-22
+
+- **The removal of jumps was committed and pushed.** The full check
+  passed on its tree in 58 minutes. The new spike takes 48 seconds and
+  holds 1.2 GB.
+- **A spike was put before part two of question 3, by the owner's
+  rule that the least clear step goes first.** Asked "Shall I start the
+  spike on an assumed contract for an outside function?", the owner
+  said: "Yes, start". The design has part two next. The time counts
+  against the fifteen days of question 3.
+- **The question of the spike.** `inflate` calls `memcpy`, which is not
+  in zlib, and every contract proven for `inflate` takes a contract for
+  `memcpy` as given. Part three is to carry one such contract to a
+  statement about executions. The one program taken that far calls
+  nothing from outside. Whether an assumed contract can be carried
+  through VST's soundness theorem at all was not known.
+- **The answer: yes, by another way than the one used so far, and the
+  assumption then stands in the statement.**
+  [spikes/outsidecall](../../spikes/outsidecall/README.md) has the
+  account.
+  - **The way used so far cannot pass an outside call.**
+    `proofs/lib/Soundness.v` uses VST's empty specification of outside
+    functions. A program verified that way reaches no call of an
+    outside function: `no_outside_call`. So the client of `adler32.c`
+    could be carried through and a caller of `memcpy` cannot.
+  - **VST makes a specification of outside functions from a list of
+    contracts.** Against it the whole of a small program of ours is
+    verified, with `memcpy` under the contract the spikes assume.
+  - **A second theorem beside `Soundness.v` takes that to
+    executions,** for any specification of outside functions. It has
+    one hypothesis more, `outside_functions_meet`: wherever the
+    precondition of an outside call holds, CompCert's relation for the
+    function has a result, and every result keeps permissions and meets
+    the postcondition. For the small program:
+    `outside_program_never_goes_wrong`.
+  - **The hypothesis is in VST's words.** Its precondition and
+    postcondition are the contract's, read in VST's model of memory.
+    It is not a claim about bytes. VST's theorem asks for a "dry"
+    specification about CompCert's memory and a proof that VST's
+    follows from it. Here the dry one is made to say what VST's says,
+    so the proof is immediate.
+  - **A function that no path reaches needs no proof of its body.** A
+    contract with a false precondition is proven, in three lines, for a
+    function that VST refuses to start on because it copies a
+    structure. A program with `inflate` in it has such functions.
+  - **No axiom is added,** and `Soundness.v` is not changed.
+- **What it leaves to the owner.** Three ways to go on: keep the
+  hypothesis in VST's words; prove the contract from a claim about
+  bytes, which is a proof in VST's model of memory, of unknown size,
+  not tried; or build zlib with `NO_MEMCPY`, so that it uses its own
+  `zmemcpy`, and prove that loop, which is then not the default build.
+  No choice is made.
+- **What was said beforehand, and what was so.** That it would not go
+  through as it stands: so, and it is proven that it cannot. That a way
+  through would cost an assumption in the final theorem: so. Not
+  foreseen: that the assumption comes out in VST's words, and that a
+  claim about bytes is a further step. That `Soundness.v` might need
+  reworking: it did not. That the unreached function would be easy: so
+  for the program's own. For the outside one VST's tactic did not end
+  in 100 seconds and the step was done by hand.
+- **Seven wrong versions.** Five fail where what was taken away is
+  needed. Two show less than they were meant to, and the README says
+  which.
+- **Limits.**
+  - **One small program,** with one call of `memcpy` on four bytes. No
+    contract of `inflate` is carried anywhere.
+  - **The hypothesis is asked of every outside function.** Of one whose
+    precondition never holds it asks nothing. That `memcpy` is the only
+    other kind in the program is by reading.
+  - **That any `memcpy` meets the hypothesis is not shown.** If none
+    could, the theorem would say nothing.
+  - **That the small program's `main` reaches the call is by reading,**
+    so that it cannot be verified the first way is not itself a
+    theorem.
+  - **The general theorem is in a spike,** and no one has read its
+    statement.
+- **Part two of question 3 is not begun.**

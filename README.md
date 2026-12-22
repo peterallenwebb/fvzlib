@@ -126,7 +126,9 @@ As of 2026-12-19.
   The first, a theorem that the removal of forward jumps keeps a
   program's behaviour, was proven the same day. The owner has not yet
   read its statement, and no program with `inflate` in it has been
-  taken through it.
+  taken through it. A spike of 2026-12-22 found how a contract that
+  is assumed, as the one for `memcpy` is, can be carried to a
+  statement about executions: as a hypothesis of that statement.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md), and
@@ -1685,6 +1687,26 @@ owner decides.
     split, of which nothing is proven.
   - **The owner has not read the statement,** which the milestone asks
     of a foundation.
+- **A spike of 2026-12-22 looked at the least clear step of part
+  three before part two:** whether a contract that is only assumed,
+  for a function from outside the program, can be carried to a
+  statement about executions. `inflate` calls `memcpy`, and every
+  contract proven for it takes one for `memcpy` as given.
+  [spikes/outsidecall](spikes/outsidecall/README.md) has the account.
+  - **The way used so far cannot do it.** A program verified as the
+    client of `adler32.c` was reaches no call of an outside function.
+    That is proven.
+  - **Another way can.** VST makes a specification of outside
+    functions from contracts, and a second theorem beside
+    `proofs/lib/Soundness.v` takes a program verified against it to
+    executions. It is shown on one small program of ours.
+  - **The assumption then stands in the statement,** as a hypothesis
+    that the outside functions meet their contracts. It is in VST's
+    words, about VST's model of memory, and not a claim about bytes.
+  - **Three ways to go on are put to the owner,** and none is chosen:
+    keep that hypothesis; prove the contract from a claim about bytes,
+    which was not tried; or build zlib with its own `zmemcpy`, which
+    is not the default build.
 - **Parts two and three of question 3, and question 7, are not
   begun.**
 
@@ -1818,3 +1840,4 @@ Small experiments that inform the decisions above.
 | A stored block whose lengths do not agree | Run. See [spikes/badlengths/README.md](spikes/badlengths/README.md). | A contract is proven for a call that `inflate` rejects: the header of a stored block, last or not, and four bytes whose two numbers do not add up to 65535. `inflate` reads the five bytes, stores a pointer to the program's message, sets the mode to BAD and answers `Z_DATA_ERROR`, for any `flush`. It is the first error path gone through, and the first contract that names a global of the program. A fact in pure Rocq shows that such bytes are no Deflate stream of the specification, under any reading, whatever follows them, and one contract says both. It is one error and one kind of bytes: it does not say that `inflate` rejects all that the specification rejects. It rests on the two transformations, of which nothing is proven, and not on the assumed contract for `memcpy`. |
 | The proof of `inflate`, checked in pieces | Run. See [spikes/pieces/README.md](spikes/pieces/README.md). | Question 1 of Milestone 3. The cases of the `switch` of `inflate` and its cleanup code are taken out of the function by Rocq, and a lemma is proven for each of nine cases and for the cleanup code, each checked alone. The contract for several stored blocks is proven again from them, by a check of 69 seconds and 1.6 GB, against 445 seconds and 9.7 GB as one proof. No check holds more than 2.4 GB. A second contract, for lengths that do not agree, is proven from the same pieces and one new lemma, and the largest check stays the same. A proof that joins the pieces grows with the places of the loop it joins, unless each place is a lemma too: then five places hold 5 MB more than one. The error path was added as a second contract, not into the first proof. Nine easy cases of 33 are done. The largest case, which reads the code lengths and has almost three times the statements of the largest of the nine, is entered on two paths: a lemma for each is checked in under a minute and holds 1.1 GB and 1.5 GB. They are used in no contract, and what a proof of the whole of that case holds is not known. It rests on the assumed contract for `memcpy` and on two transformations. Nothing was proven of either then. The removal of jumps was proven on 2026-12-21, and nothing is proven of the split of structure copies. |
 | The removal of forward jumps, proven | Run. See [spikes/jumpsproven/README.md](spikes/jumpsproven/README.md). | Part one of question 3 of Milestone 3. The theorem is in `proofs/lib` and is ledger entry T0001: if a program with the jumps of some functions removed never goes wrong, the program as written never goes wrong, and whatever it does the other does. Here a small program of ours, two of whose functions leave a loop by a jump, is verified in VST without its jumps, and is shown by the theorem never to go wrong as clightgen translates it. The removal that is proven computes, for `inflate` and `inflateBack`, the functions the earlier spikes use. It checks two things more than the earlier removal, which the proof needed. Ten wrong versions of the removal were tried against the proof: nine fail, and one passes, which shows one check to be stricter than it need be. No program with `inflate` in it has been taken through the theorem, backward jumps are not covered, and the owner has not read the statement. |
+| A call of a function from outside, and an assumed contract | Run. See [spikes/outsidecall/README.md](spikes/outsidecall/README.md). | Done before part two of question 3 of Milestone 3, as the least clear step of part three. `inflate` calls `memcpy`, and every contract proven for it takes one for `memcpy` as given. A program verified as the client of `adler32.c` was, with VST's empty specification of outside functions, reaches no call of an outside function: that is proven, so that way cannot carry such a contract. VST makes a specification of outside functions from contracts. A small program of ours that calls `memcpy` is verified against it, and a second theorem beside `proofs/lib/Soundness.v` takes it to the statement that it never goes wrong, under a hypothesis that the outside functions meet their contracts. The hypothesis is in VST's words, about VST's model of memory, and is not a claim about bytes: that would take a proof that was not tried. A function no path reaches is given a contract with a false precondition, proven without a step in its body. No contract of `inflate` is carried, the hypothesis is asked of every outside function and not of `memcpy` alone, and that any `memcpy` meets it is not shown. |
