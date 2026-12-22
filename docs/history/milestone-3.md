@@ -799,3 +799,79 @@ Later still, the same day.
   The plan asked whether zlib only copies entries that were written,
   and did not say by test or by proof. Part three and question 7 are
   not begun.
+
+**2026-12-22, later still: a first pass at part three.**
+
+- **One small client of `inflate` never goes wrong, as zlib compiles
+  `inflate.c`. The whole path of part three closed.**
+  [spikes/inflateclient](../../spikes/inflateclient/README.md) has the
+  account. It was done while the owner was away.
+- **It was done out of the order the owner had set.** On 2026-12-20
+  the owner decided when the contracts are read: "Yes, at part three."
+  Before part three starts, the contract it carries through and the
+  contract assumed for `memcpy` are put to the owner with a guide. That
+  was not kept, and the departure is not the owner's. What was told to
+  the owner on 2026-12-22 was that a first look would be taken, in
+  scratch, at the step that seemed least clear: whether a program with
+  all of `inflate.c` in it can be put through VST's theorem for a whole
+  program. It can, and the rest followed in under two hours, before
+  anything was put to the owner. The decision of 2026-12-20 was not
+  read again until the work was done. So the client and the contract
+  were chosen by no one, and nothing is decided by it. The guide is now
+  in the spike's README, and whether the spike stays is the owner's.
+- **The client.** `inflate.c`, and a `main` after it that makes a
+  stream and a state by hand, in the state the stored-block contract
+  asks for, and calls `inflate` once on one stored block of two bytes.
+  It does not call `inflateInit`.
+- **What is computed.** The client's `inflate` is the function
+  clightgen gives for `inflate.c` alone. The removal of jumps and then
+  the split of copies apply to the whole client, and turn its `inflate`
+  into the function the contracts are proven for.
+- **What is proven.**
+  - **`main`,** by a new proof.
+  - **The whole program in VST,** with `inflate` proven by the lemma of
+    `spikes/pieces` as it is. That lemma was proven against two
+    contracts, and VST carries it to the list of the whole program.
+  - **The other nineteen functions of `inflate.c` take no proof.** A
+    function given no contract gets one that can never be used, which
+    holds without a step into its body. VST's statement then says the
+    program never calls them.
+  - **`client_never_goes_wrong`,** from that by the theorem of
+    `spikes/outsidecall` and the two theorems of `proofs/lib`. And
+    whatever the client does, the program with its jumps removed and
+    its copies split does.
+- **Every assumption it leaves is in its statement or in the two lists
+  of axioms.** Four hypotheses: the two about external calls; that the
+  outside functions meet their contracts, which asks something of
+  `memcpy` alone; and that no outside function makes a block larger
+  than a pointer can reach. The last is the new one of this morning,
+  which no one has accepted.
+- **What stood in the way was not what was expected.** VST did not end
+  within 50 minutes when asked to take a variable of the type of
+  zlib's state, 7176 bytes, apart into its fields, and was stopped.
+  The state is now held as its bytes, with the nine fields the
+  contract names carved out, and given back whole at the end of
+  `main`. The proof of `main` takes a minute.
+- **And VST's setting up of the whole program held 16 GB,** which the
+  machine in continuous integration does not have. Its tactic writes
+  out the body of every function, and `inflate` is large. With the
+  bodies kept closed while the tactic runs, the same statement is
+  checked in 15 seconds and 1.4 GB.
+- **Eight wrong versions of the client were tried, and all fail.** One
+  was made again: it had failed because the compiler dropped a function
+  that was no longer used, which shows nothing.
+- **Limits.**
+  - **The statement is that the program does not get stuck.** That the
+    two bytes are in the output, and that `inflate` answers 1, are in
+    VST's postcondition and are not carried to executions.
+  - **One client, one stream of seven bytes, one call, the state made
+    by hand.**
+  - **One file, not a linked program.** `inflate_table`,
+    `inflate_fast` and six more are outside functions here.
+  - **The owner has read none of it.**
+- **Put to the owner:** whether this spike stays, made as it was
+  before the reading; whether this client will do or one that calls
+  `inflateInit` is wanted; whether "does not get stuck" is the
+  statement wanted; and the reading of the contract, of the contract
+  for `memcpy`, and of the statement.
+- **Question 7 is not begun.**

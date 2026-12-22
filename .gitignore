@@ -23,6 +23,10 @@ spikes/jumpsproven/jump_clight.v
 spikes/outsidecall/outside_clight.v
 spikes/splitoverlap/overlap_clight.v
 spikes/copiesproven/copy_clight.v
+spikes/inflateclient/client_clight.v
+
+# A copy, made by the spike's Makefile, of the file in spikes/outsidecall
+spikes/inflateclient/OutsideSound.v
 
 # Made by spikes/onescript/form.py from a form and a script
 spikes/onescript/made_*.v

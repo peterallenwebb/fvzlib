@@ -166,7 +166,8 @@ Said to the owner on 2026-12-22, before they left.
 ## Limits
 
 - **No program that has `inflate` in it is taken through the
-  theorem.**
+  theorem.** (Since then: one small client of `inflate` was, later the
+  same day. See [spikes/inflateclient](../inflateclient/README.md).)
 - **Whether zlib only copies entries that were written is not looked
   at.** It is the other half of part two. Where zlib copied an entry
   with a field never written, the split function would be stuck, and no

@@ -165,7 +165,9 @@ Said to the owner before the work began, on 2026-12-21.
   The spikes prove contracts for `inflate` with its jumps removed and
   its structure copies split. Nothing is proven of the split. (Since
   then: it was proven on 2026-12-22, under a premise about memory. See
-  [spikes/copiesproven](../copiesproven/README.md).)
+  [spikes/copiesproven](../copiesproven/README.md). And one small
+  client of `inflate` was taken through both theorems that day: see
+  [spikes/inflateclient](../inflateclient/README.md).)
 - **One small program.** `jump.c` is ours. Its two functions have the
   label in the two places the removal tells apart: with a statement
   after it, as in `inflate` and `inflateBack`, and last.

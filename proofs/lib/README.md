@@ -106,9 +106,12 @@ One is proven here. The other is had from it by a theorem of CompCert's,
 which needs Clight to be determinate, and `ClightDeterminate.v` proves
 that.
 
-No program with `inflate` in it has been taken through the theorem. One
-small program has: see [spikes/jumpsproven](../../spikes/jumpsproven/README.md),
-and the [ledger entry](../../ledger/T0001-goto-elimination.md).
+One small program has been taken through the theorem: see
+[spikes/jumpsproven](../../spikes/jumpsproven/README.md). And, on
+2026-12-22, one small client of `inflate`, and no other program with
+`inflate` in it: see
+[spikes/inflateclient](../../spikes/inflateclient/README.md), and the
+[ledger entry](../../ledger/T0001-goto-elimination.md).
 
 ## The split of structure copies
 
@@ -150,9 +153,11 @@ larger than that, which a computed check decides, and if no outside
 function makes a block that is. The second is a hypothesis, about what
 CompCert leaves open, and is not proven.
 
-No program with `inflate` in it has been taken through the theorem. One
-small program has: see
-[spikes/copiesproven](../../spikes/copiesproven/README.md), and the
+One small program has been taken through the theorem: see
+[spikes/copiesproven](../../spikes/copiesproven/README.md). And, on
+2026-12-22, one small client of `inflate`, and no other program with
+`inflate` in it: see
+[spikes/inflateclient](../../spikes/inflateclient/README.md), and the
 [ledger entry](../../ledger/T0004-structure-copies.md).
 
 ## From VST's logic to executions
