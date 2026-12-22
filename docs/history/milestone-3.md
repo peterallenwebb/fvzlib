@@ -723,3 +723,79 @@ Later still, the same day.
   and the split is proven for them. That the split is stuck on a field
   never written stands as it was.
 - **Part three of question 3, and question 7, are not begun.**
+
+**2026-12-22, later: the other half of part two, as a test.**
+
+- **The run in continuous integration on the spike on an outside call
+  passed,** in 96 minutes.
+- **The owner gave more time and leave to commit,** in two messages
+  while away. "I am going to be busy longer than I thought, until about
+  four hours from *now*. It looks like you are getting useful work
+  done, so continue independently until then." And: "Feel free to
+  commit in order to keep the work organized. But don't push until I
+  can come back and review." So the theorem above was committed once
+  its full check had passed, and this test after its own. Neither is
+  pushed.
+- **Whether zlib copies only table entries that were written was
+  tested, and on every stream tried it does.**
+  [spikes/writtenentries](../../spikes/writtenentries/README.md) has
+  the account. It is a test in CompCert's interpreter. Nothing is
+  proven, and nothing in it is Rocq. It was done while the owner was
+  away, under the same leave as the theorem above.
+- **How.** A script makes a copy of the decoder in which each of the
+  eighteen copies is written field by field. The interpreter stops
+  where a value never written is stored, which is what such a copy does
+  with an entry never written. 31 valid streams and 607 damaged ones
+  are decoded by `inflate` and by `inflateBack`, each fed whole and a
+  byte at a time. The interpreter did not stop, and gave for every
+  stream what the same program gives when gcc builds it.
+- **`inflate` is safe here for a reason that has nothing to do with
+  `inflate_table`.** `inflateInit2_` sets its whole state to zero, and
+  the tables are in the state. So every entry holds bytes that were
+  written. This was not in the record. `inflateBackInit_` sets nothing
+  to zero, and there an entry that is copied must be one
+  `inflate_table` wrote.
+- **It was found by trying the test against damaged decoders.** Six
+  were made, each leaving something of an entry out. Three were caught
+  in `inflateBack` and passed `inflate`. So a second way of running was
+  added, with the tables of `inflate` made undefined again after init.
+  The decoder as zlib has it passes that too, and the three are then
+  caught in `inflate`.
+- **One damaged decoder of the six is not caught, and leaves nothing
+  unwritten.** The variable it does not assign still holds the value of
+  the code before.
+- **`inflate_table`, by reading.** Each of its four copies copies the
+  variable `here`, and on every path to each the three fields are
+  assigned first. Nothing checks that.
+- **What it means for the proofs.** A proof about `inflate` can take
+  that every entry holds a value from how the state is made. In the
+  configuration the proofs use, that is a call to `memset`, whose
+  contract would be assumed as the one for `memcpy` is. A proof about
+  `inflateBack` has to say which entries `inflate_table` wrote. No
+  contract here says it.
+- **Three things went wrong on the way, and none is in what is
+  recorded.**
+  - **The first version of the test could catch almost nothing.** It
+    gave every run the same memory, so what one run wrote was there for
+    the next. Each run now has memory of its own.
+  - **The interpreter keeps what freed memory held.** One that was
+    given all the streams was killed after ten minutes, and a second
+    was stopped before it could press on the full check then running.
+    It is now given four streams at a time.
+  - **Zlib's compressor never sends a block with no distance code, or
+    with one code only.** Three of the four copies of `inflate_table`
+    are reached only for such a block. Streams for them were made by
+    hand.
+- **No finding came.** The plan named this as a place where one might.
+  The rule of 2026-12-02 was kept in view: the work was done outside
+  the tracked tree until its result was known.
+- **Limits.** A test on 638 streams, of which `make full` repeats 238.
+  The copy written field by field in C is not held to the split of
+  `proofs/lib/Copies.v`. The interpreter follows CompCert C and not
+  Clight. The test is not built with the flags the proofs use.
+  `inflateCopy`, a state used twice, and windows other than 32 KiB for
+  `inflateBack` are not run.
+- **Whether a test is enough for this half is the owner's to say.**
+  The plan asked whether zlib only copies entries that were written,
+  and did not say by test or by proof. Part three and question 7 are
+  not begun.

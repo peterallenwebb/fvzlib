@@ -7,7 +7,8 @@ Exploratory. Not part of `make check`. It is run by `make full`.
 This is part two of question 3 of
 [Milestone 3](../../docs/design/milestone-3.md), but for one half of
 it: whether zlib only copies entries that were written is not looked
-at. It was given five days and was done the day it was begun, while the
+at here. (Since then: it was tested later the same day, and not proven.
+See [spikes/writtenentries](../writtenentries/README.md).) It was given five days and was done the day it was begun, while the
 owner was away.
 
 The theorem itself is not here. It is a foundation, and is in
@@ -169,7 +170,8 @@ Said to the owner on 2026-12-22, before they left.
 - **Whether zlib only copies entries that were written is not looked
   at.** It is the other half of part two. Where zlib copied an entry
   with a field never written, the split function would be stuck, and no
-  VST proof of it could pass.
+  VST proof of it could pass. (Since then: tested, on 638 streams, and
+  not met. See [spikes/writtenentries](../writtenentries/README.md).)
 - **The hypothesis about outside functions is new** and no one has
   accepted it.
 - **One shape of structure.**

@@ -88,7 +88,9 @@ short` has no result for an undefined value.
   proven here it has: `here` is filled just before it is copied.
 - **Whether zlib always copies entries that were written** was not
   examined. `inflate` copies entries of the decoding tables that
-  `inflate_table` made, or of the fixed tables.
+  `inflate_table` made, or of the fixed tables. (Since then: it was
+  tested on 2026-12-22, and not proven. See
+  [spikes/writtenentries](../writtenentries/README.md).)
 
 ## The contract that was proven
 

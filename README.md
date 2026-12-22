@@ -127,8 +127,9 @@ As of 2026-12-19.
   program's behaviour, was proven the same day. The second, the same
   for the split of structure copies, was proven on 2026-12-22, for
   copies of the shape zlib has and under a premise about memory;
-  whether zlib only copies entries that were written is not yet looked
-  at. The owner has not read the statement of either, takes the first
+  whether zlib only copies entries that were written was then tested,
+  on 638 streams, and on each it does, which proves nothing. The owner
+  has not read the statement of either, takes the first
   as correct for now, and owes the reading by the end of the project.
   No program with `inflate` in it has been taken through either. A
   spike of 2026-12-22 found how a contract that is assumed, as the one
@@ -1753,9 +1754,31 @@ owner decides.
     transformations apply in turn to the whole of `inflate.c`.
   - **One small program has gone the whole way.** No program with
     `inflate` in it has.
-  - **The other half of part two is not looked at:** whether zlib only
-    copies entries that were written.
+  - **The other half of part two is tested and not proven:** whether
+    zlib only copies entries that were written. See the next point.
   - **The owner has not read the statements.**
+- **Whether zlib copies only entries that were written was tested on
+  2026-12-22, and on every stream tried it does.** It is a test in
+  CompCert's interpreter and not a proof.
+  [spikes/writtenentries](spikes/writtenentries/README.md) has the
+  account. It was done while the owner was away.
+  - **The test.** The decoder with each of its eighteen copies written
+    field by field, run on 31 valid streams and 607 damaged ones, four
+    ways each. The interpreter stops where a value never written is
+    stored. It did not stop.
+  - **`inflate` cannot copy a field never written, whatever
+    `inflate_table` does.** `inflateInit2_` sets its whole state to
+    zero, and the tables are in the state. That was not in the record,
+    and was found because damaged decoders were not caught there.
+  - **`inflateBack` has no such help.** Its state is not set to zero.
+    A proof about it must say which entries `inflate_table` wrote, and
+    no contract here does.
+  - **With the help taken away `inflate` passes too.** The tables made
+    undefined again after init, and the same streams.
+  - **Five damaged decoders of six are caught.** The sixth leaves
+    nothing unwritten.
+  - **No finding came,** where the plan said one might.
+  - **`make full` repeats it on 31 valid streams and 207 damaged.**
 - **Part three of question 3, and question 7, are not begun.**
 
 ## Related work
@@ -1851,8 +1874,11 @@ None blocks Milestone 2. Milestone 3, adopted on 2026-12-19, takes up 2,
    was proven that day for copies with a variable of the function on
    one side, which all eighteen are. It is ledger entry
    [T0004](ledger/T0004-structure-copies.md). That the split function
-   gets stuck on a field never written stands as it was: whether zlib
-   only copies entries that were written is not yet looked at.
+   gets stuck on a field never written stands as it was. Whether zlib
+   only copies entries that were written was tested the same day, on
+   638 streams, and on each it does: see
+   [spikes/writtenentries](spikes/writtenentries/README.md). It is not
+   proven.
 6. **What to do about the two backward jumps of `inflate_fast`.** A VST
    proof cannot pass a jump, and the removal of T0001 does not apply to
    one that goes backward. A [spike](spikes/backwardjumps/README.md) of
@@ -1895,4 +1921,5 @@ Small experiments that inform the decisions above.
 | The removal of forward jumps, proven | Run. See [spikes/jumpsproven/README.md](spikes/jumpsproven/README.md). | Part one of question 3 of Milestone 3. The theorem is in `proofs/lib` and is ledger entry T0001: if a program with the jumps of some functions removed never goes wrong, the program as written never goes wrong, and whatever it does the other does. Here a small program of ours, two of whose functions leave a loop by a jump, is verified in VST without its jumps, and is shown by the theorem never to go wrong as clightgen translates it. The removal that is proven computes, for `inflate` and `inflateBack`, the functions the earlier spikes use. It checks two things more than the earlier removal, which the proof needed. Ten wrong versions of the removal were tried against the proof: nine fail, and one passes, which shows one check to be stricter than it need be. No program with `inflate` in it has been taken through the theorem, backward jumps are not covered, and the owner has not read the statement. |
 | A call of a function from outside, and an assumed contract | Run. See [spikes/outsidecall/README.md](spikes/outsidecall/README.md). | Done before part two of question 3 of Milestone 3, as the least clear step of part three. `inflate` calls `memcpy`, and every contract proven for it takes one for `memcpy` as given. A program verified as the client of `adler32.c` was, with VST's empty specification of outside functions, reaches no call of an outside function: that is proven, so that way cannot carry such a contract. VST makes a specification of outside functions from contracts. A small program of ours that calls `memcpy` is verified against it, and a second theorem beside `proofs/lib/Soundness.v` takes it to the statement that it never goes wrong, under a hypothesis that the outside functions meet their contracts. The hypothesis is in VST's words, about VST's model of memory, and is not a claim about bytes: that would take a proof that was not tried. A function no path reaches is given a contract with a false precondition, proven without a step in its body. No contract of `inflate` is carried, the hypothesis is asked of every outside function and not of `memcpy` alone, and that any `memcpy` meets it is not shown. |
 | The split of a structure copy, and a copy that overlaps | Run. See [spikes/splitoverlap/README.md](spikes/splitoverlap/README.md). | The first step of part two of question 3 of Milestone 3. The theorem that part asks for, that the split keeps behaviour where the split function does not get stuck, is not true as stated. In CompCert's semantics a copy of a structure has a step only if source and destination are in different blocks, at the same place, or apart, and the split has steps whatever the overlap. From one state, with the destination two bytes after the source, the copy is proven to have no step and its split to run to the end. CompCert's interpreter calls the same copy undefined in a whole program and runs its split. All eighteen copies of zlib have a variable of the function on one side, whole, and its block is four bytes: where the split's loads have values, the other side is then in another block or at the same place. That is proven for one memory. That a variable's block keeps to its own bytes while the function runs was not proven there, nor the theorem: both were later the same day. A second example, of fields that wrap round the end of the address space, was added then. Whether zlib only copies entries that were written is not looked at. |
-| The split of structure copies, proven | Run. See [spikes/copiesproven/README.md](spikes/copiesproven/README.md). | Part two of question 3 of Milestone 3, but for one half. The theorem is in `proofs/lib` and is ledger entry T0004: if a program with the copies of some functions split never goes wrong, and every memory it reaches is within the reach of a pointer, the program as written never goes wrong, and whatever it does the other does. It is for copies with a variable of the function on one side, which all eighteen of zlib's are. The premise about memory was not foreseen: the address of a field wraps round at 2^64 and a copy of the whole does not, and without the premise the theorem is false. It can be had from a computed check and a new hypothesis about outside functions, which the owner has not accepted. Here a small program of ours with the three kinds of copy zlib has is verified in VST with its copies split, and shown by the theorem never to go wrong as written. The split that is proven computes, for `inflate`, `inflateBack` and `inflate_table`, the functions the earlier spikes use, and both transformations apply in turn to the whole of `inflate.c`. Nineteen wrong versions fail. No program with `inflate` in it has been taken through the theorem, whether zlib only copies entries that were written is not looked at, and the owner has not read the statement. |
+| The split of structure copies, proven | Run. See [spikes/copiesproven/README.md](spikes/copiesproven/README.md). | Part two of question 3 of Milestone 3, but for one half. The theorem is in `proofs/lib` and is ledger entry T0004: if a program with the copies of some functions split never goes wrong, and every memory it reaches is within the reach of a pointer, the program as written never goes wrong, and whatever it does the other does. It is for copies with a variable of the function on one side, which all eighteen of zlib's are. The premise about memory was not foreseen: the address of a field wraps round at 2^64 and a copy of the whole does not, and without the premise the theorem is false. It can be had from a computed check and a new hypothesis about outside functions, which the owner has not accepted. Here a small program of ours with the three kinds of copy zlib has is verified in VST with its copies split, and shown by the theorem never to go wrong as written. The split that is proven computes, for `inflate`, `inflateBack` and `inflate_table`, the functions the earlier spikes use, and both transformations apply in turn to the whole of `inflate.c`. Nineteen wrong versions fail. No program with `inflate` in it has been taken through the theorem, whether zlib only copies entries that were written is not looked at here, and the owner has not read the statement. |
+| Whether zlib copies only table entries that were written | Run. See [spikes/writtenentries/README.md](spikes/writtenentries/README.md). | The other half of part two of question 3 of Milestone 3. A test and not a proof, and nothing in it is Rocq. The decoder, with each of its eighteen copies of a table entry written field by field as the split writes it, is run in CompCert's interpreter, which stops where a value never written is stored. On 31 valid streams and 607 damaged ones, each decoded by `inflate` and by `inflateBack`, fed whole and a byte at a time, it did not stop, and every result was that of the same program built by gcc. `inflateInit2_` sets the whole state of `inflate` to zero, so `inflate` cannot copy a field never written whatever `inflate_table` wrote; `inflateBackInit_` does not, and there the entries copied must be ones `inflate_table` wrote. With the tables of `inflate` made undefined again after init, the same streams pass. Of six damaged decoders five are caught, and the sixth leaves nothing unwritten. `make full` repeats the stricter run on 31 valid streams and 207 damaged. No finding came. That zlib copies only entries that were written is proven for no input. |
