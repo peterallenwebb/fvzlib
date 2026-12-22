@@ -6,6 +6,11 @@ union both { unsigned short freq; unsigned short code; };
 unsigned short other_member(union both *u) { u->freq = 7; return u->code; }
 unsigned short same_member(union both *u) { u->freq = 7; return u->freq; }
 
+/* the same in a table of pairs of unions, which is the shape of the
+   compressor's trees */
+struct pair { union both fc; union both dl; };
+unsigned short in_a_table(struct pair *t) { t[1].fc.freq = 7; return t[1].fc.code; }
+
 /* bytes read as a word, as the braided crc32 */
 word as_word(const unsigned char *p) { return *(const word *)p; }
 

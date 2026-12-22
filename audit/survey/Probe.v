@@ -35,11 +35,16 @@ Proof.
 Qed.
 Goal True. idtac "probe: union read by the member written: proven". Abort.
 
-(** ** A union read by the other member: no value
+(** ** A union read by the other member: no value as the step stands,
+    and proven by a rule
 
     The two members have the same type.  VST gives the member that was
     not written no value, and asks for a proof that no value is a
-    number of the member's type.  There is none. *)
+    number of the member's type.  There is none.
+
+    But the two ways of writing the union's value describe the same
+    memory, and Rocq sees that by computing.  With the value written
+    the other way before the read, the contract is proven. *)
 Definition other_member_spec : ident * funspec :=
  DECLARE _other_member
   WITH u : val
@@ -58,7 +63,121 @@ Proof.
   lazymatch goal with
   | |- _ |-- local (liftx (tc_val tushort Vundef)) => idtac
   end.
-  idtac "probe: union read by the other member: no value".
+  idtac "probe: union read by the other member, as the step stands: no value".
+Abort.
+
+Lemma by_either_member : forall sh (v : val) p,
+  data_at sh tboth (inl v) p = data_at sh tboth (inr v) p.
+Proof. reflexivity. Qed.
+
+Lemma body_other_member :
+  semax_body Vprog [] f_other_member other_member_spec.
+Proof.
+  start_function.
+  forward.
+  replace (Int.zero_ext 16 (Int.repr 7)) with (Int.repr 7)
+    by (apply Int.same_if_eq; vm_compute; reflexivity).
+  rewrite by_either_member.
+  forward.
+  forward.
+  cancel.
+Qed.
+Goal True.
+  idtac "probe: union read by the other member, by a rule: proven".
+Abort.
+
+(** ** The same in a table of pairs of unions: proven by a rule
+
+    This is the shape of the compressor's trees.  [Unions.v] proves the
+    rule for zlib's own type.  Here it is proven for the probe's, and
+    used. *)
+Definition tpair := Tstruct _pair noattr.
+
+Definition held (u : val + val) : val :=
+  match u with inl v | inr v => v end.
+Definition alike (a b : (val + val) * (val + val)) : Prop :=
+  held (fst a) = held (fst b) /\ held (snd a) = held (snd b).
+
+Lemma alike_same : forall a, alike a a.
+Proof. intros; split; reflexivity. Qed.
+
+Lemma pair_by_either_member : forall sh (a b : (val + val) * (val + val)),
+  alike a b -> data_at_rec sh tpair a = data_at_rec sh tpair b.
+Proof.
+  intros sh [[a1 | a1] [a2 | a2]] [[b1 | b1] [b2 | b2]] [E1 E2];
+    simpl in E1, E2; subst; reflexivity.
+Qed.
+
+Lemma table_by_either_member :
+  forall sh n (l l' : list (reptype tpair)) p,
+  Zlength l = Zlength l' ->
+  (forall i, alike (Znth i l) (Znth i l')) ->
+  data_at sh (tarray tpair n) l p = data_at sh (tarray tpair n) l' p.
+Proof.
+  intros sh n l l' p LEN ALIKE.
+  unfold data_at, field_at. f_equal.
+  unfold at_offset.
+  rewrite !data_at_rec_eq.
+  simpl.
+  assert (forall x : list (reptype tpair),
+            @unfold_reptype _ (tarray tpair n) x = x) as UNF
+    by (intro; apply JMeq_eq; apply (unfold_reptype_JMeq (tarray tpair n))).
+  rewrite !UNF.
+  apply array_pred_ext; [ exact LEN | ].
+  intros i I.
+  unfold at_offset.
+  rewrite (pair_by_either_member sh _ _ (ALIKE (i - 0))).
+  reflexivity.
+Qed.
+
+Lemma alike_upd : forall (l : list (reptype tpair)) k a b,
+  alike a b ->
+  forall i, alike (Znth i (upd_Znth k l a)) (Znth i (upd_Znth k l b)).
+Proof.
+  intros l k a b AB i.
+  destruct (Z_lt_dec k 0) as [K0 | K0];
+    [ rewrite !upd_Znth_out_of_range by lia; apply alike_same | ].
+  destruct (Z_lt_dec k (Zlength l)) as [KL | KL];
+    [ | rewrite !upd_Znth_out_of_range by lia; apply alike_same ].
+  destruct (Z.eq_dec i k) as [-> | IK];
+    [ rewrite !upd_Znth_same by lia; exact AB | ].
+  destruct (Z_lt_dec i 0) as [I0 | I0];
+    [ rewrite !Znth_underflow by lia; apply alike_same | ].
+  destruct (Z_lt_dec i (Zlength l)) as [IL | IL];
+    [ rewrite !upd_Znth_diff by lia; apply alike_same
+    | rewrite !Znth_overflow by (rewrite upd_Znth_Zlength by lia; lia);
+      apply alike_same ].
+Qed.
+
+Definition in_a_table_spec : ident * funspec :=
+ DECLARE _in_a_table
+  WITH t : val
+  PRE [ tptr tpair ] PROP () PARAMS (t) SEP (data_at_ Tsh (tarray tpair 2) t)
+  POST [ tushort ] PROP () RETURN (Vint (Int.repr 7))
+    SEP (data_at_ Tsh (tarray tpair 2) t).
+
+Lemma body_in_a_table : semax_body Vprog [] f_in_a_table in_a_table_spec.
+Proof.
+  start_function.
+  forward.
+  replace (Int.zero_ext 16 (Int.repr 7)) with (Int.repr 7)
+    by (apply Int.same_if_eq; vm_compute; reflexivity).
+  (* the entry written by its first member, taken as written by its
+     second *)
+  match goal with
+  | |- context [data_at Tsh (tarray tpair 2)
+                  (upd_Znth 1 ?l (inl ?v, ?s)) t] =>
+      rewrite (table_by_either_member Tsh 2
+                 (upd_Znth 1 l (inl v, s)) (upd_Znth 1 l (inr v, s)));
+      [ | rewrite !upd_Znth_Zlength by (cbv; split; congruence); reflexivity
+        | apply alike_upd; split; reflexivity ]
+  end.
+  forward.
+  forward.
+  cancel.
+Qed.
+Goal True.
+  idtac "probe: table of unions read by the other member, by a rule: proven".
 Abort.
 
 (** ** Bytes read as a word: refused *)

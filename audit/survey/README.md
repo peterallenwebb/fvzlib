@@ -2,11 +2,17 @@
 
 Run on 2026-12-21 on the project's first target, x86-64 Linux, in the
 toolchain container, with Rocq 9.2.0, CompCert 3.18 and VST 2.17. It is
-run by `make full`, in about half a minute.
+run by `make full`, in about a minute.
 
 This is question 2 of
 [Milestone 3](../../docs/design/milestone-3.md). It was given two days
 and took part of one.
+
+**Corrected the same day.** As first written, and pushed, this said
+that four things would stop a proof at a step, and that a union read by
+a member other than the one written was one of them. The owner asked
+for the count of such reads. Following that up showed that it is not
+one: see [The unions of the compressor](#the-unions-of-the-compressor).
 
 ## The question
 
@@ -25,8 +31,9 @@ the verifier cannot prove.
 
 ## The answer
 
-**Nothing new is refused at the start. Four things would stop a proof
-at a step, and the start does not see them.**
+**Nothing new is refused at the start. Three things would stop a proof
+at a step, and the start does not see them. A fourth looked as if it
+would, and does not.**
 
 1. **Every function translates, and 151 of 155 start.** Each was given
    a contract that says nothing, and VST's `start_function` was run on
@@ -47,25 +54,26 @@ at a step, and the start does not see them.**
    when the input has 47 bytes or more. No proof can pass it.
 4. **VST refuses to read bytes as a word, and to read the first byte of
    a number.** `crc32_z` does both, after the line above.
-5. **VST gives no value to a union read by a member other than the one
-   written,** even where the two members have the same type. The
-   compressor's trees are made of such unions: 114 places in 17
-   functions of `trees.c` and `deflate.c` read or write a member of
-   one. How many read the other member was not counted.
-6. **Two pointers have an order, and a difference, only inside one
+5. **Two pointers have an order, and a difference, only inside one
    object.** Pointers are compared for order in 11 places of 7
    functions, and subtracted in 20 places of 13. Where both point into
    one object a proof can pass. In `inflateCopy`, after a fixed block,
    they do not, as [the record of 2026-12-20](../../docs/history/milestone-3.md)
    has it.
+6. **A union read by a member other than the one written does not stop
+   a proof,** for zlib's unions. VST gives such a read no value as the
+   step stands. But both of zlib's unions have two members of one
+   type, and for those a rule is proven here: the value written by one
+   member is the same memory as the value written by the other. With
+   the rule, a function that writes one member and reads the other is
+   proven.
 
-**The first three are not in the code that decodes a zlib stream,**
-which is where the work is. Points 3 and 4 are in the CRC-32 that the
-gzip wrapper uses, and point 5 is in compression. **The last is.**
-`inflate_fast` compares pointers in 4 places and subtracts them in 5,
-each time, as the source reads, inside one buffer. A proof has to show
-that at each. `inflateCopy` is a function of the API that `inflate`
-does not call.
+**Points 3 and 4 are not in the code that decodes a zlib stream,**
+which is where the work is. They are in the CRC-32 that the gzip
+wrapper uses. **Point 5 is.** `inflate_fast` compares pointers in 4
+places and subtracts them in 5, each time, as the source reads, inside
+one buffer. A proof has to show that at each. `inflateCopy` is a
+function of the API that `inflate` does not call.
 
 ## How it was looked for
 
@@ -86,7 +94,7 @@ Rocq. They say where to look, and no more.
 |---|---|---|---|---|
 | `jumps` | A `goto` | 60 | 3 | `inflate` 37, `inflateBack` 21, `inflate_fast` 2 |
 | `copies` | A statement that copies a structure | 18 | 3 | As in the table above |
-| `union_members` | A member of a union read or written | 114 | 17 | `trees.c` 92, `deflate.c` 22 |
+| `union_members` | A member of a union read or written: 81 reads and 33 writes | 114 | 17 | `trees.c` 92, `deflate.c` 22 |
 | `pointers_ordered` | Two pointers compared by `<`, `>`, `<=` or `>=` | 11 | 7 | `inflate_fast` 4, `inflateCopy` 2, and one each in `longest_match`, `deflate_rle`, `gzungetc`, `gz_comp`, `gz_vacate` |
 | `pointers_subtracted` | One pointer subtracted from another | 20 | 13 | `inflate_fast` 5, `inflateCopy` 3, `gz_comp` 2, and one each in ten more |
 | `casts_to_wider` | A pointer to numbers made into a pointer to wider numbers | 1 | 1 | `crc32_z` |
@@ -114,18 +122,89 @@ no proof passes a run that reaches the operation.
 The sixth fact says that a pointer made into a number is still the
 pointer, which is why the mask has no value.
 
-**The smallest example of each, given to VST.** `probe.c` has six small
-functions, and `Probe.v` tries VST on each. It compiles only if VST
-does what is said here.
+**The smallest example of each, given to VST.** `probe.c` has seven
+small functions, and `Probe.v` tries VST on each. It compiles only if
+VST does what is said here.
 
 | Probe | What VST does |
 |---|---|
 | A union read by the member written | The contract is proven |
-| A union read by the other member, of the same type | The read is given no value. VST asks for a proof that no value is a number, and there is none |
+| A union read by the other member, of the same type, as the step stands | The read is given no value. VST asks for a proof that no value is a number, and there is none |
+| The same, with the value first written the other way by a rule | The contract is proven |
+| The same in a table of pairs of unions, which is the shape of the compressor's trees | The contract is proven |
 | Eight bytes read as a word | The step is refused: the memory is held as bytes |
 | The first byte of a number | The step is refused: the memory is held as a number |
 | A pointer made into a number and masked | VST asks for a proof that the pointer is null |
 | Two pointers compared for order | VST asks for a proof that they point into one block of memory |
+
+## The unions of the compressor
+
+**Looked into on the owner's word,** after the answer above was first
+reported with unions among the things that stop a proof.
+
+**zlib has two unions.** Both are in an entry of a tree of the
+compressor, `ct_data` of `deflate.h`. One holds a count or a code,
+`freq` or `code`. The other holds a parent or a length, `dad` or `len`.
+All four members are numbers of 16 bits.
+
+**The count.** Of the 114 places that use a member, 81 read it and 33
+write it. None takes the address of one.
+
+| Member | Reads | Writes |
+|---|---|---|
+| `freq` | 37 | 25 |
+| `code` | 20 | 1 |
+| `dad` | 1 | 2 |
+| `len` | 23 | 5 |
+
+The table has the reads and the writes of each member for each of the
+17 functions.
+
+**What VST does at the step.** It writes the value of a union with the
+member it was stored by. A read of the other member is given no value.
+VST prints, at such a read: "you are storing to one field of a union,
+then loading from another. This is not always illegal."
+
+**The rule.** For a union whose two members have one type, the value
+written by the first member and the value written by the second
+describe the same memory. Rocq sees that by computing.
+
+- `by_either_member` of `Probe.v` is the rule for one union, and its
+  proof is one word.
+- `tree_by_either_member` of `Unions.v` is the rule for zlib's own
+  type: two trees whose entries hold the same numbers, by whichever
+  members, are the same memory.
+- With the rule, the probe that writes `freq` and reads `code` is
+  proven, alone and in a table of pairs of unions.
+
+**Which reads can be of the other member.** This is from reading
+`trees.c`, once, and is not proven.
+
+- **17 of the 81 reads can be, and all are reads of the fixed tables.**
+  `static_ltree` and `static_dtree` are given their values in `trees.h`
+  by an initialiser, which names the first member of each union,
+  `freq` and `dad`. They are read as `code` and `len`.
+
+  | Function | Reads | When |
+  |---|---|---|
+  | `compress_block` | 12 | When it is given the fixed tables, at `trees.c` line 1060 |
+  | `_tr_align` | 3 | Always: line 890 |
+  | `gen_bitlen` | 1 of its 7 | Where the tree has a fixed table beside it: line 575 |
+  | `build_tree` | 1 of its 4 | The same, for a tree of fewer than two codes: line 659 |
+
+- **The other 64 read a tree that is built as the compressor runs,**
+  by the member last written, if three things hold that a proof would
+  have to show. Counts are set to zero before a block is counted. A
+  parent's length is written before its children's are read. And a
+  symbol that is sent was counted, so that its code was written.
+
+**What this does not show.**
+
+- **No function of the compressor is proven.** The rule is proven and
+  used on a probe. It is not used on zlib's code.
+- **The rule is for members of one type.** Both of zlib's unions are
+  so. A union of a number and a pointer would need more.
+- **The 17 and the three things are from one reading.**
 
 ## What is called from outside zlib
 
@@ -185,9 +264,9 @@ was written.** Both are known only at a step of a proof.
   the source; or leaving the function out with that reason. That is for
   the owner, when the gzip wrapper is taken up. Nothing in the zlib
   path calls it.
-- **The compressor's trees need a rule for unions,** or a look at each
-  of the 114 places to see that it reads the member that was written.
-  Neither was tried.
+- **The compressor's unions are not an obstacle.** The rule for them
+  is proven. A proof uses it where a fixed table is read, or writes
+  the fixed tables by their second members from the start.
 - **`inflateCopy` cannot be proven as written** for a state that has
   decoded a fixed block.
 - **The file layer starts, and rests on the operating system.** Its
@@ -207,7 +286,8 @@ was written.** Both are known only at a step of a proof.
   no one has read them.
 - **A count is of shapes.** It does not say whether two pointers
   compared point into one object, or whether a union is read by the
-  member that was written.
+  member that was written. For the unions that was then read from the
+  source, as above.
 - **A probe is one small function.** That VST refuses a step, or asks
   for something that cannot be proven, does not show that no proof
   exists by another way. For the reads of bytes as a word, CompCert's
@@ -217,9 +297,11 @@ was written.** Both are known only at a step of a proof.
   the comparison in `inflateCopy`, null minus null, and the use of a
   value never set are undefined too. The mask of a pointer made into a
   number is defined by the implementation, and works on the target.
-- **A rule in VST's library for a union read by another member was
-  looked for by name and not found.** Whether one can be proven for
-  members of the same type was not tried.
+- **What a probe says VST refuses may have a way round.** The union
+  was first recorded as stopping a proof, on a probe, and a rule one
+  word long turned out to pass it. The reads of bytes as a word and of
+  the first byte of a number are recorded on probes of the same kind,
+  and no way round was looked for.
 - **The 47 bytes are read from the source,** at `crc32.c` line 639, and
   not proven.
 - **One target and one configuration:** x86-64 Linux and the flags of
@@ -236,7 +318,7 @@ was written.** Both are known only at a step of a proof.
   already known.** So: 151 of 155, and the two kinds.
 - **That one or two kinds not yet seen would turn up, most likely in
   the file layer.** Not so at the start, where there is none. Half so
-  at a step: four kinds, and none of them in the file layer.
+  at a step: three kinds, and none of them in the file layer.
 - **That translating the file layer would be hard.** Not so, and it
   was known: the survey of 2026-12-15 had translated all fifteen
   files. The record was not read before this was said.
@@ -247,15 +329,26 @@ was written.** Both are known only at a step of a proof.
   by it.** So. That is why the counts, the facts and the probes were
   added.
 
+Of the unions, said when the answer was first reported:
+
+- **That a union read by another member would stop a proof, and that
+  the compressor's trees may do it.** Not so. The trees do it, in 17
+  places, and it does not stop a proof.
+- **That a rule for it was looked for in VST's library by name and not
+  found.** So, and it was the wrong place to stop: the rule is one
+  word to prove, and VST's own message at such a read says that it is
+  not always illegal.
+
 ## Files
 
 | File | Contents |
 |---|---|
-| `table.toml` | The table: a row for each of the 155 functions, the 19 functions called from outside, the six probes, and two lines of the source |
+| `table.toml` | The table: a row for each of the 155 functions, the 19 functions called from outside, the eight things the probes show, and two lines of the source |
 | `Counts.v` | What is counted in a function, and `survey`, which gives its row |
 | `Semantics.v` | Six facts about CompCert's semantics |
-| `probe.c`, `Probe.v` | Six small functions, and VST tried on each |
-| `AxiomAudit.v` | Prints what eight of the results rest on |
+| `probe.c`, `Probe.v` | Seven small functions, and VST tried on each |
+| `Unions.v` | The rule for zlib's own unions: `tree_by_either_member` |
+| `AxiomAudit.v` | Prints what 15 of the results rest on |
 | `../../tools/check_survey.py` | Finds everything afresh and holds the table to it |
 
 ## Building
@@ -267,6 +360,6 @@ tree. Then, in the toolchain container:
 tools/in-container.sh make survey
 ```
 
-It works in `build/survey` and takes about half a minute. It fails if
+It works in `build/survey` and takes about a minute. It fails if
 the table leaves a function out, or says of one what is not found.
 `tools/check_survey.py --write` writes the table from what is found.

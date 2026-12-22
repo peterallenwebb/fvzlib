@@ -249,7 +249,9 @@ The questions the entries refer to by number are in the specification.
     for a statement that copies a structure, and `gzprintf` for its
     variable number of arguments, as the survey of 2026-12-15 found
     by one check. The 48 other functions of the file layer start.
-  - **Four things would stop a proof at a step.**
+  - **Four things were recorded as stopping a proof at a step.** The
+    third of them does not: the follow-up below, of the same day, says
+    why. The four as first recorded:
     - A pointer made into a number and masked has no value in
       CompCert's semantics. `crc32_z` does it, at `crc32.c` line 647,
       for an input of 47 bytes or more.
@@ -258,7 +260,8 @@ The questions the entries refer to by number are in the specification.
     - VST gives no value to a union read by a member other than the
       one written, even of the same type. 114 places in 17 functions
       of `trees.c` and `deflate.c` read or write a member of a union.
-      How many read the other member was not counted.
+      How many read the other member was not counted. (Not an
+      obstacle: see below.)
     - Two pointers have an order and a difference only inside one
       block of memory. They are compared in 11 places of 7 functions
       and subtracted in 20 places of 13. `inflateCopy` is the one place
@@ -303,9 +306,67 @@ The questions the entries refer to by number are in the specification.
   the tool fails if one is left out or if a reason is not borne out
   by what VST says and by a count. Whether the question is answered is
   the owner's to say.
-- **No open decision of the README is changed by it.** It finds the
-  same 18 structure copies and the same 60 jumps. It raises matters
-  for later that are not due in this milestone: what is done about
-  `crc32_z`, about the unions of the compressor, about `inflateCopy`,
-  and about contracts for the calls of the operating system.
+- **The owner did not take the question as answered.** It was put to
+  the owner with the recommendation that it is, and that the count of
+  the unions be left, since it bears on compression, which comes
+  later. The owner said: "Not yet. Follow up on the union count."
+- **The follow-up found that a union does not stop a proof.**
+  - **The rule.** For a union whose two members have one type, the
+    value written by the first member and the value written by the
+    second are the same memory, and Rocq sees that by computing. The
+    proof for one union is one word. `tree_by_either_member` of
+    `audit/survey/Unions.v` proves it for zlib's own type, an entry of
+    a tree of the compressor and a table of them.
+  - **Both of zlib's unions are of that kind:** a count or a code, and
+    a parent or a length, each of 16 bits.
+  - **With the rule, the probe that writes one member and reads the
+    other is proven,** alone and in a table of pairs of unions, which
+    is the shape of the trees.
+  - **VST says as much at such a read:** "This is not always illegal."
+    That message was not seen when the probe was first run: only the
+    lines the probe printed itself were read.
+- **The count the owner asked for.** Of the 114 places, 81 read a
+  member and 33 write one: `freq` 37 and 25, `code` 20 and 1, `dad` 1
+  and 2, `len` 23 and 5. The tool counts them, and the table has them
+  for each function.
+  - **17 of the 81 reads can be of a member other than the one the
+    entry was given its value by.** All 17 read the two fixed tables,
+    whose initialiser in `trees.h` names the first member of each
+    union and which are read by the second: 12 in `compress_block`, 3
+    in `_tr_align`, and one each in `gen_bitlen` and `build_tree`.
+  - **The other 64 read a tree built as the compressor runs,** by the
+    member last written, if three things hold that a proof would have
+    to show: counts are set to zero before a block is counted, a
+    parent's length is written before its children's are read, and a
+    symbol that is sent was counted.
+  - **That is from one reading of `trees.c`, and is not proven.**
+- **What was recorded earlier the same day was wrong, and was
+  pushed.** The survey's README, this history, the top README and the
+  message of the commit said that a union read by another member would
+  stop a proof. Beside it stood the limit that a rule had been looked
+  for by name only and none tried. The recommendation to the owner was
+  to take the question as answered and leave the unions. Had the owner
+  done so, the error would have stood. The documents are corrected.
+  The message of the commit cannot be.
+- **What it changes.** Three things would stop a proof at a step, not
+  four. Nothing found stands against proving the compressor's trees.
+  And what a probe shows VST to refuse may have a way round: the reads
+  of bytes as a word in `crc32_z` are recorded on probes of the same
+  kind, and no way round was looked for there.
+- **Limits of the follow-up.** No function of the compressor is
+  proven: the rule is used on a probe only. The rule is for members of
+  one type. The 17 and the three things are from reading.
+- **The build.** The survey now takes about a minute, and audits 15
+  results: five rest on no axiom and ten on the allowed ones.
+- **A run in continuous integration was cut short by the next push.**
+  The run on the commit of the owner's decisions of 2026-12-20 is
+  marked as cancelled. Every step of it had passed, the full check
+  among them, in 86 minutes. The workflow cancels a run when a newer
+  push arrives, and the survey was pushed while that run was going.
+  That was not said to the owner before the push.
+- **No open decision of the README is changed by the survey.** It
+  finds the same 18 structure copies and the same 60 jumps. It raises
+  matters for later that are not due in this milestone: what is done
+  about `crc32_z`, about `inflateCopy`, and about contracts for the
+  calls of the operating system.
 - **Questions 3 and 7 are not begun.**

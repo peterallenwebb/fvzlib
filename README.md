@@ -279,7 +279,7 @@ What is in `audit/`:
 | `mutants-adler32.toml` | The mutants of `adler32.c` that survive mutation testing, each with its reason |
 | `mutants-model.toml` | The mutants of the reference decoders that the differential test does not catch, each as the same decoders or as a hole in the test, with its reason |
 | `numbers.toml` | Numbers that this README and the reviewers' guides state, each with how it is counted afresh and the words it is stated in |
-| `survey/` | The survey of the fourteen source files without a proof: the table of what VST makes of each function, the counts, six facts about CompCert's semantics, six probes, and a README |
+| `survey/` | The survey of the fourteen source files without a proof: the table of what VST makes of each function, the counts, six facts about CompCert's semantics, seven probes, a rule for zlib's unions, and a README |
 
 This layout is provisional until the open decision about it is settled.
 
@@ -1641,17 +1641,24 @@ owner decides.
   - **151 of 155 functions start.** The four refused are the three
     with a statement that copies a structure, and `gzprintf`. Nothing
     new is refused at the start.
-  - **Four things would stop a proof at a step:** a pointer made into
-    a number and masked, and bytes read as a word, both in `crc32_z`;
-    a union read by a member other than the one written, which the
-    compressor's trees may do; and two pointers compared that are not
-    in one object, in `inflateCopy`.
-  - **The first three are not in the code that decodes a zlib
-    stream.** `inflate_fast` does compare and subtract pointers, and a
-    proof has to show at each place that they are in one buffer.
+  - **Three things would stop a proof at a step:** a pointer made
+    into a number and masked, and bytes read as a word, both in
+    `crc32_z`; and two pointers compared that are not in one object,
+    in `inflateCopy`.
+  - **The first two are not in the code that decodes a zlib stream.**
+    `inflate_fast` does compare and subtract pointers, and a proof has
+    to show at each place that they are in one buffer.
+  - **A union read by a member other than the one written does not
+    stop a proof.** It was first recorded as doing so. The compressor's
+    trees read their two fixed tables that way in 17 places. A rule is
+    proven for zlib's own unions, whose members are of one type: the
+    value written by one member is the same memory as the value
+    written by the other.
   - **That a function starts does not show that it can be proven,**
     and only what was thought of is counted.
-  - **Whether the question is answered is for the owner to say.**
+  - **The owner has not taken the question as answered.** Asked on
+    2026-12-21, the owner had the count of the unions followed up,
+    which is the point above.
 - **Questions 3 and 7 are not begun.**
 
 ## Related work

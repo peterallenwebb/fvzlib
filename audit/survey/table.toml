@@ -18,6 +18,8 @@
 #   jumps, labels          a goto, and a label
 #   copies                 a statement that copies a structure
 #   union_members          a member of a union read or written
+#   union_reads            of those, the reads, by the name of the member
+#   union_writes           and the writes
 #   pointers_ordered       two pointers compared by <, >, <= or >=
 #   pointers_subtracted    one pointer subtracted from another
 #   casts_to_wider         a pointer to numbers made into a pointer to
@@ -52,7 +54,13 @@ words = "written, then zero those bytes in order to avoid memory check reports"
 says = "union read by the member written: proven"
 
 [[probe]]
-says = "union read by the other member: no value"
+says = "union read by the other member, as the step stands: no value"
+
+[[probe]]
+says = "union read by the other member, by a rule: proven"
+
+[[probe]]
+says = "table of unions read by the other member, by a rule: proven"
 
 [[probe]]
 says = "bytes read as a word: refused"
@@ -531,6 +539,8 @@ start = "starts"
 statements = 267
 loops = 2
 union_members = 6
+union_reads = { freq = 3 }
+union_writes = { freq = 3 }
 
 [[function]]
 file = "deflate.c"
@@ -539,6 +549,8 @@ start = "starts"
 statements = 338
 loops = 2
 union_members = 8
+union_reads = { freq = 4 }
+union_writes = { freq = 4 }
 
 [[function]]
 file = "deflate.c"
@@ -549,6 +561,8 @@ loops = 2
 union_members = 6
 pointers_ordered = 1
 pointers_subtracted = 1
+union_reads = { freq = 3 }
+union_writes = { freq = 3 }
 
 [[function]]
 file = "deflate.c"
@@ -557,6 +571,8 @@ start = "starts"
 statements = 134
 loops = 1
 union_members = 2
+union_reads = { freq = 1 }
+union_writes = { freq = 1 }
 
 [[function]]
 file = "gzclose.c"
@@ -1192,6 +1208,8 @@ statements = 24
 loops = 2
 union_members = 2
 addressed_locals = 1
+union_reads = { len = 1 }
+union_writes = { code = 1 }
 
 [[function]]
 file = "trees.c"
@@ -1207,6 +1225,7 @@ start = "starts"
 statements = 28
 loops = 3
 union_members = 4
+union_writes = { freq = 4 }
 
 [[function]]
 file = "trees.c"
@@ -1222,6 +1241,7 @@ start = "starts"
 statements = 57
 loops = 1
 union_members = 8
+union_reads = { freq = 8 }
 
 [[function]]
 file = "trees.c"
@@ -1230,6 +1250,8 @@ start = "starts"
 statements = 104
 loops = 6
 union_members = 10
+union_reads = { freq = 2, dad = 1, len = 4 }
+union_writes = { len = 3 }
 
 [[function]]
 file = "trees.c"
@@ -1238,6 +1260,8 @@ start = "starts"
 statements = 105
 loops = 4
 union_members = 9
+union_reads = { freq = 3, len = 1 }
+union_writes = { freq = 2, dad = 2, len = 1 }
 
 [[function]]
 file = "trees.c"
@@ -1246,6 +1270,8 @@ start = "starts"
 statements = 50
 loops = 1
 union_members = 13
+union_reads = { freq = 5, len = 2 }
+union_writes = { freq = 5, len = 1 }
 
 [[function]]
 file = "trees.c"
@@ -1254,6 +1280,7 @@ start = "starts"
 statements = 264
 loops = 2
 union_members = 17
+union_reads = { code = 10, len = 7 }
 
 [[function]]
 file = "trees.c"
@@ -1262,6 +1289,7 @@ start = "starts"
 statements = 19
 loops = 1
 union_members = 1
+union_reads = { len = 1 }
 
 [[function]]
 file = "trees.c"
@@ -1270,6 +1298,7 @@ start = "starts"
 statements = 116
 loops = 1
 union_members = 2
+union_reads = { len = 2 }
 
 [[function]]
 file = "trees.c"
@@ -1293,6 +1322,7 @@ start = "starts"
 statements = 55
 loops = 0
 union_members = 3
+union_reads = { code = 2, len = 1 }
 
 [[function]]
 file = "trees.c"
@@ -1301,6 +1331,7 @@ start = "starts"
 statements = 206
 loops = 1
 union_members = 12
+union_reads = { code = 8, len = 4 }
 
 [[function]]
 file = "trees.c"
@@ -1309,6 +1340,7 @@ start = "starts"
 statements = 38
 loops = 2
 union_members = 5
+union_reads = { freq = 5 }
 
 [[function]]
 file = "trees.c"
@@ -1324,6 +1356,8 @@ start = "starts"
 statements = 32
 loops = 0
 union_members = 6
+union_reads = { freq = 3 }
+union_writes = { freq = 3 }
 
 [[function]]
 file = "uncompr.c"

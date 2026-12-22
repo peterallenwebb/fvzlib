@@ -23,12 +23,15 @@ What it does, in build/survey:
     structure copies, members of unions, pointers compared for order
     and subtracted, pointers made into pointers to numbers of another
     size, pointers made into numbers, calls through a pointer, and the
-    functions called from outside zlib;
+    functions called from outside zlib.  For each member of a union it
+    counts the reads and the writes;
   * compiles audit/survey/Semantics.v, which proves what CompCert's
     semantics gives for four of those operations, and checks the axioms
     it rests on;
   * translates audit/survey/probe.c and compiles audit/survey/Probe.v,
     which tries VST on the smallest example of each construct;
+  * compiles audit/survey/Unions.v, which proves for zlib's own unions
+    that a value written by one member may be read by the other;
   * reads the lines of zlib's source that the table quotes.
 
 What it does not show.
@@ -177,6 +180,20 @@ def functions_of(clight):
     return found
 
 
+UNION = re.compile(r"Composite \w+ Union\s*\((.*?)\)\s*noattr", re.S)
+
+
+def union_members_of(clight):
+    """The names of the members of the unions that a Clight file
+    declares."""
+    names = []
+    for m in UNION.finditer(clight):
+        for name in re.findall(r"Member_plain _(\w+)", m.group(1)):
+            if name not in names:
+                names.append(name)
+    return names
+
+
 # ---- what is given to Rocq -------------------------------------------------
 
 def start_file(name, functions):
@@ -216,8 +233,9 @@ def start_file(name, functions):
     return "\n".join(out)
 
 
-def count_file(name, functions):
-    """A Rocq file that prints the row of counts of each function."""
+def count_file(name, functions, members):
+    """A Rocq file that prints the row of counts of each function, and
+    for each member of a union the reads and the writes of it."""
     out = ["Require Import VST.floyd.proofauto.", "Require Import Counts.",
            f"Require Import {name}_clight.",
            "Set Printing Width 1000000.", "Set Printing Depth 1000000.", ""]
@@ -225,6 +243,10 @@ def count_file(name, functions):
         out += [f"Definition c_{f} := Eval vm_compute in "
                 f"(survey global_definitions f_{f}).",
                 f"Print c_{f}."]
+        for m in members:
+            out += [f"Definition u_{f}__{m} := Eval vm_compute in "
+                    f"(member_row _{m} f_{f}).",
+                    f"Print u_{f}__{m}."]
     return "\n".join(out) + "\n"
 
 
@@ -241,7 +263,7 @@ def starts_of(printed, functions):
     return said
 
 
-def counts_of(printed, functions):
+def counts_of(printed, functions, members):
     rows = {}
     for f, _, _ in functions:
         m = re.search(rf"^c_{f} = \{{\|(.*?)\|\}}\s*: row", printed,
@@ -258,6 +280,26 @@ def counts_of(printed, functions):
             row[key] = (row[key] == "true" if row[key] in ("true", "false")
                         else int(row[key]))
         row["outside"] = [(n, v == "true") for n, v in outside]
+        row["reads"], row["writes"] = {}, {}
+        for member in members:
+            u = re.search(rf"^u_{f}__{member} = \((\d+), (\d+), (\d+)\)",
+                          printed, re.M)
+            if not u:
+                raise Failure(f"nothing is printed of {member} in {f}")
+            reads, writes, addressed = (int(x) for x in u.groups())
+            if addressed:
+                raise Failure(f"{f} takes the address of the member "
+                              f"{member} of a union: what is read and "
+                              "written through it is not counted")
+            if reads:
+                row["reads"][member] = reads
+            if writes:
+                row["writes"][member] = writes
+        used = sum(row["reads"].values()) + sum(row["writes"].values())
+        if used != row["union_members"]:
+            raise Failure(f"{f}: {row['union_members']} places use a member "
+                          f"of a union, and {used} are counted as a read "
+                          "or a write")
         rows[f] = row
     return rows
 
@@ -290,9 +332,9 @@ def survey(jobs):
 
     # the counting functions, the facts and the probes
     for name in ("Counts.v", "Semantics.v", "AxiomAudit.v", "Probe.v",
-                 "probe.c"):
+                 "probe.c", "Unions.v"):
         shutil.copy(AUDIT / name, WORK / name)
-    compile_each(["Counts", "Semantics"], jobs)
+    compile_each(["Counts", "Semantics", "Unions"], jobs)
     must(["clightgen", "-normalize", "probe.c", "-o", "probe_clight.v"])
     compile_each(["probe_clight"], 1)
     probes = re.findall(r"^probe: (.*)$",
@@ -305,16 +347,19 @@ def survey(jobs):
     axioms = [l for l in axioms.splitlines() if l.startswith("axioms:")]
 
     # VST's start and the counts, for every function of the fourteen
+    members = {s: union_members_of((WORK / f"{s}_clight.v").read_text())
+               for s in surveyed}
     for s in surveyed:
         (WORK / f"Start_{s}.v").write_text(start_file(s, functions[s]))
-        (WORK / f"Count_{s}.v").write_text(count_file(s, functions[s]))
+        (WORK / f"Count_{s}.v").write_text(
+            count_file(s, functions[s], members[s]))
     printed = compile_each([f"{kind}_{s}" for s in surveyed
                             for kind in ("Start", "Count")], jobs)
 
     rows, outside = [], {}
     for s in surveyed:
         said = starts_of(printed[f"Start_{s}"], functions[s])
-        counted = counts_of(printed[f"Count_{s}"], functions[s])
+        counted = counts_of(printed[f"Count_{s}"], functions[s], members[s])
         for f, _, _ in functions[s]:
             c = counted[f]
             row = {"file": s + ".c", "name": f}
@@ -342,6 +387,10 @@ def survey(jobs):
             for key in COUNTS:
                 if c[key]:
                     row[key] = c[key]
+            if c["reads"]:
+                row["union_reads"] = c["reads"]
+            if c["writes"]:
+                row["union_writes"] = c["writes"]
             called = sorted({n for n, _ in c["outside"] if n not in in_zlib})
             if called:
                 row["calls_outside_zlib"] = called
@@ -424,6 +473,8 @@ HEADER = '''\
 #   jumps, labels          a goto, and a label
 #   copies                 a statement that copies a structure
 #   union_members          a member of a union read or written
+#   union_reads            of those, the reads, by the name of the member
+#   union_writes           and the writes
 #   pointers_ordered       two pointers compared by <, >, <= or >=
 #   pointers_subtracted    one pointer subtracted from another
 #   casts_to_wider         a pointer to numbers made into a pointer to
@@ -447,6 +498,9 @@ def toml_value(v):
         return str(v)
     if isinstance(v, str):
         return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    if isinstance(v, dict):
+        return ("{ " + ", ".join(f"{k} = {toml_value(x)}"
+                                 for k, x in v.items()) + " }")
     return "[" + ", ".join(toml_value(x) for x in v) + "]"
 
 
@@ -493,6 +547,16 @@ def summary(found, axioms):
         if have:
             total = sum(r[key] for r in have)
             lines.append(f"  {key}: {total} in {len(have)} functions")
+    by_member = {}
+    for r in rows:
+        for kind in ("union_reads", "union_writes"):
+            for member, n in r.get(kind, {}).items():
+                pair = by_member.setdefault(member, [0, 0])
+                pair[kind == "union_writes"] += n
+    if by_member:
+        lines.append("  members of unions: " + "; ".join(
+            f"{m} {a} reads and {b} writes"
+            for m, (a, b) in by_member.items()))
     lines.append(f"  {len(found['outside'])} functions are called that zlib "
                  "does not define, "
                  f"{sum(1 for e in found['outside'] if e['variadic'])} of "
@@ -527,6 +591,13 @@ def self_test(table, found):
         f = with_count(t)
         del f[next(k for k in COUNTS if k in f)]
 
+    def swap_union(t):
+        f = next(f for f in t["function"] if "union_reads" in f)
+        member = next(iter(f["union_reads"]))
+        f["union_reads"][member] -= 1
+        writes = f.setdefault("union_writes", {})
+        writes[member] = writes.get(member, 0) + 1
+
     wrong = [
         ("a function left out", lambda t: t["function"].pop(0)),
         ("a function that is not there",
@@ -543,6 +614,7 @@ def self_test(table, found):
         ("another number of statements",
          lambda t: t["function"][0].update(
              statements=t["function"][0]["statements"] + 1)),
+        ("a read of a union said to be a write", swap_union),
         ("a called function left out", lambda t: t["outside"].pop(0)),
         ("another number of calls",
          lambda t: t["outside"][0].update(calls=t["outside"][0]["calls"] + 1)),

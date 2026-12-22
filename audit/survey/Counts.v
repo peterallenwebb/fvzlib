@@ -131,6 +131,27 @@ Definition int_to_ptr (e : expr) : Z :=
   | _ => 0
   end.
 
+(** ** A member of a union, by its name: read, written, or its address
+    taken *)
+Definition is_member (m : ident) (e : expr) : bool :=
+  match e with
+  | Efield a f _ =>
+      match typeof a with Tunion _ _ => Pos.eqb f m | _ => false end
+  | _ => false
+  end.
+Definition member_used (m : ident) (e : expr) : Z :=
+  if is_member m e then 1 else 0.
+Definition member_stored (m : ident) (s : statement) : Z :=
+  match s with
+  | Sassign a _ => if is_member m a then 1 else 0
+  | _ => 0
+  end.
+Definition member_addressed (m : ident) (e : expr) : Z :=
+  match e with
+  | Eaddrof a _ => if is_member m a then 1 else 0
+  | _ => 0
+  end.
+
 (** ** What is counted in a statement *)
 Definition a_statement s := match s with Ssequence _ _ => 0 | _ => 1 end.
 Definition a_loop s := match s with Sloop _ _ => 1 | _ => 0 end.
@@ -244,3 +265,15 @@ Definition survey (defs : defs_t) (f : function) : row :=
      addressed_locals := Zlength (fn_vars f);
      calls_same_file := same defs (called b);
      calls_outside := outside defs (called b) |}.
+
+(** ** Reads and writes of one member of a union
+
+    A member is written where it is what an assignment stores into, and
+    read everywhere else it stands, but where its address is taken:
+    the third number counts those. *)
+Definition member_row (m : ident) (f : function) : Z * Z * Z :=
+  let b := fn_body f in
+  (in_stmt (member_used m) b - of_stmt (member_stored m) b
+   - in_stmt (member_addressed m) b,
+   of_stmt (member_stored m) b,
+   in_stmt (member_addressed m) b).
