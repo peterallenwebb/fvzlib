@@ -10,7 +10,7 @@
     four hypotheses about the bytes of memory, and the three others, are
     in the statements of [ClientBytes.client_never_goes_wrong_bytes] and
     [ClientReach.client_never_goes_wrong_from_bytes], and are not listed
-    here.
+    here.  Nor are the two in the statements of [AdlerDeclared].
 
     The modules are required and not imported, so each axiom is printed
     under one fixed name. *)
@@ -18,7 +18,7 @@
 Require Rebuilt Ghost AfterCall ExtSpec ExtNames BytesAt BytesData AfterStore
   MemBytes SetGet AfterFresh SizedModel MemsetModel MemcpyModel CanHold
   ModelsSay ClientBytes Declared DeclaredSound ReachSound InlineDet
-  ClientReach.
+  ClientReach MorePerm AdlerDeclared.
 
 (** VST's memory after an outside call, as in the spike on an outside
     allocator, compiled here for this client. *)
@@ -139,3 +139,24 @@ Print Assumptions ClientReach.split_reachable_sound.
 Print Assumptions ClientReach.split_never_goes_wrong_declared.
 Print Assumptions ClientReach.split_within_reach.
 Print Assumptions ClientReach.client_never_goes_wrong_from_bytes.
+
+(** What VST's own hypothesis asks of an outside function, and that the
+    four relations have it. *)
+Print Assumptions MorePerm.more_permission_asks.
+Print Assumptions MorePerm.explained_more.
+Print Assumptions MorePerm.memset_explained.
+Print Assumptions MorePerm.memcpy_explained.
+Print Assumptions MorePerm.zcalloc_explained.
+Print Assumptions MorePerm.zcfree_explained.
+Print Assumptions MorePerm.four_more_permission_same.
+Print Assumptions MorePerm.a_semantics_more_permission.
+Print Assumptions MorePerm.picky_not.
+
+(** The statements about executions of the claim for [adler32.c], with
+    one result asked only of the builtins its program declares. *)
+Print Assumptions AdlerDeclared.adler_builtins_are.
+Print Assumptions AdlerDeclared.guarded_builtins_are.
+Print Assumptions AdlerDeclared.client_never_goes_wrong_declared.
+Print Assumptions AdlerDeclared.guarded_never_goes_wrong_declared.
+Print Assumptions AdlerDeclared.client_tests_never_true_declared.
+Print Assumptions AdlerDeclared.remainder_operand_not_negative_declared.

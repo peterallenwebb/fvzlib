@@ -17,8 +17,13 @@
 #               it declares; prove that its memory stays within a
 #               pointer's reach if those builtins keep it there; state
 #               the client's theorem with both; say what the hypothesis
-#               that an inline call has one result asks; say what each
-#               check cost; and check the axioms
+#               that an inline call has one result asks; say what
+#               VST's own hypothesis asks of an outside function, and
+#               prove that of the four relations; prove again the
+#               statements about executions of the claim for adler32.c
+#               that are about its program, with one result asked only
+#               of the builtins it declares; say what each check cost;
+#               and check the axioms
 #   make clean  remove build products
 #
 # The client is that of the spike named initclient, and its statement is
@@ -33,6 +38,9 @@
 # named Split of its own.  The three are about any program.  Here they
 # are compiled against the client's copy of OutsideSound.v.
 #
+# AdlerDeclared.v reads proofs/adler32_client, which `make proofs`
+# builds.  This does not build it.
+#
 # This is exploratory and not part of `make check`.
 
 ROOT  := ../..
@@ -40,11 +48,14 @@ FLAGS := -Q ../transfer "" -Q ../forwardjumps "" -Q ../structcopies "" \
          -Q ../inflatestep "" -Q ../needbits "" -Q ../headerbits "" \
          -Q ../lengths "" -Q ../storedcopy "" -Q ../storedblocks "" \
          -Q ../pieces "" -Q ../initclient "" -Q . "" \
-         -Q $(ROOT)/proofs/lib fvzlib.proofs.lib
+         -Q $(ROOT)/proofs/lib fvzlib.proofs.lib \
+         -Q $(ROOT)/proofs/adler32_client fvzlib.proofs.adler32_client \
+         -Q $(ROOT)/proofs/adler32 fvzlib.proofs.adler32 \
+         -Q $(ROOT)/spec/format fvzlib.format -Q $(ROOT)/spec/api fvzlib.api
 FILES := Rebuilt Ghost AfterCall ExtSpec ExtNames BytesAt BytesData \
          AfterStore MemBytes SetGet AfterFresh SizedModel MemsetModel \
          MemcpyModel CanHold ModelsSay ClientBytes Declared DeclaredSound \
-         ReachSound InlineDet ClientReach
+         ReachSound InlineDet ClientReach MorePerm AdlerDeclared
 
 .PHONY: all clean
 all: Rebuilt.v Ghost.v AfterCall.v

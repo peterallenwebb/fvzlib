@@ -1360,3 +1360,54 @@ mistake about what the hypotheses say.**
   belong in `proofs/lib`, where they would need the file about outside
   calls to be there too; and whether a client of zlib that reports its
   output is wanted.
+
+**2026-12-23, early morning: VST's own hypothesis, looked at; and the
+claim's statements without the older hypothesis.**
+
+- **The full check passed on the entry above, and it was committed and
+  not pushed.**
+- **Both parts here are in
+  [spikes/outsidebytes](../../spikes/outsidebytes/README.md),** made
+  longer again. Neither was put to the owner beforehand.
+- **`more_permission_same_call` was the one hypothesis not looked at.**
+  It is asked of every call CompCert may expand inline, so it speaks of
+  every outside function, as the hypothesis of one result does:
+  `more_permission_asks`.
+  - **It asks that a call that can be made on a memory can be made on
+    one with the same contents and more permission,** with the same
+    events and result. The four relations that do what the models do
+    have that: `four_more_permission_same`. Each call is explained by a
+    list of memory events, and VST's own lemma carries the list to the
+    other memory.
+  - **It also asks that the list of memory events VST's axiom gives is
+    the same for both calls.** Nothing is known of what the axiom
+    gives but that each list, carried out, gives the memory after. So
+    there is nothing to prove that from, for a relation that has a
+    result. What is proven is that one list does for both.
+  - **A relation that fails it is given:** `picky_not`.
+- **The claim for `adler32.c` could do without
+  `inline_calls_deterministic`.** Of its four results about
+  executions, one takes no hypothesis about external calls, and one is
+  about any program and was proven again in the entry above. The two
+  about its program are proven again here, with one result asked only
+  of the thirty-six builtins the program declares:
+  `client_never_goes_wrong_declared` and
+  `remainder_operand_not_negative_declared`. They are the same
+  thirty-six as for the client of zlib.
+- **The claim is not changed, nor any file it names, nor
+  `proofs/lib`.**
+- **Three more wrong versions fail.** Two first failed for a reason of
+  no weight and were run again.
+- **What it rests on.** The six allowed axioms and the five about
+  executions, and no other. 105 results are audited in the spike.
+- **Limits.**
+  - **It is not shown that VST's hypothesis can hold.** Only the part
+    that can be proven of a relation is shown of the four. That one
+    choice of lists does for all calls at once is not shown, and
+    nothing is shown of the calls CompCert defines or of inline
+    assembly.
+  - **The statements proven again still take VST's hypothesis, and one
+    result of thirty-six builtins.**
+  - **No one but the author has read any of it.**
+- **For the owner.** Whether the claim for `adler32.c` should take the
+  narrower hypothesis, now that it is shown that it can.

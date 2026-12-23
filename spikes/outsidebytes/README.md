@@ -85,8 +85,9 @@ know the same relation as a function outside the program of that name.
   thirty-six builtins only.
 - **`more_permission_same_call`,** VST's own, speaks of every outside
   function in the same way: a call that can be made can be made with
-  more permission. It is VST's theorem that takes it, and it stays. It
-  was not looked at.
+  more permission. It is VST's theorem that takes it, and it stays.
+  What it asks of an outside function, and how far the four relations
+  meet it, is said [below](#the-hypotheses-can-hold).
 
 `client_never_goes_wrong_bytes`, in `ClientBytes.v`, is the same with
 the two hypotheses as they were, `inline_calls_deterministic` and
@@ -247,6 +248,30 @@ It was found by asking, for the events of the small program of
 hypotheses can hold together. They could not. The full check was
 running on that form, and was stopped. Nothing of it was committed.
 
+## The claim for `adler32.c` could do without the older hypothesis
+
+**Shown, and nothing of the claim is changed.** The claim names four
+results about executions. Three take `inline_calls_deterministic`. The
+fourth, `guards_removed`, takes no hypothesis about external calls.
+
+- **The two that are about the claim's program are proven again
+  without it,** in `AdlerDeclared.v`:
+  `client_never_goes_wrong_declared` and
+  `remainder_operand_not_negative_declared`. In its place is
+  `builtins_one_result`, asked of thirty-six builtins by name.
+- **They are the same thirty-six.** The program of
+  `proofs/adler32_client` has no builtin statement, nor has the same
+  program with its guards, and each declares the builtins the client of
+  zlib declares: `adler_builtins_are`, `guarded_builtins_are`.
+- **The third is about any program.**
+  `verified_program_never_goes_wrong_declared` is that one proven
+  again, for a program with no builtin statement.
+- **The proofs of the functions of `adler32.c` are used as they are.**
+  So is the proof that the guards can be removed.
+- **The claim, the files it names and `proofs/lib` are not changed.**
+  Whether the claim should take the narrower hypothesis is the owner's.
+  `more_permission_same_call` would stay in it either way.
+
 ## A way to say more than "does not get stuck"
 
 The statement says that the program does not go wrong, and no more.
@@ -311,9 +336,45 @@ same choice gives every call one result, so it also meets what
 `inline_calls_deterministic` asks of outside functions, for the
 statements that keep it.
 
+**VST's own hypothesis, looked at.** `more_permission_same_call` is
+asked of every call CompCert may expand inline, a builtin among them.
+So it speaks of every outside function, as the older hypothesis of one
+result does. It asks two things of a call that can be made on a memory,
+when another memory has the same contents and more permission. That
+is VST's `mem_sub`, which asks too that the two have as many blocks.
+
+- **That the call can be made on the other memory too,** with the same
+  events and the same result, and that the memory it leaves has again
+  the same contents and more permission.
+- **That the list of memory events VST's axiom gives is the same for
+  both calls.** Nothing is known of what that axiom gives but that each
+  list, carried out, gives the memory after. So there is nothing to
+  prove this from, for a relation that has a result.
+
+`more_permission_same`, in `MorePerm.v`, is what can be proven: the
+first, and that one list of memory events does for both calls.
+
+- **The hypothesis asks it of the relation of every name CompCert does
+  not know as a builtin:** `more_permission_asks`.
+- **The four relations have it:** `four_more_permission_same`. Each
+  call is explained by a list of reads, writes, a block made or a block
+  freed, and any memory on which the list can be carried out has the
+  same call. VST's own lemma `ev_elim_sub` carries the list to a memory
+  with more permission.
+- **So has the whole choice of `a_semantics_exists`:**
+  `a_semantics_more_permission`.
+- **A relation can fail it:** `picky_not`, of a relation that has a
+  result only where one place of memory has no permission.
+
+**This does not show that the hypothesis can hold.** It shows that what
+the hypothesis asks of the four functions, as far as it can be proven
+of anything, is so of the relations that do what the models do. That
+one choice of lists does for all calls at once, which is what the
+hypothesis needs of VST's axiom, is not shown.
+
 ## What it took
 
-About 3700 lines in nineteen files, with comments. Three more files are
+About 4000 lines in twenty-one files, with comments. Three more files are
 those of the allocator spike, compiled again for this client.
 
 | Step | Files | What |
@@ -326,16 +387,19 @@ those of the allocator spike, compiled again for this client.
 | The models, read back | `ModelsSay.v` | As above |
 | The client | `ClientBytes.v` | The hypothesis in VST's words from the four, and the first statement |
 | Memory within reach, and one result | `Declared.v`, `DeclaredSound.v`, `ReachSound.v`, `InlineDet.v`, `ClientReach.v` | As above, and the second statement |
+| What VST's own hypothesis asks | `MorePerm.v` | As above |
+| The claim for `adler32.c`, with one result asked only of builtins | `AdlerDeclared.v` | As above |
 
 The four theorems about the models are about any program whose list of
 contracts has the contract in it, `Declared.v` is about any program,
 `DeclaredSound.v` and `ReachSound.v` are about any program VST has
-verified, and `InlineDet.v` is about no program at all. Only `ClientBytes.v` and `ClientReach.v`
-are about this client.
+verified, and `InlineDet.v` and `MorePerm.v` are about no program at
+all. Only `ClientBytes.v` and `ClientReach.v` are about this client.
+`AdlerDeclared.v` is about the program of `proofs/adler32_client`.
 
 ## What was tried against it
 
-**Nineteen wrong versions.** All fail. Where a proof script names a
+**Twenty-two wrong versions.** All fail. Where a proof script names a
 count or a value, it was changed to match, so that each fails where the
 contract is not met.
 
@@ -360,9 +424,12 @@ contract is not met.
 | B17 | Reach is asked of no builtin | Fails at the builtins the program declares |
 | B18 | The hypothesis that an inline call has one result is said to ask nothing of a name CompCert does not know | Is left to show that a builtin of such a name has one result |
 | B19 | One result is asked of no builtin | Fails at the builtins the program declares |
+| B20 | VST's hypothesis is said to ask the same of every name, known to CompCert as a builtin or not | Fails where the relation of a builtin has to be that of the outside function |
+| B21 | The list of memory events for `zcfree` has no read of the size | Is left to show that the size can be loaded from the memory with more permission |
+| B22 | For the program of the claim for `adler32.c`, one result is asked of no builtin | Fails at the builtins the program declares |
 
-- **For B3, B5, B8, B10, B11, B15, B16 and B18 what is left cannot be
-  shown, and is not proven false.**
+- **For B3, B5, B8, B10, B11, B15, B16, B18 and B21 what is left
+  cannot be shown, and is not proven false.**
 - **B14 to B19 were run on the files after the first form of that part
   was put right.** B14 to B17 were run before `DeclaredSound.v` was
   written. The lemmas they change were not changed by it, but for the
@@ -371,6 +438,10 @@ contract is not met.
   in the script that no longer matched, or a type that could not be
   found: B2, B5, B6, B7, B9, B10, B11, B13 and B16. The scripts were
   changed and they were run again.
+- **B20 and B21 first failed for a reason of no weight too,** a name
+  and a pattern in the script that no longer matched. The scripts were
+  changed and they were run again. B20 to B22 were run on `MorePerm.v`
+  and `AdlerDeclared.v` as they are now.
 - **B12 first seemed to pass.** The change had been made in a file that
   was not compiled again. It was made again in the file that is.
 - **B6 was run before the last changes to other files.** The file it
@@ -442,19 +513,26 @@ Things that were thought during the work and were not so:
   For the builtins CompCert knows they could be proven, and were not.
   For the others they cannot be.
 - **`more_permission_same_call` stays, and speaks of every outside
-  function.** It is VST's own, and VST's theorem takes it. It also
-  speaks of a list of memory events that VST takes from an axiom. It
-  was not looked at.
+  function.** It is VST's own, and VST's theorem takes it. What can be
+  proven of what it asks is so of the four relations. The rest compares
+  two lists of memory events that VST takes from an axiom, and there is
+  nothing to prove it from.
 - **The older statements keep the older hypothesis,** which says of
   every outside function that a call has one result:
   `client_never_goes_wrong`, `client_never_goes_wrong_bytes`, the first
   client, the small programs, and the claim for `adler32.c`. Whether
   that is acceptable, and whether they should be proven again as this
-  one is, is the owner's.
+  one is, is the owner's. For the two results of the claim that are
+  about its program it is shown that they can be: `AdlerDeclared.v`.
+  The claim is not changed.
 - **All of this is for a program with no builtin statement.** This
   client has none. A program with one would need more.
 - **That the hypotheses can hold is shown for all but one.** It is not
-  shown that `more_permission_same_call` can hold beside the others.
+  shown that `more_permission_same_call` can hold beside the others,
+  but only that the choice of `a_semantics_exists` meets the part of it
+  that can be proven of a relation. That one choice of lists of memory
+  events does for all calls at once is not shown. Nor is anything shown
+  of what it asks of the calls CompCert defines, or of inline assembly.
 - **The lemmas that read the models back are the author's reading.**
   They say what seemed worth saying. They are not all a model says.
 - **The statement is still that the program does not get stuck.** The
@@ -488,7 +566,9 @@ Things that were thought during the work and were not so:
 | `ReachSound.v` | Every state a program VST has verified reaches is safe, and its memory is within reach |
 | `InlineDet.v` | What the hypothesis that an inline call has one result asks of outside functions |
 | `ClientReach.v` | The same for this client, and the second statement |
-| `AxiomAudit.v` | 90 results with what each rests on |
+| `MorePerm.v` | What VST's own hypothesis asks of an outside function, and that the four relations have what can be proven of it |
+| `AdlerDeclared.v` | The two results of the claim for `adler32.c` that are about its program, with one result asked only of builtins |
+| `AxiomAudit.v` | 105 results with what each rests on |
 
 `Rebuilt.v`, `Ghost.v` and `AfterCall.v` are made by the Makefile from
 the allocator spike's `Rebuilt.v`, `Ghost.v` and `Split.v`.
@@ -505,5 +585,6 @@ make -C spikes/outsidebytes
 ```
 
 It needs the pinned toolchain, including VST. It builds
-`spikes/initclient` first, with all it depends on. Its own files take
-about three minutes.
+`spikes/initclient` first, with all it depends on. `AdlerDeclared.v`
+reads `proofs/adler32_client`, which `make proofs` builds. Its own
+files take about four minutes.

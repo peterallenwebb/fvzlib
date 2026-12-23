@@ -182,8 +182,9 @@ properties CompCert assumes of an outside function.
   this one can. `report_sem` changes nothing, which is what the
   contract of `report` asks, but that it meets the contract is not
   proven. The relations of the spike on bytes for the other three emit
-  nothing and have one result, but they are not brought here. Nothing
-  is known of `more_permission_same_call`.
+  nothing and have one result, but they are not brought here. Of
+  `more_permission_same_call`, what can be proven of what it asks is
+  shown there of those three, and not of `report_sem`.
 - **The hypothesis that an inline call has one result speaks of
   `report` too,** as of every outside function: see the spike on bytes.
   `report_sem` has one result, whatever the world answers.
