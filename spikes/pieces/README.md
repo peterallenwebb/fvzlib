@@ -10,6 +10,12 @@ and took one. The largest case of the `switch` was tried later the same
 day, after the answer had been reported: see
 [The largest case](#the-largest-case).
 
+(Since then: thirteen files of this spike are copied, with a second
+share for the state, into [spikes/initclient](../initclient/README.md),
+where `inflate` is proven from them for a contract that also starts
+from the mode `HEAD`. The contract proven here is a case of that one.
+Both are checked.)
+
 ## The question
 
 `spikes/storedblocks` proves a contract for `inflate` over five easy

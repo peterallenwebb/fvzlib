@@ -18,7 +18,9 @@ the owner said they stand: see
 the contract used here for `inflate` does not fit zlib's own init. It
 asks for the mode `TYPE`, and init leaves `HEAD`; and it holds the
 stream and the state with one share, which a state from an allocator
-does not have.)
+does not have. Since then that client is proven to the same kind of
+statement as this one, on the night of 2026-12-22: it calls
+`inflateInit2`, `inflate` and `inflateEnd`, and never goes wrong.)
 
 **It was done out of the order the owner had set.** On 2026-12-20 the
 owner decided that before part three starts, the contract it carries

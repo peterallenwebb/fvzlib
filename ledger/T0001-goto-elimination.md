@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Kind | Transformation obligation |
-| Status | Proven on 2026-12-21, as `jumps_removed` and `jumps_removed_behaviour` in proofs/lib/JumpsSound.v. The owner has not read the statement, takes it as correct for now, and owes the reading by the end of the project: see "The reading that is owed". One small client of `inflate` has been taken through the theorem, on 2026-12-22, and no other program with `inflate` in it: see "What is not proven". |
+| Status | Proven on 2026-12-21, as `jumps_removed` and `jumps_removed_behaviour` in proofs/lib/JumpsSound.v. The owner has not read the statement, takes it as correct for now, and owes the reading by the end of the project: see "The reading that is owed". Two small clients of `inflate` have been taken through the theorem, on 2026-12-22 and the night after, and no other program with `inflate` in it: see "What is not proven". |
 | Recorded | 2026-11-24 |
 
 ## The transformation
@@ -55,7 +55,7 @@ The milestone asks that the statement of a foundation be read by the owner. On 2
 
 ## What is not proven
 
-- **Anything about a program with `inflate` in it, but for one small client.** On 2026-12-22 a client that calls `inflate` once, on one stored block, was taken through this theorem and the one for structure copies, in spikes/inflateclient. What follows was written before that, and holds of every other program. The removal that is proven gives, for `inflate` and for `inflateBack`, exactly the functions the spikes have used: that is computed, in spikes/jumpsproven. But the theorem is about a whole program with a `main`, and none that calls `inflate` has been taken through it. The functions the spikes prove contracts for have also had their structure copies split, by a second transformation, which is ledger entry T0004 and was proven on 2026-12-22.
+- **Anything about a program with `inflate` in it, but for two small clients.** On 2026-12-22 a client that calls `inflate` once, on one stored block, was taken through this theorem and the one for structure copies, in spikes/inflateclient. That night a second, which calls `inflateInit2`, `inflate` and `inflateEnd`, was taken through both, in spikes/initclient. What follows was written before that, and holds of every other program. The removal that is proven gives, for `inflate` and for `inflateBack`, exactly the functions the spikes have used: that is computed, in spikes/jumpsproven. But the theorem is about a whole program with a `main`, and none that calls `inflate` has been taken through it. The functions the spikes prove contracts for have also had their structure copies split, by a second transformation, which is ledger entry T0004 and was proven on 2026-12-22.
 - **The converse.** That every behaviour of `tp` that is not a wrong one is a behaviour of `p`. It follows from the simulation by a theorem of CompCert's whose proof takes an axiom of choice, `ClassicalEpsilon.constructive_indefinite_description`, which the project's audit does not allow. It is not stated.
 - **Backward jumps.** `inflate_fast` has two, and the removal refuses it. The transformation for those has no theorem.
 - **A function with jumps to more than one label.** The removal refuses it.
@@ -84,3 +84,4 @@ It will be relied on for inflate.c and infback.c.
 - **2026-12-15.** The removal was run on the real functions, in spikes/forwardjumps, with no proof. It applied to `inflateBack`. It refused `inflate`, whose code at the label begins with a macro written `do { ... } while (0)`: a loop that ends in a `break`. A weaker check admitted it: no `break` or `continue` leaves that code. That it was enough was "an argument and not a proof".
 - **2026-12-21.** Proven, with the weaker check, as part one of question 3 of Milestone 3.
 - **2026-12-22.** Used for one small client of `inflate`, in spikes/inflateclient: the client as written never goes wrong.
+- **2026-12-23.** Used for a second client, which lets zlib make its state, in spikes/initclient.

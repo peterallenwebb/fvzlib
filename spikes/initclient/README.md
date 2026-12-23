@@ -13,9 +13,10 @@ out of that order earlier the same day. The owner then asked whether a
 client that calls `inflateInit` would not be more realistic, and asked
 for these drafts.
 
-**When the owner read it, nothing here was proven.** Since then the
-init side is: see the next section but one. `inflate`, `inflateEnd`,
-`main` and the statement are not.
+**When the owner read it, nothing here was proven.** Since then all of
+it is: the statement that the client never goes wrong, and each
+function's contract under it. See the sections after the owner's
+answer.
 
 ## The owner's answer
 
@@ -59,7 +60,8 @@ function as clightgen gives it.
   are in the list of contracts it is proven against, and are not
   axioms.
 - **Axioms.** The six of `audit/allowed-axioms.txt`, and no other.
-  `AxiomAudit.v` prints them for 19 results.
+  `AxiomAudit.v` prints them. (Since then: the audit has 80 results,
+  and those about executions rest on the five further axioms too.)
 
 **Eight wrong versions of the contracts, each tried against the
 proofs.** All fail.
@@ -80,6 +82,118 @@ proofs.** All fail.
   asked for.
 - **The wrong versions are not kept.**
 
+## The statement is proven
+
+**On the night of 2026-12-22 to 23, while the owner was away.**
+
+`client_never_goes_wrong`, in `CarriedInit.v`, is the statement the
+drafts set down as `client_statement`: the client, as clightgen gives
+it, with `inflate.c` as zlib compiles it, never goes wrong, whatever
+the token is, under four hypotheses.
+
+1. **`inflate` is proven from the mode init leaves.** The contract is
+   `inflate_raw_stored_spec`, as the owner read it: two shares, and the
+   mode `HEAD` or `TYPE`. `body_inflate_raw_stored`, in `HJoin.v`.
+   - **From `TYPE`** it is the proof of
+     [spikes/pieces](../pieces/README.md) with the second share.
+     Thirteen files of that spike are copied here with that one change,
+     as `H` and their old name, and each says so at its top. The change
+     was made by a script, and all thirteen were then checked as they
+     stood but for one hypothesis more to pass in two places.
+   - **From `HEAD`** the loop goes round once more at the start. The
+     case `HEAD` reads `wrap`, finds a raw stream, sets the mode to
+     `TYPEDO` and ends by a `break`: `head_raw`. The state is then the
+     first place of the invariant: `blocks_place_head`. The invariant
+     of the loop is "the state as init leaves it, or the old
+     invariant".
+2. **`inflateEnd` is proven,** `body_inflateEnd` in `EndProof.v`. It
+   calls `zcfree` through the stream's pointer with the block whole
+   again: the three fields it read and the rest of the state.
+3. **`main` is proven,** `body_main` in `MainProof.v`. It returns 1, or
+   -4 when `zcalloc` gave no memory.
+4. **The whole program is verified in VST,** `whole_verified` in
+   `WholeProg.v`, for any token. Eight functions by their proofs, four
+   outside functions by their assumed contracts, and the other fourteen
+   functions of `inflate.c` by a contract that can never be used.
+5. **From VST's statement to executions** as in
+   [spikes/inflateclient](../inflateclient/README.md): by the theorem
+   for a verified program that calls outside functions, and then back
+   through the split of copies and the removal of jumps.
+
+## Every assumption the statement leaves
+
+**The four hypotheses of `client_never_goes_wrong`.**
+
+| Hypothesis | What it says | Where it is from |
+|---|---|---|
+| `more_permission_same_call` | An outside call that can be made can be made with more permission | `proofs/lib/Soundness.v` |
+| `inline_calls_deterministic` | An inline outside call has one result | The same |
+| `outside_functions_meet` | Each outside function meets the contract it was given, for the token | `spikes/outsidecall`. **This is where `memcpy`, `memset`, `zcalloc` and `zcfree` are assumed** |
+| `outside_calls_within_reach` | No outside function makes a block larger than a pointer can reach | `proofs/lib/Reach.v`. Not accepted by anyone |
+
+- **It is asked for one token, whatever the token is.** That a token
+  and a behaviour exist for which `zcalloc` and `zcfree` meet their
+  contracts is shown for a model, in
+  [spikes/outsidealloc](../outsidealloc/README.md), for a small program
+  with the same two contracts. It is not shown for this program's own
+  specification, and nothing is shown for `memcpy` or `memset`.
+- **Of the other outside functions it asks nothing:** `adler32`,
+  `crc32`, `inflate_table`, `inflate_fixed` and `inflate_fast` have a
+  contract that can never be used.
+
+**Axioms.** The six of `audit/allowed-axioms.txt` and the five of
+`audit/execution-axioms.txt`, and no other. `AxiomAudit.v` prints them
+for 80 results.
+
+**What is trusted and is no hypothesis.** That clightgen's translation
+of `client.c` is what the C means. CompCert's semantics of Clight. The
+contracts, which the owner read as drafts.
+
+## What was tried against the new proofs
+
+**Nine wrong versions.** All fail. Where a proof script names a count or
+a value, it was changed to match, so that each fails where the contract
+is not met.
+
+| | What was changed | The proof |
+|---|---|---|
+| M2 | `main` does not look at what `inflateInit2` answered | With no memory, the call of `inflate` is left with its precondition unmet |
+| M3 | The window bits are 15, as for a stream with a header | The call of `inflateInit2_` is left to show that 15 is -15 |
+| M4 | `inflateEnd` is called twice | The second call is left with no state to give |
+| M6 | The complement of the length is wrong in the stream | Fails where the bytes written are said to be the bytes of the block |
+| M7 | The stream's function to allocate is not set | The call of `inflateInit2_` is left to show that a field never written holds null |
+| M8 | Room for one byte of output | The call of `inflate` is left to show that 2 is at most 1 |
+| E1 | `inflateEnd` is given a token for one byte fewer than the state | The call of `zcfree` is left with the token unmatched |
+| E2 | `inflateEnd` is told nothing of the window | Fails at the test of the window: it may be anything |
+| X1 | The case `HEAD` is said to leave the mode `TYPE` | The lemma for the case is left with the mode unmatched |
+
+- **The first E1 failed for a reason of no weight.** It left the token
+  out, the contract then no longer named the token, and the list of
+  contracts did not typecheck. It was made again.
+- **For M3, M7, M8, E1 and E2 what is left is false or cannot be shown,
+  and is not proven false.**
+- **A client that does not call `inflateEnd` passes.** The contract for
+  `main` says nothing of what is left in memory. That is a limit, and
+  it is listed below.
+- **No wrong version of the last step was tried,** as before.
+- **The wrong versions are not kept.**
+
+## What was said beforehand, of the proofs
+
+Said to the owner on 2026-12-22, in the guide and after.
+
+- **That the proof of `inflate` again was the largest piece of work,
+  with a known way.** The way was known. It was not large: a script
+  made the change of share in thirteen files, and the round from
+  `HEAD` is two short lemmas.
+- **That the init side was the less clear, because of the 7176 bytes.**
+  It went through at the first try.
+- **That `inflateEnd` calls `zcfree` in the way the allocator spike had
+  warned of.** So, and the warning was needed twice: the pointer has to
+  be held with the contract it is called by.
+- **Nothing was said of the version string.** `main` owns zlib's
+  version string once and has to hand it over twice.
+
 ## The files
 
 | File | What it holds |
@@ -91,7 +205,15 @@ proofs.** All fail.
 | `Ptrs.v` | A function pointer whose contract is known, held as one of which nothing is known |
 | `InitResets.v` | `inflateStateCheck` and the three reset functions, proven |
 | `InitMake.v` | `inflateInit2_`, proven |
-| `AxiomAudit.v` | 19 results with what each rests on |
+| `HState.v`, `HCaseType.v`, `HCaseTypedo.v`, `HCaseStored.v`, `HCaseCopy.v`, `HCaseCheck.v`, `HCleanup.v`, `HBlocksInv.v`, `HBlocksPlace0.v` to `HBlocksPlace4.v` | The pieces of the proof of `inflate`, copied from `spikes/pieces` with a second share |
+| `HCaseHead.v`, `HBlocksPlaceHead.v` | The case `HEAD`, and once round the loop from it |
+| `HJoin.v` | `inflate` from `HEAD` or from `TYPE`, proven from the pieces |
+| `ClientState.v` | What `inflateEnd` is given of the state; the stream as its fields |
+| `EndProof.v` | `inflateEnd`, proven |
+| `MainProof.v` | `main`, proven |
+| `WholeProg.v` | The whole program verified in VST |
+| `CarriedInit.v` | The statement about executions |
+| `AxiomAudit.v` | 80 results with what each rests on |
 | [../storedcopy/Memcpy.v](../storedcopy/Memcpy.v) | The assumed contract for `memcpy`, as it has been since 2026-12-21. Lines 24 to 35 |
 | [../storedblocks/Blocks.v](../storedblocks/Blocks.v) | What a stream of stored blocks is. Lines 25 to 56 |
 
@@ -407,11 +529,21 @@ top.
 
 ## Limits
 
-- **The init side is proven and the rest is not:** `inflate` from the
-  mode init leaves, `inflateEnd`, `main`, the whole program, and the
-  statement.
+- **The statement is that the program does not get stuck.** That
+  `main` returns 1 or -4, that the two bytes are written, and that the
+  state is given back are in VST's postconditions. The statement about
+  executions carries none of them.
+- **The contract for `main` says nothing of what is left in memory.**
+  A client that never calls `inflateEnd` passes as well.
 - **No one but their author has read the proofs,** and the owner has
-  not read the lemma about the state.
+  not read the lemma about the state, nor the statement of
+  `client_never_goes_wrong` as it is proven.
+- **Thirteen files are copies** of those of `spikes/pieces` with one
+  change. The contract of that spike is a case of the one proven here,
+  with one share for both and the mode `TYPE`; it is not derived from
+  it, and both proofs are checked.
+- **It makes the full check longer:** this spike takes 17 minutes on
+  the laptop, where the drafts took a quarter of a minute.
 - **One client, one path through each function:** a raw stream, zlib's
   own memory functions, no window, stored blocks only.
 - **Four contracts are assumed,** where the first pass assumed one.
@@ -429,6 +561,6 @@ make -C spikes/initclient
 ```
 
 It needs the pinned toolchain, including VST, and the patched zlib
-tree. It builds `proofs/lib` and `spikes/storedblocks` first, and what
-they depend on. Its own files take about five minutes, and the
-largest holds 1.2 GB.
+tree. It builds `proofs/lib` first, and what it depends on. It builds `spikes/pieces` first. Its own files take
+about 17 minutes, and the largest check holds 2.9 GB: `MainProof.v`.
+The build prints what each check cost.

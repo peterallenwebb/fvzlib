@@ -1,22 +1,24 @@
-# The contracts for a client that lets zlib make its state, and the
-# proofs of those that are proven so far.  Needs the pinned toolchain,
-# including VST, and the patched zlib tree: run `make check` at the top
-# of the repository first.
+# The client that lets zlib make its state: its contracts, the proofs of
+# its functions, and the statement that it never goes wrong.  Needs the
+# pinned toolchain, including VST, and the patched zlib tree: run
+# `make check` at the top of the repository first.
 #
 #   make        translate client.c, which is inflate.c with a main after
 #               it; compute that its inflate is zlib's and that the two
 #               transformations give the function the contracts are
-#               about; check that every contract and the statement are
-#               well formed; prove that the state is its fields and its
-#               gaps; prove inflateStateCheck, the three reset functions
-#               and inflateInit2_ against their contracts; and check the
-#               axioms
+#               about; prove that the state is its fields and its gaps;
+#               prove inflateStateCheck, the three reset functions and
+#               inflateInit2_; prove inflate from the mode init leaves,
+#               from pieces; prove inflateEnd and main; verify the whole
+#               program in VST; carry that to the program as written;
+#               say what each check cost; and check the axioms
 #   make clean  remove build products
 #
-# The contracts are written over those of the spike named storedblocks,
-# which this builds first with all it depends on, and proofs/lib.
-# Called from the top of the repository, as `make full` does, this is
-# given DEPS_BUILT=1 and builds only its own files.
+# The pieces of the proof of inflate are those of the spike named
+# pieces, copied here with a second share, and they use that spike's
+# Pieces.v.  This builds that spike first with all it depends on, and
+# proofs/lib.  Called from the top of the repository, as `make full`
+# does, this is given DEPS_BUILT=1 and builds only its own files.
 #
 # Three files are made here and are not kept in the repository.
 # client_clight.v is made by clightgen.  Whole.v is a copy of the file
@@ -33,18 +35,23 @@ include $(ROOT)/proofs/zlib.mk
 FLAGS := -Q ../transfer "" -Q ../forwardjumps "" -Q ../structcopies "" \
          -Q ../inflatestep "" -Q ../needbits "" -Q ../headerbits "" \
          -Q ../lengths "" -Q ../storedcopy "" -Q ../storedblocks "" \
-         -Q . "" -Q $(ROOT)/proofs/lib fvzlib.proofs.lib
+         -Q ../pieces "" -Q . "" -Q $(ROOT)/proofs/lib fvzlib.proofs.lib
 FILES := client_clight Whole OutsideSound InitContracts StateWhole Ptrs \
-         InitResets InitMake InitClient
+         InitResets InitMake InitClient \
+         HState HCaseType HCaseTypedo HCaseStored HCaseCopy HCaseCheck \
+         HCleanup HBlocksInv HBlocksPlace0 HBlocksPlace1 HBlocksPlace2 \
+         HBlocksPlace3 HBlocksPlace4 HCaseHead HBlocksPlaceHead HJoin \
+         ClientState EndProof MainProof WholeProg CarriedInit
 
 .PHONY: all clean
 all: client_clight.v Whole.v OutsideSound.v
 ifndef DEPS_BUILT
 	$(MAKE) -C $(ROOT)/proofs/lib
-	$(MAKE) -C ../storedblocks
+	$(MAKE) -C ../pieces
 endif
-	for f in $(FILES); do rocq compile $(FLAGS) $$f.v || exit 1; done
-	python3 $(ROOT)/tools/check_axioms.py --flags '$(FLAGS)' .
+	python3 -B $(ROOT)/tools/compile_each.py --flags '$(FLAGS)' $(FILES)
+	python3 $(ROOT)/tools/check_axioms.py --flags '$(FLAGS)' \
+	  --also $(ROOT)/audit/execution-axioms.txt .
 
 client_clight.v: client.c $(PATCHED)/inflate.c
 	clightgen -normalize -I $(PATCHED) $(ZLIB_DEFINES) client.c \

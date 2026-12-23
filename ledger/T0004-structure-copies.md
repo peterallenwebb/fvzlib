@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Kind | Transformation obligation |
-| Status | Proven on 2026-12-22, as `copies_split` and `copies_split_behaviour` in proofs/lib/CopiesSound.v, under a premise about memory. The owner has not read the statement. One small client of `inflate` has been taken through the theorem, on 2026-12-22, and no other program with `inflate` in it: see "What is not proven". |
+| Status | Proven on 2026-12-22, as `copies_split` and `copies_split_behaviour` in proofs/lib/CopiesSound.v, under a premise about memory. The owner has not read the statement. Two small clients of `inflate` have been taken through the theorem, on 2026-12-22 and the night after, and no other program with `inflate` in it: see "What is not proven". |
 | Recorded | 2026-12-22. The split was written on 2026-12-15 with no entry |
 
 ## The transformation
@@ -62,7 +62,7 @@ The split is not the copy. Each of these is shown by an example that is proven, 
 
 ## What is not proven
 
-- **Anything about a program with `inflate` in it, but for one small client.** On 2026-12-22 a client that calls `inflate` once, on one stored block, was taken through this theorem and the one for jumps, in spikes/inflateclient. What follows was written before that, and holds of every other program. The split that is proven gives, for `inflate`, `inflateBack` and `inflate_table`, exactly the functions the spikes have used, and all its checks pass on them: that is computed, in spikes/copiesproven. Both transformations, T0001 and this one, apply in turn to the whole of `inflate.c`. But the theorem is about a whole program with a `main`, and none that calls `inflate` has been taken through it.
+- **Anything about a program with `inflate` in it, but for two small clients.** On 2026-12-22 a client that calls `inflate` once, on one stored block, was taken through this theorem and the one for jumps, in spikes/inflateclient. That night a second, which calls `inflateInit2`, `inflate` and `inflateEnd`, was taken through both, in spikes/initclient. What follows was written before that, and holds of every other program. The split that is proven gives, for `inflate`, `inflateBack` and `inflate_table`, exactly the functions the spikes have used, and all its checks pass on them: that is computed, in spikes/copiesproven. Both transformations, T0001 and this one, apply in turn to the whole of `inflate.c`. But the theorem is about a whole program with a `main`, and none that calls `inflate` has been taken through it.
 - **That zlib only copies entries that were written.** The split is stuck on a field that was never written. Whether every entry zlib copies has been written is the other half of part two of question 3. It was tested on 2026-12-22, in spikes/writtenentries: on 638 streams, every entry copied had been written. That is a test and not a proof. For `inflate` the state is set to zero when it is made, so every entry holds a value whatever was written to it. For `inflateBack` it is not.
 - **The hypothesis about outside functions.** It is in the statement of `copies_split_checked`.
 - **Any structure but the one shape.**
@@ -89,3 +89,4 @@ It will be relied on for inflate.c, infback.c and inftrees.c.
 
 - **2026-12-15.** The split was written, in spikes/structcopies, with no proof and no entry. One way it differs from the copy was found then: a field never written.
 - **2026-12-22.** Two more ways were found, an overlap in part and fields that wrap round, and a third while the proof was written, a destination that moves. The theorem was proven with checks and a premise that rule them out, as part two of question 3 of Milestone 3. Later that day the first way, a field never written, was tested for zlib's decoder in CompCert's interpreter, and not met on any stream tried. And the theorem was used for one small client of `inflate`, in spikes/inflateclient.
+- **2026-12-23.** Used for a second client of `inflate`, which lets zlib make its state, in spikes/initclient.

@@ -108,9 +108,10 @@ that.
 
 One small program has been taken through the theorem: see
 [spikes/jumpsproven](../../spikes/jumpsproven/README.md). And, on
-2026-12-22, one small client of `inflate`, and no other program with
-`inflate` in it: see
-[spikes/inflateclient](../../spikes/inflateclient/README.md), and the
+2026-12-22 and the night after, two small clients of `inflate`, and no
+other program with `inflate` in it: see
+[spikes/inflateclient](../../spikes/inflateclient/README.md),
+[spikes/initclient](../../spikes/initclient/README.md), and the
 [ledger entry](../../ledger/T0001-goto-elimination.md).
 
 ## The split of structure copies
@@ -155,9 +156,10 @@ CompCert leaves open, and is not proven.
 
 One small program has been taken through the theorem: see
 [spikes/copiesproven](../../spikes/copiesproven/README.md). And, on
-2026-12-22, one small client of `inflate`, and no other program with
-`inflate` in it: see
-[spikes/inflateclient](../../spikes/inflateclient/README.md), and the
+2026-12-22 and the night after, two small clients of `inflate`, and no
+other program with `inflate` in it: see
+[spikes/inflateclient](../../spikes/inflateclient/README.md),
+[spikes/initclient](../../spikes/initclient/README.md), and the
 [ledger entry](../../ledger/T0004-structure-copies.md).
 
 ## From VST's logic to executions

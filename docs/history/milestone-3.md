@@ -1103,3 +1103,71 @@ owner was away.**
   init leaves, `inflateEnd`, `main`, the whole program and the
   statement are not proven. No one but the author has read the proofs.
   Question 7 is not begun.
+
+**2026-12-23, after midnight: the client that lets zlib make its state
+never goes wrong.**
+
+- **The run in continuous integration on the allocator spike's commit
+  passed, in 123.5 minutes.** Past two hours again. It covers the
+  drafts' commit, whose own run had been cancelled.
+- **The init side was committed, and not pushed,** after the full check
+  had passed on it. Nothing made this night is pushed.
+- **The rest of the client was proven the same night,** in the order
+  the guide had set after the init side.
+  [spikes/initclient](../../spikes/initclient/README.md) has the
+  account.
+  - **`inflate`, from the mode init leaves.** The contract is the one
+    the owner read: two shares, and the mode `HEAD` or `TYPE`. The
+    pieces of `spikes/pieces` were copied with the second share by a
+    script, thirteen files, and each was then checked as it stood, but
+    for one hypothesis more to pass in two places. The start from
+    `HEAD` is two new lemmas: the case `HEAD` sets the mode to `TYPEDO`
+    and breaks; and once round the loop from there is the first place
+    of the old invariant. The loop's invariant is now "as init leaves
+    it, or the old invariant".
+  - **`inflateEnd`.** It gives the state back whole to `zcfree`.
+  - **`main`.** It returns 1, or -4 with no memory. It owns zlib's
+    version string once and hands it to `inflateInit2_` twice.
+  - **The whole program** in VST, for any token: eight functions by
+    their proofs, four outside functions by their assumed contracts,
+    fourteen functions of `inflate.c` by a contract that can never be
+    used.
+  - **`client_never_goes_wrong`:** the client as clightgen gives it,
+    with `inflate.c` as zlib compiles it, never goes wrong, whatever
+    the token, under four hypotheses. It is the statement the drafts
+    set down, word for word.
+- **Nine wrong versions fail:** six of the client, two of the contract
+  for `inflateEnd`, and one of the lemma for the case `HEAD`. One was
+  made again: it had left the token out of a contract, which then no
+  longer typechecked with the rest, and that shows nothing.
+- **What was said beforehand that was not so.** That the proof of
+  `inflate` again was the largest piece of work. It was not large. That
+  the init side was the less clear. It went through at the first try.
+- **What it rests on.** The six allowed axioms and the five about
+  executions, and no other. Four hypotheses, all in the statement. In
+  one of them four outside functions are assumed to meet their
+  contracts: `memcpy`, `memset`, `zcalloc`, `zcfree`.
+- **Limits.**
+  - **The statement is that the program does not get stuck.** What
+    `main` returns, what `inflate` wrote, and that the state is given
+    back are in VST's postconditions and are not carried.
+  - **A client that never calls `inflateEnd` passes too:** the contract
+    for `main` says nothing of what is left in memory.
+  - **One client, one stream of seven bytes, a raw stream, stored
+    blocks only.**
+  - **Thirteen files are copies,** and the contract of `spikes/pieces`
+    is not derived from the one proven here, though it is a case of it.
+  - **No one but the author has read the proofs,** and the owner has
+    not seen the statement proven.
+- **For the owner, when the owner returns.**
+  - **Whether part three of question 3 is answered,** and with it
+    question 3. Question 7 is not begun, and by the plan is not begun
+    before that is said.
+  - **The length of the full check.** The spike takes 17 minutes on
+    the laptop, most of it the copied pieces. A run in continuous
+    integration was already past two hours.
+  - **Whether the copied pieces stay as copies.** The other way is to
+    derive the older contract from this proof and retire the older
+    pieces. No older spike was touched.
+  - **Whether the first client stays,** and whether "does not get
+    stuck" is the statement wanted: both open as before.
