@@ -280,7 +280,7 @@ About 300 lines for levels 1 and 2, of which half are lists of fields.
 | `PROP (...)` | Facts about numbers and lists |
 | `PARAMS (...)` | The arguments |
 | `GLOBALS (gv)` | `gv x` is where the program's global `x` is |
-| `SEP (a; b; c)` | The memory the caller hands over, or gets back, in pieces that do not overlap. What is not listed, the function does not touch |
+| `SEP (a; b; c)` | The memory the caller hands over, or gets back, in pieces that can be held together: two may be of the same bytes if each owns a part of them, and a piece that can be written shares its bytes with none that can be read. What is not listed, the function does not touch |
 | `field_at sh t [StructField f] v p` | Field `f` of the structure at `p` holds `v` |
 | `field_at_ ...` | The field is there and may hold anything, or nothing yet |
 | `data_at sh t v p` | The same for a whole value, such as an array |
@@ -320,15 +320,21 @@ written at `p`. Afterwards each holds the byte `c`, and the answer is
 `InitContracts.v`, lines 143 to 183.
 
 - **`zcalloc`** answers null, or a block of `items * size` bytes that
-  can be written and is aligned for any type. Its contents are not
+  can be written and is aligned to 8 bytes. Its contents are not
   said. The product has to fit in 32 bits; here it is 1 times 7176.
 - **`zcfree`** takes a block back. The block is gone afterwards.
-- **The token.** `token p n` stands for: `p` is a block of `n` bytes
-  that `zcalloc` gave and that has not been given back. Only `zcalloc`
-  makes one, and `zcfree` takes it. So a block cannot be given back
-  twice, nor a pointer that `zcalloc` did not give.
-- **Nothing is said of what a token is.** The statement holds whatever
-  it is.
+- **The token.** `token p n` is meant as: `p` is a block of `n` bytes
+  that `zcalloc` gave and that has not been given back. In a proof only
+  `zcalloc` makes one and `zcfree` takes it, so the client cannot give
+  a block back twice.
+- **Nothing says what a token is, and so nothing says it is that.**
+  The contracts are true of the C only for a token that stands for a
+  live block, from its start and of its whole size. With a token that
+  is empty, the contract of `zcfree` would let a pointer into the
+  middle of a block be given back, which C forbids. The statement asks
+  that the outside functions meet the contracts for one token,
+  whichever. It is as true as that can be. Found by the review of
+  2026-12-23.
 - **To ask:** is this what `malloc` and `free` do? In zlib's `zutil.c`,
   `zcalloc` is `malloc(items * size)` and `zcfree` is `free(ptr)`.
 - **What it does not allow:** `zcfree` of null, which `free` allows.
@@ -393,13 +399,20 @@ fields they touch.
 - **It gets** 0 and a state, or -4, `Z_MEM_ERROR`, and none.
 - **With 0:** the stream points at a state that is `state_made`, the
   stream's counts are 0, and the caller holds the token.
-- **With -4:** the stream's other fields are as they were.
+- **With -4:** the C leaves the stream's other fields as they were. The
+  contract does not say so: it gives back `state`, the two counts and
+  `data_type` with nothing said of what they hold. A caller that knew
+  them no longer does. Found by the review of 2026-12-23.
 - **Either way** the stream's memory functions are now zlib's own, and
   its message and `opaque` are null.
 - **It asks less than `zlib.h` does.** `zlib.h` says `next_in`,
   `avail_in` and `opaque` must be set by the caller. On this path the
-  code reads none of them, and writes `opaque`. The contract does not
-  ask for them.
+  code reads none of them as the caller left it: it sets `opaque` to
+  null and reads that. The contract asks only that `opaque` and
+  `next_in` can be written, and does not ask for `avail_in`. The
+  client does as the contract allows and not as `zlib.h` asks: it sets
+  `next_in` and `avail_in` after the call. So it is not a client to
+  copy.
 - **The two version strings.** The function compares the first
   character of the caller's string with that of its own, the global
   `___stringlit_1`. The contract asks for both strings. In the client
@@ -423,8 +436,9 @@ has to be made again.**
 - **Two shares.** The contracts so far hold the stream and the state
   with one share. Here the stream is a variable of `main` and the state
   comes from `zcalloc`, and VST gives those different shares.
-- **The rest is as it was.** Before: any number of stored blocks, room
-  for all the data, no bits held, no window, `flush` is `Z_FINISH`.
+- **The rest is as it was.** Before: one stored block or more, none
+  empty, the whole input and no more, room for all the data, no bits
+  held, a window of size 0, `flush` is `Z_FINISH`.
   After: the whole stream is read, the data of all blocks is in the
   output, the mode is `DONE`, and the answer is 1.
 - **To ask:** [Blocks.v](../storedblocks/Blocks.v), lines
@@ -432,6 +446,11 @@ has to be made again.**
   RFC 1951 says, but for a block of no bytes, which it leaves out?
 - **What a stream is here is the contract's own wording.** Nothing
   relates it to the project's specification.
+- **The data are integers, and only what they are modulo 2^32 is
+  used.** `stored_blocks` does not ask that each is a byte. A list
+  with 4294967368 in it is taken, and stands for the byte 72. Where
+  the contract is joined to the specification, in `spikes/specblocks`,
+  bytes are asked for apart. Found by the review of 2026-12-23.
 
 ### `inflateEnd`
 
@@ -447,9 +466,10 @@ has to be made again.**
 
 ### `main`
 
-`InitClient.v`, line 44. It returns 1, or -4 when no
-memory could be had. Nothing is said of what is left in memory, so it
-does not show that nothing leaks.
+`InitClient.v`, line 44. It returns 1 or -4. The contract does not say
+which when: a program that always returned -4 would meet it. In the C,
+-4 is what `zcalloc` answering null leads to. Nothing is said of what is
+left in memory, so it does not show that nothing leaks.
 
 ## Level 3: the steps inside init
 

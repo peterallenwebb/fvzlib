@@ -53,10 +53,10 @@ checked proof can still mislead:
 3. **A number or a name means something else than was thought.** A
    mode, a return code, a field.
 
-**Four contracts are assumed and not proven.** They are for functions
-whose code is outside the program. For those nothing is checked at
-all: if one is false of the real function, every result built on it is
-about a function that does not exist. They come first in the list.
+**Five contracts are assumed and not proven:** A1 to A4, and H5 of a
+small program. They are for functions outside the program. For those
+nothing is checked: if one is false of the real function, every result
+built on it is about a function that does not exist. A1 to A4 come first.
 
 ## How a contract is written
 
@@ -77,7 +77,7 @@ Definition NAME_spec : ident * funspec :=
 | `PROP (...)` | Facts about numbers and lists. In `PRE` the caller must show them. In `POST` the caller gets them |
 | `PARAMS (...)` | The arguments, in order |
 | `GLOBALS (gv)` | `gv _x` is where the program's global `x` is |
-| `SEP (a; b; c)` | The memory the caller hands over, or gets back, in pieces that do not overlap. **Memory that is not listed is memory the function does not touch** |
+| `SEP (a; b; c)` | The memory the caller hands over, or gets back, in pieces that can be held together: a piece that can be written shares its bytes with no other. **Memory that is not listed is memory the function does not touch** |
 | `field_at sh t [StructField _f] v p` | Field `f` of the structure of type `t` at `p` holds `v`, owned with share `sh` |
 | `field_at_ ...` | The field is there and may hold anything, or nothing yet |
 | `data_at sh t v p`, `data_at_ sh t p` | The same for a whole value, such as an array |
@@ -86,7 +86,7 @@ Definition NAME_spec : ident * funspec :=
 | `Ews` | The share VST gives memory that is not on the stack |
 | `Vint (Int.repr z)` | The integer `z` as 32 bits. **`Int.repr` wraps:** `z` is taken modulo 2^32 |
 | `Vlong (Int64.repr z)` | The same for 64 bits, modulo 2^64 |
-| `Vundef` | A value that is not defined, as memory never written |
+| `Vundef` | A value that is not defined. In a contract: nothing is said of the value, not that the memory was never written |
 | `nullval` | The null pointer |
 | `offset_val n p` | The pointer `p + n`, in bytes |
 | `func_ptr' spec p` | `p` is a function that meets `spec` |
@@ -177,7 +177,7 @@ too, and report on them as on a contract.
 | `deflate`, `deflate_as`, `reading`, `bits_of_byte`, `bits_of_bytes`, `number_bits` | `spec/format/Deflate.v` | The project's specification of Deflate. It has its own review guide, `docs/reviews/deflate-specification-guide.md`, and is not part of this review. Take it as given |
 | `zlib_deflate` | `spec/format/DeflateZlib.v`, line 76 | The same, under zlib's reading of the format |
 | `sync_have`, `sync_read`, `bytes_of`, `syncsearch_cost` | `spikes/onescript/SyncModel.v`, lines 31 and 32; `spikes/onescript/SyncSpec.v`, lines 30 and 34 | What `syncsearch` computes, as a function on lists |
-| `ticks gv t` | `proofs/lib/TickLogic.v`, line 20 | A counter of steps that the program holds, with `t` left |
+| `ticks gv t` | `proofs/lib/TickLogic.v`, line 20 | A counter that the program with ticks added keeps, with `t` left. A tick is not a step of Clight |
 | `tcode`, `bad_entry` | `spikes/structcopies/TableZero.v`, lines 23 and 27 | zlib's `code` structure, and the entry that makes decoding report an error |
 
 ## What to check, for every contract
@@ -457,8 +457,8 @@ stream and one path. Proven in `spikes/initclient/InitResets.v`, lines
 ### D. The older contracts for `inflate` on stored blocks. Proven
 
 Written between 2026-12-15 and 2026-12-19, each reaching further than
-the one before. All ask for one share over the stream and the state,
-and the mode `TYPE`. D9 is proven to follow from B3:
+the one before. All ask for one share over the stream and the state.
+D1 takes any mode, D2 `DONE`, the others `TYPE`. D9 follows from B3:
 `spikes/initclient/OldContract.v`, `old_from_new`. For each, the
 points of B3 that apply are to be asked again.
 
@@ -629,7 +629,7 @@ Proven in the same file, line 95.
 Proven: `spikes/onescript/script_syncsearch.v`.
 - **Meant to say:** `syncsearch` reads a buffer, updates a count of
   how much of the pattern 0, 0, 255, 255 it has seen, and answers how
-  many bytes it read. G4 adds that it takes at most `len + 2` steps.
+  many bytes it read. G4 adds that it spends at most `len + 2` ticks.
 - **Look at:** `sync_have` and `sync_read` against the C's loop. In G4
   the number of steps used is left open by `EX used`, bounded above.
 
@@ -659,7 +659,7 @@ file and the README of its spike.
 | H10 | `pass_spec` | `spikes/copiesproven/Join.v`, line 123 (13 lines) | `copy.c` | Copies one table entry and answers its value |
 | H11 | `main_spec` | `spikes/copiesproven/Join.v`, line 137 (6 lines) | `copy.c` | Returns 0 |
 | H12 | `count_down_spec` | `spikes/transfer/verif_toy_nogoto.v`, line 18 (12 lines) | `toy.c` | As H7 |
-| H13 | `count_down_ticked_spec` | `spikes/transfer/verif_toy_ticked.v`, line 22 (15 lines) | `toy.c` | As H7, in at most `count_down_cost n0` steps |
+| H13 | `count_down_ticked_spec` | `spikes/transfer/verif_toy_ticked.v`, line 22 (15 lines) | `toy.c` | As H7, spending at most `count_down_cost n0` ticks |
 | H14 | `twice_spec` | `spikes/termination/Twice.v`, line 73 (14 lines) | None of its own: see the README of the spike | A function that calls `adler32_z` twice and refills the step counter between. Answers a number below 2^32 and leaves the buffer as it was |
 
 ### I. Nothing to check, listed so that none is missed
@@ -704,7 +704,7 @@ as assumed contracts, by question 8.**
 | J3 | `sized_zcalloc` | `spikes/outsidebytes/SizedModel.v`, line 114 | It answers null and changes nothing; or it makes a new block that reaches from 8 bytes before the pointer it answers, and writes the size there |
 | J4 | `sized_zcfree` | The same file, line 124 | It reads the size 8 bytes before the pointer and frees the block |
 | J5 | `does_as`, `behaves_as` | `spikes/outsidebytes/CanHold.v`, line 34; `spikes/outsidebytes/ClientBytes.v`, line 27 | How "the real function does what the model does" is said: wherever the model has a result the function has one, and every result of the function is one of the model's |
-| J6 | `client_never_goes_wrong_from_bytes` | `spikes/outsidebytes/ClientReach.v`, line 226 | The statement about executions: under seven hypotheses, the client as compiled never goes wrong |
+| J6 | `client_never_goes_wrong_from_bytes` | `spikes/outsidebytes/ClientReach.v`, line 226 | The statement about executions: under seven hypotheses, the client's Clight program, as clightgen gives it, has no behaviour that goes wrong. Nothing of machine code, of ending, of the answer or of the output |
 
 - **Look at, for J1 to J4:** is each true of the real function on
   x86-64 Linux, wherever the model has a result? J3 and J4 are the
@@ -727,8 +727,8 @@ record makes it.
 - **A3 asks that the product fit in 32 bits.**
 - **B2 asks less than `zlib.h` does.**
 - **B5 and the other contracts for `main` say nothing of memory.**
-- **Every contract for `inflate` is for one path:** a raw stream, no
-  window, stored blocks only. No compressed block is decoded anywhere.
+- **Every contract for `inflate` is for one path:** no window in use,
+  and no compressed block decoded. Some take any `wrap`: see the review.
 - **None of these contracts has been read by anyone but its author,**
   but for A1 to A4 and B2 to B5, which the owner read on 2026-12-22.
   The files say "no one has read it" of the others, and that is so.
@@ -1723,3 +1723,89 @@ exist.\
 Evidence: “owned whole” versus `data_at Ews tulong` and the separate
 `Share.comp Ews` used to recover `Tsh` in the allocator model.\
 Sure: high
+
+## What was done with the findings · 2026-12-23
+
+Written by the list's author, the same day, after the owner asked that
+the findings be worked through.
+
+- **All thirty-six issues hold.** Each was checked against the files
+  it names, as far as the correction rests on them. None was found
+  wrong. What the review says of glibc, of the C standard's clauses
+  and of its own test harness was not checked.
+- **None is a fault in zlib,** as the review says itself.
+- **Where a text said more than a contract or the C, the text was
+  corrected.** That is comments in `.v` files, READMEs of the spikes,
+  and this list above the findings.
+- **No contract, model, hypothesis, statement or proof was changed.**
+  Whether one should be is the owner's: see the end.
+- **The findings' line numbers are those of `bfd176e`.** The `.v`
+  files and this list above the findings have the same lines as then.
+  The READMEs have grown.
+- **The findings are as the owner added them,** in commit `dea7b51`.
+
+| Issue | Kind | What was done |
+|---|---|---|
+| A3-1 | COMMENT | The comment and the README say "aligned to 8 bytes" |
+| A3-2 | FALSE | The comment and the README say that the token is any predicate, and that the contracts are true of the C only for a fit one. The contract is as it was: owner, 1 |
+| A4-1 | FALSE | The README no longer says that a pointer `zcalloc` did not give cannot be given back. It says what an empty token would allow. The contract is as it was: owner, 1 |
+| B2-1 | WEAKER | The comment and the README say that with -4 the contract forgets `state`, the two counts and `data_type`. The contract is as it was: owner, 2 |
+| B2-2 | COMMENT | The README says that `opaque` is set to null and then read, and what is asked of `next_in` and `avail_in` |
+| B3-1 | UNSAID | The README says that the data are integers, used modulo 2^32. `stored_blocks` is as it was: owner, 3 |
+| B3-2 | COMMENT | The comment and the README say: one block or more, none empty, the whole input and no more, a window of size 0 |
+| B5-1 | WEAKER | The README says that the contract does not say which answer when. The contract is as it was: owner, 4 |
+| C2-1 | COMMENT | The comment says that the mode is read first and is in range |
+| D2-1 to D7-1 | WEAKER | A limit is added to the README of each of the four spikes, and the two comments that said it of the contract are corrected. The six contracts are as they were: owner, 5 |
+| D9-1 | NUMBER | The comment says three rounds for each block and two more. Counted again from the C and from the invariant's places: the review is right |
+| E1-1 | WEAKER | A limit is added to the README, and "is not read" is now "is as it was". Owner, 5 |
+| E2-1 | UNSAID | The README of `spikes/pieces` names the two further differences |
+| G1-1 | UNSAID | A limit is added to the README: the contract takes any mode and any `start`, and what the C does then. The contract is as it was: owner, 6 |
+| G1-2 | WEAKER | The comment says one byte used. The README's limit says two are read, and that the output is not kept. Owner, 5 |
+| G3-1 | COMMENT | The README says: a pointer that is not null, which need not point at a byte |
+| G4-1 | COMMENT | This list says ticks in three places, and that a tick is not a step. The README says what the bound is of |
+| H10-1 | UNSAID | A limit is added to the README |
+| H14-1 | UNSAID | The README names the bound of 2^60 |
+| J1-1 | COMMENT | The comment and the README say: a copy of a byte or more |
+| J3-1 | FALSE | The README says that the statement asks for exactly CompCert's model, size word and all, and that no account is given of a real allocator. The model is as it was: owner, 1 |
+| J3-2 | COMMENT | The README says that the model lets `zcalloc` fail, CompCert's `malloc` never does, and a failing call is not witnessed |
+| J4-1 | FALSE | A limit is added to the README. CompCert's own `free` is as the model is: read in its `Events.v`. The model is as it was: owner, 1 |
+| J6-1 | COMMENT | This list says what the statement is of, and what it is not of |
+| J6-2 | COMMENT | The README says "at most one result", and that the one choice does not meet VST's own hypothesis |
+| K-1 | COMMENT | This list and the README of `spikes/initclient` say how pieces of `SEP` can be held together, and this list what `Vundef` means in a contract |
+| K-2 | COMMENT | This list says five assumed contracts, which modes D1 and D2 take, and that some contracts take any `wrap` |
+| K-3 | UNSAID | The README says the client is not one to copy. `client.c` is as it was: owner, 7 |
+| K-4 | COMMENT | The README and the comment say: no contract under which the goto is reached |
+| K-5 | COMMENT | The comment says that the example is proven |
+| K-6 | COMMENT | Nothing. The comment is in `proofs/lib`, which the claim stands on: owner, 8 |
+
+**The review's first point stands, and is the weightiest.** What the
+client's statements say of `zcalloc` and `zcfree` is conditional twice.
+With contracts, on a token of which nothing says that it stands for a
+live block. With bytes, on an allocator that is CompCert's model
+exactly. Neither is shown of a real allocator, and the texts no longer
+read as if one were.
+
+**For the owner to decide.** None of these is begun.
+
+1. **The allocator.** Whether the token should be tied to a live block
+   from its start, and how the statement from bytes is to be described,
+   now that it is said to ask for CompCert's `malloc` and `free`
+   exactly. A3-2, A4-1, J3-1, J4-1.
+2. **Whether the contract of `inflateInit2_` should keep four fields
+   when it answers -4.** It means four more variables and the proofs
+   of `inflateInit2_` and of `main` again. B2-1.
+3. **Whether `stored_blocks` should ask for bytes.** Many proofs take
+   it apart. B3-1.
+4. **Whether `main` should say more than "1 or -4".** A VST contract
+   has no way to say that memory could be had. B5-1.
+5. **Whether the older contracts should keep what the buffers hold.**
+   Eight contracts in six spikes, each to be proven again. All are
+   older than B3, which is the one on the client's path. D2-1 to D7-1,
+   E1-1, G1-2.
+6. **Whether the contract of `inflate_fast` should ask what the C asks
+   at its entry.** G1-1.
+7. **Whether the client should set `next_in` and `avail_in` before
+   init,** as `zlib.h` asks. It changes the program that is proven.
+   K-3.
+8. **Whether the comment in `proofs/lib/TickLogic.v` should say
+   "writable" for "whole".** K-6.

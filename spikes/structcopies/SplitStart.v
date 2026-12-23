@@ -1,8 +1,8 @@
 (** * VST's first check and its start, on the three functions split
 
     The contracts of [inflate] and [inflateBack] here say nothing: they
-    are there so that the tactic has one to start from.  No goal in this
-    file is proven, and each trial is given up after the start. *)
+    are there so that the tactic has one to start from.  Each trial is
+    given up after the start.  Only the example below is proven. *)
 
 Require Import VST.floyd.proofauto.
 Require Import Leave Made Census Split SplitMade.

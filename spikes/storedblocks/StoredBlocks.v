@@ -16,7 +16,7 @@
     16208, and answers [Z_STREAM_END], which is 1.
 
     The loop of the function goes round a number of times that depends
-    on the stream: four for each block, and one more.  It is given an
+    on the stream: three for each block, and two more.  It is given an
     invariant, as in [spikes/loopinvariant].
 
     The invariant says the stream is split around one block: the blocks

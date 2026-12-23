@@ -96,6 +96,12 @@ as long to run.
 
 ## Limits
 
+- **The contract does not keep what the output holds.** An output of a byte
+  or more that can be written is asked for, and is given back with
+  nothing said of its bytes. The C writes none here, and would take a
+  call with no room in the output the same way. So "nothing is
+  written" is so of the C, and is not in what is proven. Found by the
+  review of 2026-12-23.
 - **Still one byte of input, and one type of block.** 64 of the 256
   bytes are covered. The fixed and dynamic types build tables, and the
   fourth type is an error. None is covered.

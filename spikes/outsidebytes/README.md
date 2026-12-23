@@ -141,8 +141,8 @@ statement: what `main` returns, what `inflate` wrote.
 - **Read, written, stored and freed** are CompCert's `Mem.loadbytes`,
   `Mem.storebytes`, `Mem.load`, `Mem.store`, `Mem.alloc` and
   `Mem.free`.
-- **`memcpy` says nothing of a copy onto itself.** C says nothing of
-  one either. That the two ranges of a call do not overlap follows from
+- **`memcpy` says nothing of a copy of a byte or more onto itself.** C
+  says nothing of one either. A copy of no bytes has a result. That the two ranges of a call do not overlap follows from
   the contract: a share that can be written and a share that can be
   read cannot hold the same byte.
 - **`zcalloc` says nothing where the product does not fit in 32 bits.**
@@ -159,7 +159,10 @@ words could say it.
 it.** `zcfree` reads it back. That is what CompCert's own `malloc` and
 `free` do, and `malloc_is` and `free_is`, in `CanHold.v`, say that the
 model is those two relations of CompCert's, with the arguments of the
-zlib functions.
+zlib functions. But for one thing: the model also lets `zcalloc` answer
+null, and CompCert's `malloc` never does. So the relation that is shown
+to exist always gives memory. That a call fails is allowed and is not
+witnessed.
 
 **The token** is then: what is left of the block when the share the
 contract hands out is taken away; the eight bytes whole, with the size
@@ -324,11 +327,13 @@ for that model would ask the impossible.
     ten properties are proven here, as CompCert proves them of its own
     `memcpy`.
 - **One choice of what all outside functions do meets every hypothesis
-  about them at once.** `a_semantics_exists`: the four relations for
+  about them at once, but for VST's own, of which the limits speak.**
+  `a_semantics_exists`: the four relations for
   the four functions, and for every other function a relation with no
   result. Of that choice the ten properties hold, the four hypotheses
   about bytes hold, no call makes a block out of a pointer's reach, and
-  every call has one result.
+  every call has at most one result: one value and one memory, if it
+  has any. Nothing is asked of traces.
 
 So the four hypotheses and CompCert's own assumption do not contradict
 one another, nor the two hypotheses about the builtins by name. The
@@ -495,10 +500,23 @@ Things that were thought during the work and were not so:
   zlib's `zcalloc` and `zcfree` with the C library's `malloc` and
   `free` do. CompCert gives no definition of a function outside the
   program, and no proof here can stand in for one.
-- **CompCert's `malloc` is itself a model.** A real allocator need not
-  keep the size in the eight bytes before the block. What the theorem
-  needs of `zcalloc` and `zcfree` is their contracts. The model shows
-  one way to meet them.
+- **CompCert's `malloc` is itself a model, and this statement asks for
+  exactly it.** A real allocator need not keep the size in the eight
+  bytes before the block, and keeps more of its own: glibc rounds the
+  size, keeps flags beside it, and may set `errno` when it fails. The
+  older statement, `client_never_goes_wrong`, needs of `zcalloc` and
+  `zcfree` their contracts only. This one needs that they change
+  CompCert's memory as the model does, size word and all. To say that
+  of a real allocator would take an account of how that word stands
+  for what the allocator keeps. None is given. Found by the review of
+  2026-12-23.
+- **The model of `zcfree` frees what the size word says, whatever the
+  block is.** In a memory where a block is longer than the word before
+  it says, the model frees a part of it. C's `free` takes a whole
+  block, from its start, that `malloc` gave. CompCert's own `free` is
+  as the model is: its memory keeps no record of what was allocated.
+  The hypothesis is asked of every memory, and so of ones the client
+  never makes. Found by the same review.
 - **With no bytes to copy or to set, the models have a result whatever
   the pointers are.** The contracts drafted on 2026-12-22 allow such a
   call with pointers that own no memory, so the models have to follow.

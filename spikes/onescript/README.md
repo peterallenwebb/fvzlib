@@ -158,7 +158,9 @@ looks for the four bytes 0, 0, 255, 255, for `inflateSync`. Nothing of
 - **`SyncSpec.v` has the two contracts.** The plain one says that the
   call is memory safe, leaves the buffer as it was, stores the model's
   count and returns the model's number of bytes read. The one with ticks
-  says the same and that at most the length plus 2 ticks are spent. The
+  says the same and that at most the length plus 2 ticks are spent:
+  that is a bound on the counter the program with ticks keeps, and not
+  on steps of Clight, nor does it say the function ends. The
   function with ticks is computed by `instrument_function`.
 - **`script_syncsearch.v` is the proof,** 139 lines, with six
   assertions: the loop's invariant, what holds after the loop, and one
@@ -237,10 +239,11 @@ script is run, so it says nothing of the script.
   below 4 means the whole buffer was read, and a count that begins from
   0 to 4 ends from 0 to 4. That a count of 4 means the four bytes were
   found is not proven.
-- **The contract asks for a real buffer, even of length zero.**
-  `inflateSync` can call the function with no input left, and then the
-  pointer it passes may point at nothing. The function reads nothing in
-  such a call, but the contract does not cover it.
+- **The contract asks for a pointer that is not null, even of length
+  zero.** With no bytes it need not point at a byte that can be read:
+  a pointer just past an array will do. `inflateSync` can call the
+  function with no input left and a null pointer. The function reads
+  nothing in such a call, but the contract does not cover it.
 - **Only the two contracts are proven.** For `adler32.c` there is more
   than the contracts, among it a bound on the steps of a program by the
   ticks it spends, and a census of its arithmetic. Nothing of that kind

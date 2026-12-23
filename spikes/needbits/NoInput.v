@@ -7,7 +7,7 @@
     fewer than three bits are held, there is no window, and no byte of
     input is available.  The function sets the mode to TYPEDO, as it
     does on every call from TYPE, sets the data type to the bits held,
-    and answers [Z_BUF_ERROR], which is -5.  Nothing else is changed.
+    and answers [Z_BUF_ERROR], which is -5.  The output is not kept.
 
     The proof enters the case of TYPEDO and meets NEEDBITS(3).  That is
     a loop that runs once, around a [while] loop, around PULLBYTE, which

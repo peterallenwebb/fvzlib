@@ -20,8 +20,10 @@ contract can be carried back to the original function.
 
 ## The answer
 
-**No, not as a VST contract.** A function with a reachable goto has no VST
-contract at all, so there is nothing to carry a contract back to.
+**No, not as a VST contract.** A function with a goto has no VST contract
+under which the goto is reached, so there is nothing to carry a contract
+back to. It has contracts under which it is not: one that asks what never
+holds, or one that keeps the call off the goto's path.
 
 This follows from a lemma VST itself proves, `semax_Sgoto_inv`: any proof of
 a triple for `goto l` has a precondition that entails falsehood. The reason

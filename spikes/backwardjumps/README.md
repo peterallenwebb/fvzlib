@@ -187,6 +187,16 @@ Nothing in that file is proven. It records where the trial stops.
 
 ## Limits
 
+- **The contract does not ask what `inflate_fast` asks at its entry.**
+  `inffast.c` asks that the mode is `LEN` and that `start` is at least
+  the room in the output. The contract takes any mode and any `start`.
+  With a `start` that does not fit, the C forms a pointer before the
+  output, which ISO C does not define and CompCert's semantics does.
+  zlib's own caller keeps to what is asked. Found by the review of
+  2026-12-23.
+- **It does not keep what the output holds,** though the C writes
+  none. And "reads one byte" is one byte used: two are read and one
+  is given back. Found by the same review.
 - **Nothing is proven about behaviour.** There is no ledger entry for the
   transformation, and none was written. The function with loops is not
   the function zlib compiles.

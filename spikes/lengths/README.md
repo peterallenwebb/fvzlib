@@ -136,6 +136,12 @@ The proof is 279 lines, against 186 for the header alone.
 
 ## Limits
 
+- **The contract does not keep what the output holds.** An output of a byte
+  or more that can be written is asked for, and is given back with
+  nothing said of its bytes. The C writes none here, and would take a
+  call with no room in the output the same way. So "nothing is
+  written" is so of the C, and is not in what is proven. Found by the
+  review of 2026-12-23.
 - **The lengths are read, and no data is copied.** The copy calls
   `zmemcpy`, which has no contract. A later spike assumes one, and
   proves a contract through the copy: see

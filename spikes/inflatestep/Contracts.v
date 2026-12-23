@@ -68,8 +68,8 @@ Definition inflateStateCheck_spec : ident * funspec :=
 
 (** [inflate], called when the mode is DONE and there is no window.  It
     answers [Z_STREAM_END], which is 1.  It sets the data type to the
-    bits held, and 64 more if the last block has been seen.  Everything
-    else is as it was. *)
+    bits held, and 64 more if the last block has been seen.  The other
+    fields are as they were.  What the buffers hold is not kept. *)
 Definition inflate_done_spec : ident * funspec :=
  DECLARE _inflate
   WITH strm : val, shs : share, state : val, zalloc : val, zfree : val,

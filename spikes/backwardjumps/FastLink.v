@@ -7,7 +7,7 @@
     The contract covers one kind of call.  The first bit of the input
     chooses an entry of the length table that is a link to a second
     table, and the next bit chooses there the entry for the end of the
-    block.  The function then reads one byte, sets the mode to the one
+    block.  The function then uses one byte, sets the mode to the one
     that looks for the next block, and returns.
 
     The link is the case that the jump to [dolen] was written for.  The

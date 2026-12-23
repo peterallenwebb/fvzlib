@@ -107,6 +107,13 @@ were tried by hand and are not kept.
 
 ## Limits
 
+- **The contracts do not keep what the two buffers hold.** They ask for
+  both buffers whole, with a byte or more in each, and give them back
+  with nothing said of their bytes. So a caller loses what it knew of
+  them, and a call with no input left is not covered. The C reads and
+  writes no byte on these two paths. "Everything else is as it was"
+  is so of the C and of the fields, not of the buffers. Found by the
+  review of 2026-12-23.
 - **Nothing is decoded in either corner.** No byte of input is read and
   none of output is written. 29 of the 33 cases are not entered.
 - **There is no window in either corner.** With one, the cleanup code

@@ -1525,3 +1525,52 @@ count of them put right.**
   right before it was given:** it said of `inflateReset` that it sets
   three fields, and it sets four. The C showed it.
 - **No review by the list has been made.**
+
+**2026-12-23, late afternoon: a review by the list, and what was done
+with it.**
+
+- **The owner had the list reviewed by another model** and put its
+  findings at the end of
+  [the list](../reviews/spike-contracts-review-list.md), then said:
+  "Check out the review findings added t the review document, and work
+  through them." The owner was then away until the evening and asked
+  for the work to go on.
+- **The findings were committed as added,** with no word changed.
+- **The review covers all sixty-three contracts and the seven things
+  beside them, and raises thirty-six issues:** four of the kind FALSE,
+  ten WEAKER, six UNSAID, one NUMBER and fifteen COMMENT.
+- **It finds no fault in zlib,** and for the client of stored blocks no
+  mismatch on the path that succeeds: the answer, the output, the
+  counts and the last mode.
+- **All thirty-six hold.** Each was checked against the files it
+  names. None was found wrong.
+- **What the findings show of the contracts, in the review's order of
+  weight.**
+  - **The allocator.** Nothing says that a token stands for a live
+    block. With an empty token the contract of `zcfree` would allow
+    what C forbids. And the statement from bytes asks that `zcalloc`
+    and `zcfree` change memory exactly as CompCert's `malloc` and
+    `free` do, which no real allocator is shown to do. The record had
+    said the second in a way that read as less.
+  - **On the client's path:** when `inflateInit2_` answers -4 the
+    contract forgets four fields that the C leaves alone; the data of
+    stored blocks are integers and are not asked to be bytes; and
+    `main`'s contract does not say which of its two answers when.
+  - **The older contracts for `inflate` give the buffers back with
+    nothing said of what they hold,** on paths where the C writes
+    nothing. The READMEs said "nothing is written", which is so of the
+    C and is not what is proven.
+  - **One number was wrong,** in a comment: the loop goes round three
+    times for each stored block and twice more, not four times and
+    once.
+- **What was done.** Where a text said more than a contract or the C,
+  the text was corrected: comments in eight `.v` files of the spikes,
+  thirteen READMEs of the spikes, and the list above the findings. The
+  list's last part says what was done with each issue.
+- **What was not done.** No contract, model, hypothesis, statement or
+  proof was changed. Eight decisions are put to the owner at the end
+  of the list. `proofs/lib` and `client.c` were not touched, though
+  one issue is about each.
+- **A mistake of the list's author that the review found:** the list
+  said four contracts are assumed. Five are: the one for `report`, of
+  a small program, was listed as assumed and not counted.

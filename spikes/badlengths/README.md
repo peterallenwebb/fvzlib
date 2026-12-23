@@ -78,7 +78,7 @@ The argument `flush` is any. The stream may have a check or not.
   "invalid stored block lengths".
 - The mode is BAD.
 - The five bytes are read and counted as used. What is after them is
-  not read.
+  as it was.
 - The last-block flag is bit 0 of `b`.
 - The bit buffer holds the 32 bits of the four bytes.
 - Nothing is written to the output.
@@ -146,6 +146,13 @@ they are. Its proof stopped once, on a name used twice.
 
 ## Limits
 
+- **The contract does not keep what the output holds, and cannot say
+  what is not read.** An output of a byte or more that can be written
+  is asked for, and is given back with nothing said of its bytes. Of
+  the input after the five bytes the contract says that it is as it
+  was. That the C writes no output and reads no sixth byte is so of
+  the C, and is not in what is proven. Found by the review of
+  2026-12-23.
 - **One error only,** of the many that `inflate` can answer.
 - **One kind of bytes:** wrong lengths in the first block of the
   stream. Not an error after good blocks.

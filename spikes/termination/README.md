@@ -60,7 +60,8 @@ build checks by computation.
 - **Cost and memory safety only.** The contracts say nothing about the value
   returned. The functional proof is separate work.
 - **A non-null, non-empty buffer.** The null buffer and the zero-length
-  buffer are not covered here.
+  buffer are not covered here. The contract of `twice` also asks for a
+  length below 2^60, which its budget of ticks does not need.
 - **Instrumented code.** These are contracts for the code with ticks. What
   they imply for the original code depends on the two theorems below.
 - **The target.** The proofs were written against the syntax tree from

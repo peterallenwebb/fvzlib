@@ -176,7 +176,11 @@ there, proven twice: with the places inside the joining proof
   two numbers.
 - **What is less general.** In `spikes/badlengths` the arguments
   `flush` and `wrap` are any values. Here they are `Z_FINISH` and 0,
-  because the pieces fix them.
+  because the pieces fix them. Two things more, found by the review of
+  2026-12-23: the bytes after the five are integers here, where there
+  they are any values, defined or not; and the state's field `length`
+  is asked for here and given back with nothing said of it, where
+  there it is left with the caller.
 
 It uses the lemma for the case TYPEDO and the lemma for the cleanup
 code as the first contract does. Only the lemma for the case STORED is

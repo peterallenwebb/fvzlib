@@ -6,7 +6,7 @@
     the claim about bytes for [memcpy].
 
     The model has a result only where the two ranges do not overlap.
-    Of a copy onto itself it says nothing, as C says nothing. *)
+    Of a copy of bytes onto themselves it says nothing, as C does. *)
 Require Import VST.floyd.proofauto.
 Require Import VST.veric.semax_ext VST.veric.juicy_extspec VST.veric.juicy_mem.
 Require Import VST.veric.SequentialClight VST.veric.res_predicates.

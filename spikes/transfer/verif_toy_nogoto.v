@@ -1,7 +1,7 @@
 (** * Spike: a VST contract for the toy function with its goto removed
 
-    The original [f_count_down] contains a reachable goto, so VST can prove
-    no contract for it.  This file proves an ordinary contract for the
+    The original [f_count_down] contains a goto, so VST can prove no
+    contract for it that lets the goto be reached.  This file proves one for the
     transformed function [f_count_down_nogoto]. *)
 
 Require Import VST.floyd.proofauto.

@@ -147,14 +147,14 @@ Section TOKEN.
 
 (** ** Assumed: [zcalloc] and [zcfree], zlib's own functions for memory
 
-    [token p n] stands for: [p] is a block of [n] bytes that [zcalloc]
-    gave and that has not been given back.  Nothing is said of what it
-    is.  Only [zcalloc] makes one and only [zcfree] takes one.  The
-    statement at the end holds for any choice of it. *)
+    [token p n] is meant as: [p] is a block of [n] bytes that [zcalloc]
+    gave and that has not been given back.  Nothing here says so: it is
+    any predicate, and the two contracts are true of the C for a fit
+    one only.  The statement at the end asks them of one token. *)
 Variable token : val -> Z -> mpred.
 
 (** [zcalloc] answers null, or a block of [items * size] bytes that can
-    be written and is aligned for any type, with its token.  The product
+    be written and is aligned to 8 bytes, with its token.  The product
     has to fit in 32 bits.  The block's contents are not said. *)
 Definition zcalloc_spec : ident * funspec :=
  DECLARE _zcalloc
@@ -222,7 +222,7 @@ Definition inflateStateCheck_shares_spec : ident * funspec :=
     The stream is in order and its state says a raw stream.  The
     function sets the counts of the stream to 0, and fourteen fields of
     the state, and answers [Z_OK].  The fields it sets may hold anything
-    before, or nothing. *)
+    before, or nothing, but the mode: it is read first, and is in range. *)
 Definition inflateResetKeep_spec : ident * funspec :=
  DECLARE _inflateResetKeep
   WITH strm : val, shs : share, sht : share, state : val, zalloc : val,
@@ -460,7 +460,7 @@ Definition inflateReset2_spec : ident * funspec :=
     and its message and its [opaque] are null.  With [Z_OK] the stream
     points at a state made as [state_made] says, the counts of the
     stream are 0, and the caller holds the token of the state.  With
-    [Z_MEM_ERROR] the other fields of the stream are as they were.
+    [Z_MEM_ERROR] the contract forgets what the other fields held.
 
     The first field of the stream, [next_in], is here only so that the
     stream pointer may be compared with null.  It may hold anything. *)
@@ -563,9 +563,9 @@ End TOKEN.
     - **Two shares,** one for the stream and one for the state, as for
       [inflateStateCheck] above.
 
-    Everything else is as it was: the stream is any number of stored
-    blocks, there is room for all the data, no bits are held, there is
-    no window, and [flush] is [Z_FINISH], which is 4.  The function
+    Everything else is as it was: the stream is one stored block or
+    more, none empty, there is room for all the data, no bits are held,
+    the window's size is 0, and [flush] is [Z_FINISH], which is 4.  It
     reads the whole stream, writes the data of all the blocks to the
     output, sets the mode to DONE, and answers [Z_STREAM_END]. *)
 Definition inflate_raw_stored_spec : ident * funspec :=

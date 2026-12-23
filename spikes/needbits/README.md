@@ -112,6 +112,12 @@ argument `flush` is not `Z_FINISH`. There is no window.
 
 ## Limits
 
+- **The contracts do not keep what the output holds.** An output of a byte
+  or more that can be written is asked for, and is given back with
+  nothing said of its bytes. The C writes none here, and would take a
+  call with no room in the output the same way. So "nothing is
+  written" is so of the C, and is not in what is proven. Found by the
+  review of 2026-12-23.
 - **One byte, and it is fixed.** The second corner is for the byte 0.
   The other 31 headers of a stored block that is not the last, and the
   other types of block, are not covered. A later spike covers every

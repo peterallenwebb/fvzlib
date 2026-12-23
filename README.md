@@ -2060,7 +2060,12 @@ owner decides.
   specification. The owner then asked for a list to review them by,
   written for a reader who has not seen the project:
   [docs/reviews/spike-contracts-review-list.md](docs/reviews/spike-contracts-review-list.md).
-  No review by it has been made.
+  A review by it was brought back the same day: thirty-six issues,
+  all of which hold, and none a fault in zlib. The texts that said
+  more than the contracts are corrected. No contract is changed, and
+  eight decisions are with the owner. The weightiest: nothing says
+  that an allocator's token stands for a live block, and the statement
+  from bytes asks for CompCert's model of `malloc` and `free` exactly.
 - **Question 7 is not begun.**
 
 ## Related work

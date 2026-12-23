@@ -165,6 +165,10 @@ Said to the owner on 2026-12-22, before they left.
 
 ## Limits
 
+- **`pass` is not covered with one entry as both source and
+  destination.** The contract asks for the two apart. The C allows the
+  call: it reads the source into a local before it writes. Found by
+  the review of 2026-12-23.
 - **No program that has `inflate` in it is taken through the
   theorem.** (Since then: one small client of `inflate` was, later the
   same day. See [spikes/inflateclient](../inflateclient/README.md).)
