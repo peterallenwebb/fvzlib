@@ -953,3 +953,82 @@ calls zlib's own init.**
   `inflateInit2_`, where VST meets the 7176 bytes of the state again;
   then the reset functions and `inflateEnd`; then `main`, the whole
   program and the statement. Question 7 is not begun.
+
+**2026-12-22, night: memory from an outside function, before the proofs
+of part three.**
+
+- **The run in continuous integration on the push of the evening passed,
+  in 134 minutes.** That is past two hours, and the owner decided on
+  2026-12-20 that such a run goes back to the owner. It is put to the
+  owner and nothing is changed.
+  - **Where the time went.** The spikes took 7399 seconds between them,
+    two at a time. `spikes/pieces` took 1606. The two spikes that push
+    added took 520 and 315: the test of written entries and the first
+    client.
+  - **The two spikes since then are small:** 13 and about 40 seconds on
+    the laptop.
+- **The drafts of the contracts were committed at the owner's word,**
+  after the full check had passed on them. "Yes, commit".
+- **Asked what should come next, the answer given changed the order
+  that the guide had proposed.** The guide had called the proof of
+  `inflate` the least clear step. It is the largest, and its way is
+  known. What was unclear was the memory functions: whether a program
+  that gets memory from outside can be taken to executions at all, and
+  whether anything can meet the contracts drafted for `zcalloc` and
+  `zcfree`. An answer of no would have changed the drafts the owner had
+  just said stand. A small spike was proposed, with a bounded effort
+  for the second point. "Yes, start".
+- **Both answers are yes.**
+  [spikes/outsidealloc](../../spikes/outsidealloc/README.md) has the
+  account.
+  - **A small program** asks for a block through a function pointer in
+    a structure, sets it to zero with `memset`, reads a byte and gives
+    the block back. Its `main` is proven against the drafted contracts,
+    the whole program is verified in VST for any token, and
+    `alloc_program_never_goes_wrong` carries that to executions under
+    the three hypotheses of the spike on an outside call.
+  - **A model of the two functions meets the contracts.** `zcalloc`
+    answers null or makes a block as CompCert's `Mem.alloc` does;
+    `zcfree` frees it as `Mem.free` does; the token is what is left of
+    the block's share when the contract's share is taken away.
+    `model_zcalloc_meets` and `model_zcfree_meets` say of each what the
+    hypothesis asks of an outside function. They rest on the six
+    allowed axioms.
+  - **Four wrong versions of the model fail,** each where the contract
+    is not met. One was made again, having failed for a reason of no
+    weight.
+- **The proof is in the lowest layer of VST, which the project had not
+  touched.** Four files, about 640 lines. The spike on an outside call
+  had said such a proof was not tried and that its size was not known.
+- **A scare, which came to nothing.** Midway it looked as if no
+  contract could meet the hypothesis, that of `memcpy` included,
+  because VST sets the outside world's ghost state anew after a call.
+  That would have made the pushed statement about the first client a
+  statement about nothing. In this version of VST a predicate about
+  memory says nothing of ghost state, and `Ghost.v` proves the fact
+  that then makes the hypothesis one that can be met. The owner was
+  told of the scare with the result.
+- **A correction to the record.** The spike on an outside call said, in
+  its README and in a comment of `OutsideSound.v`, that the hypothesis
+  asks that a call "changes no permission". The definition asks for a
+  change VST allows: from no permission to full, or from full to none.
+  Both places are corrected. No statement changes.
+- **What was said beforehand that was not so.** That the model would
+  allocate "as CompCert's own `malloc` does". CompCert's `malloc` keeps
+  a header before the block, and the model has none.
+- **Limits.**
+  - **A model.** It is not the C library's `malloc` and `free`, nor
+    zlib's `zcalloc` and `zcfree`, nor CompCert's `malloc`.
+  - **`memset` and `memcpy` are not done.** The claim about bytes owed
+    for `memcpy` is still owed, and one for `memset` with it.
+  - **The hypothesis stays a hypothesis.** The theorems say: if
+    CompCert's relation for the function does what the model does, the
+    contract is met.
+  - **For the toy program's specification,** whose contracts are the
+    drafted ones word for word. Not carried to zlib's client.
+  - **No one but the author has read the two theorems.**
+- **Learned for the proofs of part three.** In VST, memory must not be
+  rewritten just before a call through a function pointer: the call
+  then fails. `inflateEnd` calls `zcfree` that way.
+- **No proof of part three is begun.** The order stands as it was
+  drafted, with this spike before it. Question 7 is not begun.

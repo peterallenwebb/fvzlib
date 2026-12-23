@@ -138,7 +138,10 @@ As of 2026-12-19.
   four hypotheses. The owner then asked for a client that calls zlib's
   own init. Its contracts were drafted and put to the owner with a
   guide the same day, and the owner said they stand. None of them is
-  proven. An earlier
+  proven. A spike then showed, for a small program, that memory got
+  from an outside function can be taken to executions, and that a model
+  of zlib's two memory functions meets the contracts drafted for
+  them. An earlier
   spike of 2026-12-22 found how a contract that is assumed, as the one
   for `memcpy` is, can be carried to a statement about executions: as a
   hypothesis of that statement, which the owner decided to keep.
@@ -1852,6 +1855,37 @@ owner decides.
   - **Not checked:** that any of the contracts can be proven.
   - **Open:** whether the first client stays, and whether "does not get
     stuck" is the statement wanted.
+- **A program that gets its memory from an outside function can be
+  taken to executions, and the contracts drafted for `zcalloc` and
+  `zcfree` can be met. Shown on 2026-12-22, for a small program and a
+  model of the two functions.**
+  [spikes/outsidealloc](spikes/outsidealloc/README.md) has the account.
+  It was done before any proof of part three, at the owner's word,
+  because its answer could have changed the drafts.
+  - **The small program** asks for a block through a function pointer
+    in a structure, as zlib does, sets it to zero with `memset`, and
+    gives it back. It is verified against the drafted contracts and
+    never goes wrong, whatever the token is, under the hypothesis that
+    the outside functions meet their contracts.
+  - **The model.** `zcalloc` answers null, or makes a block as
+    CompCert's `Mem.alloc` does. `zcfree` frees it as `Mem.free` does.
+    The token is what is left of the block's share. Two theorems say
+    the model meets the two contracts, as the hypothesis asks.
+  - **Why it mattered.** The hypothesis cannot be proven: it is about
+    CompCert's relation for an outside function, which has no
+    definition. Had no function been able to meet the contracts, the
+    statement of part three would have been about nothing.
+  - **It is a model.** Not the C library's `malloc` and `free`, and not
+    CompCert's `malloc`, which keeps a header. Nothing is shown for
+    `memset` or `memcpy`.
+  - **A correction.** The record said the hypothesis asks that an
+    outside call "changes no permission". It asks for a change VST
+    allows, which a function that makes or frees memory can meet. Two
+    places are corrected. The definition was never wrong.
+- **The run in continuous integration on the push of 2026-12-22 took
+  134 minutes, and passed.** The owner decided on 2026-12-20 that a run
+  passing two hours goes back to the owner. It has not been put right:
+  it is the owner's.
 - **Question 7 is not begun.**
 
 ## Related work
@@ -2005,3 +2039,4 @@ Small experiments that inform the decisions above.
 | Whether zlib copies only table entries that were written | Run. See [spikes/writtenentries/README.md](spikes/writtenentries/README.md). | The other half of part two of question 3 of Milestone 3. A test and not a proof, and nothing in it is Rocq. The decoder, with each of its eighteen copies of a table entry written field by field as the split writes it, is run in CompCert's interpreter, which stops where a value never written is stored. On 31 valid streams and 607 damaged ones, each decoded by `inflate` and by `inflateBack`, fed whole and a byte at a time, it did not stop, and every result was that of the same program built by gcc. `inflateInit2_` sets the whole state of `inflate` to zero, so `inflate` cannot copy a field never written whatever `inflate_table` wrote; `inflateBackInit_` does not, and there the entries copied must be ones `inflate_table` wrote. With the tables of `inflate` made undefined again after init, the same streams pass. Of six damaged decoders five are caught, and the sixth leaves nothing unwritten. `make full` repeats the stricter run on 31 valid streams and 207 damaged. No finding came. That zlib copies only entries that were written is proven for no input. |
 | A client of `inflate`, carried to executions | Run. See [spikes/inflateclient/README.md](spikes/inflateclient/README.md). | A first pass at part three of question 3 of Milestone 3, with a client and a contract the owner has not chosen or read. `client.c` is `inflate.c` with a `main` after it that makes a stream and a state by hand and calls `inflate` once on one stored block of two bytes. Its `inflate` is, term for term, the function clightgen gives for `inflate.c`, and the removal of jumps and the split of copies turn it into the function the stored-block contract is proven for: both computed. The whole program so transformed is verified in VST: `inflate` by the proof of `spikes/pieces` as it is, `main` by a new proof, and the other nineteen functions of `inflate.c` by a contract that can never be used, so that VST's statement says the program never calls them. From there the theorem of `spikes/outsidecall` and the two theorems of `proofs/lib` give `client_never_goes_wrong`: the program as written never goes wrong, under the two hypotheses about external calls, the hypothesis that outside functions meet their contracts, which is where `memcpy` is assumed, and the hypothesis that no outside function makes a block larger than a pointer can reach. VST did not end in 50 minutes on a variable of the 7176 bytes of zlib's state, so the state is held as its bytes with nine fields carved out. Eight wrong versions of the client fail. The statement is that the program does not get stuck: what `inflate` wrote is not in it. One client, one stream, the state made by hand, one file and not a linked program. |
 | Contracts for a client that lets zlib make its state | Drafted. See [spikes/initclient/README.md](spikes/initclient/README.md). | The reading before part three of question 3 of Milestone 3, which the owner decided on 2026-12-20 would come first. Nothing is proven. `client.c` is `inflate.c` with a `main` after it that leaves the stream's memory functions null, calls `inflateInit2` for a raw stream, `inflate` on one stored block of two bytes, and `inflateEnd`. The drafts are contracts for `inflateInit2_`, the three reset functions it calls, `inflate` and `inflateEnd`, to be proven, and for `memset`, `zcalloc` and `zcfree`, to be assumed as the one for `memcpy` is. The contract for `inflate` is the proven one of `spikes/storedblocks` made wider in two ways, since that one asks for a mode that zlib's init does not leave and for one share over the stream and the state; so the proof of `inflate` has to be made again. Rocq checks that each statement is well formed, and computes that the client's `inflate` is zlib's and that the two transformations apply. The owner was given the drafts with a reading guide on 2026-12-22 and said they stand. Whether any can be proven is not known. |
+| Memory from an outside function, and whether its contract can be met | Run. See [spikes/outsidealloc/README.md](spikes/outsidealloc/README.md). | Done before any proof of part three of question 3 of Milestone 3, because its answer could have changed the drafted contracts. `alloc.c` gets a block through a function pointer in a structure from `zcalloc`, sets it to zero with `memset`, and gives it back to `zcfree`; all three are outside functions with the contracts drafted in `spikes/initclient`, word for word. `main` is proven, the whole program is verified in VST for any token, and `alloc_program_never_goes_wrong` says it never goes wrong under the three hypotheses of `spikes/outsidecall`. Then a model: `zcalloc` answers null or makes a block as CompCert's `Mem.alloc` does, `zcfree` frees it as `Mem.free` does, and the token is what is left of the block's share. `model_zcalloc_meets` and `model_zcfree_meets` say the model meets the two contracts in the way the hypothesis asks, by a proof in the lowest layer of VST. Four wrong versions of the model fail. So the hypothesis is not about nothing for these two functions. It is a model and not the C library, nothing is shown for `memset` or `memcpy`, and the hypothesis itself stays a hypothesis. The spike also corrects the record: the hypothesis does not ask that an outside call changes no permission. |

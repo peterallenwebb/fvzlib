@@ -155,8 +155,12 @@ Hypothesis pre_typed :
 (** The hypothesis about the outside functions.  Wherever VST's
     precondition for a call holds, of the memory [jm0] as VST sees it:
     CompCert's relation for the function has a result; and every result
-    it has changes no permission, and meets VST's postcondition in every
-    memory VST can build over the bytes it left. *)
+    it has changes permissions only as VST allows, and meets VST's
+    postcondition in every memory VST can build over the bytes it left.
+    What VST allows is [mem_evolve]: a place may go from no permission
+    to full permission, or from full to none, and is otherwise as it
+    was.  (Until 2026-12-22 this comment said "changes no permission",
+    which the definition never asked.) *)
 Definition outside_functions_meet : Prop :=
   forall ef (w : ext_spec_type OK_spec ef) args z jm0,
     ext_spec_pre (@JE_spec OK_ty OK_spec) ef w symbols

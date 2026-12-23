@@ -57,9 +57,15 @@ claim about bytes.**
 of it at which VST's precondition holds:
 
 - CompCert's relation for that function has a result; and
-- every result it can have changes no permission on memory, and meets
-  VST's postcondition in every memory VST can build over the bytes the
-  call left.
+- every result it can have changes permissions on memory only as VST
+  allows, and meets VST's postcondition in every memory VST can build
+  over the bytes the call left.
+
+(Corrected on 2026-12-22. This said "changes no permission on memory".
+The definition never asked that: a place may go from no permission to
+full permission, or from full to none. It was found when a function
+that makes memory was taken this way, in
+[spikes/outsidealloc](../outsidealloc/README.md).)
 
 **It is a hypothesis of the theorem and not an axiom.** `Print
 Assumptions` does not list it. It is in the statement, and whoever
@@ -91,7 +97,10 @@ changes nothing else", and VST's contract is then proven from it. That
 is a proof inside VST's model of memory. VST's own examples do it for
 functions that read and write a buffer, with a file of lemmas that is
 not in the installed library. It was not tried. It is the price named
-by this spike, and it is not known how large it is.
+by this spike, and it is not known how large it is. (Since then: it was
+done for a model of zlib's two memory functions, on 2026-12-22, in
+about 640 lines: see [spikes/outsidealloc](../outsidealloc/README.md).
+It is not done for `memcpy`.)
 
 ## Three ways to go on, for the owner
 

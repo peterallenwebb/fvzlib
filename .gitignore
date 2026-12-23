@@ -25,10 +25,12 @@ spikes/splitoverlap/overlap_clight.v
 spikes/copiesproven/copy_clight.v
 spikes/inflateclient/client_clight.v
 spikes/initclient/client_clight.v
+spikes/outsidealloc/alloc_clight.v
 
 # A copy, made by the spike's Makefile, of the file in spikes/outsidecall
 spikes/inflateclient/OutsideSound.v
 spikes/initclient/OutsideSound.v
+spikes/outsidealloc/OutsideSound.v
 
 # A copy, made by the spike's Makefile, of the file in spikes/inflateclient
 spikes/initclient/Whole.v

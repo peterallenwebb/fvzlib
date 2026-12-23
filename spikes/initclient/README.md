@@ -316,7 +316,10 @@ sets.
 - **Not checked:** that any contract can be proven. That the pieces of
   `state_made` add up to the state: the fields and gaps are computed,
   and the lemma that joins them is not written. That the hypothesis
-  about outside functions can be met for some token.
+  about outside functions can be met for some token. (Since then: for
+  `zcalloc` and `zcfree` it can, by a model of the two. See
+  [spikes/outsidealloc](../outsidealloc/README.md). For `memcpy` and
+  `memset` it is not shown.)
 
 ## What the proofs would take, riskiest first
 
