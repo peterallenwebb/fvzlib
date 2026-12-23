@@ -8,15 +8,17 @@
 
     [Print Assumptions] does not show the hypotheses of a theorem.  The
     four hypotheses about the bytes of memory, and the three others, are
-    in the statement of [ClientBytes.client_never_goes_wrong_bytes], and
-    are not listed here.
+    in the statements of [ClientBytes.client_never_goes_wrong_bytes] and
+    [ClientReach.client_never_goes_wrong_from_bytes], and are not listed
+    here.
 
     The modules are required and not imported, so each axiom is printed
     under one fixed name. *)
 
 Require Rebuilt Ghost AfterCall ExtSpec ExtNames BytesAt BytesData AfterStore
   MemBytes SetGet AfterFresh SizedModel MemsetModel MemcpyModel CanHold
-  ClientBytes.
+  ModelsSay ClientBytes Declared DeclaredSound ReachSound InlineDet
+  ClientReach.
 
 (** VST's memory after an outside call, as in the spike on an outside
     allocator, compiled here for this client. *)
@@ -89,3 +91,51 @@ Print Assumptions ClientBytes.link_name.
 Print Assumptions ClientBytes.client_cases.
 Print Assumptions ClientBytes.outside_from_bytes.
 Print Assumptions ClientBytes.client_never_goes_wrong_bytes.
+
+(** What the models say, read back. *)
+Print Assumptions ModelsSay.memcpy_says.
+Print Assumptions ModelsSay.memset_says.
+Print Assumptions ModelsSay.zcalloc_says.
+Print Assumptions ModelsSay.zcfree_says.
+
+(** A program with no builtin statement calls only what it declares. *)
+Print Assumptions Declared.find_label_nob.
+Print Assumptions Declared.tidy_step.
+Print Assumptions Declared.tidy_reachable.
+Print Assumptions Declared.builtin_declared.
+
+(** A verified program never goes wrong, with one result asked only of
+    what it declares. *)
+Print Assumptions DeclaredSound.step2_after_core_step_tidy.
+Print Assumptions DeclaredSound.osafe_step_tidy.
+Print Assumptions DeclaredSound.reachable_sound.
+Print Assumptions DeclaredSound.verified_program_never_goes_wrong_declared.
+Print Assumptions DeclaredSound.declared_one_result_of_builtins.
+
+(** Memory within reach, in a verified program. *)
+Print Assumptions ReachSound.step_inv.
+Print Assumptions ReachSound.initial_osafe.
+Print Assumptions ReachSound.reachable_osafe.
+Print Assumptions ReachSound.within_reach_of_sound.
+Print Assumptions ReachSound.verified_within_reach.
+Print Assumptions ReachSound.declared_reach_of_builtins.
+
+(** What the hypothesis that an inline call has one result asks. *)
+Print Assumptions InlineDet.inline_det_of_unknown.
+Print Assumptions InlineDet.unknown_of_inline_det.
+Print Assumptions InlineDet.inline_det_iff.
+Print Assumptions InlineDet.outside_function_has_one_result.
+
+(** The client, with reach and one result asked only of the builtins it
+    declares. *)
+Print Assumptions ClientReach.model_memcpy_reach.
+Print Assumptions ClientReach.model_memset_reach.
+Print Assumptions ClientReach.sized_zcalloc_reach.
+Print Assumptions ClientReach.sized_zcfree_reach.
+Print Assumptions ClientReach.client_pre_reach.
+Print Assumptions ClientReach.client_builtins_are.
+Print Assumptions ClientReach.four_are_not_builtins.
+Print Assumptions ClientReach.split_reachable_sound.
+Print Assumptions ClientReach.split_never_goes_wrong_declared.
+Print Assumptions ClientReach.split_within_reach.
+Print Assumptions ClientReach.client_never_goes_wrong_from_bytes.

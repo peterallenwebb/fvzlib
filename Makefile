@@ -128,7 +128,7 @@ SPIKES := transfer termination onescript forwardjumps structcopies \
           lengths storedcopy specstream loopinvariant storedblocks \
           specblocks badlengths pieces jumpsproven outsidecall \
           splitoverlap copiesproven writtenentries inflateclient \
-          initclient outsidealloc outsidebytes
+          initclient outsidealloc outsidebytes outsidereport
 SPIKE_HEAVY := lengths storedcopy loopinvariant storedblocks badlengths
 SPIKE_ROOMY := $(shell awk '/^MemTotal/ { if ($$2 >= 30 * 1024 * 1024) \
   print "yes" }' /proc/meminfo 2>/dev/null)

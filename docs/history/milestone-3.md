@@ -1239,3 +1239,124 @@ bytes alone.**
     for. It is one commit and touches no older proof.
   - **Whether to join the proof about reach with VST's,** which would
     take the reach hypothesis away for this client. Not begun.
+
+**2026-12-23, before dawn: the reach hypothesis, cut down; and a
+mistake about what the hypotheses say.**
+
+- **The full check passed on the spike about bytes, and it was
+  committed and not pushed.**
+- **The entry above says that joining the proof about reach with VST's
+  was not begun. It was begun and done the same night.** The account
+  is in [spikes/outsidebytes](../../spikes/outsidebytes/README.md),
+  which is the same spike, made longer.
+- **`verified_within_reach`,** for any program VST has verified that
+  has no builtin statement: every memory it reaches is within a
+  pointer's reach, if the builtins it declares keep it there, and the
+  calls of other outside functions whose precondition holds do. The
+  proof walks the steps as `proofs/lib/Reach.v` does, with the safety
+  that VST's theorem gives beside it, and with the fact that such a
+  program calls only functions it declares. `proofs/lib` is not
+  changed.
+- **For the client the second condition follows from the four models,**
+  and a function with no contract has a precondition that never holds.
+  So the reach hypothesis is asked of thirty-six builtins by name, and
+  of nothing else.
+- **A mistake, made and found the same night.** The first form of this
+  part asked reach "of a builtin CompCert does not know", restated the
+  hypothesis that an inline call has one result in the same words, and
+  said that nothing was then assumed of the four functions but what
+  the models say.
+  - **That was not so.** CompCert gives a builtin of a name it does not
+    know the relation of the outside function of that name. A
+    hypothesis about every such builtin is a hypothesis about every
+    outside function, at every call.
+  - **It was staged, and the full check was running on it.** It was
+    found some minutes later, on the small program below, by asking
+    whether its hypotheses can hold together: two of them could not.
+    The check was stopped. Nothing of that form was committed.
+  - **What is true is now proven.** `inline_det_iff`: the hypothesis
+    that an inline call has one result is the same as saying that every
+    function of a name CompCert does not know has one result, called as
+    a builtin or as an outside function. So it says of `zcalloc` that
+    it does not both answer null and give a block from the same memory,
+    and of a function that reads input that it always reads the same.
+    That is not so of a function whose answer depends on the outside
+    world.
+  - **That hypothesis is in every statement about executions of this
+    project,** the claim for `adler32.c` among them, whose program
+    calls no outside function. None of those is changed. It is ours,
+    added beside VST's own.
+  - **For this client it is then cut down as reach is.** It is used in
+    one place, where a call that VST runs as a step has to be the step
+    CompCert takes. `verified_program_never_goes_wrong_declared` proves
+    the theorem again with one result asked only of what the program
+    declares. So `client_never_goes_wrong_from_bytes` asks one result,
+    and reach, of thirty-six builtins by name, and has neither older
+    hypothesis.
+  - **VST's own hypothesis about external calls speaks of outside
+    functions in the same way,** and stays. VST's theorem takes it. It
+    was not looked at.
+  - **The entry above, and the first account of the spike, say of these
+    two hypotheses that "none of the four is one".** True, and beside
+    the point.
+- **Four lemmas read the models back,** in terms of what can be read
+  from memory after a call. They are the author's reading of the
+  models.
+- **The contracts for `memcpy` and `memset` could ask for at least one
+  byte.** Both calls in the proofs have that: the lemma that calls
+  `memcpy` takes `0 < n`, and `memset` is called with 7176. The entry
+  above said this was not checked. The contracts are not changed: they
+  are the ones the owner read.
+- **Two facts about VST's theorem were read off on the way,** and they
+  bear on whether a client's statement can say more than "does not get
+  stuck". It cannot carry what `main` returns: the condition it takes
+  on the exit of the program is asked of every value and every memory.
+  It does carry the precondition of every call of an outside function.
+  So a program that hands its output to an outside function has a
+  statement about those bytes.
+- **That was then shown on one small program of ours,**
+  [spikes/outsidereport](../../spikes/outsidereport/README.md):
+  `reported_bytes`, that at every call of `report` the program makes,
+  CompCert's memory holds the sixteen zero bytes the contract says.
+- **And of what is seen from outside,** on the same program:
+  `seen_in_behaviours`, that in every behaviour every event that names
+  `report` carries those bytes, under hypotheses about what the four
+  outside functions emit, and the builtins the program declares.
+- **Two hypotheses about events asked the impossible, in forms that
+  were never committed.** The first fixed what the outside world
+  answers in `report`'s event, and CompCert assumes that an outside
+  function takes any answer. The second was the mistake above: it said
+  that no builtin CompCert does not know emits such an event, which
+  says it of `report`. `first_form_contradicts` proves that the two
+  could not both hold where `report` is called. The hypothesis about
+  `report`'s event now holds of a function with all ten properties
+  CompCert assumes. That all the hypotheses hold together is not shown.
+- **It was not done for zlib's client, and on purpose.** That would be
+  a new client and a new contract. The owner decided on 2026-12-20
+  that such are put to the owner first. A draft and a reading guide
+  were prepared in scratch, and are not in the repository.
+- **Fourteen more wrong versions fail:** six of the part about reach
+  and one result, eight of the small program. Two were run again after a first failure
+  of no weight.
+- **What it rests on.** The six allowed axioms and the five about
+  executions, and no other. 90 results are audited in the spike about
+  bytes, and 21 in the one about the small program.
+- **Limits.**
+  - **Reach and one result of thirty-six builtins are still
+    hypotheses.**
+  - **The older statements keep the older hypotheses:** the client's
+    first two statements, the first client, the small programs, and
+    the claim for `adler32.c`.
+  - **VST's own hypothesis stays everywhere.**
+  - **The statements about what is reported are about a small program
+    of ours,** and neither says that `report` is called.
+  - **A mistake of this kind was made twice in one night and found by
+    the same question.** Nothing says there is not a third.
+- **For the owner.** Whether the hypothesis that an inline call has
+  one result is still accepted where it stands, now that it is known
+  what it says of outside functions, or the claim for `adler32.c`
+  should be proven again as this client is; whether the two hypotheses
+  about thirty-six builtins are accepted; whether the new theorems
+  belong in `proofs/lib`, where they would need the file about outside
+  calls to be there too; and whether a client of zlib that reports its
+  output is wanted.

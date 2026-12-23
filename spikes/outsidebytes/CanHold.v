@@ -575,15 +575,61 @@ Qed.
     functions, and for every other function a relation with no result.
 
     Of that value the ten properties hold, the four hypotheses about
-    bytes hold, and the hypothesis that no outside function makes a
-    block out of a pointer's reach holds too.  So the hypotheses of
-    [ClientBytes.client_never_goes_wrong_bytes] about functions outside
-    the program do not ask the impossible. *)
+    bytes hold, no call makes a block out of a pointer's reach, and
+    every call has one result.  So what the client's two statements
+    assume of functions outside the program, and of builtins CompCert
+    does not know, which are the same relation, does not ask the
+    impossible. *)
 Require fvzlib.proofs.lib.Reach.
 
 Definition keeps_reach (sem : extcall_sem) : Prop :=
   forall (ge : Senv.t) args m t v m',
     sem ge args m t v m' -> Reach.within_reach m -> Reach.within_reach m'.
+
+(** A call has one result. *)
+Definition one_result (sem : extcall_sem) : Prop :=
+  forall (ge : Senv.t) args m t1 t2 v1 v2 m1 m2,
+    sem ge args m t1 v1 m1 -> sem ge args m t2 v2 m2 -> (v1, m1) = (v2, m2).
+
+Lemma memcpy_sem_one : one_result memcpy_sem.
+Proof.
+  intros ge args m t1 t2 v1 v2 m1 m2
+    (-> & bp & op & bq & oq & n & bytes & -> & D & L & S & ->)
+    (-> & bp' & op' & bq' & oq' & n' & bytes' & E & D' & L' & S' & ->).
+  inversion E; subst. congruence.
+Qed.
+
+Lemma memset_sem_one : one_result memset_sem.
+Proof.
+  intros ge args m t1 t2 v1 v2 m1 m2
+    (-> & b & ofs & c & n & -> & S & ->)
+    (-> & b' & ofs' & c' & n' & E & S' & ->).
+  inversion E; subst. congruence.
+Qed.
+
+Lemma zcalloc_sem_one : one_result zcalloc_sem.
+Proof.
+  intros ge args m t1 t2 v1 v2 m1 m2 H1 H2.
+  assert (T1 : t1 = E0)
+    by (destruct H1 as (? & ? & ? & _ & X); inversion X; reflexivity).
+  assert (T2 : t2 = E0)
+    by (destruct H2 as (? & ? & ? & _ & X); inversion X; reflexivity).
+  subst t1 t2.
+  destruct (ec_determ zcalloc_sem_ok _ _ _ _ _ _ _ _ _ H1 H2) as (_ & X).
+  destruct (X eq_refl) as (-> & ->). reflexivity.
+Qed.
+
+Lemma zcfree_sem_one : one_result zcfree_sem.
+Proof.
+  intros ge args m t1 t2 v1 v2 m1 m2 H1 H2.
+  assert (T1 : t1 = E0)
+    by (destruct H1 as (? & ? & _ & X); inversion X; reflexivity).
+  assert (T2 : t2 = E0)
+    by (destruct H2 as (? & ? & _ & X); inversion X; reflexivity).
+  subst t1 t2.
+  destruct (ec_determ zcfree_sem_ok _ _ _ _ _ _ _ _ _ H1 H2) as (_ & X).
+  destruct (X eq_refl) as (-> & ->). reflexivity.
+Qed.
 
 Definition none_sem : extcall_sem := fun _ _ _ _ _ _ => False.
 
@@ -652,6 +698,7 @@ Theorem a_semantics_exists :
   exists sems : String.string -> signature -> extcall_sem,
     (forall name sg, extcall_properties (sems name sg) sg) /\
     (forall name sg, keeps_reach (sems name sg)) /\
+    (forall name sg, one_result (sems name sg)) /\
     does_as (sems "memcpy"%string (ef_sig memcpy_ef)) model_memcpy /\
     does_as (sems "memset"%string (ef_sig memset_ef)) model_memset /\
     does_as (sems "zcalloc"%string (ef_sig zcalloc_ef)) sized_zcalloc /\
@@ -680,6 +727,17 @@ Proof.
     destruct (external_function_eq (EF_external name sg) zcfree_ef);
       [apply zcfree_sem_reach |].
     intros ge args m t v m' []. }
+  split.
+  { intros name sg. unfold a_semantics.
+    destruct (external_function_eq (EF_external name sg) memcpy_ef);
+      [apply memcpy_sem_one |].
+    destruct (external_function_eq (EF_external name sg) memset_ef);
+      [apply memset_sem_one |].
+    destruct (external_function_eq (EF_external name sg) zcalloc_ef);
+      [apply zcalloc_sem_one |].
+    destruct (external_function_eq (EF_external name sg) zcfree_ef);
+      [apply zcfree_sem_one |].
+    intros ge args m t1 t2 v1 v2 m1 m2 []. }
   unfold a_semantics, does_as.
   split; [| split; [| split]]; intros ge args m H;
     repeat match goal with

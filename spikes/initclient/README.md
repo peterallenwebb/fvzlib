@@ -129,7 +129,7 @@ the token is, under four hypotheses.
 | `more_permission_same_call` | An outside call that can be made can be made with more permission | `proofs/lib/Soundness.v` |
 | `inline_calls_deterministic` | An inline outside call has one result | The same |
 | `outside_functions_meet` | Each outside function meets the contract it was given, for the token | `spikes/outsidecall`. **This is where `memcpy`, `memset`, `zcalloc` and `zcfree` are assumed** |
-| `outside_calls_within_reach` | No outside function makes a block larger than a pointer can reach | `proofs/lib/Reach.v`. Not accepted by anyone |
+| `outside_calls_within_reach` | No outside function makes a block larger than a pointer can reach | `proofs/lib/Reach.v`. Not accepted by anyone. (Since then, on 2026-12-23: with the hypotheses about bytes it is asked only of thirty-six builtins the program declares, and so is `inline_calls_deterministic`, which is found to speak of every outside function. See [spikes/outsidebytes](../outsidebytes/README.md).) |
 
 - **It is asked for one token, whatever the token is.** That a token
   and a behaviour exist for which `zcalloc` and `zcfree` meet their

@@ -10,8 +10,15 @@
 #               that CompCert assumes of an outside function; prove that
 #               the client's hypothesis about its outside functions
 #               follows from four hypotheses about bytes; state the
-#               client's theorem with them; say what each check cost;
-#               and check the axioms
+#               client's theorem with them; prove that a program with no
+#               builtin statement calls only what it declares; prove
+#               again, for such a program, that a verified program never
+#               goes wrong, with one result asked only of the builtins
+#               it declares; prove that its memory stays within a
+#               pointer's reach if those builtins keep it there; state
+#               the client's theorem with both; say what the hypothesis
+#               that an inline call has one result asks; say what each
+#               check cost; and check the axioms
 #   make clean  remove build products
 #
 # The client is that of the spike named initclient, and its statement is
@@ -36,7 +43,8 @@ FLAGS := -Q ../transfer "" -Q ../forwardjumps "" -Q ../structcopies "" \
          -Q $(ROOT)/proofs/lib fvzlib.proofs.lib
 FILES := Rebuilt Ghost AfterCall ExtSpec ExtNames BytesAt BytesData \
          AfterStore MemBytes SetGet AfterFresh SizedModel MemsetModel \
-         MemcpyModel CanHold ClientBytes
+         MemcpyModel CanHold ModelsSay ClientBytes Declared DeclaredSound \
+         ReachSound InlineDet ClientReach
 
 .PHONY: all clean
 all: Rebuilt.v Ghost.v AfterCall.v
