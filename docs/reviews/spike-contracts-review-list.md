@@ -750,3 +750,976 @@ There are 65 such definitions. Files ending in `_clight.v` are not
 searched. The files `made_*.v` of `spikes/onescript`, which a script
 writes, define none: they name contracts of `proofs/adler32`, which
 are not part of this review.
+
+## Review findings · 2026-12-23
+
+I reviewed `bfd176e44b7c` against zlib 1.4 at `99623ef70973` on
+x86-64 Linux. The most important qualification concerns the allocator.
+A caller needs a token that identifies a live allocation. The abstract
+token alone supplies no such fact (A3–A4), and the byte theorem assumes
+a particular allocator representation (J3–J4). The client’s safety
+result remains conditional.
+
+For the stored-block client, I found no mismatch in the successful
+path’s return code, output prefix, counts or final mode. The main gaps
+for callers are the values lost on allocation failure (B2), the
+distinction between integers and bytes (B3), and several promises of
+unchanged buffers that the contracts do not express (D–G).
+
+### Scope and checks
+
+- I counted 65 `funspec` definitions, including the two callback
+  helpers. The entries below cover all 63 listed contracts, B1 and
+  J1–J6. I numbered I in table order. “No issue” means no additional
+  finding beyond the recorded limits and any explicit cross-reference.
+  Repeated findings are detailed once.
+- I read the C paths, contracts, supporting definitions and spike
+  descriptions. I used the pinned Rocq environment to inspect VST and
+  CompCert definitions and to look up the two literal initializers in
+  the existing compiled globals. I did not review generated
+  `_clight.v` files, audit proof scripts, rebuild proofs, re-review
+  the format specification or verify a linked binary.
+- I ran a temporary GCC harness in the offline toolchain against the
+  patched tree. The four relevant zlib C files matched upstream. The
+  harness checked layout, all modes in the state check, raw window
+  widths 8–15, forced allocation failure, six flush values, all 64
+  stored headers, all 65,535 positive lengths at the COPY boundary,
+  one- and 65,535-byte copies, two blocks with wrapping totals, the
+  fast link, zero tables and sync search. The assertions passed.
+  These examples test the reading of the contracts. They do not
+  establish the universal assumptions.
+- The mode table agrees with `inflate.h:20–53`, and the return and
+  flush values agree with `zlib.h:172–189`. Unqualified zlib C paths are
+  relative to `upstream/zlib`, and spike paths may omit `spikes/`. I used the [WG14 C11 draft N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+  for the C clauses cited below and `references/rfc1951.txt:576–588`
+  for stored blocks.
+
+For A3–A4 and J3–J4, `FALSE` concerns a literal claim about the C
+functions over the entire proposed domain. The counterexamples do
+not contradict the conditional Rocq results or indicate a zlib fault.
+
+**Examples used below.** Unless overridden, use distinct live buffers,
+a stream and state pointing to one another, usable shares, non-null
+callbacks of the right types, zero totals, `TYPE`, and zero `last`,
+`wrap`, `hold`, `bits` and `wsize`. Use one byte of output when none
+is produced, `Z_NO_FLUSH` unless specified, and no extra input.
+`Hi` means the client’s seven bytes `01 02 00 fd ff 48 69` in hex
+with room for the two output bytes. `Bad` means `01 02 00 fe ff 09`.
+For a program entry, use its own `main_pre` on the initial globals.
+These partial-correctness contracts constrain calls that return.
+
+**How to read the memory claims.** In VST 2.17, `field_at_` uses
+`default_val` and `data_at_` is its whole-object form. For a readable
+scalar, the `Vundef` alternative in `mapsto` admits an existential
+value. Returning unspecified storage loses the caller’s knowledge of
+its previous contents. Even equality of final values would leave
+intermediate accesses open.
+
+### A. Outside functions
+
+The known zero-length exception applies to A1, A2, J1 and J2. The
+answer to question 8 over the full domain is **no** for each. A
+`Vptr` with no live object can pass an empty range check. This is
+different from accepting CompCert’s null value, which fails the pointer
+shape test. C §7.24.1 ¶2 still requires valid arguments. Both client
+calls use positive lengths. The entries below count only new findings.
+
+**[A1] `memcpy_spec`**\
+Verdict: no issue\
+Checked: Copy two bytes from `Hi + 5` into separate storage. C §7.24.2.1 and
+`inflate.c:775–785` agree on source, destination and return. A writable share
+contains `Rsh` and a readable one intersects it, so they cannot join on a common
+byte. `data_at` fixes the length and each `int` to a byte
+(`outsidebytes/BytesData.v:150–158`).
+
+**[A2] `memset_spec`**\
+Verdict: no issue\
+Checked: Set 7,176 bytes to zero at init. `zutil.h:218`, `inflate.c:208` and C
+§7.24.6.1 agree on `void *`, `int`, 64-bit `size_t`, the returned pointer and the
+repeated byte, including 255 up to `UINT_MAX` bytes.
+
+**[A3] `zcalloc_spec`**\
+Verdict: issues: 2\
+Checked: `zcalloc(NULL,1,7176)` fits. In `zutil.c:303–307` both unsigned factors and
+their product fit through `UINT_MAX`. Zero permits null or a freeable pointer with
+zero accessible payload bytes (C §7.22.3).
+
+**Issue A3-1**\
+Kind: COMMENT\
+Where: `spikes/initclient/InitContracts.v:156–173`,
+`spikes/initclient/README.md:322–324`, C §7.22.3 ¶1.\
+What: “Any type” overstates the guarantee. The pinned `malloc_compatible` requires
+an offset divisible by eight and room without pointer wrap, which suffices for this
+state. C covers fundamental alignment, and
+[GNU libc documents 16-byte alignment on 64-bit systems](https://sourceware.org/glibc/manual/latest/html_node/Aligned-Memory-Blocks.html).\
+Evidence: “aligned for any type” versus `malloc_compatible (items * size) p` with
+`natural_alignment = 8`.\
+Sure: high
+
+**Issue A3-2**\
+Kind: FALSE\
+Where: `spikes/initclient/InitContracts.v:150–154,168–173`,
+`spikes/initclient/InitClient.v:67–76`, `zutil.c:305`.\
+What: The contract holds of a real allocator only with a suitable token
+interpretation. For example, choosing a token that is always `FF` rules out every
+successful allocation. The execution theorem puts the obligation to meet the
+contracts under the token quantifier, so this example does not refute it.\
+Evidence: “for any choice of it” and
+`token p (items * size) * memory_block Ews (items * size) p` versus
+`@outside_functions_meet (Espec token) split_prog ->`.\
+Sure: high
+
+**[A4] `zcfree_spec`**\
+Verdict: issues: 1\
+Checked: Free the live 7,176-byte result with its matching token. `zutil.c:309–312`
+ignores `opaque`, returns void and consumes the block. `memory_block` requires a
+`Vptr`, excluding `free(NULL)` as documented.
+
+**Issue A4-1**\
+Kind: FALSE\
+Where: `spikes/initclient/InitContracts.v:175–186`,
+`spikes/initclient/README.md:326–331`, `spikes/outsidealloc/Model.v:42–45`,
+`zutil.c:309–312`, C §7.22.3.3 ¶2.\
+What: With `token := fun _ _ => emp`, a byte held at `Ews` at an interior address
+and `n = 1` suffice, although C forbids giving that address to `free`. Even the
+earlier `model_token` just supplies the remaining share of a range, which can be a
+subrange, and `Z.to_nat n` gives zero bytes for nonpositive `n`. Require a token
+tied to the live allocation base and full size, with the representation assumption
+in J3–J4 made explicit.\
+Evidence: “So a block cannot be given back twice, nor a pointer that `zcalloc` did
+not give” versus `SEP (token p n; memory_block Ews n p)` and
+`memory_block (Share.comp Ews) n p`.\
+Sure: high
+
+### B. Client with initialization
+
+Here `InitContracts.v`, `InitClient.v` and the README are in
+`spikes/initclient`.
+
+**[B1] `state_made`**\
+Verdict: no issue\
+Checked: Successful `inflateInit2(&s,-15)`. The 37 fields match `inflate.h`, with
+gaps `[36,40)`, `[84,88)` and `[7172,7176)`. `codes_of` is at 1,384. All 23 values
+match `inflate.c:105–120,137–141,176–178,210–214`. `length` and the other 13 fields
+retain storage only, as documented.
+
+**[B2] `inflateInit2__spec`**\
+Verdict: issues: 2\
+Checked: `(&s,-8,"1x",112)` with null callbacks and readable `___stringlit_1`
+(`49,46,52,0`, or “1.4” and NUL) passes `inflate.c:186–214`. The full `cstring`s
+exceed the first-byte reads. Both paths install the defaults and clear `msg` and
+`opaque`. Only success supplies B1 and its token.
+
+**Issue B2-1**\
+Kind: WEAKER\
+Where: `InitContracts.v:457–463,484–489,509–512`, README line 396,
+`inflate.c:205–211`.\
+What: On allocation failure the C leaves `state`, `total_in`, `total_out` and
+`data_type` alone. The contract accepts and returns these fields with unspecified
+values, so a caller cannot recover a known old state pointer. Thread the old values
+through `WITH` or narrow the description.\
+Evidence: “the other fields of the stream are as they were” versus
+`field_at_ shs tstream [StructField _state] strm` and the three adjacent `field_at_`
+assertions.\
+Sure: high
+
+**Issue B2-2**\
+Kind: COMMENT\
+Where: `InitContracts.v:484,499`, README lines 399–402, `inflate.c:195–206`,
+`zutil.h:252–253`.\
+What: The path never reads the incoming `opaque`, but it does read the null value it
+just stored. The precondition needs writable storage for `opaque` and `next_in` with
+no initialization requirement. `avail_in` is absent.\
+Evidence: “the code reads none of them” versus `strm->opaque = (voidpf)0` followed
+by `(*((strm)->zalloc))((strm)->opaque, (items), (size))`.\
+Sure: high
+
+**[B3] `inflate_raw_stored_spec`**\
+Verdict: issues: 2\
+Checked: `Hi` from `HEAD` or `TYPE`, flush 4. `inflate.c:507–517,717–790,1081–1161`
+takes both to `TYPEDO` without consuming a byte, then uses 7, produces 2, clears
+`length/hold/bits`, sets `DONE`, `last=1`, `data_type=64` and returns 1. All listed
+fields serve the path.
+
+**Issue B3-1**\
+Kind: UNSAID\
+Where: `spikes/storedblocks/Blocks.v:25–55`, `InitContracts.v:578–607,631–633`,
+`spikes/specblocks/BlocksStream.v:153–155`, `spec/format/Bytes.v:14–17`.\
+What: `stored_blocks [(1,[4294967368])]` holds although the payload integer is
+outside the byte range. Its representation is 72, so the input assertion can hold
+and the output correctly contains 72. Add `all_bytes (data_of bs)` if the integer
+lists must be RFC bytes, and make the same distinction in D8, D9 and the suffix in
+F4.\
+Evidence: `block_ok` tests `0 < Zlength (snd blk) <= 65535` and `vals` applies
+`map Int.repr`. The bridge explicitly asks for
+`stored_blocks bs -> all_bytes (stream_of bs) ->`.\
+Sure: high
+
+**Issue B3-2**\
+Kind: COMMENT\
+Where: `InitContracts.v:566–570,581–584,601,632–633`, README lines 426–432,
+`inflate.c:130–140,1142–1144`, `spikes/storedblocks/Blocks.v:41–55`.\
+What: Every block must contain 1–65,535 bytes, the entire input must fit `avail_in`
+exactly and the available output must fit `unsigned`. Also, `wsize = 0` permits an
+allocated but inactive window after reset. Reserve “no allocated window” for B4,
+which checks the pointer.\
+Evidence: “any number of stored blocks” and “no window” versus `stored_blocks bs`,
+`nin <= Int.max_unsigned` and `[StructField _wsize] (Vint (Int.repr 0))`. The README
+acknowledges the empty-block exclusion later.\
+Sure: high
+
+**B3 boundary checks.** `lens_of` emits the low byte first and
+complements both bytes, including `ff ff 00 00` for 65,535. Only the
+final block has bit 0 set. All five padding bits are free. No trailing
+input is covered. The three totals wrap modulo 2^64 as unsigned long
+does. With capacity `m > nout`, `Zrepeat Vundef (m - nout)` returns
+the suffix storage without preserving old bytes. This also applies to
+D8, D9, F2 and F3. The C skips the window update on this finish path.
+
+**[B4] `inflateEnd_spec`**\
+Verdict: no issue\
+Checked: End the successful client at `DONE`. The three named fields, the 34 others
+and the gaps cover 7,176 bytes. `inflate.c:1164–1173` tests `zalloc` but invokes
+only the fixed `zcfree`, once, for a null window. `state` becomes null and the
+return is 0, subject to A4.
+
+**[B5] `main_spec`**\
+Verdict: issues: 1\
+Checked: Run `client.c:12–32` on its initial globals with `Hi`. The two actual
+outcomes are 1 and −4. The known `TT` limitation applies.
+
+**Issue B5-1**\
+Kind: WEAKER\
+Where: `InitClient.v:39–50`, README lines 448–452, `client.c:22–31`.\
+What: The result disjunction cannot tell a caller why −4 was returned. A program
+that always returns −4 would meet this return clause, even when allocation succeeds.
+Attribute the correlation with failure to the C control flow or record an allocation
+outcome.\
+Evidence: “or -4 when no memory could be had” versus `PROP (r = 1 \/ r = -4)`.\
+Sure: high
+
+### C. Initialization steps
+
+**[C1] `inflateStateCheck_shares_spec`**\
+Verdict: no issue\
+Checked: Use B1 with a stack stream and an allocated state. `inflate.c:88–98` checks
+nulls, callbacks, the backlink and the inclusive `HEAD`–`SYNC` range. `next_in`
+supports the address check as described for D1. The return is 0 with both shares
+restored.
+
+**[C2] `inflateResetKeep_spec`**\
+Verdict: issues: 1\
+Checked: Call on a raw `DONE` state. `inflate.c:100–123` sets all four stream and
+fourteen state fields as listed. `wrap=0` skips `adler`. All three table pointers
+use `codes_of state`.
+
+**Issue C2-1**\
+Kind: COMMENT\
+Where: `spikes/initclient/InitContracts.v:222–225,231,242,270`,
+`inflate.c:94–95,103,110`.\
+What: The incoming mode is read before it is overwritten with `HEAD`. It has to be
+initialized to an in-range mode even though the other reset targets may be
+unspecified.\
+Evidence: “The fields it sets may hold anything before, or nothing” versus
+`16180 <= mode <= 16211` and `[StructField _mode] (Vint (Int.repr mode))`.\
+Sure: high
+
+**[C3] `inflateReset_spec`**\
+Verdict: no issue\
+Checked: `reqwrap=0`, `wbits=reqbits=15`. Both fields use `Int.repr w`, so even an
+unbounded `w` gives equality. `inflate.c:125–142` skips the free, resets
+`wrap/wsize/whave/wnext` and runs C2. A retained window is possible.
+
+**[C4] `inflateReset2_spec`**\
+Verdict: no issue\
+Checked: `HEAD`, null window, `-15` or `-8`. At `inflate.c:144–179` negation is safe
+and the size test passes. The null check skips the old width, both wraps become
+zero, both widths become `w`, then C3 applies.
+
+### D. Earlier inflate contracts
+
+The window qualification in B3 applies throughout D2–F4. For D2–D7,
+E1–E2, F1 and F4, all output counts and pointers agree with the C.
+There is a separate question about the buffer contents.
+
+**[D1] `inflateStateCheck_spec`**\
+Verdict: no issue\
+Checked: Use the first client’s local stream and state with one share and mode
+`TYPE`. Same six fields and result as C1, including the address witness at offset
+zero. The callback types match `zlib.h` and `any_alloc` and `any_free` each
+deliberately require `False`.
+
+**[D2] `inflate_done_spec`**\
+Verdict: issues: 1\
+Checked: `DONE`, one byte each way, `last=-1`, `bits=63`, flush 4 gives 127 and
+returns 1. At `inflate.c:1120–1122,1140–1161`, only `Z_OK` can turn into −5. `last`
+is tested after 32-bit conversion, `hold` is preserved modulo 2^64, and `wrap`
+cannot trigger a checksum with zero output.
+
+**Issue D2-1**\
+Kind: WEAKER\
+Where: `spikes/inflatestep/Contracts.v:69–82,103–104,128–129`, its README lines
+54–62,110–115, `inflate.c:502–511,1120–1122`.\
+What: The contract requires positive counts and whole buffers although these paths
+consume and produce no bytes, excluding ordinary exhausted input in D2 and D3. Even
+changing the first output byte from `0xa5` to zero would satisfy the postcondition.
+Carry the values across the call or leave the unused storage with the caller.\
+Evidence: “Everything else is as it was” versus `0 < n <= Int.max_unsigned`,
+`0 < m <= Int.max_unsigned` and `data_at_ sho (tarray tuchar m) outp` on both sides.\
+Sure: high
+
+**[D3] `inflate_last_spec`**\
+Verdict: issues: 1\
+Checked: One byte each way, `wrap=0`, `last=1`, `bits=11`, `hold=2047`, flush 5.
+Entry skips `TYPE`, then `BYTEBITS` drops 3 and leaves 8 bits and 255. `CHECK` falls
+through to `DONE`, type 72, return 1. The shift is 0–7 for all admitted counts.
+
+**Issue D3-1**\
+Kind: WEAKER\
+Where: `spikes/inflatestep/Contracts.v:141–145,160–166,187–193`, its README lines
+110–115, `inflate.c:394–398,507,720–724`.\
+What: The D2 buffer restriction and loss of contents apply here too. The flag
+condition correctly excludes any `last` that represents zero, even a nonzero
+multiple of 2^32.\
+Evidence: “No byte of input is read and none of output is written” versus
+`data_at_ shi (tarray tuchar n) inp` and `data_at_ sho (tarray tuchar m) outp`.\
+Sure: high
+
+**[D4] `inflate_no_input_spec`**\
+Verdict: issues: 1\
+Checked: `avail_in=0`, one real backing byte, `bits=2`, flush 6.
+`inflate.c:366–379,507,726,1156–1160` leaves `hold` intact, mode `TYPEDO`, type 2,
+return −5 for any flush. Null input with no bytes is allowed by C but outside the
+documented pointer choice.
+
+**Issue D4-1**\
+Kind: WEAKER\
+Where: `spikes/needbits/NoInput.v:6–10,24–33,54–55,78–79`, its README lines 59–65,
+`inflate.c:502–504,726`.\
+What: The D2 loss applies even though no byte is available. A positive writable
+output array is also required although a valid non-null output pointer with zero
+available space would take the same path.\
+Evidence: “Nothing else is changed” versus `0 < m <= Int.max_unsigned` and
+`data_at_ sho (tarray tuchar m) outp`.\
+Sure: high
+
+**[D5] `inflate_stored_spec`**\
+Verdict: issues: 1\
+Checked: One byte `00`, flush 0. `inflate.c:726–758,1156–1160` consumes it, clears
+the accumulator, leaves `STORED`, type 0, return 0. Flush 4 would make this −5.
+
+**Issue D5-1**\
+Kind: WEAKER\
+Where: `spikes/needbits/StoredHeader.v:44–49,67–68,91–92`, its README line 120,
+`inflate.c:756–758`.\
+What: The output pointer and count are preserved. The same extra writable storage
+and loss of values as D4 remain even for an otherwise complete one-byte input.\
+Evidence: “nothing is written to the output” versus
+`data_at_ sho (tarray tuchar m) outp` in both assertions.\
+Sure: high
+
+**[D6] `inflate_stored_any_spec`**\
+Verdict: issues: 1\
+Checked: One byte `f9`, flush 6. `stored_header` tests bits 1–2 only, giving 64
+possibilities. At `inflate.c:727–758` the five padding bits disappear, `last=1`,
+type 64, `STORED`, return 0. Flush 6 cannot stop at `COPY_` yet.
+
+**Issue D6-1**\
+Kind: WEAKER\
+Where: `spikes/headerbits/StoredHeaders.v:42–45,66–67,90–91`, its README line 102,
+`inflate.c:756–758`.\
+What: Changing the allowed header set leaves the D5 output gap intact. The contract
+still demands a positive writable array without relating its contents across the
+call.\
+Evidence: “Still nothing is written to the output” versus
+`data_at_ sho (tarray tuchar m) outp`.\
+Sure: high
+
+**[D7] `inflate_lengths_spec`**\
+Verdict: issues: 1\
+Checked: `01 ff ff 00 00`, flush 0. Bounded halves sum to 65,535 exactly when
+complementary. `inflate.c:759–779` stores 65,535 and stops in `COPY`, return 0. Zero
+would continue, flush 6 would stop at `COPY_`, and 4 would return −5.
+
+**Issue D7-1**\
+Kind: WEAKER\
+Where: `spikes/lengths/StoredLengths.v:14–16,50–55,79,106`, its README lines 69–76,
+`inflate.c:774–780`.\
+What: No input remains for the copy, so the C does not write the output. As in D5
+the postcondition preserves only the storage and the precondition excludes zero
+available output.\
+Evidence: “Nothing is written to the output” versus
+`data_at_ sho (tarray tuchar m) outp`.\
+Sure: high
+
+**[D8] `inflate_stored_copy_spec`**\
+Verdict: no issue\
+Checked: `Hi`, `n=m=2`, flush 4. `inflate.c:756–790,1081–1161` copies 2, counts 7/2
+and returns 1 as in B3. `n` ranges from 1 to 65,535. Only the represented payload
+values have to fit bytes (`StoredCopy.v:63,86–90,118–119`, B3-1). The README
+explicitly leaves the suffix open.
+
+**[D9] `inflate_stored_blocks_spec`**\
+Verdict: issues: 1\
+Checked: Two blocks `(0,[72]), (1,[105])`, `nin=12`, `m=2`, flush 4. Same fields and
+results as B3 with one share and `TYPE` only, including the representation caveat
+B3-1. The README excludes empty blocks and disclaims the suffix.
+
+**Issue D9-1**\
+Kind: NUMBER\
+Where: `spikes/storedblocks/StoredBlocks.v:18–20,40–45,58`, its README lines
+130–136, `inflate.c:717–726,756–790,1081–1122`.\
+What: Starting in `TYPE`, the outer switch runs `3k + 2` times for `k` qualifying
+blocks because the transition from a nonfinal block reads the next header in the
+same iteration. Two blocks visit
+`TYPEDO, STORED, COPY, TYPE, STORED, COPY, TYPE, CHECK` (eight iterations). The
+contract claims no cost bound.\
+Evidence: “four for each block, and one more” versus “the header of the next block
+is read in the same time round” and the README transition “From 3 to 1”.\
+Sure: high
+
+### E. Bad stored lengths
+
+**[E1] `inflate_bad_lengths_spec`**\
+Verdict: issues: 1\
+Checked: `Bad`, flush 4 or 6. `inflate.c:757–763,1123–1125,1140–1161` exits before
+clearing `hold=0xfffe0002`. Five consumed, one left, 32 bits, type 96, `BAD`, −3.
+Literal 13 is “invalid stored block lengths” with NUL. The post gives its address
+only.
+
+**Issue E1-1**\
+Kind: WEAKER\
+Where: `spikes/badlengths/WrongLengths.v:14–24,75–81,105–107,135–137`, its README
+lines 75–84, `inflate.c:757–763`.\
+What: The unchanged suffix and advanced pointer establish consumption but cannot
+rule out a read of a defined sixth byte. The writable output is required even here
+and its contents may change under the postcondition. Keep access claims separate
+from the final counts.\
+Evidence: “What is after them is not read” and “Nothing is written to the output”
+versus `:: rest) inp` and `data_at_ sho (tarray tuchar m) outp`.\
+Sure: high
+
+**[E2] `inflate_wrong_lengths_spec`**\
+Verdict: issues: 1\
+Checked: `Bad`, `nin=6`, raw, flush 4. With `rest` mapped through `vals`, `nin-5` is
+E1’s remainder. The return, message, held word and type match E1. No output is
+counted.
+
+**Issue E2-1**\
+Kind: UNSAID\
+Where: `spikes/pieces/WrongSpec.v:9–11,23,53–56,80–83`, its README lines 166–179,
+`spikes/badlengths/WrongLengths.v:71,105–107`, `inflate.c:759–764`.\
+What: There are two further restrictions. E2 requires represented integer suffix
+bytes where E1 can take `Vundef`, and takes an unspecified `length` field which the
+error path never reaches. E1 can be used with that field kept separately, preserving
+an old known length which E2 forgets.\
+Evidence: “here they are [Z_FINISH] and 0” versus `rest : list Z` and
+`field_at_ shs tstate [StructField _length] state` in E2, with `rest : list val` and
+no such field in E1.\
+Sure: high
+
+### F. Statements using the format specification
+
+**[F1] `inflate_stored_block_spec`**\
+Verdict: no issue\
+Checked: D6 with `b=249`, `final=true`, five set padding bits. `Deflate.v:40–51`
+puts the low bit first. With the byte bound, the two zero type bits select exactly
+D6’s 64 headers. Only one byte is covered, with D6’s output limitation.
+
+**[F2] `inflate_stored_stream_spec`**\
+Verdict: no issue\
+Checked: `Hi` as one final stored block under any reading.
+`Deflate.v:291–300,442–480` forces the remainder length to be divisible by eight and
+below eight, hence zero. Five pad bits and 1–65,535 data bytes follow from
+alignment, the length rule and `data <> []`. D8 applies.
+
+**[F3] `inflate_blocks_stream_spec`**\
+Verdict: no issue\
+Checked: D9’s two blocks under either reading. `deflate_as` supplies `all_bytes`, so
+`spikes/specblocks/BlocksStream.v:153–155` and uniqueness for the selected reading
+give `data = data_of bs`. The explicit `bs` restricts the block kinds.
+`DeflateZlib.v:68–77` selects the zlib reading.
+
+**[F4] `inflate_refuses_spec`**\
+Verdict: no issue\
+Checked: `Bad` with a one-byte suffix. `spikes/badlengths/Refused.v:41–49,72–79`
+pairs E1’s −3 with an independent fact about `deflate_as`. The mismatch alone rules
+out every reading. A suffix outside byte range (B3-1) can also make `all_bytes`
+false, but cannot repair the prefix. The E1 buffer limitation remains.
+
+### G. Other zlib functions and the first client
+
+**[G1] `inflate_fast_link_spec`**\
+Verdict: issues: 2\
+Checked: Use `LEN`, `n=6`, `m=start=258`, `db=1`, input `01 00 00 00 00 00`, zero
+history and entries `(0,0,0), (1,1,2), (96,1,0)`. `inffast.c:100–112,274–304` loads
+two bytes, uses two bits, gives one byte back and leaves six zero bits, `TYPE` and 5
+available.
+
+**Issue G1-1**\
+Kind: UNSAID\
+Where: `spikes/backwardjumps/FastLink.v:52–69,82–83`, `inffast.c:23–29,78–83`, C
+§6.5.6 ¶8.\
+What: The specification omits the `LEN` and `start` entry assumptions and the output
+buffer prefix. Even `start=259`, `m=258` and `out` at the beginning of a standalone
+output array satisfy it, although forming `beg` one byte before that array is
+outside ISO C pointer arithmetic. The real caller tracks the original buffer
+(`inflate.c:510,924–927`), and taking `start=m` would suffice for this experiment.\
+Evidence: `PARAMS (strm; Vint (Int.repr start))` and
+`[StructField _mode] (Vint (Int.repr mode))` versus `state->mode == LEN`,
+`start >= strm->avail_out` and `beg = out - (start - strm->avail_out)`.\
+Sure: high
+
+**Issue G1-2**\
+Kind: WEAKER\
+Where: `spikes/backwardjumps/FastLink.v:7–11,82,87–90,105`, its README lines
+138–144, `inffast.c:101–105,290–303`.\
+What: One byte is consumed but two are read. The output pointer and count are
+unchanged. The contract loses the previous output contents just as D2 does.\
+Evidence: “reads one byte” versus “The read of two bytes” and “The output and
+everything else are as they were” versus `data_at_ sho (tarray tuchar m) outp`.\
+Sure: high
+
+**[G2] `inflate_table_zero_spec`**\
+Verdict: no issue\
+Checked: `CODES`, `n=0` with a real lens address, two entries, root `UINT_MAX`, null
+work. `inftrees.c:115–134` ignores `type` and `work`, even when the zero count wraps
+at 65,536. `inftrees.h:23–36` confirms two `(64,1,0)` markers, eight bytes, root 1
+and return 0. Later error reporting is outside the contract.
+
+**[G3] `syncsearch_spec`**\
+Verdict: issues: 1\
+Checked: `got=0`, bytes `00 00 00 ff ff 01` leave 4 and return 5.
+`SyncModel.v:15–32` and `inflate.c:1254–1272` agree on zero fallback, mismatch and
+early stop. A zero length or any `got >= 4` through `UINT_MAX` preserves the count
+and returns 0.
+
+**Issue G3-1**\
+Kind: COMMENT\
+Where: `spikes/onescript/SyncSpec.v:40–44,56–63`, its README lines 240–243,
+`inflate.c:1261`.\
+What: For `bs=[]`, the array requires a pointer-shaped value, but no readable byte
+at that address. In particular a one-past pointer is covered. The README should
+distinguish it from null, which is excluded. This applies to G4 too.\
+Evidence: “asks for a real buffer, even of length zero” versus
+`data_at sh (tarray tuchar (Zlength bs)) (map Vubyte bs) buf` and the empty-array
+case in `spikes/outsidebytes/BytesData.v:86–88`.\
+Sure: high
+
+**[G4] `syncsearch_ticked_spec`**\
+Verdict: issues: 1\
+Checked: G3 with `t=8` allows seven ticks for five reads. The maximum required
+budget is `UINT_MAX+2`, within 64 bits. `EX used` is only an upper bound on the
+counter decrease, including early exit. See G3-1.
+
+**Issue G4-1**\
+Kind: COMMENT\
+Where: This list lines 180,630–634,662, `spikes/onescript/SyncSpec.v:32–34,58–70`,
+its README lines 158–162,244–247, `proofs/lib/TickLogic.v:18–21`.\
+What: The contract bounds the difference between two values of the instrumented
+counter on return. One tick pays for entry and one for each loop test, including the
+final test. Neither this nor H13 establishes a bound of that many Clight steps or
+instructions, or termination.\
+Evidence: “at most `len + 2` steps” versus “at most the length plus 2 ticks” and
+`0 <= used <= syncsearch_cost (Zlength bs)`.\
+Sure: high
+
+**[G5] `main_spec`**\
+Verdict: no issue\
+Checked: `spikes/inflateclient/client.c:20–46` builds `Hi` and D9’s `TYPE` state by
+hand. The callbacks are present and unused. Returning 1 agrees with
+`Client.v:51–56`, with no final memory claim.
+
+### H. Small programs
+
+**[H1] `never_spec`**\
+Verdict: no issue\
+Checked: No witness by design. `outsidecall/Contracts.v:44–50` requires `False`. The
+`never(int)` declaration matches and H3 skips the branch.
+
+**[H2] `refused_spec`**\
+Verdict: no issue\
+Checked: No witness by design. `outsidecall/Contracts.v:52–58` requires `False` for
+the two `pair *` arguments. The actual copy and return 0 need no usable contract
+here.
+
+**[H3] `main_spec`**\
+Verdict: no issue\
+Checked: `outsidecall/outside.c` copies `[1,2,3,4]` under A1. `dst[2]=3` excludes
+both calls and gives 0.
+
+**[H4] `main_spec`**\
+Verdict: no issue\
+Checked: `outsidealloc/alloc.c:29–38` requests 16 bytes. Null yields 1, otherwise
+byte 3 after `memset` yields 0 and the block is given back. As in B5, only set
+membership is specified.
+
+**[H5] `report_spec`**\
+Verdict: no issue\
+Checked: `outsidereport/report.c:34–36` supplies 16 zero bytes with a readable
+share. `Contracts.v:34–46` returns them unchanged. An external no-op meets this
+assumed contract. There is no body to check. Event emission needs `Seen.v:59–63`
+separately.
+
+**[H6] `main_spec`**\
+Verdict: no issue\
+Checked: `outsidereport/report.c:28–38` is H4 with H5 before the read. Zero or one
+is correct. The return clause alone requires no report event.
+
+**[H7] `count_down_spec`**\
+Verdict: no issue\
+Checked: `jumpsproven/jump.c:14–26` with `(10,4,&steps)` returns 4 and stores 6.
+Zero, an immediate hit, and a stop above `n0` all match `stop_at`. At most
+`UINT_MAX` decrements fit the output.
+
+**[H8] `meet_spec`**\
+Verdict: no issue\
+Checked: `jumpsproven/jump.c:32–40` with `(3,7)` returns 0. Same range and endpoint
+cases as H7, with no memory needed.
+
+**[H9] `main_spec`**\
+Verdict: no issue\
+Checked: `jumpsproven/jump.c:42–51` exercises hit and miss for each function,
+discards the results and returns 0.
+
+**[H10] `pass_spec`**\
+Verdict: issues: 1\
+Checked: `copiesproven/copy.c:13–21` copies `(1,2,3)` through both temporaries,
+returns 3 and preserves the source. The upper bounds 255, 255 and 65,535 match the
+field widths.
+
+**Issue H10-1**\
+Kind: UNSAID\
+Where: `spikes/copiesproven/Join.v:123–135`, `spikes/copiesproven/copy.c:13–20`.\
+What: The share requirements exclude `pass(&a,&a)` for an initialized writable
+entry. That is a valid C call since the source is read into a local before the
+destination is assigned. Document the separate-object restriction if reusing this
+contract.\
+Evidence: `readable_share shs; writable_share shd` with
+`SEP (data_at shs tcode (entry o b v) src; data_at_ shd tcode dst)` versus
+`here = *src` then `*dst = last`.\
+Sure: high
+
+**[H11] `main_spec`**\
+Verdict: no issue\
+Checked: `copiesproven/copy.c:23–32` uses two distinct locals for H10, ignores its
+return and answers 0.
+
+**[H12] `count_down_spec`**\
+Verdict: no issue\
+Checked: `transfer/toy.c:12–24`, `(3,7,&steps)` returns 0 and stores 3. The bounds,
+stop condition and store agree with H7, including `n0=stop=0`.
+
+**[H13] `count_down_ticked_spec`**\
+Verdict: no issue\
+Checked: Same call with a separate 64-bit counter initially 5.
+`transfer/verif_toy_ticked.v:16–36` allows 0–5 ticks used and returns the balance.
+Even `UINT_MAX+2` fits. See G4-1 on the word “steps”.
+
+**[H14] `twice_spec`**\
+Verdict: issues: 1\
+Checked: For `[0]` and an owned counter of any initial value,
+`termination/Twice.v:38–86` sets 19 twice and passes the first checksum into the
+second call. The post promises only a result below 2^32, the original bytes and
+counter storage. No final tick count or checksum equality is specified.
+
+**Issue H14-1**\
+Kind: UNSAID\
+Where: `spikes/termination/Twice.v:71–86`, its README lines 46,60–64,
+`proofs/adler32/CostContract.v:42–47,60–77`.\
+What: The README notes the nonempty requirement but omits the strict upper limit.
+The budget expression itself fits even for the largest unsigned 64-bit length, since
+the two quotients plus 19 sum to less than 2^64. Explain this extra proof
+restriction or include it in the stated scope.\
+Evidence: “A non-null, non-empty buffer” versus
+`0 < Zlength bs; Zlength bs < 2 ^ 60`.\
+Sure: high
+
+### I. Copies, generated contract and placeholders
+
+I compared I1 by eye and compared the eleven copied bodies by script,
+normalizing whitespace, the declaration wrappers and the stated token
+substitution. Verdicts here concern the correspondence. The referenced
+entries supply the examples and qualifications.
+
+**[I1] `memcpy_spec`**\
+Verdict: no issue\
+Checked: `outsidecall/Contracts.v:29` matches A1.
+
+**[I2] `memset_spec`**\
+Verdict: no issue\
+Checked: `outsidealloc/Contracts.v:33` matches A2.
+
+**[I3] `zcalloc_spec`**\
+Verdict: no issue\
+Checked: `outsidealloc/Contracts.v:48` matches A3.
+
+**[I4] `zcfree_spec`**\
+Verdict: no issue\
+Checked: `outsidealloc/Contracts.v:64` matches A4.
+
+**[I5] `memset_spec`**\
+Verdict: no issue\
+Checked: `outsidereport/Contracts.v:20` matches A2.
+
+**[I6] `zcalloc_spec`**\
+Verdict: no issue\
+Checked: `outsidereport/Contracts.v:51` matches A3.
+
+**[I7] `zcfree_spec`**\
+Verdict: no issue\
+Checked: `outsidereport/Contracts.v:67` matches A4.
+
+**[I8] `memcpy_funspec`**\
+Verdict: no issue\
+Checked: `outsidebytes/MemcpyModel.v:38` matches A1 without `DECLARE`.
+
+**[I9] `memset_funspec`**\
+Verdict: no issue\
+Checked: `outsidebytes/MemsetModel.v:40` matches A2 without `DECLARE`.
+
+**[I10] `sized_zcalloc_funspec`**\
+Verdict: no issue\
+Checked: `outsidebytes/SizedModel.v:83` matches A3 with `sized_token` (J3).
+
+**[I11] `sized_zcfree_funspec`**\
+Verdict: no issue\
+Checked: `outsidebytes/SizedModel.v:98` matches A4 with `sized_token` (J4).
+
+**[I12] `syncsearch_generated`**\
+Verdict: no issue\
+Checked: `onescript/SyncCheck.v:22–32,39–50` applies `with_ticks` to G3 at the
+length cost. The two `funspec_sub` statements run in opposite directions as
+advertised for G4.
+
+**[I13] `inflate_spec`**\
+Verdict: no issue\
+Checked: `forwardjumps/Start.v:16–22` can take null and 0, uses empty `SEP` and
+permits any integer return. Start trial only.
+
+**[I14] `inflate_spec`**\
+Verdict: no issue\
+Checked: `structcopies/SplitStart.v:27–33` has the same empty resources and
+arbitrary integer result as I13 for the split function.
+
+**[I15] `inflateBack_spec`**\
+Verdict: no issue\
+Checked: `structcopies/SplitStart.v:54–64` can take five null arguments with empty
+`SEP`. Only the integer result shape is given. No body claim.
+
+**[I16] `no_alloc_spec`**\
+Verdict: no issue\
+Checked: `inflateclient/Client.v:46–47` names `any_alloc`
+(`inflatestep/Contracts.v:31–34`). `False` prevents any call.
+
+**[I17] `no_free_spec`**\
+Verdict: no issue\
+Checked: `inflateclient/Client.v:48–49` names `any_free`
+(`inflatestep/Contracts.v:35–38`). `False` prevents any call.
+
+### J. Assumptions about bytes and executions
+
+Files here are in `spikes/outsidebytes` unless qualified. The
+allocation issues distinguish CompCert's abstract operations from
+claims about the actual C allocator.
+
+**[J1] `model_memcpy`**\
+Verdict: issues: 1\
+Checked: With two live disjoint ranges of length 2, `MemcpyModel.v:24–32` matches C
+§7.24.2.1. The same-block inequalities allow adjacency and exclude any positive
+overlap. `Mem.loadbytes` and `Mem.storebytes` copy memory values, including
+unspecified ones, with 64-bit `n`. The known empty-range exception remains.
+
+**Issue J1-1**\
+Kind: COMMENT\
+Where: `MemcpyModel.v:8–9,24–32`, README lines 144–147,502–509, C §7.24.1 ¶2.\
+What: The self-copy statement needs a positive-length qualifier. For a valid pointer
+`p` and zero length the offsets can be equal, no bytes overlap, and the model
+returns `p`. This case is distinct from an invalid pointer with zero length.\
+Evidence: “Of a copy onto itself it says nothing” versus
+`Ptrofs.unsigned oq + Int64.unsigned n <= Ptrofs.unsigned op`, true at equal offsets
+and zero length.\
+Sure: high
+
+**[J2] `model_memset`**\
+Verdict: no issue\
+Checked: On a live two-byte destination with `c=-1`, `MemsetModel.v:19–25` repeats
+255 twice and returns the destination. `Byte.repr (Int.unsigned c)` matches C
+§7.24.6.1 for every `int`, including negatives. This model uses the full 64-bit
+length. See the known empty-range exception under A.
+
+**[J3] `sized_zcalloc`**\
+Verdict: issues: 2\
+Checked: For `(NULL,1,7176)`, `SizedModel.v:114–122` permits unchanged abstract
+memory and null, or a fresh block `[-8,7176)` with a size word and the pointer at
+offset zero. A zero product still reserves the header on success. An overflowing
+32-bit product has no model result.
+
+**Issue J3-1**\
+Kind: FALSE\
+Where: `SizedModel.v:69–79,114–122`, `ClientReach.v:230–234`, README lines
+138,498–501, `zutil.c:303–307`.\
+What: The README acknowledges different layouts but understates their consequence
+for J6, which requires an exact abstract memory transition including the size word.
+[GNU libc rounds chunk sizes and includes flags](https://github.com/bminor/glibc/blob/master/malloc/malloc.c),
+and a failed allocation
+[can set `errno`](https://sourceware.org/glibc/manual/latest/html_node/Portable-Allocation.html).
+Applying J6 to libc needs an account of how the logical header is represented and
+which allocator state is hidden.\
+Evidence: “What the theorem needs of `zcalloc` and `zcfree` is their contracts”
+versus `behaves_as zcalloc_ef sized_zcalloc`, `Mem.store Mint64 m1 b (-8)` and
+`m' = m`. Compare `request2size` and `SIZE_BITS` in glibc.\
+Sure: high
+
+**Issue J3-2**\
+Kind: COMMENT\
+Where: `SizedModel.v:114–122`, `CanHold.v:53–59,99–105`, README lines 158–162.\
+What: `malloc_is` describes only the successful branch. The example semantics always
+allocates, while the model also admits null. It supplies no witness that failure
+occurs.\
+Evidence: “the model is those two relations of CompCert’s” versus `v = nullval` in
+`sized_zcalloc` and only `v = Vptr b Ptrofs.zero` in `malloc_is`.\
+Sure: high
+
+**[J4] `sized_zcfree`**\
+Verdict: issues: 1\
+Checked: In a J3 success memory, pass `(NULL,Vptr b 0)`. `SizedModel.v:124–127`
+reads the 64-bit size at −8 and frees exactly the header and payload, including a
+header-only allocation. The unconstrained `v` is immaterial to a void call. Null is
+outside the model.
+
+**Issue J4-1**\
+Kind: FALSE\
+Where: `SizedModel.v:124–127`, `CanHold.v:34–39,79–83`, `zutil.c:309–312`, C
+§7.22.3.3 ¶2.\
+What: A CompCert block `[-8,16)` with 8 stored at −8 meets the model and frees only
+`[-8,8)`, leaving `[8,16)` live. `Mem.free` checks range permissions without
+requiring allocation history or exact extent, whereas C `free` requires a live
+allocation base and deallocates the whole allocation. J5 quantifies over such
+memories even when the client never constructs them.\
+Evidence: `Mem.load Mint64 m b (-8) = Some (Vlong sz)` and
+`Mem.free m b (-8) (Int64.unsigned sz) = Some m'` versus `free(ptr)`.\
+Sure: high
+
+**[J5] `does_as, behaves_as`**\
+Verdict: no issue\
+Checked: For a J3 request, a relation choosing only success satisfies the choice
+rule, as does one choosing only null. `CanHold.v:34–39` and `ClientBytes.v:27–29`
+require existence and inclusion of all actual value/memory results on the model
+domain. They impose no trace equality, reverse inclusion or off-domain requirement.
+
+**[J6] `client_never_goes_wrong_from_bytes`**\
+Verdict: issues: 2\
+Checked: `ClientReach.v:226–234` has seven premises for the B5 program. J1–J4
+provide four through J5. The other three are explained below. No joint witness for
+all seven was established in this review.
+
+**Issue J6-1**\
+Kind: COMMENT\
+Where: This list line 707, `ClientReach.v:226–234`, `proofs/lib/Executions.v:18–19`,
+README lines 114–130,538–540.\
+What: The conclusion excludes wrong behaviors of the original client’s Clight
+program under `semantics2`. “As compiled” could be read as a claim about generated
+machine code. The conclusion says nothing about linking, termination, a particular
+return, the two output bytes or cleanup.\
+Evidence: “the client as compiled never goes wrong” versus
+`never_goes_wrong client_clight.prog` and
+`program_behaves (Clight.semantics2 p) beh -> not_wrong beh`.\
+Sure: high
+
+**Issue J6-2**\
+Kind: COMMENT\
+Where: `DeclaredSound.v:294–299`, `ReachSound.v:231–235`,
+`CanHold.v:590–592,697–705`, README lines 326–337,515–535.\
+What: One result means at most one value/final-memory pair if a call has any result.
+It does not require existence or uniqueness of traces. The README also overstates
+the joint witness before qualifying it later, since `a_semantics_exists` does not
+supply VST’s memory-event condition or prove the cases of builtins defined by
+CompCert.\
+Evidence: “meets every hypothesis about them at once” and “every call has one
+result” versus `(v1, m1) = (v2, m2)` after two call premises, and the same
+paragraph’s “a relation with no result”.\
+Sure: high
+
+**The other three premises.** For each of the 36 declared builtin
+names, over **all signatures**, `builtins_one_result` asks for the
+uniqueness above and `builtins_within_reach` asks that a call preserve
+the upper offset bound of `proofs/lib/Reach.v:37–38`. Neither names
+the four client externals. The remaining premise,
+`more_permission_same_call` (`proofs/lib/Soundness.v:58–64`), also
+reaches those four through builtin names. It requires a corresponding
+call with more permission, the same trace and return, related final
+memories and the same list of VST memory events. The README correctly
+identifies the unproved choice of those lists.
+
+### Other findings encountered during the review
+
+**Issue K-1**\
+Kind: COMMENT\
+Where: This list lines 80–91, `spikes/initclient/README.md:283–291,403–407`,
+`spikes/initclient/InitContracts.v:479–481`.\
+What: Separation requires compatible resources, so two readable shares can cover the
+same bytes, as happens when both version pointers identify the same literal. A1
+needs the additional writable-share condition. Also distinguish an unspecified
+`Vundef` in a VST assertion from evidence that memory was never written.\
+Evidence: “in pieces that do not overlap” versus “they are one string, and the
+caller owns enough of it to hand it over twice”.\
+Sure: high
+
+**Issue K-2**\
+Kind: COMMENT\
+Where: This list lines 56–59,460–461,642–654,730–731,
+`spikes/inflatestep/Contracts.v:49,95–97`, `spikes/badlengths/WrongLengths.v:97–99`,
+`spikes/outsidereport/Contracts.v:8–13`.\
+What: The four assumptions are the ones for the init client, while H5 adds a
+distinct assumed contract for a toy program. D1 accepts all modes in range, D2
+requires `DONE`, and D2, D4–D7, E1, F1 and F4 allow arbitrary represented `wrap`
+values. Several paths finish or stop before examining any block type.\
+Evidence: “Four contracts are assumed” versus H5 “Assumed”, and “and the mode
+`TYPE`” versus `16180 <= mode <= 16211` and `Int.repr 16208`.\
+Sure: high
+
+**Issue K-3**\
+Kind: UNSAID\
+Where: `spikes/initclient/client.c:1–5,15–26`, `zlib.h:861–866`,
+`spikes/initclient/README.md:399–402`.\
+What: The known difference between B2 and the public API also affects the example
+itself. It leaves `next_in` and `avail_in` uninitialized until after the call.
+Initialize the stream with `{0}` or set those two fields before init if the example
+is meant for users to copy.\
+Evidence: “as a user of zlib writes it” and `z_stream strm;` followed by
+`ret = inflateInit2(&strm, -15);` before `strm.next_in = in;`, while the header
+requires these fields to “be initialized before by the caller”.\
+Sure: high
+
+**Issue K-4**\
+Kind: COMMENT\
+Where: `spikes/transfer/README.md:23–30`, `spikes/transfer/verif_toy_nogoto.v:1–5`,
+`spikes/transfer/toy.c:12–23`.\
+What: The restriction applies to a proof that would have to handle a reachable jump
+under its precondition. For example, requiring `n=0` skips the loop and jump
+altogether. A false precondition also remains available, as H2 illustrates.\
+Evidence: “A function with a reachable goto has no VST contract at all” versus the
+local statement that a triple for `goto` “has a precondition that entails
+falsehood”.\
+Sure: high
+
+**Issue K-5**\
+Kind: COMMENT\
+Where: `spikes/structcopies/SplitStart.v:3–5,11–20,35–47`.\
+What: The two function trials are aborted as described. The file does prove the
+separate computed acceptance example.\
+Evidence: “No goal in this file is proven” versus `Example split_accepted` ending in
+`Proof. vm_compute. reflexivity. Qed.`\
+Sure: high
+
+**Issue K-6**\
+Kind: COMMENT\
+Where: `proofs/lib/TickLogic.v:18–21`,
+`spikes/outsidebytes/SizedModel.v:78–79,129–132`.\
+What: The tick resource uses a writable external share. VST distinguishes that share
+from the full share, so “whole” can mislead a reader about whether another share can
+exist.\
+Evidence: “owned whole” versus `data_at Ews tulong` and the separate
+`Share.comp Ews` used to recover `Tsh` in the allocator model.\
+Sure: high
