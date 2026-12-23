@@ -1,9 +1,12 @@
-(** * Drafts: contracts for making a state, using it, and ending it
+(** * Contracts for making a state, using it, and ending it
 
-    **Nothing here is proven.**  These are statements for the owner to
-    read before any proof is begun, as the owner decided on 2026-12-20.
-    Rocq has checked that each is well formed, and the two facts
-    marked "computed" below.  Nothing else.
+    **This file has statements and no proof,** but for the two facts
+    marked "computed" below.  They were drafted for the owner to read
+    before any proof was begun, as the owner decided on 2026-12-20, and
+    the owner said on 2026-12-22 that they stand.
+
+    Since then some are proven, in other files of this spike, and the
+    README says which.  The contracts are as the owner read them.
 
     The contracts are for one path through each function: a raw stream,
     zlib's own functions for memory, and no window.

@@ -992,8 +992,13 @@ of part three.**
     `zcfree` frees it as `Mem.free` does; the token is what is left of
     the block's share when the contract's share is taken away.
     `model_zcalloc_meets` and `model_zcfree_meets` say of each what the
-    hypothesis asks of an outside function. They rest on the six
-    allowed axioms.
+    hypothesis asks of an outside function. They rest on five of the
+    six allowed axioms and on one of the five about executions,
+    `eq_rect_eq`. (Corrected the same night. This said "on the six
+    allowed axioms", and so does the message of the commit, which is
+    pushed and is left as it is. Six axioms were printed for each
+    theorem, and they were taken for the six allowed ones without being
+    held against the list. The audit of the spike had it right.)
   - **Four wrong versions of the model fail,** each where the contract
     is not met. One was made again, having failed for a reason of no
     weight.
@@ -1032,3 +1037,69 @@ of part three.**
   then fails. `inflateEnd` calls `zcfree` that way.
 - **No proof of part three is begun.** The order stands as it was
   drafted, with this spike before it. Question 7 is not begun.
+
+**2026-12-22, late night: the init side of the client, proven while the
+owner was away.**
+
+- **The spike on memory from an outside function was committed and
+  pushed at the owner's word.** "Yes, go ahead", and "Yes, push".
+- **That push cancelled the run in continuous integration on the commit
+  before it,** the drafts, after 61 minutes. The workflow cancels a run
+  when a newer push to the branch arrives, as this history records it
+  doing once before. The owner had been told the new run would start
+  beside the old one, and then that it was queued behind it. Neither
+  was so, and the workflow had not been read before saying it. There is
+  no result for the drafts' commit alone. The run on the commit after
+  it covers the same files, and had not ended when this was written.
+- **The owner said what comes next.** Asked, the answer given was the
+  init side of the client before the proof of `inflate`: it is the less
+  clear of the two, and it tests the definitions of the state that the
+  owner had read. "Yes, start".
+- **The owner then left until the morning.** "I'll be unavailable until
+  around 8AM Indiana time tomorrow. Go ahead and work autonomously
+  until then, making the most substantive progress you can. If there
+  are important decisions you have to make, catalog them for my review
+  when I return." The rules of the absence of the afternoon were
+  applied again, though the owner did not restate them: what passes the
+  full check may be committed, and nothing is pushed. No list of
+  allowed axioms, no trusted definition and no source of zlib is
+  changed, and no decision of the owner's is taken.
+- **The init side is proven.**
+  [spikes/initclient](../../spikes/initclient/README.md) has the
+  account.
+  - **The state is its fields and its gaps:** `state_whole`. A block of
+    7176 bytes, placed where a state may be, is the 37 fields and the
+    three gaps; `state_take` takes any list of fields out. The drafts
+    had this lemma as not written. It was the step thought riskiest,
+    and it went through at the first try, in 3 seconds: the bytes are
+    cut at each field's place, and each piece is its field.
+  - **`inflateStateCheck` with two shares** is the proof of
+    `spikes/inflatestep` with one name changed.
+  - **`inflateResetKeep`, `inflateReset` and `inflateReset2`** are
+    proven by plain steps, with each test that the path rules out
+    shown to be ruled out.
+  - **`inflateInit2_`** is proven for both outcomes. It calls `zcalloc`
+    through the pointer it has just put in the stream; sets the block
+    to zero by `memset`; has the block as a state because `zcalloc`
+    gave it aligned; takes the 24 fields out; and calls
+    `inflateReset2` by its contract.
+- **Eight wrong versions of the contracts fail,** each where the
+  contract is not met. One of them says that init leaves the mode
+  `TYPE`, which is what the first contract for `inflate` asked: the
+  proof is left with the mode unmatched.
+- **What rests on what.** The three reset functions and the state
+  check assume nothing. `inflateInit2_` is proven against the assumed
+  contracts for `zcalloc`, `memset` and `zcfree`. All rest on the six
+  allowed axioms and no other.
+- **Two things about VST, learned on the way.**
+  - **After a branch, VST may leave statements in brackets that its
+    next step does not open,** and a step that reads a global array
+    leaves a side condition first when the array's length is not a
+    plain number. Both showed as a failure with no reason given.
+  - **Rewriting a function pointer's contract in place** has to be done
+    by replacing that one piece of memory; VST's tactic for applying a
+    lemma to the memory does not find it.
+- **Limits.** One path through each function. `inflate` from the mode
+  init leaves, `inflateEnd`, `main`, the whole program and the
+  statement are not proven. No one but the author has read the proofs.
+  Question 7 is not begun.

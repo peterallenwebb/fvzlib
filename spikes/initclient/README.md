@@ -2,8 +2,7 @@
 
 Drafted on 2026-12-22 on the project's first target, x86-64 Linux, in
 the toolchain container, with Rocq 9.2.0, CompCert 3.18 and VST 2.17.
-Exploratory. Not part of `make check`. `make full` checks that the
-statements are well formed.
+Exploratory. Not part of `make check`. It is run by `make full`.
 
 This is the reading that comes before part three of question 3 of
 [Milestone 3](../../docs/design/milestone-3.md). The owner decided on
@@ -14,9 +13,9 @@ out of that order earlier the same day. The owner then asked whether a
 client that calls `inflateInit` would not be more realistic, and asked
 for these drafts.
 
-**Nothing here is proven.** Rocq has checked that each statement is
-well formed. A statement that is well formed can still be wrong, or
-impossible to prove. The proofs are the check, and none is begun.
+**When the owner read it, nothing here was proven.** Since then the
+init side is: see the next section but one. `inflate`, `inflateEnd`,
+`main` and the statement are not.
 
 ## The owner's answer
 
@@ -35,6 +34,51 @@ are read, do the contracts stand as drafted, or what should change?
   owner did not say how much was read.
 - **The guide below is as the owner had it,** but for the places of the
   files, one line on what is computed, and the last three sections.
+  Where it says that nothing is proven, that was so when it was read.
+
+## What is proven since
+
+**The init side, on the night of 2026-12-22, while the owner was away.**
+Each against the contract as the owner read it, and against the
+function as clightgen gives it.
+
+| What | Where | What it says |
+|---|---|---|
+| The state is its fields and its gaps | `StateWhole.v` | A block of 7176 bytes, placed where a state may be, is the 37 fields and the three gaps. Any list of fields can be taken out of it. The guide had this as "not written" |
+| `inflateStateCheck`, two shares | `InitResets.v` | The proof of `spikes/inflatestep`, line for line |
+| `inflateResetKeep`, `inflateReset`, `inflateReset2` | `InitResets.v` | Each for its one path |
+| `inflateInit2_` | `InitMake.v` | Both outcomes: a state made as `state_made` says, or no memory |
+
+- **What VST did with the 7176 bytes.** Nothing went wrong this time.
+  The state is never taken apart as a whole. After `memset` it is
+  bytes; the lemma turns the bytes into fields, each holding anything;
+  and the functions then write the fields one by one. The lemma is
+  checked in 3 seconds, and `inflateInit2_` in under 3 minutes.
+- **`inflateInit2_` rests on three assumed contracts:** `zcalloc`,
+  `memset`, and `zcfree`, whose call is on a branch never taken. They
+  are in the list of contracts it is proven against, and are not
+  axioms.
+- **Axioms.** The six of `audit/allowed-axioms.txt`, and no other.
+  `AxiomAudit.v` prints them for 19 results.
+
+**Eight wrong versions of the contracts, each tried against the
+proofs.** All fail.
+
+| | What was changed | The proof |
+|---|---|---|
+| W1 | `inflateResetKeep` is said to set `flags` to 0 | The proof of that function is left with the field unmatched |
+| W2 | `inflateReset2` is said to leave a window size one more than asked | The same, in that function |
+| W3 | The caller's version string begins with another character than zlib's | Fails where the two first characters have to be equal |
+| W4 | With no memory, the stream's pointer to a state is said to be null | The no-memory outcome is left unfinished: the function does not write that field |
+| W5 | The window bits are positive, as for a stream with a header | The call of `inflateReset2` is left to show that `w` is `-w` |
+| W6 | The state is said to be left in the mode `TYPE` | The proof is left with the mode unmatched. It is `HEAD` |
+| W7 | `zcalloc` is not said to give an aligned block | Fails where the block has to be a state |
+| W8 | A gap of the state is given 8 bytes for 4 | The computed fact about the gaps fails |
+
+- **W6 is the finding of the drafts, seen from the other side:** the
+  state init leaves is not the one the first contract for `inflate`
+  asked for.
+- **The wrong versions are not kept.**
 
 ## The files
 
@@ -43,7 +87,11 @@ are read, do the contracts stand as drafted, or what should change?
 | `client.c` | The client. 32 lines |
 | `InitContracts.v` | The contracts. 630 lines, most of them lists of fields |
 | `InitClient.v` | The contract for `main`, the list of all contracts, and the statement to be proven |
-| `AxiomAudit.v` | What the six computed facts rest on |
+| `StateWhole.v` | The state is its fields and its gaps |
+| `Ptrs.v` | A function pointer whose contract is known, held as one of which nothing is known |
+| `InitResets.v` | `inflateStateCheck` and the three reset functions, proven |
+| `InitMake.v` | `inflateInit2_`, proven |
+| `AxiomAudit.v` | 19 results with what each rests on |
 | [../storedcopy/Memcpy.v](../storedcopy/Memcpy.v) | The assumed contract for `memcpy`, as it has been since 2026-12-21. Lines 24 to 35 |
 | [../storedblocks/Blocks.v](../storedblocks/Blocks.v) | What a stream of stored blocks is. Lines 25 to 56 |
 
@@ -315,8 +363,10 @@ sets.
   against the C, line by line.
 - **Not checked:** that any contract can be proven. That the pieces of
   `state_made` add up to the state: the fields and gaps are computed,
-  and the lemma that joins them is not written. That the hypothesis
-  about outside functions can be met for some token. (Since then: for
+  and the lemma that joins them is not written. (Since then: it is
+  written and proven, `state_whole` of `StateWhole.v`.) That the
+  hypothesis about outside functions can be met for some token. (Since
+  then: for
   `zcalloc` and `zcfree` it can, by a model of the two. See
   [spikes/outsidealloc](../outsidealloc/README.md). For `memcpy` and
   `memset` it is not shown.)
@@ -357,8 +407,11 @@ top.
 
 ## Limits
 
-- **Nothing is proven.** Not one contract, and not the statement.
-- **No wrong version was tried.** There is no proof for one to fail.
+- **The init side is proven and the rest is not:** `inflate` from the
+  mode init leaves, `inflateEnd`, `main`, the whole program, and the
+  statement.
+- **No one but their author has read the proofs,** and the owner has
+  not read the lemma about the state.
 - **One client, one path through each function:** a raw stream, zlib's
   own memory functions, no window, stored blocks only.
 - **Four contracts are assumed,** where the first pass assumed one.
@@ -377,4 +430,5 @@ make -C spikes/initclient
 
 It needs the pinned toolchain, including VST, and the patched zlib
 tree. It builds `proofs/lib` and `spikes/storedblocks` first, and what
-they depend on. Its own files take about a quarter of a minute.
+they depend on. Its own files take about five minutes, and the
+largest holds 1.2 GB.

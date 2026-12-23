@@ -1,13 +1,16 @@
-# Drafts of the contracts for a client that lets zlib make its state.
-# Nothing here is proven but three facts that are computed.  Needs the
-# pinned toolchain, including VST, and the patched zlib tree: run
-# `make check` at the top of the repository first.
+# The contracts for a client that lets zlib make its state, and the
+# proofs of those that are proven so far.  Needs the pinned toolchain,
+# including VST, and the patched zlib tree: run `make check` at the top
+# of the repository first.
 #
 #   make        translate client.c, which is inflate.c with a main after
 #               it; compute that its inflate is zlib's and that the two
 #               transformations give the function the contracts are
 #               about; check that every contract and the statement are
-#               well formed; and check the axioms of what is computed
+#               well formed; prove that the state is its fields and its
+#               gaps; prove inflateStateCheck, the three reset functions
+#               and inflateInit2_ against their contracts; and check the
+#               axioms
 #   make clean  remove build products
 #
 # The contracts are written over those of the spike named storedblocks,
@@ -31,7 +34,8 @@ FLAGS := -Q ../transfer "" -Q ../forwardjumps "" -Q ../structcopies "" \
          -Q ../inflatestep "" -Q ../needbits "" -Q ../headerbits "" \
          -Q ../lengths "" -Q ../storedcopy "" -Q ../storedblocks "" \
          -Q . "" -Q $(ROOT)/proofs/lib fvzlib.proofs.lib
-FILES := client_clight Whole OutsideSound InitContracts InitClient
+FILES := client_clight Whole OutsideSound InitContracts StateWhole Ptrs \
+         InitResets InitMake InitClient
 
 .PHONY: all clean
 all: client_clight.v Whole.v OutsideSound.v
