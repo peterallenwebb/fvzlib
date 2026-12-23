@@ -2048,14 +2048,19 @@ owner decides.
   it is the owner's.
 - **The contracts of the spikes are taken as read, by the owner's word
   of 2026-12-23:** "Okay, consider all of the contracts read." Of
-  fifty-six that `spikes/` declares, eight had been read, seven are
-  the text of those, three say nothing, and thirty-eight were unread.
+  sixty-three that `spikes/` declares, eight had been read, twelve are
+  the text of those or made from one, five say nothing, and
+  thirty-eight were unread. The count put to the owner was fifty-six:
+  seven were found later that day, none of them among the unread.
   So the rule that work stays in `spikes/` until its contract has been
   read keeps none of it there. The thirty-eight have not been read.
   Nothing has been moved, and what moves is not decided. The owner's
   word does not speak of the hypotheses about bytes, of the statements
   of the two theorems in `proofs/lib`, or of the review of the
-  specification.
+  specification. The owner then asked for a list to review them by,
+  written for a reader who has not seen the project:
+  [docs/reviews/spike-contracts-review-list.md](docs/reviews/spike-contracts-review-list.md).
+  No review by it has been made.
 - **Question 7 is not begun.**
 
 ## Related work

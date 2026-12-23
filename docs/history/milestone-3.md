@@ -1475,3 +1475,53 @@ spikes taken as read.**
   side; and to have the older contract of `inflate` from the newer
   proof. And a next step for question 3 was put: a client of zlib that
   reports what `inflate` wrote.
+
+**2026-12-23, afternoon: a list to review the contracts by, and the
+count of them put right.**
+
+- **The entry above was committed and pushed at the owner's word.** The
+  full check was not run on it: it changed two documents.
+- **The owner asked for a review list of all the contracts that should
+  be checked,** "with enough detail that another AI model with no
+  context knows what to do", and said: "I will report back with its
+  review issues and my own."
+- **It is
+  [docs/reviews/spike-contracts-review-list.md](../reviews/spike-contracts-review-list.md).**
+  - **What it holds.** What the reviewer is asked to do and not to do.
+    How a contract of VST is read. zlib's numbers for modes, answers
+    and flush values, and where each function is in the C. The
+    definitions the contracts stand on. Seven questions to ask of
+    every contract, and an eighth of the assumed ones. The form of a
+    report. And each contract: where it is, whether it is assumed or
+    proven and where, what it is meant to say, and points to look at.
+  - **The points are questions, not findings.** Each came from reading
+    the contract beside the C. None is known to be a fault.
+  - **The order is by what rests on a contract:** the four assumed
+    ones first, then the client's path, then the steps inside init,
+    the older contracts for `inflate`, the error path, those in the
+    specification's words, the other functions of zlib, and the small
+    programs.
+  - **Added without being asked:** the four hypotheses about bytes of
+    `spikes/outsidebytes`, how "does what the model does" is said, and
+    the statement about executions. They are not contracts of VST.
+    They stand where the four assumed contracts stood, and are the
+    part that is assumed now.
+  - **The rule for findings is in it:** anything that looks like a
+    fault in zlib goes to the owner only.
+  - **Every place it names was checked by a script:** that each
+    contract of `spikes/` is in it once, and that each line it names
+    holds what it says.
+- **The count given that morning was short.** It said fifty-six
+  contracts. That counted the ones written with `DECLARE`. There are
+  sixty-three: two more name a function and give it a contract that
+  says nothing, in `spikes/inflateclient`; four restate the assumed
+  contracts in `spikes/outsidebytes`, two word for word and two with
+  the token filled in; and one is made by a tactic in
+  `spikes/onescript`. None of the seven is among the thirty-eight that
+  were unread. So eight were read, twelve are the text of those or
+  made from one, five say nothing, and thirty-eight were unread. The
+  owner's answer was given on the count of fifty-six.
+- **One entry of the list was wrong when first written and was put
+  right before it was given:** it said of `inflateReset` that it sets
+  three fields, and it sets four. The C showed it.
+- **No review by the list has been made.**
