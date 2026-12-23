@@ -1663,7 +1663,10 @@ owner decides.
     before part three of that question starts. (Since then: they were
     put to the owner on 2026-12-22, for a client that calls zlib's own
     init, and the owner said they stand. See the point on the reading
-    below.)
+    below. On 2026-12-23 the owner said that all the contracts of the
+    spikes are to be considered read. They have not been read, and
+    nothing has been moved: see
+    [the history](docs/history/milestone-3.md).)
 - **Question 2 has an answer, found on 2026-12-21.**
   [audit/survey](audit/survey/README.md) gives every function of the
   fourteen source files without a proof to VST's start, and counts
@@ -2043,6 +2046,16 @@ owner decides.
   minutes, and passed. The owner decided on 2026-12-20 that a run
   passing two hours goes back to the owner. It has not been put right:
   it is the owner's.
+- **The contracts of the spikes are taken as read, by the owner's word
+  of 2026-12-23:** "Okay, consider all of the contracts read." Of
+  fifty-six that `spikes/` declares, eight had been read, seven are
+  the text of those, three say nothing, and thirty-eight were unread.
+  So the rule that work stays in `spikes/` until its contract has been
+  read keeps none of it there. The thirty-eight have not been read.
+  Nothing has been moved, and what moves is not decided. The owner's
+  word does not speak of the hypotheses about bytes, of the statements
+  of the two theorems in `proofs/lib`, or of the review of the
+  specification.
 - **Question 7 is not begun.**
 
 ## Related work

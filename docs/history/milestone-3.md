@@ -1411,3 +1411,67 @@ claim's statements without the older hypothesis.**
   - **No one but the author has read any of it.**
 - **For the owner.** Whether the claim for `adler32.c` should take the
   narrower hypothesis, now that it is shown that it can.
+
+**2026-12-23, morning: the owner's return, and the contracts of the
+spikes taken as read.**
+
+- **The five commits of the night were pushed at the owner's word,**
+  "Yes, push". The remote went from `2581760` to `d903478`. The run in
+  continuous integration on it passed, in 139 minutes: past two hours
+  for the third time. Of that, `spikes/initclient` took 26 minutes and
+  `spikes/pieces` 22.
+- **The owner asked what has to be read before work may leave
+  `spikes/`.** By decision 6 of 2026-12-19 the work stays there until
+  its contract has been read. A list was made of every contract that
+  `spikes/` declares for VST. There are fifty-six.
+
+  | | How many | Which |
+  |---|---|---|
+  | Read on 2026-12-22, levels 1 and 2 of the guide | 8 | `memcpy`, `memset`, `zcalloc`, `zcfree`, `inflateInit2_`, `inflate` with two shares, `inflateEnd`, `main`, in `spikes/initclient` and `spikes/storedcopy` |
+  | The same text as one read | 7 | The four assumed ones again, in `spikes/outsidecall`, `spikes/outsidealloc` and `spikes/outsidereport`. Compared by a script |
+  | Unread, about zlib's functions | 24 | Level 3 of the guide: `inflateStateCheck` with two shares and the three reset functions. The nine contracts from `spikes/inflatestep` to `spikes/storedblocks`, eight for `inflate` and one for `inflateStateCheck` with one share. The two of the error path. The four in the specification's words. `inflate_fast`, `inflate_table`, `syncsearch` twice, and `main` of the first client |
+  | Unread, about small programs of ours | 14 | In `spikes/outsidecall`, `spikes/outsidealloc`, `spikes/outsidereport`, `spikes/jumpsproven`, `spikes/copiesproven`, `spikes/transfer` and `spikes/termination` |
+  | Say nothing | 3 | In `spikes/forwardjumps` and `spikes/structcopies`, there so that VST's tactic has a contract to start from |
+
+  - **The list as it was given to the owner said that twelve had been
+    read.** That counted the four of level 3 twice, as read and as
+    unread. Eight is right: the question of 2026-12-22 asked about
+    levels 1 and 2. The thirty-eight unread were listed rightly, each
+    by name and place.
+- **Two contracts were then said to the owner in plain words,** at the
+  owner's asking: the one for `memset`, which had been read, and
+  `inflateStateCheck` with two shares, which had not.
+- **The owner's decision.**
+
+  | What the owner had before them | The owner's answer, and what it means |
+  |---|---|
+  | The list above, and the two contracts in plain words | "Okay, consider all of the contracts read." The thirty-eight are taken as read, by the owner's word. The rule of decision 6 no longer keeps the work of any spike in `spikes/`. That the answer covers every contract of the list, those of the small programs among them, is the writer's reading of it |
+
+  - **They have not been read.** Of the thirty-eight, one was said to
+    the owner in plain words. The files of the spikes still say of
+    their contracts that no one has read them, and that is still so.
+  - **What that leaves open.** Rocq checks each proof against its
+    contract. Nothing checks that a contract says what was meant. If
+    one does not, what is proven of the function is something else
+    than is believed, and nothing in the build would show it. This
+    was not put to the owner with the answer, and the owner did not
+    speak of it.
+  - **What it does not cover, by the writer's reading.** The four
+    hypotheses about bytes of `spikes/outsidebytes`, which are not
+    contracts of VST and stand where the four assumed ones stood. The
+    statements of the theorems for jumps and for structure copies: the
+    first is owed by the end of the project, by the owner's words of
+    2026-12-22, and the milestone's seventh criterion is as it was.
+    The review of the specification, which is due before the
+    specification of the streaming model is fixed.
+  - **Nothing was moved.** What leaves `spikes/`, and what is retired
+    there, is not decided.
+- **Also said that morning, and not decided.** That the full check and
+  the run in continuous integration take too long, which the owner
+  agreed. Nearly all of it is one chain of thirteen spikes that wait on
+  each other, each compiled again on every run. Four remedies were put:
+  to build a spike again only when what it reads has changed; to split
+  the run over two machines; to compile the files of a spike side by
+  side; and to have the older contract of `inflate` from the newer
+  proof. And a next step for question 3 was put: a client of zlib that
+  reports what `inflate` wrote.
