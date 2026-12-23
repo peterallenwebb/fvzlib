@@ -60,7 +60,7 @@ function as clightgen gives it.
   are in the list of contracts it is proven against, and are not
   axioms.
 - **Axioms.** The six of `audit/allowed-axioms.txt`, and no other.
-  `AxiomAudit.v` prints them. (Since then: the audit has 80 results,
+  `AxiomAudit.v` prints them. (Since then: the audit has 81 results,
   and those about executions rest on the five further axioms too.)
 
 **Eight wrong versions of the contracts, each tried against the
@@ -137,13 +137,18 @@ the token is, under four hypotheses.
   [spikes/outsidealloc](../outsidealloc/README.md), for a small program
   with the same two contracts. It is not shown for this program's own
   specification, and nothing is shown for `memcpy` or `memset`.
+  (Since then, on 2026-12-23: shown for this program's own
+  specification and for all four functions, with a model that keeps
+  the size of each block. The hypothesis then follows from four about
+  the bytes of memory. See
+  [spikes/outsidebytes](../outsidebytes/README.md).)
 - **Of the other outside functions it asks nothing:** `adler32`,
   `crc32`, `inflate_table`, `inflate_fixed` and `inflate_fast` have a
   contract that can never be used.
 
 **Axioms.** The six of `audit/allowed-axioms.txt` and the five of
 `audit/execution-axioms.txt`, and no other. `AxiomAudit.v` prints them
-for 80 results.
+for 81 results.
 
 **What is trusted and is no hypothesis.** That clightgen's translation
 of `client.c` is what the C means. CompCert's semantics of Clight. The
@@ -213,7 +218,8 @@ Said to the owner on 2026-12-22, in the guide and after.
 | `MainProof.v` | `main`, proven |
 | `WholeProg.v` | The whole program verified in VST |
 | `CarriedInit.v` | The statement about executions |
-| `AxiomAudit.v` | 80 results with what each rests on |
+| `OldContract.v` | The older contract of `inflate` is a case of the one proven here |
+| `AxiomAudit.v` | 81 results with what each rests on |
 | [../storedcopy/Memcpy.v](../storedcopy/Memcpy.v) | The assumed contract for `memcpy`, as it has been since 2026-12-21. Lines 24 to 35 |
 | [../storedblocks/Blocks.v](../storedblocks/Blocks.v) | What a stream of stored blocks is. Lines 25 to 56 |
 
@@ -541,7 +547,11 @@ top.
 - **Thirteen files are copies** of those of `spikes/pieces` with one
   change. The contract of that spike is a case of the one proven here,
   with one share for both and the mode `TYPE`; it is not derived from
-  it, and both proofs are checked.
+  it, and both proofs are checked. (Since then, on 2026-12-23: that
+  it is a case is proven, `old_from_new` in `OldContract.v`. The
+  other way round was tried and fails, as it should. The older proof
+  is not replaced by this: it is for a list of contracts in which
+  `inflateStateCheck` has one share.)
 - **It makes the full check longer:** this spike takes 17 minutes on
   the laptop, where the drafts took a quarter of a minute.
 - **One client, one path through each function:** a raw stream, zlib's

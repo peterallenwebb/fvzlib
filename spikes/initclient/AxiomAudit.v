@@ -17,6 +17,7 @@
 
 Require Whole InitContracts InitClient StateWhole Ptrs InitResets InitMake.
 Require HState HCaseType HCaseTypedo HCaseStored HCaseCopy HCaseCheck HCleanup HBlocksInv HBlocksPlace0 HBlocksPlace1 HBlocksPlace2 HBlocksPlace3 HBlocksPlace4 HCaseHead HBlocksPlaceHead HJoin ClientState EndProof MainProof WholeProg CarriedInit.
+Require OldContract.
 
 (** The client is zlib's [inflate.c], and the two transformations give
     the function the contracts are about. *)
@@ -132,3 +133,5 @@ Print Assumptions CarriedInit.split_starts.
 Print Assumptions CarriedInit.split_never_goes_wrong.
 Print Assumptions CarriedInit.client_never_goes_wrong.
 Print Assumptions CarriedInit.client_behaves_as_split.
+(* OldContract.v *)
+Print Assumptions OldContract.old_from_new.

@@ -11,6 +11,8 @@
 #               inflateInit2_; prove inflate from the mode init leaves,
 #               from pieces; prove inflateEnd and main; verify the whole
 #               program in VST; carry that to the program as written;
+#               show that the older contract of inflate is a case of
+#               the one proven here;
 #               say what each check cost; and check the axioms
 #   make clean  remove build products
 #
@@ -41,7 +43,8 @@ FILES := client_clight Whole OutsideSound InitContracts StateWhole Ptrs \
          HState HCaseType HCaseTypedo HCaseStored HCaseCopy HCaseCheck \
          HCleanup HBlocksInv HBlocksPlace0 HBlocksPlace1 HBlocksPlace2 \
          HBlocksPlace3 HBlocksPlace4 HCaseHead HBlocksPlaceHead HJoin \
-         ClientState EndProof MainProof WholeProg CarriedInit
+         ClientState EndProof MainProof WholeProg CarriedInit \
+         OldContract
 
 .PHONY: all clean
 all: client_clight.v Whole.v OutsideSound.v

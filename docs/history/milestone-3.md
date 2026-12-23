@@ -1171,3 +1171,71 @@ never goes wrong.**
     pieces. No older spike was touched.
   - **Whether the first client stays,** and whether "does not get
     stuck" is the statement wanted: both open as before.
+
+**2026-12-23, in the small hours: the outside functions, assumed of
+bytes alone.**
+
+- **The full check passed on the whole client, and it was committed and
+  not pushed.**
+- **Then a piece of work that was not put to the owner.** The leave was
+  to make the most progress that could be made, and to list the
+  decisions. This was chosen as the least clear thing left in what the
+  client's statement assumes: its hypothesis about four outside
+  functions is in VST's words, the claim about bytes was owed for
+  `memcpy`, and for `memcpy` and `memset` nothing had been shown.
+  [spikes/outsidebytes](../../spikes/outsidebytes/README.md) has the
+  account.
+- **The owner's decision of 2026-12-22 stands: the hypothesis is
+  kept.** `client_never_goes_wrong` is as it was. The new statement is
+  beside it.
+- **What is proven.**
+  - **Four models meet the four contracts, in any program.** `memcpy`
+    loads and stores bytes where the ranges do not overlap. `memset`
+    stores a byte. `zcalloc` and `zcfree` keep the size of a block in
+    the eight bytes before it.
+  - **For this client the hypothesis in VST's words follows from four
+    in CompCert's words,** `outside_from_bytes`, and so
+    `client_never_goes_wrong_bytes`.
+  - **The four can hold.** A relation with CompCert's ten properties
+    does what each model does, and one choice of what all outside
+    functions do meets every hypothesis about them.
+- **The allocator's model of 2026-12-22 could not be said of bytes.**
+  Its `zcfree` frees as many bytes as the token says, and the token is
+  no part of memory. This was not seen then. The model here is
+  CompCert's own `malloc` and `free`. The old one stays, for the small
+  program.
+- **Two models were cut down during the work,** because the hypothesis
+  would have asked more than is so. `memcpy` first spoke of ranges that
+  overlap, and C says nothing of those. `zcalloc` first spoke of a
+  product that does not fit in 32 bits, and the contract does not allow
+  such a call.
+- **Thirteen wrong versions fail.** Eight were run again after a first
+  failure of no weight, and one after it had seemed to pass: the change
+  had been made in a file that was not compiled again.
+- **What it rests on.** The six allowed axioms and the five about
+  executions, and no other.
+- **Limits.**
+  - **The four are still hypotheses.** Nothing shows that the C library
+    does what the models do.
+  - **With no bytes to copy or to set, the contracts allow pointers that
+    own no memory,** so the models have a result there. C asks for
+    valid pointers even then. This is about the contracts.
+  - **One token,** the model's.
+  - **The reach hypothesis stays.** It cannot be had from the four as
+    they stand. A hypothesis about bytes says nothing of a call for
+    which the model has no result, and the proof about reach does not
+    know what VST's proof knows.
+  - **No one but the author has read the models or the statement.**
+- **Beside it, one lemma about the client's `inflate`.** The older
+  contract, of `spikes/storedblocks`, follows from the one proven for
+  the client: `old_from_new`, in `spikes/initclient`. The other way
+  round fails, as it should. It is a fact for the owner's decision on
+  the thirteen copied files. No older proof was touched.
+- **For the owner.**
+  - **Whether this pays what was owed for `memcpy`.**
+  - **Whether the contracts for `memcpy` and `memset` should ask for at
+    least one byte.** The proofs' calls were not checked against that.
+  - **Whether the new spike stays,** being work the owner did not ask
+    for. It is one commit and touches no older proof.
+  - **Whether to join the proof about reach with VST's,** which would
+    take the reach hypothesis away for this client. Not begun.

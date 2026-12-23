@@ -32,6 +32,11 @@ spikes/inflateclient/OutsideSound.v
 spikes/initclient/OutsideSound.v
 spikes/outsidealloc/OutsideSound.v
 
+# Copies, made by the spike's Makefile, of files in spikes/outsidealloc
+spikes/outsidebytes/Rebuilt.v
+spikes/outsidebytes/Ghost.v
+spikes/outsidebytes/AfterCall.v
+
 # A copy, made by the spike's Makefile, of the file in spikes/inflateclient
 spikes/initclient/Whole.v
 

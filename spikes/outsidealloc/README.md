@@ -144,6 +144,13 @@ Said to the owner on 2026-12-22.
 
 ## Limits
 
+- **Since then, on 2026-12-23:** the model here cannot be said of the
+  bytes of memory alone. How many bytes its `zcfree` frees is what the
+  token says, and the token is no part of memory. A model that keeps
+  the size before the block, as CompCert's `malloc` does, meets the
+  contracts in any program, and `memset` and `memcpy` are done too:
+  see [spikes/outsidebytes](../outsidebytes/README.md). The limits
+  below are as they were written.
 - **A model, not the C library.** It shows that the contracts can be
   met. It does not show that `malloc` and `free` meet them, nor that
   zlib's `zcalloc` and `zcfree` do.

@@ -144,7 +144,9 @@ As of 2026-12-19.
   them. The whole of that client is proven since, against the contracts
   as the owner read them: with `inflate.c` as zlib compiles it, the
   program never goes wrong, under four hypotheses, one of which is that
-  four outside functions meet their contracts. An earlier
+  four outside functions meet their contracts. That hypothesis is had
+  since from four about the bytes of memory, one for each function,
+  which stand beside it. An earlier
   spike of 2026-12-22 found how a contract that is assumed, as the one
   for `memcpy` is, can be carried to a statement about executions: as a
   hypothesis of that statement, which the owner decided to keep.
@@ -1934,6 +1936,40 @@ owner decides.
     the laptop.
   - **Whether part three of question 3 is answered by it is the
     owner's to say.**
+- **The older contract of `inflate` is a case of the one proven for
+  this client: proven,** `old_from_new` in
+  [spikes/initclient](spikes/initclient/README.md). The older proof
+  is not replaced by it. It is a fact for the owner's decision on the
+  thirteen copied files.
+- **The client's four outside functions are assumed of bytes alone:
+  proven the same night, and not put to the owner beforehand.**
+  [spikes/outsidebytes](spikes/outsidebytes/README.md) has the
+  account.
+  - **`client_never_goes_wrong_bytes`:** the client never goes wrong
+    under the two hypotheses about external calls, the reach
+    hypothesis, and four hypotheses in CompCert's words: that
+    CompCert's relation for `memcpy`, for `memset`, for `zcalloc` and
+    for `zcfree` does what a model does with the bytes of memory.
+  - **It stands beside `client_never_goes_wrong`,** which is as it
+    was. The owner decided on 2026-12-22 to keep the hypothesis in
+    VST's words, and that is not changed.
+  - **It is the claim about bytes that was owed for `memcpy`,** made
+    for all four. Whether it pays what was owed is the owner's to
+    say.
+  - **The model of the two memory functions had to change.** The one
+    of 2026-12-22 freed as many bytes as the token says, and that
+    cannot be said of bytes. The one here keeps the size before the
+    block, and is CompCert's own `malloc` and `free`.
+  - **The hypotheses can hold.** For each model a relation with all
+    ten properties that CompCert assumes of an outside function does
+    what the model does, and one choice of what all outside functions
+    do meets every hypothesis about them.
+  - **Thirteen wrong versions fail.**
+  - **They are still hypotheses.** Nothing shows that the C library
+    does what the models do. And with no bytes to copy or to set, the
+    contracts allow pointers that own no memory, so the models have a
+    result there, where C asks for valid pointers.
+  - **The reach hypothesis stays,** and is still accepted by no one.
 - **The run in continuous integration on the push of 2026-12-22 took
   134 minutes, and passed.** The run on the push after it took 123.5
   minutes, and passed. The owner decided on 2026-12-20 that a run
@@ -2094,3 +2130,4 @@ Small experiments that inform the decisions above.
 | A client of `inflate`, carried to executions | Run. See [spikes/inflateclient/README.md](spikes/inflateclient/README.md). | A first pass at part three of question 3 of Milestone 3, with a client and a contract the owner has not chosen or read. `client.c` is `inflate.c` with a `main` after it that makes a stream and a state by hand and calls `inflate` once on one stored block of two bytes. Its `inflate` is, term for term, the function clightgen gives for `inflate.c`, and the removal of jumps and the split of copies turn it into the function the stored-block contract is proven for: both computed. The whole program so transformed is verified in VST: `inflate` by the proof of `spikes/pieces` as it is, `main` by a new proof, and the other nineteen functions of `inflate.c` by a contract that can never be used, so that VST's statement says the program never calls them. From there the theorem of `spikes/outsidecall` and the two theorems of `proofs/lib` give `client_never_goes_wrong`: the program as written never goes wrong, under the two hypotheses about external calls, the hypothesis that outside functions meet their contracts, which is where `memcpy` is assumed, and the hypothesis that no outside function makes a block larger than a pointer can reach. VST did not end in 50 minutes on a variable of the 7176 bytes of zlib's state, so the state is held as its bytes with nine fields carved out. Eight wrong versions of the client fail. The statement is that the program does not get stuck: what `inflate` wrote is not in it. One client, one stream, the state made by hand, one file and not a linked program. |
 | A client that lets zlib make its state, carried to executions | Run. See [spikes/initclient/README.md](spikes/initclient/README.md). | The reading before part three of question 3 of Milestone 3, which the owner decided on 2026-12-20 would come first. When the owner read it nothing was proven. `client.c` is `inflate.c` with a `main` after it that leaves the stream's memory functions null, calls `inflateInit2` for a raw stream, `inflate` on one stored block of two bytes, and `inflateEnd`. The drafts are contracts for `inflateInit2_`, the three reset functions it calls, `inflate` and `inflateEnd`, to be proven, and for `memset`, `zcalloc` and `zcfree`, to be assumed as the one for `memcpy` is. The contract for `inflate` is the proven one of `spikes/storedblocks` made wider in two ways, since that one asks for a mode that zlib's init does not leave and for one share over the stream and the state; so the proof of `inflate` has to be made again. Rocq checks that each statement is well formed, and computes that the client's `inflate` is zlib's and that the two transformations apply. The owner was given the drafts with a reading guide on 2026-12-22 and said they stand. Since then the init side is proven against the contracts as the owner read them: that a block of 7176 bytes is the 37 fields of the state and three gaps; `inflateStateCheck` with two shares; the three reset functions; and `inflateInit2_` for both outcomes, a state or no memory. Eight wrong versions of the contracts fail. Then the rest: `inflate` from `HEAD` or `TYPE` with two shares, from thirteen pieces copied from `spikes/pieces` and two new lemmas; `inflateEnd`; `main`; the whole program in VST; and `client_never_goes_wrong`, that the client as clightgen gives it never goes wrong, for any token, under four hypotheses. Nine more wrong versions fail. The statement says the program does not get stuck and no more, and four contracts of outside functions are assumed in it. The owner has not seen it proven. |
 | Memory from an outside function, and whether its contract can be met | Run. See [spikes/outsidealloc/README.md](spikes/outsidealloc/README.md). | Done before any proof of part three of question 3 of Milestone 3, because its answer could have changed the drafted contracts. `alloc.c` gets a block through a function pointer in a structure from `zcalloc`, sets it to zero with `memset`, and gives it back to `zcfree`; all three are outside functions with the contracts drafted in `spikes/initclient`, word for word. `main` is proven, the whole program is verified in VST for any token, and `alloc_program_never_goes_wrong` says it never goes wrong under the three hypotheses of `spikes/outsidecall`. Then a model: `zcalloc` answers null or makes a block as CompCert's `Mem.alloc` does, `zcfree` frees it as `Mem.free` does, and the token is what is left of the block's share. `model_zcalloc_meets` and `model_zcfree_meets` say the model meets the two contracts in the way the hypothesis asks, by a proof in the lowest layer of VST. Four wrong versions of the model fail. So the hypothesis is not about nothing for these two functions. It is a model and not the C library, nothing is shown for `memset` or `memcpy`, and the hypothesis itself stays a hypothesis. The spike also corrects the record: the hypothesis does not ask that an outside call changes no permission. |
+| The client's outside functions, assumed of bytes alone | Run. See [spikes/outsidebytes/README.md](spikes/outsidebytes/README.md). | Done in the night of 2026-12-22 to 23 while the owner was away, and not put to the owner beforehand. The client of `spikes/initclient` never goes wrong under a hypothesis in VST's words that `memcpy`, `memset`, `zcalloc` and `zcfree` meet their contracts. Here that hypothesis follows from four in CompCert's words, one for each function: CompCert's relation for the function does what a model does with the bytes of memory. `client_never_goes_wrong_bytes` is the client's statement with them. The model of `memcpy` loads and stores bytes where the ranges do not overlap, the model of `memset` stores a byte, and the model of `zcalloc` and `zcfree` is CompCert's own `malloc` and `free`, which keep the size of a block in the eight bytes before it: the model of `spikes/outsidealloc` could not be said of bytes. Each model meets its contract in any program. For each there is a relation with all ten properties that CompCert assumes of an outside function that does what the model does, and one choice of what all outside functions do meets every hypothesis about them, so the hypotheses do not ask the impossible. Thirteen wrong versions fail. The four are still hypotheses: nothing shows that the C library does what the models do. The hypothesis in VST's words, which the owner decided to keep, is as it was, and so is the reach hypothesis. |

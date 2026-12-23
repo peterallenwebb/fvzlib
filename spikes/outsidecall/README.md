@@ -100,7 +100,9 @@ not in the installed library. It was not tried. It is the price named
 by this spike, and it is not known how large it is. (Since then: it was
 done for a model of zlib's two memory functions, on 2026-12-22, in
 about 640 lines: see [spikes/outsidealloc](../outsidealloc/README.md).
-It is not done for `memcpy`.)
+It is not done for `memcpy`. And since: it was done for `memcpy` and
+`memset` on 2026-12-23, in about 860 lines: see
+[spikes/outsidebytes](../outsidebytes/README.md).)
 
 ## Three ways to go on, for the owner
 
