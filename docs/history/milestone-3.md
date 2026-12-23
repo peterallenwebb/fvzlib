@@ -1571,6 +1571,30 @@ with it.**
   proof was changed. Eight decisions are put to the owner at the end
   of the list. `proofs/lib` and `client.c` were not touched, though
   one issue is about each.
+- **Five of the eight decisions were tried outside the tree,** so that
+  the owner can see what each would take. The trials are in
+  `build/scratch/q33`, which is not kept in the repository, and nothing
+  of them is in the record but this. Each was compiled against the
+  spikes as the full check of the corrections left them.
+  - **`inflateInit2_` can keep the four fields on -4,** with three
+    lines more in its proof. A wrong version fails.
+  - **The contract on the client's path can ask that the data are
+    bytes** with no proof done again: the stricter contract follows
+    from the one there is.
+  - **All eight older contracts can keep what the buffers hold.** Six
+    proofs are word for word, two take a line more. A wrong version
+    of one fails.
+  - **The client can set `next_in` and `avail_in` before init,** with
+    three lines of the proof of `main` changed.
+  - **The contract of `inflate_fast` can ask the mode `LEN` and a
+    `start` equal to the room,** with no proof done again. What a
+    larger `start` needs was not tried.
+  - **In each case where a contract was made to say more of what it
+    gives back, the contract there is follows from it,** so nothing that uses the older one
+    would change.
+  - **The other three were not tried:** the allocator, for which no
+    way was found to say what is wanted; what `main` says of its two
+    answers; and the comment in `proofs/lib`.
 - **A mistake of the list's author that the review found:** the list
   said four contracts are assumed. Five are: the one for `report`, of
   a small program, was listed as assumed and not counted.

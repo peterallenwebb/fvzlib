@@ -1785,7 +1785,12 @@ live block. With bytes, on an allocator that is CompCert's model
 exactly. Neither is shown of a real allocator, and the texts no longer
 read as if one were.
 
-**For the owner to decide.** None of these is begun.
+**For the owner to decide.** None of these is begun in the tree. Five
+were tried outside it, in `build/scratch/q33`, which is not kept in the
+repository: 2, 3, 5, 6 and 7. Each trial was compiled against the spikes as
+the full check of the corrections left them. What a trial shows is that
+the change can be made and what it takes, and no more: nothing of it is
+in the record, and no one has read the contracts it wrote.
 
 1. **The allocator.** Whether the token should be tied to a live block
    from its start, and how the statement from bytes is to be described,
@@ -1794,18 +1799,49 @@ read as if one were.
 2. **Whether the contract of `inflateInit2_` should keep four fields
    when it answers -4.** It means four more variables and the proofs
    of `inflateInit2_` and of `main` again. B2-1.
+   - **Tried: it can.** With the four fields named before the call and
+     given back the same after -4, the spike's proof of `inflateInit2_`
+     goes through with three lines more, in about a minute. The
+     contract as it is follows from the new one, by VST's
+     `funspec_sub`. A version that says `state` is null after -4 fails.
 3. **Whether `stored_blocks` should ask for bytes.** Many proofs take
    it apart. B3-1.
+   - **Tried another way: the contract asks it, and `stored_blocks` is
+     left alone.** The contract on the client's path with one more
+     thing asked, that each number of the data is from 0 to 255,
+     follows from the contract as it is, and no proof is done again.
+     The client's one block meets it. The review's block, with
+     4294967368 for a byte, is in order by `stored_blocks` and does not
+     meet it.
 4. **Whether `main` should say more than "1 or -4".** A VST contract
    has no way to say that memory could be had. B5-1.
 5. **Whether the older contracts should keep what the buffers hold.**
    Eight contracts in six spikes, each to be proven again. All are
    older than B3, which is the one on the client's path. D2-1 to D7-1,
    E1-1, G1-2.
+   - **Tried: all eight can.** Each was given one more variable for
+     what the output holds, and two of them one for the input as well.
+     For six the spike's proof goes through word for word. For two,
+     `inflate_lengths_spec` and `inflate_bad_lengths_spec`, it takes
+     one line more: they have twenty-two variables already, the most
+     VST's notation takes, so two of them were made one pair. Each
+     contract as it is follows from the new one. A version of
+     `inflate_stored_spec` that says the first byte of the output is 0
+     afterwards fails.
 6. **Whether the contract of `inflate_fast` should ask what the C asks
    at its entry.** G1-1.
+   - **Tried in part: two of the things the C asks.** The contract
+     with the mode asked to be `LEN`, which is 16200, and `start` asked
+     to be the room in the output, follows from the contract as it is,
+     and no proof is done again. That the output has bytes before it,
+     which a larger `start` needs, was not tried.
 7. **Whether the client should set `next_in` and `avail_in` before
    init,** as `zlib.h` asks. It changes the program that is proven.
    K-3.
+   - **Tried: it can.** In a copy of `spikes/initclient` the two
+     assignments were moved above the call, and the file clightgen
+     makes was made again. Three lines of the proof of `main` change.
+     The seven files that rest on the client compile, the statement
+     about executions among them, and no contract changes.
 8. **Whether the comment in `proofs/lib/TickLogic.v` should say
    "writable" for "whole".** K-6.
