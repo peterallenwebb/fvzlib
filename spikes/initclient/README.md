@@ -1,0 +1,377 @@
+# Spike: contracts for a client that lets zlib make its state
+
+Drafted on 2026-12-22 on the project's first target, x86-64 Linux, in
+the toolchain container, with Rocq 9.2.0, CompCert 3.18 and VST 2.17.
+Exploratory. Not part of `make check`. `make full` checks that the
+statements are well formed.
+
+This is the reading that comes before part three of question 3 of
+[Milestone 3](../../docs/design/milestone-3.md). The owner decided on
+2026-12-20 that the contract part three carries through, and the
+assumed contract for `memcpy`, are put to the owner with a guide before
+part three starts. A [first pass](../inflateclient/README.md) was made
+out of that order earlier the same day. The owner then asked whether a
+client that calls `inflateInit` would not be more realistic, and asked
+for these drafts.
+
+**Nothing here is proven.** Rocq has checked that each statement is
+well formed. A statement that is well formed can still be wrong, or
+impossible to prove. The proofs are the check, and none is begun.
+
+## The owner's answer
+
+**"They stand."** Said on 2026-12-22, when the drafts and this guide
+had been put to the owner with the question: once levels 1 and 2 below
+are read, do the contracts stand as drafted, or what should change?
+
+- **What it settles.** The contracts are the ones to prove. With them
+  stand the choices made in them, which the guide had listed as the
+  owner's: zlib's own memory functions, assumed; the token as a
+  parameter of the statement; `inflateEnd` in; and a state after init
+  whose 23 values are said and whose other bytes are not. That reading
+  of the answer is the writer's.
+- **What it does not settle.** Whether the first client stays once this
+  one closes. Whether "does not get stuck" is the statement wanted. The
+  owner did not say how much was read.
+- **The guide below is as the owner had it,** but for the places of the
+  files, one line on what is computed, and the last three sections.
+
+## The files
+
+| File | What it holds |
+|---|---|
+| `client.c` | The client. 32 lines |
+| `InitContracts.v` | The contracts. 630 lines, most of them lists of fields |
+| `InitClient.v` | The contract for `main`, the list of all contracts, and the statement to be proven |
+| `AxiomAudit.v` | What the six computed facts rest on |
+| [../storedcopy/Memcpy.v](../storedcopy/Memcpy.v) | The assumed contract for `memcpy`, as it has been since 2026-12-21. Lines 24 to 35 |
+| [../storedblocks/Blocks.v](../storedblocks/Blocks.v) | What a stream of stored blocks is. Lines 25 to 56 |
+
+When the owner read them they were in `build/scratch`, which git does
+not keep. They were put here after the answer, unchanged but for one
+line of a comment.
+
+## The client
+
+```c
+strm.zalloc = Z_NULL;
+strm.zfree = Z_NULL;
+strm.opaque = Z_NULL;
+ret = inflateInit2(&strm, -15);
+if (ret != Z_OK)
+    return ret;
+strm.next_in = in;      /* 1, 2, 0, 253, 255, 72, 105 */
+strm.avail_in = 7;
+strm.next_out = out;    /* room for 2 bytes */
+strm.avail_out = 2;
+ret = inflate(&strm, Z_FINISH);
+inflateEnd(&strm);
+return ret;
+```
+
+- **It calls `inflateInit2` with -15, and not `inflateInit`.** The
+  contract proven for `inflate` is for a raw stream. `inflateInit` asks
+  for a zlib header and a check value at the end, and no contract here
+  covers those.
+- **It leaves the memory functions null,** as most users of zlib do.
+  zlib then uses its own, `zcalloc` and `zcfree`. In this one-file
+  program they are outside functions.
+- **It is one file,** `inflate.c` with a `main` after it, as before.
+- **Built by gcc with zlib's other files, it returns 1.** Run once.
+
+## What to read, and how closely
+
+The statement to be proven is that the client never goes wrong. A
+mistake in a contract that is *proven* cannot make that statement
+false: the proof would fail, or the contract would say less than was
+meant. A mistake in a contract that is *assumed* can. So the reading
+has three levels.
+
+| Level | What | Why |
+|---|---|---|
+| 1. Closely | The four assumed contracts: `memcpy`, `memset`, `zcalloc`, `zcfree`. And the statement | They are what the statement rests on and no proof checks |
+| 2. With care | `inflateInit2_`, `inflate`, `inflateEnd`, and `state_made` | They are what the project would say these functions do. A proof checks them against the code, and cannot check that they say what was meant |
+| 3. At a glance | `inflateStateCheck`, `inflateResetKeep`, `inflateReset`, `inflateReset2` | Steps inside the proof of `inflateInit2_`. Each is a list of fields set, one line for one assignment in the C |
+
+About 300 lines for levels 1 and 2, of which half are lists of fields.
+
+## How a contract is written
+
+| Written | Means |
+|---|---|
+| `WITH a, b` | For every choice of `a` and `b` |
+| `PRE [ types ]` ... `POST [ type ]` | What holds before the call, and after |
+| `PROP (...)` | Facts about numbers and lists |
+| `PARAMS (...)` | The arguments |
+| `GLOBALS (gv)` | `gv x` is where the program's global `x` is |
+| `SEP (a; b; c)` | The memory the caller hands over, or gets back, in pieces that do not overlap. What is not listed, the function does not touch |
+| `field_at sh t [StructField f] v p` | Field `f` of the structure at `p` holds `v` |
+| `field_at_ ...` | The field is there and may hold anything, or nothing yet |
+| `data_at sh t v p` | The same for a whole value, such as an array |
+| `memory_block sh n p` | `n` bytes at `p`, contents not said |
+| `sh`, `readable_share`, `writable_share` | How much the caller owns of the memory: enough to read, or to write |
+| `Ews` | The share VST gives to memory that is not on the stack |
+| `func_ptr' any_alloc p` | `p` is a function. `any_alloc` says nothing of what it does, so it cannot be called through this |
+| `cstring sh s p` | A C string at `p`, with a 0 after it |
+| `EX x` | There is some `x` |
+| `!! P && Q` | The fact `P`, and the memory `Q` |
+| `emp` | No memory |
+
+## Level 1: what is assumed
+
+### `memcpy` (not new)
+
+`n` bytes that can be read at `q`, and `n` that can be written at `p`.
+Afterwards the bytes at `p` are those at `q`, and the answer is `p`.
+
+- **To ask:** is this what `memcpy` does, where the two do not overlap?
+- **It asks more than `memcpy` needs:** the length fits in 32 bits, and
+  the source bytes are defined.
+
+### `memset` (new)
+
+`InitContracts.v`, line 131. `n` bytes that can be
+written at `p`. Afterwards each holds the byte `c`, and the answer is
+`p`.
+
+- **Why it is needed.** `inflateInit2_` sets the whole state to zero
+  with it.
+- **It asks more than `memset` needs:** the length fits in 32 bits, and
+  `c` is from 0 to 255.
+
+### `zcalloc` and `zcfree` (new)
+
+`InitContracts.v`, lines 143 to 183.
+
+- **`zcalloc`** answers null, or a block of `items * size` bytes that
+  can be written and is aligned for any type. Its contents are not
+  said. The product has to fit in 32 bits; here it is 1 times 7176.
+- **`zcfree`** takes a block back. The block is gone afterwards.
+- **The token.** `token p n` stands for: `p` is a block of `n` bytes
+  that `zcalloc` gave and that has not been given back. Only `zcalloc`
+  makes one, and `zcfree` takes it. So a block cannot be given back
+  twice, nor a pointer that `zcalloc` did not give.
+- **Nothing is said of what a token is.** The statement holds whatever
+  it is.
+- **To ask:** is this what `malloc` and `free` do? In zlib's `zutil.c`,
+  `zcalloc` is `malloc(items * size)` and `zcfree` is `free(ptr)`.
+- **What it does not allow:** `zcfree` of null, which `free` allows.
+  zlib does not do it on this path.
+
+### The statement
+
+`InitClient.v`, line 71.
+
+```
+forall token,
+  more_permission_same_call -> inline_calls_deterministic ->
+  outside_functions_meet split_prog ->
+  outside_calls_within_reach ->
+  never_goes_wrong client_clight.prog
+```
+
+It is the statement of the first pass, for the new client, with the
+token added. The four hypotheses are those of
+[spikes/inflateclient](../inflateclient/README.md), and
+the table there says what each is.
+
+- **The third is where the four contracts are assumed.** For the first
+  pass it asked something of `memcpy` alone. Now it asks it of four
+  functions.
+- **It still says only that the program does not get stuck.** It does
+  not say that `main` returns 1, nor that the two bytes are written.
+- **To ask:** is this the statement wanted for part three?
+
+## Level 2: what would be proven
+
+### The state, all of it
+
+`InitContracts.v`, lines 28 to 124.
+
+`inflateInit2_` makes the state and `inflateEnd` gives it back, so
+their contracts have to speak of all 7176 bytes, and not only of the
+fields they touch.
+
+- **`state_rest named`** is every field of the state that is not in the
+  list `named`, each holding anything, and three gaps of four bytes
+  that the compiler leaves. That the fields are those 37, and the gaps
+  those three, is computed.
+- **`state_made strm w state`** is the state as `inflateInit2_` leaves
+  it. 24 fields are named, 23 with the value the C gives them and
+  `length` with none; the rest is `state_rest`.
+- **To ask:** read the 23 values against `inflateInit2_`,
+  `inflateReset2`, `inflateReset` and `inflateResetKeep` in
+  `inflate.c`, lines 100 to 220. The mode is 16180, which is `HEAD`.
+- **It does not say that the rest is zero,** though `memset` made it
+  so. The proof for stored blocks does not need it. A proof about the
+  tables of codes will: that is the finding of
+  [spikes/writtenentries](../writtenentries/README.md).
+
+### `inflateInit2_`
+
+`InitContracts.v`, line 466.
+
+- **The caller gives** a stream whose two memory functions are null;
+  `-w` for a `w` from 8 to 15; a version string that begins with the
+  character 1; and the size of a stream.
+- **It gets** 0 and a state, or -4, `Z_MEM_ERROR`, and none.
+- **With 0:** the stream points at a state that is `state_made`, the
+  stream's counts are 0, and the caller holds the token.
+- **With -4:** the stream's other fields are as they were.
+- **Either way** the stream's memory functions are now zlib's own, and
+  its message and `opaque` are null.
+- **It asks less than `zlib.h` does.** `zlib.h` says `next_in`,
+  `avail_in` and `opaque` must be set by the caller. On this path the
+  code reads none of them, and writes `opaque`. The contract does not
+  ask for them.
+- **The two version strings.** The function compares the first
+  character of the caller's string with that of its own, the global
+  `___stringlit_1`. The contract asks for both strings. In the client
+  they are one string, and the caller owns enough of it to hand it over
+  twice.
+- **What is not covered:** a caller's own memory functions; a stream
+  with a zlib or gzip header; a wrong version or size; a null stream.
+
+### `inflate`
+
+`InitContracts.v`, line 568. It is the contract of
+[spikes/storedblocks](../storedblocks/README.md), which is
+proven, changed in two ways. **Both changes mean the proof of `inflate`
+has to be made again.**
+
+- **The mode may be `HEAD` or `TYPE`.** The proven contract asks for
+  `TYPE`, and the first client set it by hand. `inflateInit2_` leaves
+  `HEAD`. So the proven contract cannot be used after zlib's own init.
+  For a raw stream `inflate` goes from `HEAD` to where it goes from
+  `TYPE`, in one more round of its loop.
+- **Two shares.** The contracts so far hold the stream and the state
+  with one share. Here the stream is a variable of `main` and the state
+  comes from `zcalloc`, and VST gives those different shares.
+- **The rest is as it was.** Before: any number of stored blocks, room
+  for all the data, no bits held, no window, `flush` is `Z_FINISH`.
+  After: the whole stream is read, the data of all blocks is in the
+  output, the mode is `DONE`, and the answer is 1.
+- **To ask:** [Blocks.v](../storedblocks/Blocks.v), lines
+  25 to 56, says what a stream of stored blocks is. Is that what
+  RFC 1951 says, but for a block of no bytes, which it leaves out?
+- **What a stream is here is the contract's own wording.** Nothing
+  relates it to the project's specification.
+
+### `inflateEnd`
+
+`InitContracts.v`, line 519.
+
+- **Before:** the stream is in order, its function to free is zlib's
+  own, the state has no window, and the caller holds the whole state
+  and its token.
+- **After:** the answer is 0, the stream's pointer to the state is
+  null, and the state and its token are gone.
+- **What is not covered:** a state with a window. `inflate` makes none
+  on the stored-block path with `Z_FINISH`.
+
+### `main`
+
+`InitClient.v`, line 44. It returns 1, or -4 when no
+memory could be had. Nothing is said of what is left in memory, so it
+does not show that nothing leaks.
+
+## Level 3: the steps inside init
+
+`InitContracts.v`, lines 185 to 443.
+
+| Contract | In one sentence |
+|---|---|
+| `inflateStateCheck` | The proven one, with two shares. A stream in order gets 0 |
+| `inflateResetKeep` | For a raw stream: sets the stream's counts and 14 fields of the state |
+| `inflateReset` | For a raw stream whose window size is not changed: 4 more fields, then the one above |
+| `inflateReset2` | Asked for a raw stream, with no window yet: 4 more fields, then the one above |
+
+Each is long because it lists every field once before and once after.
+A field with `field_at_` before and a value after is one the function
+sets.
+
+## What drafting found
+
+- **The proven contract for `inflate` does not fit zlib's own init.**
+  It asks for mode `TYPE` and init leaves `HEAD`. The first client hid
+  this by setting the mode by hand.
+- **The proven contracts tie the stream and the state to one share.**
+  That holds only when both are variables of one function, as in the
+  first client.
+- **The transformations apply to the new client as they did to the
+  first.** Its `inflate` is zlib's, term for term, and the removal of
+  jumps and the split of copies give the function the contracts are
+  about. Computed.
+
+## What was checked, and what was not
+
+- **Checked by Rocq:** that every statement is well formed; that the
+  state has those 37 fields and those three gaps; that the new client's
+  `inflate` is zlib's; and that the two transformations give
+  `split_prog` for it. All but the first are computed, and
+  `AxiomAudit.v` prints what they rest on.
+- **Checked by running:** the client, built by gcc, returns 1.
+- **Checked by reading, by the one who wrote them:** each contract
+  against the C, line by line.
+- **Not checked:** that any contract can be proven. That the pieces of
+  `state_made` add up to the state: the fields and gaps are computed,
+  and the lemma that joins them is not written. That the hypothesis
+  about outside functions can be met for some token.
+
+## What the proofs would take, riskiest first
+
+1. **`inflate` again, from `HEAD` and with two shares.** The proof by
+   pieces of [spikes/pieces](../pieces/README.md) has one
+   invariant with five places. It needs a sixth. This is the least
+   clear step.
+2. **`inflateInit2_`,** where VST meets the 7176 bytes again: `memset`
+   gives them as bytes, and 24 fields are carved out.
+3. **The three reset functions and `inflateEnd`.**
+4. **`main`, the whole program, and the statement.**
+
+## What was put to the owner
+
+The seven points as the guide had them. The owner's answer is at the
+top.
+
+1. **The reading itself:** levels 1 and 2 above.
+2. **Whose memory functions.** The drafts are for zlib's own, assumed.
+   The other way is a client that brings its own, which could be
+   proven and is less like real use.
+3. **The token.** It is a parameter of the statement. VST has one of
+   its own for `malloc`, which is declared with no definition and would
+   be an axiom here. The list of allowed axioms is not changed by these
+   drafts.
+4. **How much `state_made` says.** It gives the 23 values init sets. It
+   does not say that the rest is zero.
+5. **Whether `inflateEnd` is in.** Without it there are two contracts
+   fewer, `inflateEnd` and `zcfree`, and the client leaks its state.
+6. **Whether the first client stays** once this one closes. It is
+   smaller and is proven. Its contract for `inflate` is the one this
+   draft replaces. **Open.**
+7. **"Does not get stuck",** as before: whether that is the statement
+   wanted. **Open.**
+
+## Limits
+
+- **Nothing is proven.** Not one contract, and not the statement.
+- **No wrong version was tried.** There is no proof for one to fail.
+- **One client, one path through each function:** a raw stream, zlib's
+  own memory functions, no window, stored blocks only.
+- **Four contracts are assumed,** where the first pass assumed one.
+- **The statement would say that the program does not get stuck,** and
+  no more.
+- **One file, not a linked program.** `zcalloc` and `zcfree` are
+  outside functions here, and are zlib's own code in `zutil.c`.
+- **One target and one configuration.** The three gaps in the state are
+  those of this target.
+
+## Building
+
+```
+make -C spikes/initclient
+```
+
+It needs the pinned toolchain, including VST, and the patched zlib
+tree. It builds `proofs/lib` and `spikes/storedblocks` first, and what
+they depend on. Its own files take about a quarter of a minute.

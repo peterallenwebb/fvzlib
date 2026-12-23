@@ -132,9 +132,13 @@ As of 2026-12-19.
   has not read the statement of either, takes the first
   as correct for now, and owes the reading by the end of the project.
   One small client of `inflate` was then taken through both, on
-  2026-12-22, in a first pass at the third part that the owner has not
-  seen: the program, with `inflate.c` as zlib compiles it, never goes
-  wrong, for one stored block and under four hypotheses. An earlier
+  2026-12-22, in a first pass at the third part, made before the
+  reading the owner had asked for: the program, with `inflate.c` as
+  zlib compiles it, never goes wrong, for one stored block and under
+  four hypotheses. The owner then asked for a client that calls zlib's
+  own init. Its contracts were drafted and put to the owner with a
+  guide the same day, and the owner said they stand. None of them is
+  proven. An earlier
   spike of 2026-12-22 found how a contract that is assumed, as the one
   for `memcpy` is, can be carried to a statement about executions: as a
   hypothesis of that statement, which the owner decided to keep.
@@ -1648,7 +1652,10 @@ owner decides.
     at under 2.4 GB.
   - **The work stays in `spikes/`.** The owner reads the contract that
     question 3 carries through, and the assumed contract for `memcpy`,
-    before part three of that question starts.
+    before part three of that question starts. (Since then: they were
+    put to the owner on 2026-12-22, for a client that calls zlib's own
+    init, and the owner said they stand. See the point on the reading
+    below.)
 - **Question 2 has an answer, found on 2026-12-21.**
   [audit/survey](audit/survey/README.md) gives every function of the
   fourteen source files without a proof to VST's start, and counts
@@ -1815,8 +1822,36 @@ owner decides.
   - **Eight wrong versions of the client fail.**
   - **It says the program does not get stuck.** What `inflate` wrote is
     in VST's postcondition and not in the statement about executions.
-  - **Whether this client will do, and whether that statement is the
-    one wanted, are the owner's.**
+  - **The owner had it pushed with the rest,** and asked whether a
+    client that calls `inflateInit` would not be more realistic: see the
+    next point. Whether this client stays beside that one, and whether
+    "does not get stuck" is the statement wanted, are the owner's.
+- **The contracts for a client that lets zlib make its state were
+  drafted and put to the owner, on 2026-12-22, and the owner said:
+  "They stand." Nothing of it is proven.**
+  [spikes/initclient](spikes/initclient/README.md) has the drafts and
+  the reading guide. It is the reading the owner decided on 2026-12-20
+  would come before part three.
+  - **The client** leaves the stream's memory functions null, calls
+    `inflateInit2` for a raw stream, then `inflate` on the same stored
+    block, then `inflateEnd`.
+  - **Four contracts would be assumed,** where the first pass assumed
+    one: `memcpy`, `memset`, and zlib's own `zcalloc` and `zcfree`,
+    which are outside functions in a one-file program.
+  - **Seven would be proven:** `inflateStateCheck`, `inflateResetKeep`,
+    `inflateReset`, `inflateReset2`, `inflateInit2_`, `inflate` and
+    `inflateEnd`. And `main`.
+  - **The proven contract for `inflate` does not fit zlib's own init.**
+    It asks for the mode `TYPE`, and init leaves `HEAD`. It also holds
+    the stream and the state with one share. The first client hid both
+    by making the state by hand. So the proof of `inflate` has to be
+    made again, against a contract that is wider in those two ways.
+  - **Checked:** that each statement is well formed, that the client's
+    `inflate` is zlib's, and that the two transformations apply to it.
+    The client, built by gcc, returns 1.
+  - **Not checked:** that any of the contracts can be proven.
+  - **Open:** whether the first client stays, and whether "does not get
+    stuck" is the statement wanted.
 - **Question 7 is not begun.**
 
 ## Related work
@@ -1885,8 +1920,10 @@ None blocks Milestone 2. Milestone 3, adopted on 2026-12-19, takes up 2,
    `inflate.c` a small client was made on 2026-12-22, to see whether
    the path to executions closes:
    [spikes/inflateclient](spikes/inflateclient/README.md). It makes the
-   state by hand and does not call `inflateInit`. Whether it will do is
-   not decided.
+   state by hand and does not call `inflateInit`. The owner asked on
+   2026-12-22 for one that does, and its contracts are drafted and not
+   proven: [spikes/initclient](spikes/initclient/README.md). Whether the
+   first stays beside it is not decided.
 4. **Repository layout and CI.** The layout under
    [What is in the repository](#what-is-in-the-repository) is in use and
    has not been declared final. Continuous integration is
@@ -1967,3 +2004,4 @@ Small experiments that inform the decisions above.
 | The split of structure copies, proven | Run. See [spikes/copiesproven/README.md](spikes/copiesproven/README.md). | Part two of question 3 of Milestone 3, but for one half. The theorem is in `proofs/lib` and is ledger entry T0004: if a program with the copies of some functions split never goes wrong, and every memory it reaches is within the reach of a pointer, the program as written never goes wrong, and whatever it does the other does. It is for copies with a variable of the function on one side, which all eighteen of zlib's are. The premise about memory was not foreseen: the address of a field wraps round at 2^64 and a copy of the whole does not, and without the premise the theorem is false. It can be had from a computed check and a new hypothesis about outside functions, which the owner has not accepted. Here a small program of ours with the three kinds of copy zlib has is verified in VST with its copies split, and shown by the theorem never to go wrong as written. The split that is proven computes, for `inflate`, `inflateBack` and `inflate_table`, the functions the earlier spikes use, and both transformations apply in turn to the whole of `inflate.c`. Nineteen wrong versions fail. No program with `inflate` in it has been taken through the theorem, whether zlib only copies entries that were written is not looked at here, and the owner has not read the statement. |
 | Whether zlib copies only table entries that were written | Run. See [spikes/writtenentries/README.md](spikes/writtenentries/README.md). | The other half of part two of question 3 of Milestone 3. A test and not a proof, and nothing in it is Rocq. The decoder, with each of its eighteen copies of a table entry written field by field as the split writes it, is run in CompCert's interpreter, which stops where a value never written is stored. On 31 valid streams and 607 damaged ones, each decoded by `inflate` and by `inflateBack`, fed whole and a byte at a time, it did not stop, and every result was that of the same program built by gcc. `inflateInit2_` sets the whole state of `inflate` to zero, so `inflate` cannot copy a field never written whatever `inflate_table` wrote; `inflateBackInit_` does not, and there the entries copied must be ones `inflate_table` wrote. With the tables of `inflate` made undefined again after init, the same streams pass. Of six damaged decoders five are caught, and the sixth leaves nothing unwritten. `make full` repeats the stricter run on 31 valid streams and 207 damaged. No finding came. That zlib copies only entries that were written is proven for no input. |
 | A client of `inflate`, carried to executions | Run. See [spikes/inflateclient/README.md](spikes/inflateclient/README.md). | A first pass at part three of question 3 of Milestone 3, with a client and a contract the owner has not chosen or read. `client.c` is `inflate.c` with a `main` after it that makes a stream and a state by hand and calls `inflate` once on one stored block of two bytes. Its `inflate` is, term for term, the function clightgen gives for `inflate.c`, and the removal of jumps and the split of copies turn it into the function the stored-block contract is proven for: both computed. The whole program so transformed is verified in VST: `inflate` by the proof of `spikes/pieces` as it is, `main` by a new proof, and the other nineteen functions of `inflate.c` by a contract that can never be used, so that VST's statement says the program never calls them. From there the theorem of `spikes/outsidecall` and the two theorems of `proofs/lib` give `client_never_goes_wrong`: the program as written never goes wrong, under the two hypotheses about external calls, the hypothesis that outside functions meet their contracts, which is where `memcpy` is assumed, and the hypothesis that no outside function makes a block larger than a pointer can reach. VST did not end in 50 minutes on a variable of the 7176 bytes of zlib's state, so the state is held as its bytes with nine fields carved out. Eight wrong versions of the client fail. The statement is that the program does not get stuck: what `inflate` wrote is not in it. One client, one stream, the state made by hand, one file and not a linked program. |
+| Contracts for a client that lets zlib make its state | Drafted. See [spikes/initclient/README.md](spikes/initclient/README.md). | The reading before part three of question 3 of Milestone 3, which the owner decided on 2026-12-20 would come first. Nothing is proven. `client.c` is `inflate.c` with a `main` after it that leaves the stream's memory functions null, calls `inflateInit2` for a raw stream, `inflate` on one stored block of two bytes, and `inflateEnd`. The drafts are contracts for `inflateInit2_`, the three reset functions it calls, `inflate` and `inflateEnd`, to be proven, and for `memset`, `zcalloc` and `zcfree`, to be assumed as the one for `memcpy` is. The contract for `inflate` is the proven one of `spikes/storedblocks` made wider in two ways, since that one asks for a mode that zlib's init does not leave and for one share over the stream and the state; so the proof of `inflate` has to be made again. Rocq checks that each statement is well formed, and computes that the client's `inflate` is zlib's and that the two transformations apply. The owner was given the drafts with a reading guide on 2026-12-22 and said they stand. Whether any can be proven is not known. |

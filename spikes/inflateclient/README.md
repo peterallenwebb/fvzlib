@@ -10,6 +10,16 @@ neither the client nor the contract, and has read neither.** It was
 begun as a look at the least clear step, in scratch, while the owner
 was away, and the look went the whole way.
 
+(Since then: the owner had it pushed with the rest, and asked whether a
+client that calls `inflateInit` would not be more realistic. The
+contracts for one were drafted and put to the owner the same day, and
+the owner said they stand: see
+[spikes/initclient](../initclient/README.md). Drafting them found that
+the contract used here for `inflate` does not fit zlib's own init. It
+asks for the mode `TYPE`, and init leaves `HEAD`; and it holds the
+stream and the state with one share, which a state from an allocator
+does not have.)
+
 **It was done out of the order the owner had set.** On 2026-12-20 the
 owner decided that before part three starts, the contract it carries
 through and the contract assumed for `memcpy` are put to the owner with

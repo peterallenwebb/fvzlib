@@ -875,3 +875,81 @@ Later still, the same day.
   statement wanted; and the reading of the contract, of the contract
   for `memcpy`, and of the statement.
 - **Question 7 is not begun.**
+
+**2026-12-22, evening: the reading before part three, for a client that
+calls zlib's own init.**
+
+- **The owner came back and had all three commits pushed.** The split
+  theorem, the test of written entries and the first pass at part three
+  had been committed and not pushed, as the owner had said. Asked
+  whether to push all three, or to drop the first pass and push two:
+  "Push all three". So the first pass stays in the repository. The run
+  in continuous integration on that push had not ended when this was
+  written.
+- **The owner asked for another client.** "Regarding the client,
+  wouldn't one that calls inflateInit be more realistic?" The answer
+  given was yes, with what it would take, and a proposal to draft the
+  contracts and a reading guide before any proof, which is the order
+  the owner had set on 2026-12-20. "Yes, draft them".
+- **The drafts are in
+  [spikes/initclient](../../spikes/initclient/README.md), and nothing
+  in them is proven.** A client, eleven contracts, the statement, and
+  the guide.
+  - **The client** leaves the stream's memory functions null, calls
+    `inflateInit2` with -15, `inflate` with `Z_FINISH` on the stored
+    block of the first pass, and `inflateEnd`. It calls `inflateInit2`
+    and not `inflateInit` because the contract proven for `inflate` is
+    for a raw stream.
+  - **Assumed:** `memset`, `zcalloc` and `zcfree`, with `memcpy` as
+    before. `zcalloc` and `zcfree` are zlib's own, in `zutil.c`, and
+    are outside functions in a one-file program. A block that `zcalloc`
+    gives comes with a token, which only `zcfree` takes. What a token
+    is, is a parameter of the statement.
+  - **To be proven:** `inflateStateCheck`, `inflateResetKeep`,
+    `inflateReset`, `inflateReset2`, `inflateInit2_`, `inflate`,
+    `inflateEnd` and `main`. Each for one path: a raw stream, zlib's
+    own memory functions, no window.
+  - **The statement** is that of the first pass for the new client,
+    for any token.
+- **Drafting found two things about what is already proven.**
+  - **The proven contract for `inflate` does not fit zlib's own init.**
+    It asks for the mode `TYPE`. `inflateResetKeep` leaves `HEAD`. The
+    first client set `TYPE` by hand, and so did not show it. For a raw
+    stream `inflate` goes from `HEAD` to where it goes from `TYPE`, in
+    one more round of its loop.
+  - **The proven contracts hold the stream and the state with one
+    share.** That fits two variables of one function, which the first
+    client had. A stream that is a variable and a state from an
+    allocator have different shares in VST.
+  - **So the proof of `inflate` has to be made again,** against a
+    contract wider in those two ways, and that of `inflateStateCheck`
+    for the second.
+- **What was checked.** Rocq: that each statement is well formed; that
+  the state has 37 fields and three gaps of four bytes; that the new
+  client's `inflate` is zlib's, term for term; and that the two
+  transformations give for it the function the contracts are about. By
+  running: the client, built by gcc with zlib's other files, returns 1.
+  By reading, by the writer: each contract against the C.
+- **What was not.** That any contract can be proven. That the pieces of
+  the state as init leaves it add up to the whole. That the hypothesis
+  about outside functions can be met for some token. No wrong version
+  was tried: there is no proof for one to fail.
+- **The contract for init asks less than `zlib.h` does.** `zlib.h` says
+  the caller must set `next_in`, `avail_in` and `opaque` before. On
+  this path the code reads none of the three.
+- **The owner's answer.** The drafts and the guide were put to the
+  owner with the choices made in them listed as the owner's.
+
+  | What was asked | The owner's answer, and what it means |
+  |---|---|
+  | Once levels 1 and 2 of the guide are read, do the contracts stand as drafted, or what should change | "They stand". The contracts are the ones to prove. With them stand the choices made in them: zlib's own memory functions, assumed; the token as a parameter; `inflateEnd` in; a state after init whose 23 values are said and whose other bytes are not. That those choices are covered is the writer's reading of the answer. The owner did not say how much was read |
+
+- **Still open:** whether the first client stays once this one closes,
+  and whether "does not get stuck" is the statement wanted.
+- **The drafts were put in the repository after the answer,** from
+  scratch, unchanged but for one line of a comment.
+- **No proof is begun.** The order proposed is the least clear step
+  first: `inflate` again from `HEAD` and with two shares; then
+  `inflateInit2_`, where VST meets the 7176 bytes of the state again;
+  then the reset functions and `inflateEnd`; then `main`, the whole
+  program and the statement. Question 7 is not begun.
