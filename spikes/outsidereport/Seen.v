@@ -37,8 +37,8 @@ From compcert Require Import Smallstep Behaviors.
 From fvzlib.proofs.lib Require Import Executions Soundness.
 Require Import VST.sepcomp.extspec.
 Require Import VST.floyd.extcall_lemmas.
-Require Import report_clight Contracts Assumed OutsideSound Declared ReachSound
-  ExtNames Carried.
+Require Import report_clight Contracts Assumed ExtNames Carried.
+From fvzlib.proofs.lib Require Import OutsideSound Declared ReachSound.
 
 Definition byte_eventval (mv : memval) : eventval :=
   match mv with

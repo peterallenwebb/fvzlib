@@ -21,8 +21,8 @@ Require Import VST.floyd.extcall_lemmas.
 Require Import compcert.common.Events.
 From compcert Require Import Smallstep.
 From fvzlib.proofs.lib Require Import Executions Soundness.
-Require Import report_clight Contracts Assumed OutsideSound ReachSound ExtSpec
-  ArrayLoaded.
+Require Import report_clight Contracts Assumed ExtSpec ArrayLoaded.
+From fvzlib.proofs.lib Require Import OutsideSound ReachSound.
 
 Lemma report_starts : exists m, Genv.init_mem prog = Some m.
 Proof.

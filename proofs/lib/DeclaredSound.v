@@ -2,7 +2,8 @@
       only of what the program declares
 
     [Soundness.inline_calls_deterministic] says that every call VST's
-    semantics runs as a step has one result.  [InlineDet.v] shows that
+    semantics runs as a step has one result.
+    [spikes/outsidebytes/InlineDet.v] shows that
     this says of every function outside the program, by whatever name
     CompCert does not know as a builtin, that a call of it has one
     result.  That is not so of a function whose answer depends on the
@@ -32,7 +33,7 @@ Require Import VST.veric.juicy_extspec VST.veric.juicy_mem VST.veric.compspecs
 Require VST.veric.NullExtension VST.veric.Clight_core VST.veric.semax.
 Require Import VST.msl.msl_standard.
 From fvzlib.proofs.lib Require Import Executions Soundness.
-Require Import OutsideSound Declared.
+From fvzlib.proofs.lib Require Import OutsideSound Declared.
 Import ListNotations.
 Import VST.veric.compcert_rmaps.R.
 

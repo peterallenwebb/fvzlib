@@ -10,7 +10,8 @@
     under one fixed name. *)
 
 From fvzlib.proofs.lib Require Soundness GuardSound ClightDeterminate
-  JumpsSound Reach CopiesSound.
+  JumpsSound Reach CopiesSound OutsideSound Declared DeclaredSound
+  ReachSound.
 From fvzlib.proofs.adler32_client Require Client Guarded.
 
 (** The general theorems, which are about any program.  All but the
@@ -25,6 +26,17 @@ Print Assumptions Reach.reachable_within_reach.
 Print Assumptions CopiesSound.copies_split.
 Print Assumptions CopiesSound.copies_split_behaviour.
 Print Assumptions CopiesSound.copies_split_checked.
+
+(** The theorems about outside functions, moved here from the spikes on
+    2026-12-24.  This client calls no outside function and uses none of
+    them. *)
+Print Assumptions OutsideSound.verified_program_with_outside_calls_never_goes_wrong.
+Print Assumptions Declared.tidy_reachable.
+Print Assumptions DeclaredSound.verified_program_never_goes_wrong_declared.
+Print Assumptions DeclaredSound.declared_one_result_of_builtins.
+Print Assumptions ReachSound.verified_within_reach.
+Print Assumptions ReachSound.within_reach_of_sound.
+Print Assumptions ReachSound.declared_reach_of_builtins.
 
 (** The client: each function's contract, the whole program in VST's
     logic, and what follows for executions. *)

@@ -4,6 +4,12 @@ Run on 2026-12-23 on the project's first target, x86-64 Linux, in the
 toolchain container, with Rocq 9.2.0, CompCert 3.18 and VST 2.17.
 Exploratory. Not part of `make check`. It is run by `make full`.
 
+**Changed on 2026-12-24.** `OutsideSound.v`, `Declared.v` and
+`ReachSound.v` are no longer copied here. They are now in
+[`proofs/lib`](../../proofs/lib/README.md), by the owner's word of that
+day. The rest of the spike is as it was, but for the lines that read
+them.
+
 Done on the night of 2026-12-22 to 23, while the owner was away, and
 not put to the owner beforehand. **It is about a small program of ours,
 and not about zlib's client.** A client of zlib that did the same would

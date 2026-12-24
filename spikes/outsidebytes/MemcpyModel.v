@@ -13,7 +13,8 @@ Require Import VST.veric.SequentialClight VST.veric.res_predicates.
 Require Import VST.sepcomp.extspec.
 Require Import VST.msl.age_to.
 Require Import VST.veric.juicy_mem_lemmas VST.veric.Memory.
-Require Import OutsideSound Rebuilt Ghost AfterCall ExtSpec.
+Require Import Rebuilt Ghost AfterCall ExtSpec.
+From fvzlib.proofs.lib Require Import OutsideSound.
 Require Import BytesAt BytesData AfterStore MemBytes SetGet MemsetModel.
 
 Definition memcpy_ef : external_function :=

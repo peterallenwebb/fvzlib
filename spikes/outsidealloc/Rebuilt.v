@@ -20,7 +20,7 @@ Require Import VST.veric.juicy_mem VST.veric.juicy_mem_lemmas.
 Require Import VST.veric.res_predicates VST.veric.shares.
 Require Import VST.veric.age_to_resource_at.
 Require Import VST.msl.age_to.
-Require Import OutsideSound.
+From fvzlib.proofs.lib Require Import OutsideSound.
 
 Require Import VST.veric.juicy_mem_ops VST.veric.juicy_extspec.
 

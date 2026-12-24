@@ -27,12 +27,7 @@ spikes/inflateclient/client_clight.v
 spikes/initclient/client_clight.v
 spikes/outsidealloc/alloc_clight.v
 spikes/outsidereport/report_clight.v
-
-# A copy, made by the spike's Makefile, of the file in spikes/outsidecall
-spikes/inflateclient/OutsideSound.v
-spikes/initclient/OutsideSound.v
-spikes/outsidealloc/OutsideSound.v
-spikes/outsidereport/OutsideSound.v
+spikes/poolclient/prog_clight.v
 
 # Copies, made by the spike's Makefile, of files in spikes/outsidealloc
 spikes/outsidebytes/Rebuilt.v
@@ -46,8 +41,15 @@ spikes/outsidereport/BytesAt.v
 spikes/outsidereport/BytesData.v
 spikes/outsidereport/MemBytes.v
 spikes/outsidereport/SetGet.v
-spikes/outsidereport/Declared.v
-spikes/outsidereport/ReachSound.v
+
+# Made by the Makefile of spikes/poolclient: the pool's two sizes, a copy
+# of the file in spikes/outsidereport, and the directories of the three
+# targets that are not part of `make`
+spikes/poolclient/PoolSize.v
+spikes/poolclient/ArrayLoaded.v
+spikes/poolclient/refused/
+spikes/poolclient/large/
+spikes/poolclient/leak/
 
 # A copy, made by the spike's Makefile, of the file in spikes/inflateclient
 spikes/initclient/Whole.v

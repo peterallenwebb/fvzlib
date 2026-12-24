@@ -15,10 +15,11 @@
     The modules are required and not imported, so each axiom is printed
     under one fixed name. *)
 
-Require Rebuilt Ghost AfterCall ExtSpec ExtNames BytesAt BytesData AfterStore
-  MemBytes SetGet AfterFresh SizedModel MemsetModel MemcpyModel CanHold
-  ModelsSay ClientBytes Declared DeclaredSound ReachSound InlineDet
-  ClientReach MorePerm AdlerDeclared.
+Require Rebuilt Ghost AfterCall ExtSpec ExtNames BytesAt BytesData
+  AfterStore MemBytes SetGet AfterFresh SizedModel MemsetModel MemcpyModel
+  CanHold ModelsSay ClientBytes InlineDet ClientReach MorePerm
+  AdlerDeclared.
+From fvzlib.proofs.lib Require Declared DeclaredSound ReachSound.
 
 (** VST's memory after an outside call, as in the spike on an outside
     allocator, compiled here for this client. *)

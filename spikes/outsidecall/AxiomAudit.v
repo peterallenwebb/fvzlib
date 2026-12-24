@@ -14,7 +14,8 @@
     The modules are required and not imported, so each axiom is printed
     under one fixed name. *)
 
-Require Contracts NoOutside Assumed OutsideSound Carried.
+Require Contracts NoOutside Assumed Carried.
+From fvzlib.proofs.lib Require OutsideSound.
 
 (** The functions of the small program, one at a time. *)
 Print Assumptions Contracts.body_main.

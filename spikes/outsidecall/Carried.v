@@ -21,7 +21,8 @@
 Require Import VST.floyd.proofauto.
 From compcert Require Import Smallstep.
 From fvzlib.proofs.lib Require Import Executions Soundness.
-Require Import outside_clight Contracts Assumed OutsideSound.
+Require Import outside_clight Contracts Assumed.
+From fvzlib.proofs.lib Require Import OutsideSound.
 
 #[local] Existing Instance Assumed.Espec.
 

@@ -1598,3 +1598,184 @@ with it.**
 - **A mistake of the list's author that the review found:** the list
   said four contracts are assumed. Five are: the one for `report`, of
   a small program, was listed as assumed and not counted.
+
+**2026-12-23, evening, to 2026-12-24: the allocator, and a client of
+zlib over one that is part of the program.**
+
+- **The owner took up the first of the review's eight decisions,** the
+  allocator, and asked what `zcalloc` is. It is two lines of `zutil.c`:
+  a call of `malloc`. `zutil.c` was not in the program proven, so
+  `zcalloc` and `zcfree` were outside functions to it.
+- **What was tried outside the tree before anything was built.** None
+  of it is kept in the repository, and nothing of it is in the record
+  but this.
+  - **A program that calls the C library's `malloc` itself cannot be
+    carried to executions with VST as pinned,** except by an axiom of
+    VST's. clightgen makes the two calls builtins of CompCert's. VST
+    stops at such a call and asks its oracle, and its oracle has no
+    place for a contract of a builtin.
+  - **A record of live allocations can be kept beside every execution
+    of the client of `spikes/initclient`,** as a collaborator of the
+    owner's proposed: every call of `zcfree` is then on a live block
+    from its start. A rule of the author's, that a live block can
+    always be freed, was false, and the collaborator proved the right
+    one: it must also be owned.
+  - **That the record is empty when the program ends cannot be had from
+    VST's theorem as pinned.** What it asks at a program's end must
+    hold of every memory.
+  - **A count kept in the outside world's state can be carried,** on a
+    small program: at a last outside call the count is 0.
+  - **A search of other work found one idea not yet tried:** an
+    allocator written in C, verified, and inside the program, as
+    Appel and Naumann did and as "Verifiable C" teaches.
+  - **Through the night that idea was tried** on small programs and
+    then on a draft client of zlib, with three reviews by other models,
+    and a guide was written for the owner.
+- **The owner had the guide and the draft reviewed by the
+  collaborator, and on 2026-12-24 said:** "Take a look at these
+  recommendations from my collaborator, and adopt their recommended
+  decisions as my final decisions. Incorporate their other feedback as
+  you find appropriate." The nine decisions, in the collaborator's
+  words:
+  1. **Which client.** "Build q49 and complete its five proofs."
+  2. **How to supply `malloc` and `free`.** "Use q49's definitions for
+     the CompCert experiment. Retain q44 as the caller-supplied
+     alternative."
+  3. **Whether the contracts stand.** "Accept with the qualifications
+     below."
+  4. **General allocator interface.** "Adopt provisionally. Extend it
+     to support allocator-specific `opaque` values."
+  5. **Preserve four fields on allocation failure.** "Yes. Use
+     `inflateInit2_keep_spec`."
+  6. **No allocation outstanding at `report`.** "Accept as an
+     intermediate theorem. Keep absence of leaks at termination as the
+     objective."
+  7. **Report failure as well.** "Yes. Include the return status and
+     zero output length on allocation failure."
+  8. **Pool sizes.** "Use two 32,768-byte cells for the primary inflate
+     experiment. Keep the larger configuration as a separate test."
+  9. **Where it lives.** "A new spike alongside `spikes/initclient`."
+
+  `q49` and `q44` are scratch directories: the draft in which the
+  program defines `malloc` and `free`, and the one in which the caller
+  puts the pool's functions in the stream.
+- **The fifth settles the second of the review's eight decisions,** for
+  the new contract. The contract of `spikes/initclient` is not
+  changed.
+- **What was built:** [spikes/poolclient](../../spikes/poolclient/README.md).
+  - **The program** is zlib's `inflate.c` and `zutil.c` unchanged, a
+    pool of ours beneath `malloc` and `free`, and a `main` that hands
+    its result to an outside function, `report`.
+  - **The five proofs the draft lacked are made:** `inflateInit2_`,
+    `inflateEnd`, zlib's `zcalloc` and `zcfree`, and `main`. The first
+    four are for any allocator of the interface and do not read the
+    pool's definition.
+  - **The whole program is verified in VST with no hypothesis,** and
+    carried to executions.
+  - **`client_declared`: the client as clightgen gives it never goes
+    wrong.** Nothing is assumed of an allocator. `memcpy`, `memset` and
+    `report` are assumed of the bytes of memory alone, the thirty-six
+    builtins are assumed to have one result and to keep memory within
+    reach, and VST's own hypothesis stays.
+  - **`client_reports_the_output`: at every call of `report`** the
+    answer is 1, CompCert's memory holds the bytes 72 and 105 at the
+    pointer, and the pool's count of blocks out holds 0. It is about
+    the program with its jumps removed and its copies split.
+  - **With a pool too small for zlib's state,** the same proofs give
+    that every call of `report` has the answer -4 and no bytes.
+- **What the collaborator's review found, beside the decisions.**
+  - **A token of the pool does not keep the size that was asked.** The
+    collaborator proved it, and it is in the spike as
+    `repartition_cell`. It is harmless for the pool. It is the reason
+    the proofs of zlib's functions must stay proofs for any allocator.
+  - **`opaque` is tied to nothing in the interface.** A trial with two
+    allocators chosen through `opaque` is asked for before the
+    interface is fixed.
+  - **The program is not ISO C:** it defines `malloc` and `free`, and
+    the pool's cells are read through types other than their own. The
+    spike is taken as a harness for CompCert and is outside what is
+    claimed of ISO C.
+  - **Four results about leaks, each stronger than the last.** The
+    first is shown, the second in VST's logic only, the third and
+    fourth not.
+- **Changed after the owner read the guide, and read by no one:** the
+  contracts of `report` and `main`, to report the failure too, as the
+  seventh decision says.
+- **Not done.** The trial with two allocators, in the record: one was
+  made outside the tree that day, on a small program of ours, and it
+  went through. That every execution
+  that ends calls `report` once after its last call of the allocator;
+  the bytes in the event `report` emits; a pool that gives the state
+  and refuses the window; zlib over the C library's allocator, which
+  stays as `spikes/initclient` and `spikes/outsidebytes` have it.
+
+**2026-12-24, afternoon: question 3 is answered; four files move into
+`proofs/lib`; the spikes leave the check on every push.**
+
+- **The owner's words,** after a report that put the question of
+  whether to go on in the spikes: "Question 3 is answered, and you can
+  promote what later proofs stand on into proofs/lib." "Stop rebuilding
+  the spikes on every push." "With those things done, propose a plan to
+  deal with Question 7."
+- **What had been put to the owner.** That the third criterion has been
+  met since 2026-12-22. That the work since then, on what a client
+  reports and on allocators, is the work of question 5, which the plan
+  puts after the streaming model. That each proof of a zlib function in
+  the spikes is against a contract of ours for one path, and will be
+  made again against the model. That the full check had come to 100
+  minutes on the laptop and near three hours in continuous integration.
+- **Question 3: yes, with limits.** Begun 2026-12-21, of fifteen days
+  set.
+  - **Part one,** the jumps: `jumps_removed`, proven, ledger T0001.
+  - **Part two,** the structure copies: `copies_split`, proven, ledger
+    T0004, with a premise about memory and a hypothesis about outside
+    functions.
+  - **Part three,** a contract carried to the code as clightgen gives
+    it: three clients of `inflate`. The last assumes nothing of an
+    allocator.
+  - **The limits** are in the README under "Where it stands": VST's own
+    hypothesis, the builtins, that only "never goes wrong" is carried
+    to the program as written, `memcpy` and `memset`, one path of two
+    bytes, and that zlib copies only written entries is tested and not
+    proven.
+- **What was moved, and why these.** `spikes/outsidecall/OutsideSound.v`
+  and `spikes/outsidebytes/Declared.v`, `DeclaredSound.v` and
+  `ReachSound.v`, to `proofs/lib` under the same names. They are about
+  any program, they need nothing of a spike, and every statement about
+  executions of a program that calls an outside function is made with
+  them. zlib calls `memcpy` and `memset`.
+  - **No proof in them is changed.** Two import lines and three
+    comments are.
+  - **Four spikes had copies of them,** made by their Makefiles, since a
+    spike's directory could not be put on another's load path. The
+    copies are gone, and thirty-one files of the spikes read
+    `proofs/lib` for them.
+  - **The audit of `proofs/adler32_client` prints what they rest on,**
+    as it does for the other general theorems: 29 results where there
+    were 22, on the same two lists. The claim is not changed, and the
+    check of it passes.
+  - **Their statements are put to the owner in
+    `proofs/lib/README.md`.** The owner has not read them. The seventh
+    criterion asks that, and it is not met for these nor for the
+    theorems for jumps and for copies.
+- **What was not moved.** The lemmas by which a model in bytes is shown
+  to meet a VST contract, some seventeen files; the models of `memcpy`
+  and `memset`; the interface for allocators, which the owner adopted
+  provisionally that morning. Later proofs will need the first two.
+  Their form waits on decisions that are open: whether the hypotheses
+  about bytes are the ones wanted for `memcpy` and `memset`, and
+  whether those contracts ask for at least one byte. This choice is
+  the assistant's, and the owner can have more moved.
+- **The spikes and the check on every push.**
+  - **`make mainline` is new:** everything `make full` runs but the
+    spikes. `make full` is as it was, so what the READMEs of the spikes
+    and the claim say of it stays true.
+  - **`.github/workflows/mainline.yml` is new** and runs it on every
+    push and pull request. `full.yml` now runs once a week, on
+    Saturdays, and when started by hand.
+  - **What is lost.** A change to `proofs/lib` or to a tool can break a
+    spike, and nothing fails until the weekly run, or until `make full`
+    is run by hand. The Makefile and both workflows say so.
+  - **Reuse of unchanged spikes, which had been recommended on
+    2026-12-23, is not built.** The owner asked for the simpler thing.
+

@@ -22,12 +22,12 @@
 # proofs/lib.  Called from the top of the repository, as `make full`
 # does, this is given DEPS_BUILT=1 and builds only its own files.
 #
-# Three files are made here and are not kept in the repository.
+# Two files are made here and are not kept in the repository.
 # client_clight.v is made by clightgen.  Whole.v is a copy of the file
 # of that name in the spike named inflateclient: what it computes there
-# for the first client it computes here for this one.  OutsideSound.v is
-# a copy of the file of that name in the spike named outsidecall, as in
-# inflateclient.
+# for the first client it computes here for this one.  The theorem about
+# outside functions was a copy here too until 2026-12-24.  It is now
+# proofs/lib/OutsideSound.v.
 #
 # This is exploratory and not part of `make check`.
 
@@ -38,7 +38,7 @@ FLAGS := -Q ../transfer "" -Q ../forwardjumps "" -Q ../structcopies "" \
          -Q ../inflatestep "" -Q ../needbits "" -Q ../headerbits "" \
          -Q ../lengths "" -Q ../storedcopy "" -Q ../storedblocks "" \
          -Q ../pieces "" -Q . "" -Q $(ROOT)/proofs/lib fvzlib.proofs.lib
-FILES := client_clight Whole OutsideSound InitContracts StateWhole Ptrs \
+FILES := client_clight Whole InitContracts StateWhole Ptrs \
          InitResets InitMake InitClient \
          HState HCaseType HCaseTypedo HCaseStored HCaseCopy HCaseCheck \
          HCleanup HBlocksInv HBlocksPlace0 HBlocksPlace1 HBlocksPlace2 \
@@ -47,7 +47,7 @@ FILES := client_clight Whole OutsideSound InitContracts StateWhole Ptrs \
          OldContract
 
 .PHONY: all clean
-all: client_clight.v Whole.v OutsideSound.v
+all: client_clight.v Whole.v
 ifndef DEPS_BUILT
 	$(MAKE) -C $(ROOT)/proofs/lib
 	$(MAKE) -C ../pieces
@@ -63,9 +63,5 @@ client_clight.v: client.c $(PATCHED)/inflate.c
 Whole.v: ../inflateclient/Whole.v
 	cp ../inflateclient/Whole.v Whole.v
 
-OutsideSound.v: ../outsidecall/OutsideSound.v
-	cp ../outsidecall/OutsideSound.v OutsideSound.v
-
 clean:
-	rm -f *.vo *.vok *.vos *.glob .*.aux client_clight.v Whole.v \
-	  OutsideSound.v
+	rm -f *.vo *.vok *.vos *.glob .*.aux client_clight.v Whole.v

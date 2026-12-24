@@ -22,6 +22,10 @@ state and prove theorems about any program.
 | `Reach.v` | `within_reach`: no byte of a memory is at the last offset a pointer can hold. And `reachable_within_reach`: it holds of every memory a program reaches, given a computed check and a hypothesis about outside functions. Needs CompCert only. |
 | `Copies.v` | Splits a copy of a structure of the shape of zlib's `code` into loads and stores of its three fields. Computes, and proves nothing. |
 | `CopiesSound.v` | `copies_split`: if a program with its copies split never goes wrong, and its memory is within the reach of a pointer, the program as written never goes wrong, and behaves as the other does. Ledger entry T0004. Needs CompCert only. |
+| `OutsideSound.v` | `verified_program_with_outside_calls_never_goes_wrong`: a program VST has verified, which calls functions from outside it, never goes wrong, if those functions meet the contracts the proof assumed of them. Needs VST's model. |
+| `Declared.v` | `tidy_reachable`: a program with no builtin statement calls only functions it declares. Needs CompCert only. |
+| `DeclaredSound.v` | `verified_program_never_goes_wrong_declared`: the theorem of `OutsideSound.v`, with "one result" asked only of the builtins the program declares. Needs VST's model. |
+| `ReachSound.v` | `verified_within_reach`: every memory a verified program reaches is within the reach of a pointer, with that asked only of the builtins the program declares and of outside calls whose precondition holds. Needs VST's model. |
 
 ## The census
 
@@ -192,6 +196,87 @@ third. They are in `audit/execution-axioms.txt`.
 
 The result is about whole programs. A library has no `main`, so it is used
 through a client: see [proofs/adler32_client](../adler32_client/README.md).
+
+## Functions from outside the program
+
+`Soundness.v` is for a program that calls nothing from outside itself.
+zlib calls `memcpy` and `memset`, and a client hands its results to
+something. Four files are for such programs. They were written in the
+spikes of 2026-12-22 and 23, and were moved here on 2026-12-24 by the
+owner's word, when question 3 of Milestone 3 was answered: later proofs
+stand on them. **The owner has not read their statements.** They are set
+out here to be read.
+
+- **`verified_program_with_outside_calls_never_goes_wrong`,** in
+  `OutsideSound.v`. A whole program that VST has verified, against
+  whatever contracts for the functions from outside, never goes wrong.
+  - **It takes the two hypotheses of `Soundness.v`:**
+    `more_permission_same_call` and `inline_calls_deterministic`.
+  - **It takes one more, `outside_functions_meet`.** Wherever VST's
+    precondition for a call of an outside function holds, CompCert's
+    relation for the function has a result. And every result it has
+    changes permissions only as VST allows, and meets VST's
+    postcondition in every memory VST can build over the bytes it
+    left. This is where an assumed contract shows. It is in VST's
+    words, about VST's model of memory, and whoever uses the theorem
+    has to discharge it or carry it.
+  - **It takes three conditions on the specification of outside
+    functions** that VST's own theorem takes and does not prove of an
+    arbitrary one: `exit_allowed`, `exit_any` and `frame`. And one
+    that a precondition gives its arguments their types: `pre_typed`.
+  - **It asks of `main`** what `Soundness.v` asks.
+- **`tidy_reachable`,** in `Declared.v`. In a program that passes the
+  computed check `no_builtin_statement`, every call a reached state is
+  at is of a function the program declares. It needs no hypothesis.
+- **`verified_program_never_goes_wrong_declared`,** in
+  `DeclaredSound.v`. The first theorem, for a program that passes
+  that check, with `inline_calls_deterministic` taken out. In its
+  place: the functions the program declares whose calls VST runs as a
+  step have one result, `declared_inline_one_result`.
+  `declared_one_result_of_builtins` brings that down to the builtins
+  the program declares, by name: `builtins_one_result`.
+  - **Why it is here.** `inline_calls_deterministic` says more than it
+    seems to. It says that every function outside the program has one
+    result at every call, which is not so of one whose answer depends
+    on the world. See
+    [spikes/outsidebytes](../../spikes/outsidebytes/README.md).
+- **`verified_within_reach`,** in `ReachSound.v`. Every memory such a
+  program reaches is within the reach of a pointer, which is the
+  premise of `copies_split`. `Reach.v` asks that of every outside
+  function at every call. This asks it of the builtins the program
+  declares, `builtins_within_reach` by way of
+  `declared_reach_of_builtins`, and of the other outside functions
+  only at calls whose precondition holds, `pre_reach`.
+  It takes `inline_calls_deterministic` as well.
+  `within_reach_of_sound` is the same without it, for whoever has by
+  another way that the states are safe and tidy, as `DeclaredSound.v`
+  does.
+
+**What these do not give.**
+
+- **`more_permission_same_call` stays in all of them.** It is VST's
+  own, and it cannot be shown to hold: see
+  [spikes/outsidebytes](../../spikes/outsidebytes/README.md).
+- **That the hypotheses about builtins can hold is not shown.**
+- **`outside_functions_meet` is about VST's memory.** To assume a
+  function of the bytes of memory alone takes a model of it and a
+  proof that the contract follows. That work is in the spikes and was
+  not moved: its form waits on what is decided about `memcpy` and
+  `memset`, and about the allocator.
+- **They are about "never goes wrong".** What a program hands to an
+  outside function is said in the spikes, of the program with its
+  jumps removed and its copies split.
+
+No program in `proofs/` uses them yet. The client of `adler32.c` calls
+no outside function. Its audit prints what they rest on, so that `make
+proofs` checks it. The spikes that use them are
+[outsidecall](../../spikes/outsidecall/README.md),
+[outsidealloc](../../spikes/outsidealloc/README.md),
+[inflateclient](../../spikes/inflateclient/README.md),
+[initclient](../../spikes/initclient/README.md),
+[outsidebytes](../../spikes/outsidebytes/README.md),
+[outsidereport](../../spikes/outsidereport/README.md) and
+[poolclient](../../spikes/poolclient/README.md).
 
 ## The ticks
 

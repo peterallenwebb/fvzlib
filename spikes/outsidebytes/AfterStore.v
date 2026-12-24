@@ -12,7 +12,8 @@ Require Import VST.veric.semax.
 Require Import VST.veric.age_to_resource_at.
 Require Import VST.msl.age_to.
 Require Import VST.veric.mapsto_memory_block.
-Require Import OutsideSound Rebuilt Ghost AfterCall BytesAt.
+Require Import Rebuilt Ghost AfterCall BytesAt.
+From fvzlib.proofs.lib Require Import OutsideSound.
 
 (** A range that one part may write: the other part cannot read any of
     it, and the whole memory holds it. *)

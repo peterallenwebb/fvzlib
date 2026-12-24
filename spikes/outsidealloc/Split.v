@@ -22,7 +22,8 @@ Require Import VST.veric.semax.
 Require Import VST.veric.age_to_resource_at.
 Require Import VST.msl.age_to.
 Require Import VST.veric.mapsto_memory_block.
-Require Import OutsideSound Rebuilt Ghost.
+Require Import Rebuilt Ghost.
+From fvzlib.proofs.lib Require Import OutsideSound.
 
 Lemma fmap_identity k (r : resource) :
   identity r -> identity (resource_fmap (approx k) (approx k) r).

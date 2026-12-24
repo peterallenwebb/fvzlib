@@ -4,6 +4,11 @@ Run on 2026-12-22 on the project's first target, x86-64 Linux, in the
 toolchain container, with Rocq 9.2.0, CompCert 3.18 and VST 2.17.
 Exploratory. Not part of `make check`. It is run by `make full`.
 
+**Changed on 2026-12-24.** `OutsideSound.v` is no longer copied here. It
+is now [`proofs/lib/OutsideSound.v`](../../proofs/lib/OutsideSound.v),
+by the owner's word of that day. The rest of the spike is as it was,
+but for the lines that read it.
+
 Done before any proof of part three of question 3 of
 [Milestone 3](../../docs/design/milestone-3.md), at the owner's word,
 because its answer could have changed the contracts the owner had just

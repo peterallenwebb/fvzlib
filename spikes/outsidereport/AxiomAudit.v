@@ -14,8 +14,8 @@
     The modules are required and not imported, so each axiom is printed
     under one fixed name. *)
 
-Require Contracts Assumed Declared ReachSound ArrayLoaded Carried Seen
-  SeenCanHold.
+Require Contracts Assumed ArrayLoaded Carried Seen SeenCanHold.
+From fvzlib.proofs.lib Require Declared ReachSound.
 
 (** The small program in VST's logic. *)
 Print Assumptions Contracts.body_main.

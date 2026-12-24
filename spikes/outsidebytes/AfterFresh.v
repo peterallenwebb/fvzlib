@@ -15,7 +15,8 @@ Require Import VST.veric.semax.
 Require Import VST.veric.age_to_resource_at.
 Require Import VST.msl.age_to.
 Require Import VST.veric.mapsto_memory_block.
-Require Import OutsideSound Rebuilt Ghost AfterCall BytesAt.
+Require Import Rebuilt Ghost AfterCall BytesAt.
+From fvzlib.proofs.lib Require Import OutsideSound.
 
 Lemma rebuilt_after_fresh {Espec : OracleKind} jm0 jm (z : OK_ty) b lo n phi0 phi1 :
   rebuilt jm0 jm z ->

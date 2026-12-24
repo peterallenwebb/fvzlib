@@ -13,7 +13,8 @@
 Require Import VST.floyd.proofauto.
 From compcert Require Import Smallstep.
 From fvzlib.proofs.lib Require Import Executions Soundness.
-Require Import alloc_clight Contracts Assumed OutsideSound.
+Require Import alloc_clight Contracts Assumed.
+From fvzlib.proofs.lib Require Import OutsideSound.
 
 Lemma alloc_starts : exists m, Genv.init_mem prog = Some m.
 Proof.

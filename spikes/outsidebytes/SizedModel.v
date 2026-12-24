@@ -20,7 +20,8 @@ Require Import VST.veric.SequentialClight VST.veric.res_predicates.
 Require Import VST.sepcomp.extspec.
 Require Import VST.msl.age_to.
 Require Import VST.veric.juicy_mem_lemmas VST.veric.Memory.
-Require Import OutsideSound Rebuilt Ghost AfterCall ExtSpec BytesAt AfterFresh.
+Require Import Rebuilt Ghost AfterCall ExtSpec BytesAt AfterFresh.
+From fvzlib.proofs.lib Require Import OutsideSound.
 Require Import SetGet.
 
 Definition zcalloc_ef : external_function :=

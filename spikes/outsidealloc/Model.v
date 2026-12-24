@@ -33,7 +33,8 @@ Require Import VST.veric.SequentialClight VST.veric.res_predicates.
 Require Import VST.sepcomp.extspec.
 Require Import VST.msl.age_to.
 Require Import VST.veric.juicy_mem_lemmas VST.veric.Memory.
-Require Import alloc_clight Contracts Assumed OutsideSound Rebuilt Ghost Split.
+Require Import alloc_clight Contracts Assumed Rebuilt Ghost Split.
+From fvzlib.proofs.lib Require Import OutsideSound.
 
 Definition zcalloc_ef : external_function :=
   EF_external "zcalloc"

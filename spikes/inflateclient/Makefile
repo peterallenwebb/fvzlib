@@ -15,12 +15,10 @@
 # top of the repository, as `make full` does, this is given DEPS_BUILT=1
 # and builds only its own files.
 #
-# Two files are made here and are not kept in the repository.
-# client_clight.v is made by clightgen.  OutsideSound.v is a copy of the
-# file of that name in the spike named outsidecall: the theorem there is
-# about any program, and that spike's directory cannot be put on the
-# load path beside the others, since two of them have a file of one
-# name.
+# client_clight.v is made here by clightgen, and is not kept in the
+# repository.  The theorem about outside functions was a copy here of a
+# file of the spike named outsidecall until 2026-12-24.  It is now
+# proofs/lib/OutsideSound.v.
 #
 # This is exploratory and not part of `make check`.
 
@@ -33,10 +31,10 @@ FLAGS := -Q ../transfer "" -Q ../forwardjumps "" -Q ../structcopies "" \
          -Q ../badlengths "" -Q ../pieces "" -Q . "" \
          -Q $(ROOT)/proofs/lib fvzlib.proofs.lib
 FILES := client_clight Whole Client StateMem ClientMain ClientWhole \
-         OutsideSound Carried
+         Carried
 
 .PHONY: all clean
-all: client_clight.v OutsideSound.v
+all: client_clight.v
 ifndef DEPS_BUILT
 	$(MAKE) -C $(ROOT)/proofs/lib
 	$(MAKE) -C ../pieces
@@ -49,8 +47,5 @@ client_clight.v: client.c $(PATCHED)/inflate.c
 	clightgen -normalize -I $(PATCHED) $(ZLIB_DEFINES) client.c \
 	  -o client_clight.v
 
-OutsideSound.v: ../outsidecall/OutsideSound.v
-	cp ../outsidecall/OutsideSound.v OutsideSound.v
-
 clean:
-	rm -f *.vo *.vok *.vos *.glob .*.aux client_clight.v OutsideSound.v
+	rm -f *.vo *.vok *.vos *.glob .*.aux client_clight.v

@@ -1,12 +1,14 @@
 # Analyses and transformations over Clight syntax trees, shared by the
-# proofs.  Needs the pinned toolchain.  Only TickLogic and Soundness need VST.
+# proofs.  Needs the pinned toolchain.  TickLogic, Soundness, OutsideSound,
+# DeclaredSound and ReachSound need VST; the others need CompCert only.
 #
 #   make        compile
 #   make clean  remove build products
 
 FILES := Census Guard Ticks TickLogic Executions TickStatements TickBound \
          Soundness GuardSound ClightDeterminate Jumps JumpsSound \
-         Reach Copies CopiesSound
+         Reach Copies CopiesSound OutsideSound Declared DeclaredSound \
+         ReachSound
 
 .PHONY: all clean
 all:

@@ -30,9 +30,10 @@ From compcert Require Import Smallstep Behaviors Globalenvs.
 Require Import Contracts.
 Require Import inflate_clight.
 Require client_clight Whole.
-Require Import InitContracts InitClient WholeProg OutsideSound ExtNames ExtSpec.
-Require Import SizedModel MemsetModel MemcpyModel CanHold ClientBytes Declared
-  DeclaredSound ReachSound.
+Require Import InitContracts InitClient WholeProg ExtNames ExtSpec.
+From fvzlib.proofs.lib Require Import OutsideSound.
+Require Import SizedModel MemsetModel MemcpyModel CanHold ClientBytes.
+From fvzlib.proofs.lib Require Import Declared DeclaredSound ReachSound.
 From fvzlib.proofs.lib Require Import Executions Soundness.
 From fvzlib.proofs.lib Require Jumps JumpsSound Copies CopiesSound Reach.
 Require Import CarriedInit.

@@ -21,7 +21,7 @@
 
 ROOT  := ../..
 FLAGS := -Q . "" -Q $(ROOT)/proofs/lib fvzlib.proofs.lib
-FILES := outside_clight Contracts NoOutside Null Assumed OutsideSound Carried
+FILES := outside_clight Contracts NoOutside Null Assumed Carried
 
 .PHONY: all clean
 all: outside_clight.v

@@ -215,6 +215,16 @@ took about fifteen minutes on a 16-core machine and will take longer on a
 smaller one. See [The build environment](#the-build-environment-a-container)
 and [docs/moving-to-linux.md](docs/moving-to-linux.md).
 
+**The spikes are not built on every push.** From 2026-12-24, by the
+owner's decision, `make mainline` runs everything `make full` runs but
+the spikes, and continuous integration runs that on every push. It runs
+`make full` once a week, and when started by hand. The times above are
+old: on 2026-12-24 `make full` took about 100 minutes on the 16-processor
+machine and from 137 to 172 minutes in continuous integration. A change
+to a spike, or to a file a spike reads, such as one of `proofs/lib`, is
+to be given `make full` by hand: on a push nothing else builds the
+spikes for a week.
+
 `make full` refuses to pass anywhere but x86-64 Linux, the project's first
 target. Without a container, `tools/bootstrap.sh` installs the toolchain
 into an opam switch on the machine itself, and on a machine that is not the
@@ -281,14 +291,14 @@ left out. The words around a number are not checked at all.
 | `references/` | Source documents, unmodified |
 | `tools/` | Checks run by the build, `bootstrap.sh`, which installs the pinned toolchain, and `in-container.sh`, which runs a command in the toolchain container |
 | `env/` | The pinned package versions, the `Containerfile` that defines the toolchain container, and the list of accepted differences for the build check |
-| `spikes/` | Exploratory experiments, each with its own README. Nothing the record cites lives here. `make full` builds them. |
+| `spikes/` | Exploratory experiments, each with its own README. Nothing the record cites lives here. `make full` builds them, and `make mainline` does not. |
 | `docs/design/` | Design notes, as written before the work they describe |
 | `docs/history/` | What was done on which day, one file per milestone |
 | `docs/retrospectives/` | A look back at each milestone |
 | `docs/reviews/` | Guides for reviewers, and their findings |
 | `docs/moving-to-linux.md` | How to run the work on x86-64 Linux, and what the move found |
 | `build/` | Generated. Holds the pristine and patched trees. Not committed. |
-| `.github/workflows/` | Continuous integration. `full.yml` runs `tools/in-container.sh make full` on a fresh machine. `mutants.yml` runs the two mutant checks once a week. |
+| `.github/workflows/` | Continuous integration. `mainline.yml` runs `tools/in-container.sh make mainline` on a fresh machine on every push. `full.yml` runs `make full`, which adds the spikes, once a week. `mutants.yml` runs the two mutant checks once a week. |
 
 In `spec/`, a file named after a topic holds definitions only and is trusted
 reading. Its `Facts` and `Tests` companions hold evidence and need not be
@@ -2066,6 +2076,86 @@ owner decides.
   eight decisions are with the owner. The weightiest: nothing says
   that an allocator's token stands for a live block, and the statement
   from bytes asks for CompCert's model of `malloc` and `free` exactly.
+- **A client of zlib is carried to executions with nothing assumed of
+  an allocator: 2026-12-24.**
+  [spikes/poolclient](spikes/poolclient/README.md) has the account.
+  - **The owner took nine decisions on 2026-12-24,** adopting the
+    recommendations of a collaborator who reviewed a draft and its
+    guide. They are in the spike's account and in
+    [the history](docs/history/milestone-3.md).
+  - **The allocator is part of the program.** The program is zlib's
+    `inflate.c` and `zutil.c` unchanged, a pool of ours beneath
+    `malloc` and `free`, and a `main` that hands its result to an
+    outside function, `report`.
+  - **`client_declared`: the client as clightgen gives it never goes
+    wrong.** No contract of `zcalloc`, `zcfree`, `malloc` or `free` is
+    assumed, in any words. `memcpy`, `memset` and `report` are assumed
+    of the bytes of memory alone, with hypotheses about the builtins
+    the program declares, and VST's own.
+  - **`client_reports_the_output`: at every call of `report`,** the
+    answer is 1, CompCert's memory holds the two bytes of the stored
+    block at the pointer, and the pool's own count of blocks out holds
+    0. It is about the program with its jumps removed and its copies
+    split.
+  - **`inflateInit2_`, `inflateEnd`, `zcalloc` and `zcfree` are proven
+    for any allocator of one interface,** and do not read the pool's
+    definition. The interface is adopted provisionally.
+  - **It is a harness for CompCert and is not ISO C.** The program
+    defines `malloc` and `free`, and the pool's cells are read through
+    types other than their own. It is outside what is claimed of ISO
+    C.
+  - **It is about zlib over this pool.** zlib over the C library's
+    allocator is as it was.
+  - **No leak at the program's end is not shown.** What is shown is
+    that no block is out at the call that hands the result out.
+  - **The contracts of `report` and `main` were changed after the
+    owner read the guide,** to report a failure to get memory as the
+    owner decided, and no one has read them as they are.
+- **Question 3 is answered, by the owner's word of 2026-12-24:**
+  "Question 3 is answered, and you can promote what later proofs stand
+  on into proofs/lib." The answer is yes, with limits. It was begun on
+  2026-12-21, and fifteen days were set for it.
+  - **What the third criterion asks exists.** The theorem for forward
+    jumps and the theorem for structure copies are proven and in
+    `proofs/lib`. A contract is carried to a statement about the code
+    as clightgen gives it, for three clients of `inflate`, the last
+    with nothing assumed of an allocator.
+  - **The limits that stand.**
+    - **Every statement about executions rests on
+      `more_permission_same_call`,** VST's own hypothesis, which cannot
+      be shown to hold. The claim for `adler32.c` rests on it too.
+    - **The hypotheses about the builtins a program declares are not
+      shown to be able to hold.**
+    - **Only "never goes wrong" is carried to the program as written.**
+      What a program hands to an outside function is shown of the
+      program with its jumps removed and its copies split.
+    - **`memcpy` and `memset` are assumed,** of the bytes of memory.
+    - **The contracts carried are for one path:** one stored block of
+      two bytes. No one but their author has read most of them.
+    - **That zlib copies only table entries that were written is
+      tested and not proven.**
+  - **Four files were moved from the spikes into `proofs/lib` that
+    day,** as what later proofs stand on: `OutsideSound.v`,
+    `Declared.v`, `DeclaredSound.v` and `ReachSound.v`. They are the
+    theorems that take a verified program which calls functions from
+    outside it to "never goes wrong". Their statements are set out in
+    [proofs/lib/README.md](proofs/lib/README.md#functions-from-outside-the-program).
+    **The owner has not read them,** nor `Jumps.v` and the statements
+    of the theorems for jumps and for structure copies. So the seventh
+    criterion of the milestone is not met.
+  - **What was not moved.** The lemmas by which a model in bytes is
+    shown to meet a contract, the models of `memcpy` and `memset`, and
+    the interface for allocators. Their form waits on decisions that
+    are open.
+  - **Open decisions 2, 3 and 5 below.** 2 is settled for the jumps and
+    5 for the copies. 3, what client each file gets, is not decided:
+    `inflate.c` has three in the spikes.
+- **The spikes are not built on every push, from 2026-12-24,** by the
+  owner's word: "Stop rebuilding the spikes on every push." `make
+  mainline` is everything but the spikes, and continuous integration
+  runs it on a push. `make full` is as it was, and runs once a week
+  there. A spike can now be broken by a change to `proofs/lib` and
+  nothing fails for a week, unless `make full` is run by hand.
 - **Question 7 is not begun.**
 
 ## Related work
@@ -2142,9 +2232,11 @@ None blocks Milestone 2. Milestone 3, adopted on 2026-12-19, takes up 2,
 4. **Repository layout and CI.** The layout under
    [What is in the repository](#what-is-in-the-repository) is in use and
    has not been declared final. Continuous integration is
-   `.github/workflows/full.yml`. On every push to `main` and every pull
-   request it builds the toolchain container, or takes it from a cache,
-   and runs `make full` in it. Mutation testing is not part of it.
+   `.github/workflows/mainline.yml`. On every push to `main` and every
+   pull request it builds the toolchain container, or takes it from a
+   cache, and runs `make mainline` in it: everything but the spikes.
+   Until 2026-12-24 it ran `make full`, which `full.yml` now runs once a
+   week. Mutation testing is not part of it.
    `.github/workflows/mutants.yml` runs the two mutant checks once a
    week, and when started by hand.
 5. **What to do about statements that copy a structure.** VST does not
@@ -2223,3 +2315,4 @@ Small experiments that inform the decisions above.
 | Memory from an outside function, and whether its contract can be met | Run. See [spikes/outsidealloc/README.md](spikes/outsidealloc/README.md). | Done before any proof of part three of question 3 of Milestone 3, because its answer could have changed the drafted contracts. `alloc.c` gets a block through a function pointer in a structure from `zcalloc`, sets it to zero with `memset`, and gives it back to `zcfree`; all three are outside functions with the contracts drafted in `spikes/initclient`, word for word. `main` is proven, the whole program is verified in VST for any token, and `alloc_program_never_goes_wrong` says it never goes wrong under the three hypotheses of `spikes/outsidecall`. Then a model: `zcalloc` answers null or makes a block as CompCert's `Mem.alloc` does, `zcfree` frees it as `Mem.free` does, and the token is what is left of the block's share. `model_zcalloc_meets` and `model_zcfree_meets` say the model meets the two contracts in the way the hypothesis asks, by a proof in the lowest layer of VST. Four wrong versions of the model fail. So the hypothesis is not about nothing for these two functions. It is a model and not the C library, nothing is shown for `memset` or `memcpy`, and the hypothesis itself stays a hypothesis. The spike also corrects the record: the hypothesis does not ask that an outside call changes no permission. |
 | The client's outside functions, assumed of bytes alone | Run. See [spikes/outsidebytes/README.md](spikes/outsidebytes/README.md). | Done in the night of 2026-12-22 to 23 while the owner was away, and not put to the owner beforehand. The client of `spikes/initclient` never goes wrong under a hypothesis in VST's words that `memcpy`, `memset`, `zcalloc` and `zcfree` meet their contracts. Here that hypothesis follows from four in CompCert's words, one for each function: CompCert's relation for the function does what a model does with the bytes of memory. `client_never_goes_wrong_bytes` is the client's statement with them. The model of `memcpy` loads and stores bytes where the ranges do not overlap, the model of `memset` stores a byte, and the model of `zcalloc` and `zcfree` is CompCert's own `malloc` and `free`, which keep the size of a block in the eight bytes before it: the model of `spikes/outsidealloc` could not be said of bytes. Each model meets its contract in any program. For each there is a relation with all ten properties that CompCert assumes of an outside function that does what the model does, and one choice of what all outside functions do meets every hypothesis about them, so the hypotheses do not ask the impossible. Then the reach hypothesis: a program with no builtin statement calls only functions it declares, and `verified_within_reach` shows, for such a program that VST has verified, that memory stays within a pointer's reach if the builtins it declares keep it there and the outside calls whose precondition holds do, by walking the steps as `proofs/lib/Reach.v` does with VST's safety beside it. For this client the second follows from the four models, so `client_never_goes_wrong_from_bytes` asks reach only of thirty-six builtins by name, none of them one of the four functions. The older hypothesis that an inline call has one result is found to say more than was seen: CompCert gives a builtin of a name it does not know the relation of the outside function of that name, so it says of every outside function that a call has one result (`inline_det_iff`), which is not so of a function whose answer depends on the outside world. For this client it is cut down the same way, to the thirty-six builtins (`verified_program_never_goes_wrong_declared`); the older statements and the claim for `adler32.c` keep it. VST's own hypothesis about external calls stays: what can be proven of what it asks of an outside function is so of the four relations (`four_more_permission_same`), and there is nothing to prove the rest from, which compares two outputs of an axiom of VST's. The two results of the claim for `adler32.c` that are about its program are proven again with one result asked only of the thirty-six builtins (`AdlerDeclared.v`), and the claim is not changed. A first form of this part, which asked reach "of a builtin CompCert does not know", was the old hypothesis in other words; it was caught before it was committed. Four lemmas read the models back. Twenty-two wrong versions fail. The four are still hypotheses: nothing shows that the C library does what the models do. The hypothesis in VST's words, which the owner decided to keep, is as it was. |
 | What a program hands to an outside function, in CompCert's words | Run. See [spikes/outsidereport/README.md](spikes/outsidereport/README.md). | Done in the night of 2026-12-22 to 23 while the owner was away, and not put to the owner beforehand. About a small program of ours, not zlib's client. The statements about executions for a client of zlib say that the program does not go wrong and no more, and VST's theorem for a whole program cannot carry what `main` returns. It does carry the precondition of every call of an outside function. `report.c` is the program of `spikes/outsidealloc` with one call more: it hands its block of sixteen zero bytes to `report`, an outside function whose contract says what it is handed. `reported_bytes` says that in every execution, at every call of `report`, the first argument is a pointer and CompCert's memory holds sixteen zero bytes there, under the hypothesis that the outside functions meet their contracts. `seen_in_behaviours` says the same of what is seen from outside: in every behaviour of the program, every event that names `report` carries sixteen zero bytes, under more hypotheses: that `report` puts the bytes it is handed in an event, and that the three other outside functions, and the builtins the program declares, emit no event of that name. Two hypotheses of earlier forms asked the impossible and were put right before anything was committed; that the first could not hold together with what `report` emits is itself proven. The hypothesis about `report`'s event holds of a function with all ten properties CompCert assumes. That all the hypotheses hold together is not shown. Eight wrong versions fail. Neither theorem says that `report` is called. A client of zlib that did the same needs a new client and contract, which are for the owner to read first. |
+| A client of zlib over an allocator that is part of the program | Run. See [spikes/poolclient/README.md](spikes/poolclient/README.md). | Built on 2026-12-24 by nine decisions of the owner's of that day, which adopt a collaborator's review of a draft. The client of `spikes/initclient` never goes wrong if `zcalloc` and `zcfree` meet assumed contracts, and a review found that nothing ties their token to a live block. Here nothing is assumed of an allocator. `client.c` is zlib's `inflate.c` and `zutil.c` as zlib ships them, a pool of ours, and a `main`; the program defines `malloc` and `free` itself as calls of the pool, so zlib's own `zcalloc` and `zcfree` are in the program and proven. `main` inflates one stored block and hands the answer, the output and its length to `report`, an outside function, or the answer and a length of 0 if `inflateInit2` cannot get memory. An interface for allocators says what a caller may know of one; the pool is proven to meet it, and `inflateInit2_`, `inflateEnd`, `zcalloc` and `zcfree` are proven for any allocator of it. The whole program is verified in VST with no hypothesis. `client_declared` says the client as clightgen gives it never goes wrong, with `memcpy`, `memset` and `report` assumed of bytes alone, the thirty-six builtins assumed to have one result and to keep memory within reach, and VST's own hypothesis. `client_reports_the_output` says that at every call of `report` the answer is 1, CompCert's memory holds the bytes 72 and 105, and the pool's count of blocks out holds 0. With a pool too small for zlib's state the same proofs give the answer -4 and no bytes; that, a larger pool, and a wrong client that does not call `inflateEnd` are built by hand and not by `make full`. The program is not ISO C: it defines names the standard keeps for the library, and reads the pool's cells through types other than their own. Not shown: that `report` is called, that nothing is left allocated when the program ends, anything of a caller's own allocator with an `opaque`, or anything of zlib over the C library's allocator. |

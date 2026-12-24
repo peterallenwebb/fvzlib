@@ -4,6 +4,11 @@ Run on 2026-12-22 on the project's first target, x86-64 Linux, in the
 toolchain container, with Rocq 9.2.0, CompCert 3.18 and VST 2.17.
 Exploratory. Not part of `make check`. It is run by `make full`.
 
+**Moved on 2026-12-24.** `OutsideSound.v`, the general theorem, is now
+[`proofs/lib/OutsideSound.v`](../../proofs/lib/OutsideSound.v), by the
+owner's word of that day. Where this README names it, it is there. The
+rest of the spike is as it was, but for the lines that read it.
+
 This belongs to question 3 of
 [Milestone 3](../../docs/design/milestone-3.md), and was done before
 its part two. The owner's rule of 2026-12-19 puts the least clear step

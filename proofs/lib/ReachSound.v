@@ -50,7 +50,7 @@ Require VST.veric.NullExtension VST.veric.Clight_core VST.veric.semax.
 Require Import VST.msl.msl_standard.
 From fvzlib.proofs.lib Require Import Executions Soundness.
 From fvzlib.proofs.lib Require Reach.
-Require Import OutsideSound Declared.
+From fvzlib.proofs.lib Require Import OutsideSound Declared.
 Import ListNotations.
 Import VST.veric.compcert_rmaps.R.
 

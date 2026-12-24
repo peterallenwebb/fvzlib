@@ -35,8 +35,10 @@
 # Rebuilt.v and Ghost.v are copies of the files of those names in the
 # spike named outsidealloc.  AfterCall.v is a copy of that spike's
 # Split.v under another name, because a spike this one reads has a file
-# named Split of its own.  The three are about any program.  Here they
-# are compiled against the client's copy of OutsideSound.v.
+# named Split of its own.  The three are about any program.
+#
+# Declared.v, DeclaredSound.v and ReachSound.v were here until
+# 2026-12-24.  They are now in proofs/lib, with OutsideSound.v.
 #
 # AdlerDeclared.v reads proofs/adler32_client, which `make proofs`
 # builds.  This does not build it.
@@ -54,8 +56,8 @@ FLAGS := -Q ../transfer "" -Q ../forwardjumps "" -Q ../structcopies "" \
          -Q $(ROOT)/spec/format fvzlib.format -Q $(ROOT)/spec/api fvzlib.api
 FILES := Rebuilt Ghost AfterCall ExtSpec ExtNames BytesAt BytesData \
          AfterStore MemBytes SetGet AfterFresh SizedModel MemsetModel \
-         MemcpyModel CanHold ModelsSay ClientBytes Declared DeclaredSound \
-         ReachSound InlineDet ClientReach MorePerm AdlerDeclared
+         MemcpyModel CanHold ModelsSay ClientBytes InlineDet ClientReach \
+         MorePerm AdlerDeclared
 
 .PHONY: all clean
 all: Rebuilt.v Ghost.v AfterCall.v

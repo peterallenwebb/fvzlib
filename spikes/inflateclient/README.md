@@ -4,6 +4,11 @@ Run on 2026-12-22 on the project's first target, x86-64 Linux, in the
 toolchain container, with Rocq 9.2.0, CompCert 3.18 and VST 2.17.
 Exploratory. Not part of `make check`. It is run by `make full`.
 
+**Changed on 2026-12-24.** `OutsideSound.v` is no longer copied here. It
+is now [`proofs/lib/OutsideSound.v`](../../proofs/lib/OutsideSound.v),
+by the owner's word of that day. The rest of the spike is as it was,
+but for the lines that read it.
+
 This is a first pass at part three of question 3 of
 [Milestone 3](../../docs/design/milestone-3.md). **The owner chose
 neither the client nor the contract, and has read neither.** It was
@@ -245,7 +250,7 @@ contract is not met.
 | The statement | `client_never_goes_wrong` in `Carried.v` here | 6 |
 | What "never goes wrong" means | `never_goes_wrong` in `proofs/lib/Executions.v`, line 18 | 3 |
 | The two hypotheses about external calls | `proofs/lib/Soundness.v`, lines 58 and 69 | 12 |
-| The hypothesis that outside functions meet their contracts | `outside_functions_meet` in `spikes/outsidecall/OutsideSound.v`, line 160. It is in VST's words, and is the hardest of these to read | 12 |
+| The hypothesis that outside functions meet their contracts | `outside_functions_meet` in `proofs/lib/OutsideSound.v`, line 167. It is in VST's words, and is the hardest of these to read | 12 |
 | The hypothesis about blocks within reach | `proofs/lib/Reach.v`, lines 37 and 64 | 8 |
 
 - **What to look for in the contract.** Whether a real caller could

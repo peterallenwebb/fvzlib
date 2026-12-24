@@ -15,18 +15,19 @@
 # repository, as `make full` does, it is given DEPS_BUILT=1 and builds
 # only its own files.
 #
-# Two files are made here and are not kept in the repository.
-# alloc_clight.v is made by clightgen.  OutsideSound.v is a copy of the
-# file of that name in the spike named outsidecall: the theorem there is
-# about any program.  This is exploratory and not part of `make check`.
+# alloc_clight.v is made here by clightgen, and is not kept in the
+# repository.  The theorem about outside functions was a copy here of a
+# file of the spike named outsidecall until 2026-12-24.  It is now
+# proofs/lib/OutsideSound.v.  This is exploratory and not part of
+# `make check`.
 
 ROOT  := ../..
 FLAGS := -Q . "" -Q $(ROOT)/proofs/lib fvzlib.proofs.lib
-FILES := alloc_clight Contracts Assumed OutsideSound Carried Rebuilt Ghost \
+FILES := alloc_clight Contracts Assumed Carried Rebuilt Ghost \
          Split Model
 
 .PHONY: all clean
-all: alloc_clight.v OutsideSound.v
+all: alloc_clight.v
 ifndef DEPS_BUILT
 	$(MAKE) -C $(ROOT)/proofs/lib
 endif
@@ -37,8 +38,5 @@ endif
 alloc_clight.v: alloc.c
 	clightgen -normalize alloc.c -o alloc_clight.v
 
-OutsideSound.v: ../outsidecall/OutsideSound.v
-	cp ../outsidecall/OutsideSound.v OutsideSound.v
-
 clean:
-	rm -f *.vo *.vok *.vos *.glob .*.aux alloc_clight.v OutsideSound.v
+	rm -f *.vo *.vok *.vos *.glob .*.aux alloc_clight.v

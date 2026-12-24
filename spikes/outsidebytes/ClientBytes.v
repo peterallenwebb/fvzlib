@@ -14,7 +14,8 @@ Require Import VST.floyd.extcall_lemmas.
 Require Import Contracts.
 Require Import inflate_clight.
 Require client_clight Whole.
-Require Import InitContracts InitClient OutsideSound ExtNames ExtSpec.
+Require Import InitContracts InitClient ExtNames ExtSpec.
+From fvzlib.proofs.lib Require Import OutsideSound.
 Require Import SizedModel MemsetModel MemcpyModel CanHold.
 Require Import fvzlib.proofs.lib.Executions fvzlib.proofs.lib.Soundness.
 Require fvzlib.proofs.lib.Reach.

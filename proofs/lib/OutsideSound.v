@@ -3,7 +3,7 @@
     [proofs/lib/Soundness.v] takes a program VST has verified to the
     statement that it never goes wrong.  It does so for VST's empty
     specification of outside functions, under which a verified program
-    reaches no outside call at all: [NoOutside.v].
+    reaches no outside call at all: [spikes/outsidecall/NoOutside.v].
 
     This file does the same for any specification of outside functions,
     and so for one made from contracts, which is how VST lets a contract
@@ -26,8 +26,11 @@
     "dry" specification, and for a proof that the one follows from the
     other.  Here the dry specification is made to say exactly what VST's
     says, [dry_of], so that proof is immediate: [dry_of_fits].  What it
-    would take to have a claim about bytes in its place is in the
-    README. *)
+    takes to have a claim about bytes in its place is in
+    [spikes/outsidebytes].
+
+    This file was [spikes/outsidecall/OutsideSound.v] until 2026-12-24.
+    Needs VST's model, not its tactics. *)
 
 From compcert Require Import Coqlib Integers AST Ctypes Cop Values Memory
   Events Globalenvs Smallstep Behaviors Clight Maps Clightdefs.

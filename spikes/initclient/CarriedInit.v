@@ -19,7 +19,8 @@ From compcert Require Import Smallstep Behaviors Globalenvs.
 From fvzlib.proofs.lib Require Import Executions Soundness.
 From fvzlib.proofs.lib Require Jumps JumpsSound Copies CopiesSound Reach.
 Require client_clight Whole.
-Require Import InitContracts InitClient WholeProg OutsideSound.
+Require Import InitContracts InitClient WholeProg.
+From fvzlib.proofs.lib Require Import OutsideSound.
 
 (** ** The memory the program starts in
 

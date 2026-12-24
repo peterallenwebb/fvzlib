@@ -9,7 +9,8 @@ Require Import Leave Made Census Split SplitMade Steps Contracts Returning.
 Require Import Bits LengthBytes Arrays Memcpy Blocks.
 Require Import inflate_clight.
 Require client_clight Whole.
-Require Import InitContracts OutsideSound.
+Require Import InitContracts.
+From fvzlib.proofs.lib Require Import OutsideSound.
 
 (** ** The program
 

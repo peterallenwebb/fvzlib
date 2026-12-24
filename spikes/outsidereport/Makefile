@@ -18,25 +18,22 @@
 # repository, as `make full` does, it is given DEPS_BUILT=1 and builds
 # only its own files.
 #
-# Ten files are made here and are not kept in the repository.
-# report_clight.v is made by clightgen.  OutsideSound.v is a copy of the
-# file of that name in the spike named outsidecall.  ExtSpec.v,
-# ExtNames.v, BytesAt.v, BytesData.v, MemBytes.v, SetGet.v, Declared.v
-# and ReachSound.v are copies of the files of those names in the spike
-# named outsidebytes:
-# they are about any program, and here they are compiled against this
-# program's copy of OutsideSound.v.  This is exploratory and not part of
-# `make check`.
+# Seven files are made here and are not kept in the repository.
+# report_clight.v is made by clightgen.  ExtSpec.v, ExtNames.v,
+# BytesAt.v, BytesData.v, MemBytes.v and SetGet.v are copies of the
+# files of those names in the spike named outsidebytes: they are about
+# any program.  OutsideSound.v, Declared.v and ReachSound.v were copies
+# here too until 2026-12-24.  They are now in proofs/lib.  This is
+# exploratory and not part of `make check`.
 
 ROOT   := ../..
 FLAGS  := -Q . "" -Q $(ROOT)/proofs/lib fvzlib.proofs.lib
-COPIED := ExtSpec ExtNames BytesAt BytesData MemBytes SetGet Declared \
-          ReachSound
-FILES  := report_clight Contracts Assumed OutsideSound $(COPIED) \
+COPIED := ExtSpec ExtNames BytesAt BytesData MemBytes SetGet
+FILES  := report_clight Contracts Assumed $(COPIED) \
           ArrayLoaded Carried Seen SeenCanHold
 
 .PHONY: all clean
-all: report_clight.v OutsideSound.v $(COPIED:%=%.v)
+all: report_clight.v $(COPIED:%=%.v)
 ifndef DEPS_BUILT
 	$(MAKE) -C $(ROOT)/proofs/lib
 endif
@@ -47,12 +44,9 @@ endif
 report_clight.v: report.c
 	clightgen -normalize report.c -o report_clight.v
 
-OutsideSound.v: ../outsidecall/OutsideSound.v
-	cp ../outsidecall/OutsideSound.v OutsideSound.v
-
 $(COPIED:%=%.v): %.v: ../outsidebytes/%.v
 	cp $< $@
 
 clean:
-	rm -f *.vo *.vok *.vos *.glob .*.aux report_clight.v OutsideSound.v \
+	rm -f *.vo *.vok *.vos *.glob .*.aux report_clight.v \
 	  $(COPIED:%=%.v)

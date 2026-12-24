@@ -15,6 +15,11 @@
 #                   opam exec --switch=fvzlib -- make full
 #                 It fails anywhere but the project's first target, x86-64
 #                 Linux.  Elsewhere use `make full EXPLORATORY=1`.
+#   make mainline everything `make full` runs but the spikes: what the
+#                 record rests on.  Continuous integration runs it on
+#                 every push, and `make full` once a week.  A change to
+#                 a spike, or to a file a spike reads, such as one of
+#                 proofs/lib, is to be given `make full` by hand.
 #   make mutants  mutation testing: change adler32.c in several hundred
 #                 small ways and check that a proof fails for each.  Needs
 #                 `make check` and `make proofs` first.  Took 24, 50, and
@@ -44,7 +49,8 @@
 ROCQ_MAKEFILE := Makefile.rocq
 UPSTREAM ?= upstream/zlib
 
-.PHONY: all check clean full env-check build-check differential proofs \
+.PHONY: all check clean full mainline env-check build-check differential \
+        proofs \
         spikes claim mutants model-mutants campaign-record \
         campaign-inputs numbers survey
 
@@ -128,8 +134,10 @@ SPIKES := transfer termination onescript forwardjumps structcopies \
           lengths storedcopy specstream loopinvariant storedblocks \
           specblocks badlengths pieces jumpsproven outsidecall \
           splitoverlap copiesproven writtenentries inflateclient \
-          initclient outsidealloc outsidebytes outsidereport
-SPIKE_HEAVY := lengths storedcopy loopinvariant storedblocks badlengths
+          initclient outsidealloc outsidebytes outsidereport \
+          poolclient
+SPIKE_HEAVY := lengths storedcopy loopinvariant storedblocks badlengths \
+               poolclient
 SPIKE_ROOMY := $(shell awk '/^MemTotal/ { if ($$2 >= 30 * 1024 * 1024) \
   print "yes" }' /proc/meminfo 2>/dev/null)
 SPIKE_JOBS ?= $(if $(SPIKE_ROOMY),3,2)
@@ -178,6 +186,24 @@ mutants:
 model-mutants:
 	python3 -B tools/check_model_mutants.py $(if $(JOBS),--jobs $(JOBS)) \
 	    $(if $(PART),--part $(PART))
+
+# Everything `full` runs but the spikes, in the same order.  The spikes
+# are exploratory and nothing the record cites lives in them.  From
+# 2026-12-24, by the owner's decision, they are not built on every push:
+# .github/workflows/mainline.yml runs this, and full.yml runs `full` once
+# a week.
+mainline:
+	$(MAKE) env-check
+	$(MAKE) check
+	$(MAKE) build-check
+	$(MAKE) differential
+	$(MAKE) campaign-record
+	$(MAKE) campaign-inputs
+	$(MAKE) numbers
+	$(MAKE) survey
+	$(MAKE) proofs
+	$(MAKE) claim
+	@echo "mainline: all checks passed$(if $(EXPLORATORY), on an exploratory target)"
 
 # In this order: a wrong toolchain stops the run at once, and `check` makes
 # the patched tree that the later steps read.

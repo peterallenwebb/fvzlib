@@ -1,4 +1,16 @@
-# Check everything on a fresh machine, in the toolchain container.
+# Check everything on a fresh machine, in the toolchain container, once a
+# week: what mainline.yml checks on every push, and the spikes.
+#
+# Until 2026-12-24 this ran on every push.  A run had come to take near
+# three hours here, most of it the spikes, and the owner had them taken
+# out of the check on every push.  They are exploratory, and nothing the record
+# cites lives in them.  They still read proofs/lib, so a change there
+# can break one, and nothing fails until this runs.  Whoever makes such
+# a change is to run `make full` by hand, or start this workflow.
+#
+# This does not gate a push.  A failure shows as a failed run of this
+# workflow, a week later at most.  GitHub stops the schedule of a
+# repository that has had no activity for 60 days.
 #
 # The job runs the command a person runs: tools/in-container.sh make full.
 # It builds the toolchain image from env/Containerfile, which takes a long
@@ -14,23 +26,23 @@
 name: full
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  schedule:
+    # Saturdays at 04:41 UTC.
+    - cron: '41 4 * * 6'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: full-${{ github.ref }}
-  cancel-in-progress: true
+  group: full
+  cancel-in-progress: false
 
 jobs:
   full:
     name: make full, in the toolchain container
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 300
     steps:
       - name: Get the repository and the pinned zlib
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

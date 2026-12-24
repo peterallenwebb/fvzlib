@@ -4,6 +4,13 @@ Run on 2026-12-23 on the project's first target, x86-64 Linux, in the
 toolchain container, with Rocq 9.2.0, CompCert 3.18 and VST 2.17.
 Exploratory. Not part of `make check`. It is run by `make full`.
 
+**Moved on 2026-12-24.** `Declared.v`, `DeclaredSound.v` and
+`ReachSound.v` are now in [`proofs/lib`](../../proofs/lib/README.md),
+by the owner's word of that day, with `OutsideSound.v`, which this
+spike read from the client's copy. Where this README names one of the
+four, it is there. The rest of the spike is as it was, but for the
+lines that read them.
+
 Done on the night of 2026-12-22 to 23, while the owner was away, and
 not put to the owner beforehand. It is an addition: nothing that was
 proven before is changed by it.

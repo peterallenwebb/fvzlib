@@ -29,7 +29,7 @@
 Require Import VST.floyd.proofauto.
 From fvzlib.proofs.lib Require Import Guard Executions Soundness GuardSound.
 Require ClientReach.
-Require Import OutsideSound Declared DeclaredSound.
+From fvzlib.proofs.lib Require Import OutsideSound Declared DeclaredSound.
 From fvzlib.proofs.adler32_client Require Import client_clight Client Guarded.
 
 (** The program and the program with its guards have no builtin
