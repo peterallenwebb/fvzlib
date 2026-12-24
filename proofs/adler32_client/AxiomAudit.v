@@ -12,7 +12,8 @@
 From fvzlib.proofs.lib Require Soundness GuardSound ClightDeterminate
   JumpsSound Reach CopiesSound OutsideSound Declared DeclaredSound
   ReachSound.
-From fvzlib.proofs.adler32_client Require Client Guarded.
+From fvzlib.proofs.adler32_client Require Client Guarded ClientTicked
+  ClientSteps.
 
 (** The general theorems, which are about any program.  All but the
     first two are not used by this client: they are printed here so that
@@ -56,3 +57,12 @@ Print Assumptions Guarded.guarded_verified.
 Print Assumptions Guarded.guarded_never_goes_wrong.
 Print Assumptions Guarded.client_tests_never_true.
 Print Assumptions Guarded.remainder_operand_not_negative.
+
+(** The client with ticks: [main] and the whole program against the
+    contracts with a cost bound, what follows for executions, and the
+    bound on steps by ticks spent. *)
+Print Assumptions ClientTicked.ticked_body_main.
+Print Assumptions ClientTicked.ticked_client_verified.
+Print Assumptions ClientTicked.ticked_client_never_goes_wrong.
+Print Assumptions ClientTicked.instrumented_client_never_goes_wrong.
+Print Assumptions ClientSteps.ticked_client_steps_by_ticks.

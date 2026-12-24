@@ -28,8 +28,10 @@
       when [main] returns an integer.  VST calls it finished when [main]
       returns anything.  [main_returns_an_int] closes the difference for
       a [main] of a simple shape, checked by [plain] and [returns]: no
-      loop, no jump, no [switch], and no path to its end without a
-      [return] of a value.  It holds on a target with 64-bit pointers.
+      loop, no label, no [switch], and no path to its end without a
+      [return] of a value.  A jump is admitted: with no label in [main]
+      it has nowhere to go, and takes no step.  A tick holds such a jump
+      ([Ticks.v]).  It holds on a target with 64-bit pointers.
     - That CompCert's step and VST's step agree.  VST's theorem speaks of
       its own copy of the step relation.  [step2_after_core_step] shows
       that where VST's copy steps, CompCert's relation can only go to the
@@ -128,15 +130,26 @@ Qed.
 (** ** [main] returns an integer
 
     The statements a [main] may be made of for this result: assignments,
-    calls, sequences, tests, and returns of a value. *)
+    calls, sequences, tests, returns of a value, and jumps. *)
 Fixpoint plain (s : statement) : bool :=
   match s with
   | Sskip | Sassign _ _ | Sset _ _ | Scall _ _ _ | Sbuiltin _ _ _ _ => true
   | Ssequence a b => plain a && plain b
   | Sifthenelse _ a b => plain a && plain b
   | Sreturn (Some _) => true
+  | Sgoto _ => true
   | _ => false
   end.
+
+(** A plain statement holds no label, so a jump in it has nowhere to
+    go. *)
+Lemma plain_no_label lbl s :
+  plain s = true -> forall k, find_label lbl s k = None.
+Proof.
+  induction s; simpl; intros Hp k; try discriminate; try reflexivity.
+  - apply andb_prop in Hp. destruct Hp. rewrite IHs1; auto.
+  - apply andb_prop in Hp. destruct Hp. rewrite IHs1; auto.
+Qed.
 
 (** The statement cannot finish without returning a value. *)
 Fixpoint returns (s : statement) : bool :=
@@ -277,7 +290,13 @@ Proof.
   - (* skip or break switch *) in_main Hi. contradiction.
   - (* continue switch *) in_main Hi.
   - (* label *) in_main Hi.
-  - (* goto *) destruct Hi as [(? & Hp & Hk & Hg) | Ha]; [discriminate |].
+  - (* goto *) destruct Hi as [(? & Hp & Hk & Hg) | Ha].
+    { (* in [main]: there is no label to go to *)
+      subst.
+      match goal with
+      | H : find_label _ _ _ = Some _ |- _ =>
+          rewrite (plain_no_label _ _ main_plain) in H; discriminate
+      end. }
     right. eapply (proj1 (above_find_label lbl)); [| eassumption].
     apply above_call_cont; auto.
   - (* enter a function *) destruct Hi as [(E & ?) | Ha]; [| right; auto].

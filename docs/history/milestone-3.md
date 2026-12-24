@@ -1779,3 +1779,70 @@ zlib over one that is part of the program.**
   - **Reuse of unchanged spikes, which had been recommended on
     2026-12-23, is not built.** The owner asked for the simpler thing.
 
+**2026-12-24, later: question 7 is begun; the cost contracts are joined
+to VST's soundness theorem for one program.**
+
+- **By the owner's word.** The plan for question 7 was put to the owner
+  on 2026-12-24, in six steps with the least clear first, and the owner
+  answered "Yes, start" to its first step. After that step was shown, in
+  scratch, the owner answered "Yes, start" to putting it into the tree
+  with a change to `proofs/lib/Soundness.v`.
+- **The question of the step.** Can the contracts with a cost bound be
+  taken through VST's soundness theorem? Until now they were statements
+  in VST's logic only, and the claim says so.
+- **The answer: yes, for the claim's client with ticks.**
+  `ticked_client_never_goes_wrong`, in
+  `proofs/adler32_client/ClientTicked.v`. The program is
+  `instrument_program (Int64.repr 86) prog`, checked by computation.
+  - **It had to be found whether `Soundness.v` could take it, and it
+    could not.** Its test of `main` refused a jump, and a tick holds
+    one. The test now admits a jump: a `main` that passes it has no
+    label, so a jump in it takes no step (`plain_no_label`). The change
+    adds 23 lines, comments included.
+  - **The hypothesis is weaker than the one the owner read.** Every
+    program the theorem covered it still covers. `OutsideSound.v` and
+    `DeclaredSound.v` use the same test and are not changed.
+  - **The five functions of `adler32.c` are not proven again.** `main`
+    with ticks is, in 34 lines.
+  - **`ClientSteps.v`:** every function of that program has the
+    instrumented form, so an execution that has spent `c` ticks has
+    taken at most `689 * (c + 1) + 2` steps.
+- **A wrong version.** With a budget of 85 the proof of `main` fails at
+  its last call, on `2 <= 84 - u - u0 - u1 - u2 - u3 - u4`, where the six
+  are bounded by 2, 20, 19, 20, 20 and 2. Tried outside the tree.
+- **What it does not give.**
+  - **Nothing of the client as written.** That is the erasure theorem,
+    the question's first result, not proven.
+  - **No bound on steps.** Nothing shows that an execution spends at
+    most 86 ticks. The counter is a place in memory, and that nothing
+    but a tick writes it is not proven.
+  - **Not that the program ends.**
+- **Tried outside the tree, and not recorded as a result:** the end of
+  the road with those two pieces taken as hypotheses. From them, and the
+  two hypotheses about outside calls, every behavior of the client as
+  clightgen gives it is a run that returns. It was done to test the
+  statement of the erasure theorem before proving it.
+  - **The statement is expected to need two side conditions more:** the
+    counter's name not public, and no jump or label. The claim's client
+    meets them, by computation. They are argued and not tested.
+  - **A third was found the same afternoon, and without it the statement
+    is false.** A program with a variable that starts as the address of
+    `fvz_ticks`, and no definition of that name, meets `names_are_new`
+    and has no initial memory, so it goes wrong at the start. With ticks
+    it starts. So no initial value may name the counter. Found by reading
+    CompCert's model proof for start-up memories. It is an argument, not
+    a proof in Rocq, and clightgen gives no such program.
+  - **All three are in ledger entry T0002 as expected.**
+    `TickStatements.v` is not changed: the statement will be changed
+    once, with the proof, and put to the owner then.
+- **What was said beforehand.** "About a day" for the step: it took under
+  an hour. That `Soundness.v` could not take a tick in `main`: so.
+- **The claim's text is not changed.** `claims/adler32.md` says the
+  contracts with a cost bound are not joined to VST's soundness theorem.
+  That now says less than is so. Its conclusion, that no theorem says a
+  call terminates, stands. A change to the claim is the owner's.
+- **The audit of `proofs/adler32_client`** prints five results more, 34
+  where there were 29, on the same two lists.
+- **Next.** The erasure theorem: the relation between the two programs'
+  states, the start-up memories, and outside calls first.
+

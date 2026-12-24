@@ -21,8 +21,9 @@
     VST's rule for linking the functions of a program, not that rule's
     conclusion.  A library does not run by itself, so the step to
     executions is taken for a whole program that calls these functions, in
-    [proofs/adler32_client].  It is taken for the contracts without a cost
-    bound only. *)
+    [proofs/adler32_client]: in [Client.v] for the contracts without a
+    cost bound, and in [ClientTicked.v] for those with one, about the
+    client with ticks. *)
 
 Require Import VST.floyd.proofauto.
 From fvzlib.proofs.lib Require Import Ticks TickLogic.

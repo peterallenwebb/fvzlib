@@ -101,14 +101,18 @@ The limits:
 - **These are contracts for instrumented code.** That the functions as
   shipped take a bounded number of steps does not follow yet. It needs the
   second theorem of ledger entry T0002, which is stated and not proven,
-  and it needs these contracts to be joined to VST's soundness theorem.
+  and it needs a proof that an execution spends no more ticks than its
+  counter starts with. These contracts are joined to VST's soundness
+  theorem for one program, from 2026-12-24: the client with ticks, in
+  [proofs/adler32_client](../adler32_client/README.md), never goes wrong.
   There is still no theorem that any call terminates.
 - **What there is on the other side.** `StepBound.v` applies the first
   theorem of T0002, which is proven: in a program made of the five
   functions with ticks, an execution that has spent `c` ticks has taken at
   most `689 * (c + 1) + 2` steps of CompCert's semantics. It counts steps
   against ticks. The contracts here count ticks against the length of the
-  buffer. The two are not joined.
+  buffer. The two are not joined: nothing yet bounds the ticks an
+  execution spends.
 - **The bound is an upper bound.** A buffer of length zero spends 2 ticks,
   and its bound is 19, the value of the formula at zero. A buffer of one
   byte spends 1.
@@ -309,8 +313,9 @@ The limits of the review:
   theirs. That is the premise of VST's rule for linking, not its
   conclusion. A library does not run by itself, so the step to executions
   is taken for a whole program that calls these functions, in
-  [proofs/adler32_client](../adler32_client/README.md). It is one program,
-  and the step is taken for the contracts without a cost bound only.
+  [proofs/adler32_client](../adler32_client/README.md). It is one program.
+  For the contracts with a cost bound the step is taken for that program
+  with ticks added, not for the program as written.
 - **The rest of the gap VST leaves.** The arithmetic VST does not check is
   listed and dealt with below. Aliasing, pointer arithmetic that leaves an
   object, and evaluation order are not addressed.

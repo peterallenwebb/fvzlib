@@ -22,8 +22,16 @@ For the program `client.c`, on the project's first target, x86-64 Linux:
    integer that is not negative. This is about the function as zlib ships
    it, with no test added.
 
-Both hold under two hypotheses about external calls, which are in the
-statements. See "What they rest on".
+3. **The client with ticks never goes wrong.**
+   `ticked_client_never_goes_wrong`, in `ClientTicked.v`, added
+   2026-12-24. The program is the client with a tick on entry to every
+   function and at every loop iteration, and a counter that starts at 86.
+   A tick with the counter at zero is stuck. So no tick of it finds the
+   counter at zero. This is about the program with ticks, not the program
+   as written. See "The client with ticks".
+
+All three hold under two hypotheses about external calls, which are in
+the statements. See "What they rest on".
 
 ## The program
 
@@ -54,6 +62,8 @@ the syntax tree the contracts are proven for.
 | `client.c` | The program |
 | `Client.v` | The five functions are the same ones. `main` meets its contract. The whole program is verified in VST. It never goes wrong. |
 | `Guarded.v` | The client with the guarded form of the internal combine function is verified and never goes wrong. So in the client as written no test's condition holds, and the remainder's operand is not negative. |
+| `ClientTicked.v` | The client with ticks is what `instrument_program` makes of the client. `main` with ticks meets its contract. The whole program is verified in VST against the contracts with a cost bound. It never goes wrong. |
+| `ClientSteps.v` | Every function of the client with ticks has the instrumented form. An execution that has spent `c` ticks has taken at most `689 * (c + 1) + 2` steps. |
 | `AxiomAudit.v` | Every result, with what it depends on printed for the axiom check |
 
 The general theorems are in [proofs/lib](../lib/README.md):
@@ -65,6 +75,56 @@ The proof of `main` uses only the contracts of the functions it calls.
 Each call has to meet its callee's precondition, so the proof is also a
 check that a caller can meet the contracts as written: with a null buffer,
 with a whole array, and with a run of bytes inside a larger array.
+
+## The client with ticks
+
+Added 2026-12-24, as the first step of question 7 of Milestone 3.
+
+The contracts with a cost bound, in
+[proofs/adler32](../adler32/README.md), were statements in VST's logic
+only. `ClientTicked.v` takes them through VST's soundness theorem, for
+one program.
+
+- **The program** is `instrument_program (Int64.repr 86) prog`, where
+  `prog` is the client as clightgen gives it. `ticked_prog_is` checks
+  that by computation. Nothing of it is compiled or shipped.
+- **The budget is what `main` may spend:**
+
+  | Spent by | Ticks at most |
+  |---|---|
+  | `main`'s own tick | 1 |
+  | `adler32(0L, Z_NULL, 0)` | 2 |
+  | `adler32(start, data, 9)` | 20 |
+  | `adler32_z(start, data, 9)` | 19 |
+  | `adler32(start, data, 4)` | 20 |
+  | `adler32(start, data + 4, 5)` | 20 |
+  | `adler32_combine(first, second, 5)` | 2 |
+  | `adler32_combine64(first, second, 5)` | 2 |
+  | In all | 86 |
+
+- **A budget of 85 is not enough for this proof.** Tried on 2026-12-24
+  outside the tree: the last call cannot be shown to have its 2 ticks.
+  The contracts give upper bounds, so this does not show that an
+  execution spends 86.
+- **The five functions of `adler32.c` are not proven again.** Their
+  proofs come from `each_function_ticked` in
+  `proofs/adler32/WholeFile.v`.
+
+What it does not give:
+
+- **Nothing about the client as written.** That needs the second theorem
+  of ledger entry [T0002](../../ledger/T0002-tick-instrumentation.md),
+  that erasing the ticks keeps behavior. It is not proven.
+- **No bound on steps.** `ClientSteps.v` bounds steps by ticks spent.
+  Nothing yet shows that an execution spends at most 86 ticks: the
+  counter is a place in memory, and that nothing but a tick writes it is
+  not proven.
+- **Not that the program ends.** "Never goes wrong" allows a program that
+  runs for ever.
+- **Nothing of the counter at return.** The contract of `main` does not
+  speak of it.
+- **No loop over a full block.** The inputs are 9, 4 and 5 bytes, so the
+  loop of `adler32_z` over blocks of 5552 bytes does not run.
 
 ## What they rest on
 
@@ -79,10 +139,12 @@ with a whole array, and with a run of bytes inside a larger array.
   [audit/execution-axioms.txt](../../audit/execution-axioms.txt), which
   come with VST's soundness theorem and CompCert's semantics. The build
   checks every result here against those two lists.
-- **A `main` of a simple shape.** No loop, no jump, and a `return` of a
+- **A `main` of a simple shape.** No loop, no label, and a `return` of a
   value on every path. It is what lets us show that `main` returns an
   integer, which CompCert requires of a finished program and VST's theorem
-  does not give.
+  does not give. `main` with ticks holds a jump, the one a tick makes
+  when the counter is zero. `Soundness.v` admits it: with no label in
+  `main`, a jump takes no step.
 - **Pointers of 64 bits.** Used in the same place.
 
 ## Limits
@@ -96,8 +158,11 @@ with a whole array, and with a run of bytes inside a larger array.
   theorem. `main` returns 0 whatever the checksums are.
 - **One translation unit.** Nothing here is about linking separately
   compiled files.
-- **No cost.** The contracts with a cost bound are not carried to
-  executions. There is still no theorem that a call terminates.
+- **No bound on time.** The contracts with a cost bound are carried to
+  executions for the client with ticks only, and what is carried is that
+  it never goes wrong. There is still no theorem that a call terminates,
+  and none about the cost of the program as written. See "The client
+  with ticks".
 - **CompCert's semantics of Clight.** Not ISO C, and not the code gcc
   produces.
 - **Not shown from the guarded program alone: that the original is safe.**

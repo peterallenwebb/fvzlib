@@ -18,7 +18,7 @@ FLAGS   := -Q . fvzlib.proofs.adler32_client \
            -Q $(ROOT)/spec/format fvzlib.format -Q $(ROOT)/spec/api fvzlib.api
 include $(ROOT)/proofs/zlib.mk
 DEFINES := $(ZLIB_DEFINES)
-FILES   := client_clight Client Guarded
+FILES   := client_clight Client Guarded ClientTicked ClientSteps
 
 .PHONY: all clean
 all: client_clight.v

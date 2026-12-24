@@ -9,9 +9,13 @@
     This is half of what a statement about time needs, and the smaller
     half.  It counts steps of CompCert's semantics against ticks spent.
     How many ticks a call spends is in the contracts with a cost bound,
-    which are statements in VST's logic.  The two are not joined, and
-    neither speaks of the functions without ticks.  So there is still no
-    theorem that a call to a function of [adler32.c] terminates. *)
+    which are statements in VST's logic.  Those contracts are taken
+    through VST's soundness theorem for one program, the client with
+    ticks, in [proofs/adler32_client/ClientTicked.v].  That shows no tick
+    of it finds the counter at zero.  It does not yet bound the ticks an
+    execution spends, and neither result speaks of the functions without
+    ticks.  So there is still no theorem that a call to a function of
+    [adler32.c] terminates. *)
 
 From compcert Require Import Coqlib AST Ctypes Globalenvs Clight.
 From Stdlib Require Import List Lia.
@@ -56,9 +60,10 @@ Qed.
     The contracts in [CostContract.v] bound the ticks a call spends: at
     most [len / 5552 + len / 16 + 19] for [adler32_z] with a buffer.
     Putting the two together would bound the steps of a call by a linear
-    function of [len].  That link is not made here.  It needs those
-    contracts taken through VST's soundness theorem, and the second
-    theorem of [TickStatements.v] to reach the code without ticks. *)
+    function of [len].  That link is not made here.  It needs a proof
+    that an execution spends no more ticks than the counter starts with,
+    and the second theorem of [TickStatements.v] to reach the code
+    without ticks. *)
 Theorem adler32_steps_bounded (ge : genv) entry :
   (forall b f, Genv.find_funct_ptr ge b = Some (Internal f) ->
                In f ticked_functions) ->

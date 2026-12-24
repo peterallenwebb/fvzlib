@@ -2156,7 +2156,19 @@ owner decides.
   runs it on a push. `make full` is as it was, and runs once a week
   there. A spike can now be broken by a change to `proofs/lib` and
   nothing fails for a week, unless `make full` is run by hand.
-- **Question 7 is not begun.**
+- **Question 7 is begun, on 2026-12-24.** Its first step is done: the
+  contracts with a cost bound of `adler32.c` are taken through VST's
+  soundness theorem, for the claim's client with ticks and a counter that
+  starts at 86. That program never goes wrong
+  (`ticked_client_never_goes_wrong` in
+  `proofs/adler32_client/ClientTicked.v`).
+  - **`proofs/lib/Soundness.v` is changed for it.** Its test of `main`
+    admits a jump, since a tick holds one. The hypothesis is weaker than
+    the one the owner read.
+  - **Not done:** the erasure theorem, which is the question's first
+    result, and a bound on the ticks an execution spends. So nothing is
+    yet proven of the client as written, and there is still no theorem
+    that a call terminates.
 
 ## Related work
 

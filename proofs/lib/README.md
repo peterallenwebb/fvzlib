@@ -186,8 +186,14 @@ added, and each shows in the statement or in what it depends on.
 - **That `main` returns an integer.** CompCert calls a program finished
   when `main` returns an integer. VST calls it finished when `main` returns
   anything. `main_returns_an_int` closes the difference for a `main` with
-  no loop and no jump, and with a `return` of a value on every path. It
+  no loop and no label, and with a `return` of a value on every path. It
   holds where pointers have 64 bits.
+  - **A jump is admitted, from 2026-12-24.** With no label in `main` a
+    jump has nowhere to go and takes no step (`plain_no_label`). A tick
+    holds such a jump, and before this change no program with a tick in
+    `main` could be taken through this theorem. The hypothesis about
+    `main` is weaker than the one the owner read, so the theorem covers
+    more programs and no fewer.
 - **That VST's copy of the step relation agrees with CompCert's.**
 
 VST's theorem also depends on two axioms beyond the six the contract
