@@ -2053,31 +2053,70 @@ and a trial outside the tree.**
   - **The owner has not read it.** It was checked against the history
     by the assistant, which wrote both. Ten of its statements were
     corrected in that check.
-- **Tried outside the tree, and not recorded as a result:** a client
-  whose input comes from outside the program. The owner had asked on
-  2026-12-24 whether the theorems say of each function that it ends,
-  and was told that a client fed from outside is the shorter way to a
-  statement for every input.
-  - **The program,** ours: `main` has an array of 4096 bytes, calls an
-    outside function `fill` that writes into it and answers how many,
-    and calls `adler32_z` on that many.
+- **Tried outside the tree, and not recorded as a result:** two
+  clients whose input comes from outside the program. The owner had
+  asked on 2026-12-24 whether the theorems say of each function that
+  it ends, and was told that a client fed from outside is the shorter
+  way to a statement for every input.
+  - **The first program,** ours: `main` has an array of 4096 bytes,
+    calls an outside function `fill` that writes into it and answers
+    how many, and calls `adler32_z` on that many.
   - **The answer is yes.** As clightgen gives it, every behavior of
     that program is a run that returns, in at most 190,855 steps,
     whatever `fill` writes and whatever length up to 4096 it answers.
     The theorems of questions 3 and 7 joined as they stand. No file of
     `proofs/lib` was changed, and the five proofs with ticks of
     `adler32.c` were used as they are.
-  - **It assumes that `fill` meets a contract,** in VST's model of
-    memory, and of the program with ticks. That hypothesis has no
-    witness, so by the owner's rule it cannot be recorded as it is.
-  - **The bound is for the room and not for what was read.** The
-    budget is a constant of the program, so a run that reads nothing
-    has the bound of one that reads 4096 bytes. A program that reads
-    until its input ends has no such bound.
-  - **Two wrong versions fail:** a budget one too small, and a `fill`
-    that promises nothing of what the cells hold.
-  - **It is in `build/scratch/q55`,** which is not kept in the
-    repository.
+  - **What it assumes of `fill` is about bytes.** Where the room can be
+    written, CompCert's relation for `fill` stores at most as many
+    bytes as there is room for, answers how many, and changes nothing
+    else. Three relations with CompCert's ten properties do that. One
+    stores nothing, one fills the room with zeros, and one stores a
+    32-bit value that comes from outside.
+  - **The first model asked too much.** It had a result on any pointer
+    at all, so the hypothesis asked the real `fill` to have a result
+    when handed a pointer to nothing. Found when the second relation
+    did not meet it, and corrected.
+  - **One call of an outside function can bring in one value, and no
+    more.** Proven for any relation with CompCert's ten properties:
+    two results of the same call from the same memory that leave
+    different memories have traces of one event each, and the events
+    differ only in the one value an event carries. So CompCert's own
+    axiom rules out a `fill` that brings in 4096 arbitrary bytes in one
+    call, and a client that takes arbitrary input has to take it a
+    value at a time.
+  - **The second program,** ours, does that: `take` calls an outside
+    function `next` in a loop, a byte a call, until it has 4096 bytes
+    or `next` says there is no more, and `main` calls `adler32_z` on
+    what was read.
+  - **The answer is yes again.** Every behavior of the second program
+    is a run that returns, in at most 3,014,377 steps. What it assumes
+    of `next` is that it leaves memory as it was and answers a number
+    from -1 to 255. A relation with the ten properties does that and
+    gives every one of those answers from any memory, so nothing in
+    the hypothesis fixes the input. Reading `n` bytes costs `n + 2`
+    ticks, by the contract of `take`.
+  - **The bound is for the room and not for what was read,** in both.
+    The budget is a constant of the program, so a run that reads
+    nothing has the bound of one that reads 4096 bytes. A program that
+    reads until its input ends has no such bound.
+  - **Both keep two hypotheses that have no witness:** VST's own
+    `more_permission_same_call`, and that each builtin the program
+    declares has one result.
+  - **Six wrong versions fail,** three for each program: a budget one
+    too small, a contract or a loop allowed one tick or one byte too
+    many, and a model that may store past the room or change memory.
+  - **The paper found on 2026-12-23,** "Connecting Higher-Order
+    Separation Logic to a First-Order Outside World", specifies a
+    function that fills a buffer in one call. Its soundness theorem is
+    about CompCert's semantics with outside calls given by its own
+    specifications over memory and an outside state, which is not
+    CompCert's relation with its ten properties. Read for this point
+    in the pages a search of the paper gave, and not whole.
+  - **They are in `build/scratch/q55` and `build/scratch/q56`,** which
+    are not kept in the repository. The statements are about programs
+    of ours, lean on files of `spikes/outsidebytes` and
+    `spikes/poolclient`, and no one but the assistant has read them.
 - **Found on the way.** The first form of that trial took
   `inline_calls_deterministic`. By `inline_det_iff` of 2026-12-23 that
   hypothesis says of `fill` that it answers the same from the same

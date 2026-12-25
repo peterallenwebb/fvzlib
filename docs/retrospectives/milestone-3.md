@@ -265,9 +265,12 @@ The recommendations are the assistant's. The numbers are the README's.
    the spikes. **Recommendation:** decide it per claim and not once.
    Write the client when the file's contracts are stated against the
    model, and let it take its input from outside the program, so that
-   its statement covers every input up to a stated size. A trial of
-   such a client for `adler32_z` was made outside the tree on
-   2026-12-24, and is not a recorded result.
+   its statement covers every input up to a stated size. Two trials
+   of such a client for `adler32_z` were made outside the tree on
+   2026-12-24, and are not recorded results. They found that under
+   CompCert's axiom one call of an outside function brings in one
+   value, so such a client takes its input a value at a time, in a
+   loop.
 4. **Repository layout and CI.** The split into `make mainline` and a
    weekly `make full` is in use. **Recommendation:** declare the layout
    final at this close, and retire from the weekly run the spikes
