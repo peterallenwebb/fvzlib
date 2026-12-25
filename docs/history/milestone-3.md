@@ -1984,3 +1984,43 @@ mislead. None was the text in Rocq.
 - **The seventh criterion of the milestone** asks that the statement of
   each foundation theorem be read by the owner. Whether an account in
   plain English meets it is for the close of the milestone.
+
+**2026-12-24, late night: the claim's file says that the client ends.**
+
+- **The owner's decision.** Two things were put to the owner as the last
+  step of question 7: what the claim for `adler32.c` should now say, and
+  open decision 1. Of the first, the choice put was to correct the two
+  sentences that had become wrong, or also to say that the client ends.
+  The owner said: "Correct the two sentences but also say the client
+  ends."
+- **What was changed in `claims/adler32.md`.**
+  - **The three sentences of the claim are not changed.** They are about
+    every call, and still say the claim does not extend to termination.
+  - **A section beside them, "Beside the claim: one program is shown to
+    end".** It names `client_terminates` and `client_bounded`, how they
+    are had, and the limits: one program with fixed inputs, steps of
+    CompCert's semantics of Clight, a loose bound, the same two
+    hypotheses, nothing of compiled code.
+  - **The two sentences.** That T0002 is two theorems "of which one is
+    proven and one is not", and that removing the counter "is stated and
+    not proven". Both now say what is so.
+  - **T0002 is relied on, as proven,** for that section and for nothing
+    in the three sentences.
+  - **One sentence more was corrected, which the owner did not name.**
+    The claim said `Soundness.v` asks a `main` with "no jump". Since
+    that day it asks for no label, and admits a jump.
+  - **What it rests on is not widened.** The new results depend on the
+    same eleven axioms and the same two hypotheses. The build checks it.
+- **`claims/adler32.toml`** lists 11 results about executions where it
+  listed 4, and T0002 as "relied on, proven".
+- **Seen and not changed.** The claim's last section says the full
+  check "takes about eight minutes". It takes over a hundred since the
+  spikes joined it, and `make mainline` about seventeen. That sentence
+  was not among those the owner named.
+- **Open decision 1.** The question put was "Whether each function is
+  to be proven once, with ticks." The owner said: "We do not need to
+  prove each function once." Nothing is changed for it yet. It can be
+  read as "no such rule is needed: a function may still be proven in
+  more than one form", or as "a function need not be proven more than
+  once". The two lead to opposite records, so it is put to the owner
+  again.

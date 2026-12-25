@@ -41,8 +41,10 @@ As of 2026-12-19.
 - **The claim is in [claims/adler32.md](claims/adler32.md),** with what it
   rests on and what it leaves out. It is a claim about one file and not
   about zlib.
-- **Not covered by the claim:** termination, the rest of what ISO C leaves
-  open, and the compiled library.
+- **Not covered by the claim:** termination of every call, the rest of
+  what ISO C leaves open, and the compiled library. Since 2026-12-24 the
+  claim's file also says that one program, which calls all five
+  functions, ends.
 - **Milestone 1 is closed,** with open items listed under
   [Milestone 1](#milestone-1-adler-32-end-to-end).
   [Milestone 2](#milestone-2-the-inflate-reference-model) was closed on
@@ -1420,8 +1422,10 @@ Carried forward from this milestone.
    cost bound taken through VST's soundness theorem. The claim does not
    cover termination. **Done for the claim's client on 2026-12-24,** in
    question 7 of Milestone 3: both are proven, and that program ends. The
-   claim still does not cover termination: whether it should is the
-   owner's to decide.
+   owner decided the same day that the claim's file is to say so:
+   "Correct the two sentences but also say the client ends." Its three
+   sentences are unchanged, and still do not cover termination of every
+   call.
 2. **[T0001](ledger/T0001-goto-elimination.md) is unproven.** The claim
    does not rely on it, since `adler32.c` has no goto. The three files
    with goto will. It was proven on 2026-12-21, in Milestone 3.
@@ -2213,10 +2217,16 @@ owner decides.
       pointer's reach stay as they were.
     - **Whether this meets the seventh criterion of the milestone** is
       for its close.
-  - **Not done:** the question's last step. Open decision 1 waits on
-    the owner, and so does whether the claim for `adler32.c` should now
-    say that the client ends. The claim's text is not changed, and says
-    less than is now proven.
+  - **The claim's file says that the client ends, from that night,** by
+    the owner's decision: "Correct the two sentences but also say the
+    client ends." Its three sentences are unchanged. A section beside
+    them names `client_terminates` and `client_bounded`, with the
+    limits. The claim relies on T0002 for it, as proven. Its table
+    lists 11 results about executions where it listed 4.
+  - **Open decision 1.** The owner answered that night: "We do not need
+    to prove each function once." It can be read in more than one way,
+    and is put to the owner again before anything is changed for it.
+    See [the history](docs/history/milestone-3.md).
 
 ## Related work
 

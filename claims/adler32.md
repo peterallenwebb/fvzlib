@@ -6,6 +6,11 @@ obligation the claim relied on, T0003, is proven. The three sentences of
 the claim are unchanged. What they rest on is stated more exactly.
 Revised 2026-12-04, in one count only: the traceability sentence that was
 pending is now mapped. The claim and what it rests on are unchanged.
+Revised 2026-12-24, by the owner's decision of that day: the program of
+the statements about executions is now also shown to end, and ledger
+entry T0002, which that rests on, is proven. The three sentences of the
+claim are unchanged. They are about every call, and what is shown to end
+is one program: see "Beside the claim".
 
 This is a claim about one source file of zlib, the smallest of fifteen. It
 is not a claim about zlib. Nothing here says that inflate or deflate is
@@ -178,6 +183,59 @@ A caller can tell from a value alone whether it is a checksum: it must fit
 in 32 bits, and both of its halves must be below 65521. That is
 `checksum_form_iff` in `spec/api/Adler32Facts.v`.
 
+## Beside the claim: one program is shown to end
+
+The claim says it does not extend to termination, and for "every call"
+that stands. For one program more is proven, since 2026-12-24.
+
+- **The program** is `proofs/adler32_client/client.c`, the one the
+  statements about executions are already about. Its seven calls are on
+  buffers of 9 bytes at most.
+- **It ends.** `client_terminates`, in
+  `proofs/adler32_client/ClientEnds.v`. Every behavior of the program, in
+  CompCert's semantics of Clight, is a run in which `main` returns. It
+  does not go wrong, and it does not run forever.
+- **And within a bound.** `client_bounded`, in the same file. No sequence
+  of steps of the program, from its start, is longer than 59,945.
+
+How it is had:
+
+- **From the contracts with a cost bound.** They are proven for copies of
+  the five functions with a counter added, which is spent on entry to a
+  function and on each turn of a loop: see the first limit below. The
+  program with such a counter, starting at 86, is verified against them
+  and never goes wrong: `ticked_client_never_goes_wrong`, in
+  `proofs/adler32_client/ClientTicked.v`. A tick that finds the counter
+  at zero would be stuck, so none does.
+- **The counter counts.** `counter_counts`, in `proofs/lib/TickCount.v`:
+  an execution spends no more ticks than the counter starts with.
+- **Few ticks mean few steps.** `ticked_client_steps_by_ticks`, in
+  `proofs/adler32_client/ClientSteps.v`: an execution of the program
+  with the counter that has spent `c` ticks has taken at most
+  `689 * (c + 1) + 2` steps. With 86 ticks that is 59,945.
+- **Removing the counter keeps the behavior,**
+  `erasure_preserves_behavior` in `proofs/lib/EraseSound.v`, **and does
+  not add steps,** `erased_steps_within` in `proofs/lib/EraseSteps.v`.
+  These carry both results to the program as CompCert translates it,
+  with no counter in it.
+
+The four general results are ledger entry
+[T0002](../ledger/T0002-tick-instrumentation.md).
+
+What this does and does not give:
+
+- **It is one program with fixed inputs.** Nothing here says that a call
+  from another program returns, or a call on a longer buffer. The
+  contracts with a cost bound hold for every length. No theorem carries
+  that to executions.
+- **A step is a step of CompCert's semantics of Clight.** It is not an
+  instruction, and the bound is not a bound on time. It is loose: 689 is
+  the size of the largest function body, and stands for the steps
+  between two ticks.
+- **It holds under the same two hypotheses about external calls,** and
+  rests on the same axioms as the other statements about executions.
+- **It says nothing of compiled code,** as in the third limit below.
+
 ## What the claim rests on
 
 Everything below is trusted, not proven.
@@ -199,8 +257,8 @@ Everything below is trusted, not proven.
    The specifications themselves, in `spec/`, depend on no axiom.
 
    **Five more for the statements about executions.** The theorems named
-   under "Is memory safe" and the result about the remainder in limit 2
-   depend on these as well. They come with VST's soundness theorem and
+   under "Is memory safe", those named under "Beside the claim", and the
+   result about the remainder in limit 2 depend on these as well. They come with VST's soundness theorem and
    with CompCert's semantics. The build checks them against
    `audit/execution-axioms.txt`. The proofs of the contracts do not depend
    on them.
@@ -235,8 +293,10 @@ Everything below is trusted, not proven.
    - **That `main` returns an integer.** CompCert counts a program as
      finished when `main` returns an integer, VST when it returns
      anything. We prove the difference away for a `main` with no loop, no
-     jump, and a `return` of a value on every path. It also uses that
-     pointers have 64 bits.
+     label, and a `return` of a value on every path. It also uses that
+     pointers have 64 bits. Until 2026-12-24 it asked for no jump either.
+     With no label in `main` a jump has nowhere to go and takes no step,
+     and the program with a counter has such a jump in `main`.
    - **That VST's copy of the step relation agrees with CompCert's.**
      Proven.
 5. **The specification text.** Four files have to be read and believed:
@@ -252,9 +312,8 @@ Everything below is trusted, not proven.
 
 ## Unproven obligations
 
-The ledger holds four entries about program transformations. Three are
-proven. The fourth, T0002, is two theorems, of which one is proven and
-one is not. The claim stands to them as follows.
+The ledger holds four entries about program transformations. All four are
+proven, the last on 2026-12-24. The claim stands to them as follows.
 
 - **[T0003](../ledger/T0003-arithmetic-guards.md), relied on, and proven
   on 2026-11-27.** If a program with guards never goes wrong, then in the
@@ -262,8 +321,14 @@ one is not. The claim stands to them as follows.
   `guards_removed` in `proofs/lib/GuardSound.v`. So the claim no longer
   rests on an unproven obligation of ours. See the second limit below for
   what the theorem gives here.
-- **[T0002](../ledger/T0002-tick-instrumentation.md), not relied on.** It
-  is about cost, and the claim says nothing about cost.
+- **[T0002](../ledger/T0002-tick-instrumentation.md), relied on for what
+  is said under "Beside the claim", and proven.** It is two theorems.
+  That few ticks mean few steps was proven on 2026-11-25. That removing
+  the counter leaves the behavior unchanged was proven on 2026-12-24,
+  for programs with no jump, under conditions the client program is
+  checked to meet. As it was first stated, with fewer conditions, it was
+  false. Nothing relied on that statement. The three sentences of the
+  claim do not rely on this entry.
 - **[T0001](../ledger/T0001-goto-elimination.md), not relied on.** It is
   about goto, and `adler32.c` has none.
 - **[T0004](../ledger/T0004-structure-copies.md), not relied on.** It is
@@ -307,8 +372,8 @@ whether the proofs mean what they seem to.
 
 ## What is not claimed
 
-1. **Termination and cost.** The claim says nothing about whether a call
-   returns, or how long it takes. What exists:
+1. **Termination and cost, for every call.** The claim says nothing
+   about whether every call returns, or how long one takes. What exists:
    - Cost bounds are proven for copies of the five functions with a
      counter added, for every call the claim covers: 1 tick for
      `adler32_z` with a null buffer, `len/5552 + len/16 + 19` with a
@@ -317,12 +382,15 @@ whether the proofs mean what they seem to.
      functions as shipped are proven to return. One theorem states it for
      the file: `adler32_c_verified_with_ticks`.
    - That few ticks mean few steps is proven.
-   - That removing the counter leaves the behavior unchanged is stated and
-     not proven. See [T0002](../ledger/T0002-tick-instrumentation.md).
-   - The contracts with a cost bound are not joined to VST's soundness
-     theorem. Only the ones without are, and for one program.
+   - That removing the counter leaves the behavior unchanged is proven,
+     since 2026-12-24, for programs with no jump. See
+     [T0002](../ledger/T0002-tick-instrumentation.md).
+   - The contracts with a cost bound are joined to VST's soundness
+     theorem for one program, the client, and that program is shown to
+     end: see "Beside the claim".
 
-   So there is no theorem that any call to these functions terminates.
+   So there is a theorem that the calls of one program return, and none
+   that every call to these functions does.
 2. **Everything ISO C leaves open.** The proofs hold under CompCert's
    semantics. A compiler may differ from it wherever the C standard
    leaves behavior undefined, implementation-defined, or unspecified and

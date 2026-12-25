@@ -56,7 +56,7 @@ From 2026-11-25 to 2026-12-24 the second statement stood in TickStatements.v wit
 
 proofs/lib/EraseNeedsData.v proves that statement false, as `first_statement_is_false`. Its program has a variable that starts as the address of `fvz_ticks`, and a `main` that returns 0. It defines no `fvz_ticks`, so it meets `names_are_new`, and it has no start-up memory: its one behavior is to go wrong at the start. With ticks the name is defined, the program starts, spends a tick and returns, and never goes wrong. So a behavior of the original is not a behavior of the instrumented one.
 
-Nothing relied on the statement. It was a definition, no theorem took it as a hypothesis, and the claim does not rely on this entry. clightgen does not give such a program, since C refuses a name that is not declared.
+Nothing relied on the statement. It was a definition, no theorem took it as a hypothesis, and the claim did not then rely on this entry. clightgen does not give such a program, since C refuses a name that is not declared.
 
 ## The owner's reading
 
@@ -85,7 +85,7 @@ The cost bounds for all five functions of adler32.c. Since 2026-11-26 they are p
 
 Since 2026-12-24, two results about the client of adler32.c as clightgen gives it, in proofs/adler32_client/ClientEnds.v, under the two hypotheses about outside calls: `client_terminates`, every behavior of it is a run that returns, and `client_bounded`, no sequence of its steps from the start is longer than 59,945.
 
-The claim for adler32.c, in claims/adler32.md, does not rely on this entry, because it says nothing about cost.
+The claim for adler32.c, in claims/adler32.md, relies on this entry from 2026-12-24, as proven, for one thing: what its file says beside the claim, that the client program ends within a bound on its steps. The owner decided that day that the file is to say so. The three sentences of the claim say nothing about termination or cost and do not rely on this entry.
 
 ## Evidence beside the theorems
 
@@ -96,4 +96,4 @@ Contracts that cover memory safety, the value returned, and the cost are proven 
 - **2026-11-24.** Recorded.
 - **2026-11-25.** Both statements written in Rocq. The first proven.
 - **2026-11-26.** The cost contracts of adler32.c came to rely on it.
-- **2026-12-24.** The cost contracts joined to VST's soundness theorem for the client of adler32.c with ticks. The second statement proven, with three side conditions more, and the statement as it stood shown false. `counter_counts` and `erased_steps_within` proven. The client as written shown to end, within a bound. The owner took the four statements as read.
+- **2026-12-24.** The cost contracts joined to VST's soundness theorem for the client of adler32.c with ticks. The second statement proven, with three side conditions more, and the statement as it stood shown false. `counter_counts` and `erased_steps_within` proven. The client as written shown to end, within a bound. The owner took the four statements as read. The claim for adler32.c came to rely on this entry, for the statement that its client ends.

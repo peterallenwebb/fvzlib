@@ -261,7 +261,9 @@ running on that form, and was stopped. Nothing of it was committed.
 ## The claim for `adler32.c` could do without the older hypothesis
 
 **Shown, and nothing of the claim is changed.** The claim names four
-results about executions. Three take `inline_calls_deterministic`. The
+results about executions. (Since 2026-12-24 it names seven more, about
+the end of its program. They take the same hypotheses and are not
+proven again here.) Three take `inline_calls_deterministic`. The
 fourth, `guards_removed`, takes no hypothesis about external calls.
 
 - **The two that are about the claim's program are proven again

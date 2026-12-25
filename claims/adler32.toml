@@ -78,6 +78,37 @@ file = "proofs/adler32_client/Client.v"
 name = "remainder_operand_not_negative"
 file = "proofs/adler32_client/Guarded.v"
 
+# That the program ends, within a bound on its steps, and what that is
+# had from.  Added 2026-12-24.
+
+[[executions.theorem]]
+name = "client_terminates"
+file = "proofs/adler32_client/ClientEnds.v"
+
+[[executions.theorem]]
+name = "client_bounded"
+file = "proofs/adler32_client/ClientEnds.v"
+
+[[executions.theorem]]
+name = "ticked_client_never_goes_wrong"
+file = "proofs/adler32_client/ClientTicked.v"
+
+[[executions.theorem]]
+name = "ticked_client_steps_by_ticks"
+file = "proofs/adler32_client/ClientSteps.v"
+
+[[executions.theorem]]
+name = "counter_counts"
+file = "proofs/lib/TickCount.v"
+
+[[executions.theorem]]
+name = "erasure_preserves_behavior"
+file = "proofs/lib/EraseSound.v"
+
+[[executions.theorem]]
+name = "erased_steps_within"
+file = "proofs/lib/EraseSteps.v"
+
 # Every function the translated file defines, with its final state:
 # "proven as is" or "proven after a patch".
 
@@ -121,8 +152,8 @@ note = "Proven on 2026-11-27. It carries the result about the signed remainder i
 
 [[ledger]]
 entry = "T0002"
-role = "not relied on"
-note = "About cost. The claim says nothing about termination or cost."
+role = "relied on, proven"
+note = "Both theorems proven, the second on 2026-12-24. Relied on for the statement that the client program ends, within a bound on its steps. The three sentences of the claim do not rely on it."
 
 [[ledger]]
 entry = "T0001"
