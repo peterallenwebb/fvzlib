@@ -61,8 +61,8 @@ As of 2026-12-19.
   around it, the header and the Adler-32 of Milestone 1, with a decoder
   that has the four answers and the same theorems. The Deflate relation
   holds of seventeen streams made by zlib 1.4. Every full build gives a
-  first fixed set of 1851 inputs to zlib's decoder, to `puff` and to
-  ours, and compares the answers. It gives another 1109, which are zlib
+  first fixed set of 1859 inputs to zlib's decoder, to `puff` and to
+  ours, and compares the answers. It gives another 1129, which are zlib
   streams, to zlib's `inflate` and `uncompress` and to ours, and every
   one of the 65,536 pairs of header bytes. zlib's `inflate` is given each
   input whole, a byte at a time, and cut into pieces in two ways drawn at
@@ -79,7 +79,7 @@ As of 2026-12-19.
   specification can be met and that, a memory error aside, it fixes what
   a call gives back for a source that begins with a stream, as far as it
   speaks of it. Every full build calls zlib's two
-  functions 3070 ways, with more and less room than the data needs, and
+  functions 3164 ways, with more and less room than the data needs, and
   checks what they give back against the specification. Nothing is proven
   of `uncompr.c` yet. Rocq also writes the decoders out as an OCaml
   program, for sets of inputs too large to run inside Rocq. Every full
@@ -167,7 +167,15 @@ As of 2026-12-19.
   [an account of it in plain words](docs/reviews/milestone-2-specification-account.md),
   written by its author, and
   [a list](docs/reviews/milestone-2-specification-review-list.md) by
-  which a second reader checks the text and the account.
+  which a second reader checks the text and the account. The owner's
+  collaborator, a language model, made that reading the same day, in
+  two passes:
+  [the first](docs/reviews/deflate-specification-review.md) and
+  [a follow-up](docs/reviews/milestone-2-specification-review-findings.md).
+  It found no fifth difference between zlib and the RFC's reading, and
+  four places where the specification is unclear or weak for the
+  streaming model. [What stands and what is the owner's to
+  decide](docs/reviews/milestone-2-specification-review-response.md).
 
 Each function ends in one of three states: proven as is, proven after a
 named patch, or excluded with a stated reason.
@@ -1539,7 +1547,7 @@ day.
 | 4. The acceptance set of zlib 1.4 | The set, and a theorem stating exactly how it differs from the RFC's. Checked by the assumption audit, and by the table of differences with a ledger entry for each difference the manual does not document. Not met if a known difference is described in prose only. | Met. The set is a definition, zlib's reading in `DeflateZlib.v`. Four lemmas say exactly how its four fields differ from the RFC's, and for each there are bytes proven to be a stream under one reading and not under the other. The manual documents none of the four, and each has a ledger entry: [D0001](ledger/D0001-inflate-literal-code-of-end-of-block-only.md), [D0002](ledger/D0002-inflate-distance-code-lengths-all-zero.md), [D0003](ledger/D0003-inflate-more-than-30-distance-codes.md) and [D0004](ledger/D0004-inflate-length-code-284-as-258.md). What the words do not show: that zlib accepts exactly this set is evidence from the tests and not a proof. `common_is_both`, which says what streams the two readings share, was proven in one direction only until 2026-12-09, when `both_is_common` proved the other. |
 | 5. A specification of `uncompress` and `uncompress2` | Relations in Layer 2, with theorems that the specification can be met and that it fixes the result. | Met. `Uncompress.v`, 152 lines, has a relation for each function. `uncompress2_reference_meets_spec` and `uncompress_reference_meets_spec` show that each can be met. `uncompress2_spec_deterministic` shows that for a source that begins with a stream, a memory error aside, a call of `uncompress2` gives back one thing, as far as the specification speaks of it. The audit finds no axiom. For a source that begins with no stream the relation allows either of two errors. Two choices in it, reading notes Z3 and Z4, were put to the owner on 2026-12-19, who confirmed both as they are written. |
 | 6. Traceability | An entry for every sentence of section 3 of RFC 1951, section 2 of RFC 1950, and the manual's text for the two functions. No entry pending except for a stated later milestone. | Met. Every sentence has an entry, which the check enforces: 101 for RFC 1951, and 60 for RFC 1950 and the manual. Thirteen are pending, each for a later milestone that its note states: compression, or the streaming model with its preset dictionaries. Twelve of the 60 were added on 2026-12-09, beyond what the criterion asks: sections 1.4 and 1.5 of RFC 1950, and three passages of the manual that the specification leans on. Section 1 of RFC 1950 had been left out for a reason that was not true, and its sentence that a decompressor must take every stream that conforms had no entry. The last two that were pending for this milestone are done: the RFC's definition of a prefix code by a binary tree is written down in `PrefixTree.v`, the theorem `full_code_is_a_tree` ties it to the codes of the relation, and the RFC's example is a test vector. The theorem was proven in one direction then, from a full list of lengths to a tree. The other, `tree_lengths_are_full`, was proven on 2026-12-09. Since later that day each pending entry names what it waits for, and the check fails if that work is marked closed in `trace/waits.toml`. |
-| 7. A differential test in every full build | The fixed set, and the harness that runs it on three builds of zlib and on `puff`. No disagreement outside the table of differences, and no report from the checkers. | Met. The owner said so on 2026-12-19, "while recording it as a potential weakness to follow up on project completion". By its words it is met: the set has inputs from each of the four sources named, 1851 of raw Deflate and 1109 of the zlib stream, and no decoder disagrees outside the table. What the words do not show, which is that weakness: the streams of raw Deflate that zlib made are seventeen, the generator follows the rules as we read them, and no input is large. The largest is about 33,000 bytes. Since 2026-12-10 the extracted program also decodes a stored block of 65,535 bytes in every full build, which it could not do before its stack limit was raised. That input is outside the fixed set: Rocq's own decoder did not finish it in ten minutes, so nothing in Rocq is tied to it. |
+| 7. A differential test in every full build | The fixed set, and the harness that runs it on three builds of zlib and on `puff`. No disagreement outside the table of differences, and no report from the checkers. | Met. The owner said so on 2026-12-19, "while recording it as a potential weakness to follow up on project completion". By its words it is met: the set has inputs from each of the four sources named, 1859 of raw Deflate and 1129 of the zlib stream, and no decoder disagrees outside the table. What the words do not show, which is that weakness: the streams of raw Deflate that zlib made are seventeen, the generator follows the rules as we read them, and no input is large. The largest is about 33,000 bytes. Since 2026-12-10 the extracted program also decodes a stored block of 65,535 bytes in every full build, which it could not do before its stack limit was raised. That input is outside the fixed set: Rocq's own decoder did not finish it in ten minutes, so nothing in Rocq is tied to it. |
 | 8. A campaign of at least ten million inputs | A recorded run: the count, the sources, the time, and every disagreement. Not met if the run is shorter, or a disagreement is unexplained. | Met. The owner said on 2026-12-19 that repeats count. Ten million inputs were run, no input stopped a program of zlib's side, and no disagreement is unexplained. But 7,971,108 of them have different bytes, and the criterion does not say whether a repeat counts. The same inputs were run again on 2026-12-08, after the decoder's table of codes was changed, and gave the same counts. |
 | 9. Two checks on the test itself | Coverage of zlib's inflate code and the surviving mutants of the model, with a check that fails if a line is neither reached nor listed with a reason, or a survivor is unlisted. | Met. The owner said so on 2026-12-19. By its words it is met: of 1026 lines 709 are reached and 317 are listed, and all 101 surviving mutants are listed. What the words do not show: the reasons, and the arguments that 96 survivors are the same decoders, are our reading. And the check of the mutants is outside `make full`, since it takes about 45 minutes. Since 2026-12-09 a workflow runs it once a week, and its first run passed. |
 | 10. Every disagreement found, classified | Checked by the ledger. | Met. What was found is four places where zlib departs from the RFC as we read it, and each is a row of the table of differences and an entry of the ledger, D0001 to D0004. What the RFCs and the manual leave open is in the reading notes. No defect in zlib was found, so the ledger has no new finding. The entries record differences. They do not say whether zlib or the RFC is at fault, and nothing has been reported upstream. On 2026-12-19 the owner decided that whether to report them is taken up after the specification is reviewed. |
@@ -1582,6 +1590,16 @@ forward.
    Decided on 2026-12-19: it is taken up after the specification is
    reviewed. The ledger entries D0001 to D0004 say that nothing has
    been sent.
+   - **A note, by the owner's decision of 2026-12-25, after the
+     review: follow up with the maintainers, and wait on it for
+     nothing.** The reviewer would begin with R2, as a question: the
+     blocks that declare 30, 31 and 32 distance codes, of which zlib
+     takes the first and refuses the other two though no reserved
+     symbol is used. It would present R1 and R4 as matters of how the
+     RFC is read. The bytes are in
+     [the first review](docs/reviews/deflate-specification-review.md)
+     and are fixed tests. Nothing has been sent, and nothing is sent
+     without the owner's text.
 4. **Two theorems had no converse.** Closed on 2026-12-09, for both.
    The converse of `full_code_is_a_tree` is `tree_lengths_are_full`: the
    lengths of the codes of every tree are full. The converse of
@@ -2283,6 +2301,33 @@ owner decides.
     is written for it. It is by the author of the specification, as
     the accounts above were by the author of the proofs, so a second
     reader is asked to check it too.
+  - **The collaborator made that check the same day.** It recommends
+    keeping the four differences and found no fifth, and nothing in the
+    four files is found wrong. It found the account wrong or thin in
+    twelve places, which are corrected in it. And it found four places
+    where the specification is unclear or weak for what comes next:
+    - **The window.** With a window as small as a header names, the
+      same build of zlib takes a stream of 14 bytes or refuses it
+      according to where the caller pauses. With the window of 32K it
+      always takes it. The assistant ran it again and got the same.
+    - **Two lengths.** `uncompress2` given one variable for both
+      lengths loses one of them.
+    - **What a failed call promises,** which is nothing of the lengths
+      and little of the destination.
+    - **Memory.** "Memory error" may be answered for any call.
+    - [What stands, and nine decisions for the
+      owner](docs/reviews/milestone-2-specification-review-response.md).
+      No file of the specification was changed.
+  - **The owner decided five of the nine the same day.** The four
+    files stay as they are. The first claim about `inflate` is for the
+    window of 32K, and the streaming model keeps the header's window,
+    the window asked for, the history kept and the present call's
+    output apart from its start. A second, stronger relation is to be
+    written for the claim about the C, beside `uncompress_spec`: what
+    a failed call reports, and "memory error" only where an allocation
+    failed. The review's inputs are fixed tests, 20 new cases. And a
+    note is made to follow up with zlib's maintainers, without waiting
+    on it.
 
 ## Related work
 

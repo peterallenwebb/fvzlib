@@ -7,6 +7,21 @@ specification of Milestone 2 comes next, and the owner has
 That account was written by the author of the specification. This list
 asks for a reading that does not lean on the author.
 
+**The reading has been made,** on 2026-12-25, in two passes:
+[the first review](deflate-specification-review.md) and
+[the follow-up](milestone-2-specification-review-findings.md). What was
+done with them is in
+[milestone-2-specification-review-response.md](milestone-2-specification-review-response.md).
+This list is kept as the reviewer had it. The review found two things
+unclear in it:
+
+- It names the reading notes among what is not to be read before task
+  1 is finished, and the guide brings them in at the end of its own
+  first pass. The order meant is: the sources against the Rocq first,
+  then the notes and the guide's questions, then the account.
+- It says to change no file, and the guide asks for a report in a
+  named file. A new file with the report is what was wanted.
+
 ## What the project is, in four sentences
 
 It verifies zlib's C against a specification written in Rocq. The

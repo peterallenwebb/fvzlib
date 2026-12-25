@@ -107,7 +107,7 @@ As in the earlier guide, for each of files 1 to 3:
 
 Then compare your list of open places with
 [the reading notes](../design/deflate-reading-notes.md), which has ours:
-R1 to R10 for RFC 1951 and Z1 to Z4 for RFC 1950 and the manual. A place
+R1 to R12 for RFC 1951 and Z1 to Z4 for RFC 1950 and the manual. A place
 on your list that is not on ours is a finding. Do this after your own
 reading and not before.
 
@@ -338,7 +338,9 @@ None of this is proof. It is what there is.
 
 - **The fixed set.** Every full build gives a fixed set of inputs to
   three builds of zlib, to `puff`, and to the two decoders, and fails
-  unless zlib and the decoder under zlib's reading agree on every one.
+  unless zlib and the decoder under zlib's reading agree on every one:
+  on whether it decodes, to what data, and using how many bytes. Which
+  error is reported may differ where the fixed cases say so.
   The decoder under the RFCs' reading must differ from zlib exactly
   where the table of differences says. Section 7 of
   [the specification of the milestone](../design/milestone-2.md) says
@@ -424,7 +426,7 @@ easy to make and hard for a proof to catch.
    the first value plus what the extra bits can add. The one row is code
    284, where it is one less, and that is reading note R4.
 7. **Symbols that have a code and no meaning.** The fixed code gives
-   codes to 286 and 287 and to distances 30 and 31. No row of a table
+   codes to 286 and 287 and to distance symbols 30 and 31. No row of a table
    has them, so a stream in which one occurs is not a stream. Is that
    what "will never actually occur" means?
 8. **`copy`.** It copies one byte at a time, so that a copy can overlap
@@ -464,7 +466,8 @@ easy to make and hard for a proof to catch.
     than the four fields, so that giving the fields other values makes
     something that is no reading of anything?
 15. **What is absent.** Preset dictionaries. The window: nothing limits
-    a distance but the table, whose largest is 32,768. Any limit on the
+    a distance but the table, whose largest is 32,768, and the output so
+    far. Any limit on the
     size of the data. Is anything else absent that should not be?
 
 ### `spec/format/ZlibStream.v`
@@ -484,7 +487,10 @@ easy to make and hard for a proof to catch.
     otherwise later.
 19. **The three parts.** `zlib_stream_as` says the bytes are a header, a
     Deflate stream and four bytes, and no more. Nothing says where to
-    cut. `zlib_stream_unique` shows there is one way.
+    cut. There is one way, since the header is two bytes and the
+    checksum four. (Until 2026-12-25 this said `zlib_stream_unique`
+    shows that. That theorem says the same bytes stand for one piece of
+    data.)
 20. **The dictionary.** A header with `FDICT` set is recognized, and
     what follows is not defined. So no such bytes are a `zlib_stream`.
     Is it clear enough, wherever a theorem says "not a stream", that

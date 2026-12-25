@@ -69,7 +69,7 @@ why bad-call
   for a stream with no allocator, and inflateInit2_() gives it one
   before any check.  Line 96 also returns for a state that is none of
   those there are, and every state the code sets is one of them.  Line
-  504 also returns for no room to write to, or no input where some is
+  504 also returns for a null pointer to write to, or no input where some is
   said to be: the test gives a buffer for each, and uncompress2_z()
   refuses those calls itself.
 

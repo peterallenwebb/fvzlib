@@ -380,6 +380,12 @@ the rest of the questions as my own decisions."
    [a list for a second reader](../reviews/milestone-2-specification-review-list.md).
    What the check of criterion 7 found bears on it: that account is of
    the same kind and by the same author.
+   - **The collaborator checked it the same day,** and found it wrong
+     or thin in twelve places, now corrected. It found no fifth
+     difference and nothing wrong in the four files, and four places
+     where the specification is unclear or weak for the streaming
+     model, the window first.
+     [What stands, with nine decisions for the owner](../reviews/milestone-2-specification-review-response.md).
 
 Two more were decided with these.
 

@@ -2283,3 +2283,111 @@ is made, and finds them wrong in six places.**
 - **The checks.** `make full` passed on the tree before this entry and the documents and the theorem it describes were added: "full: all checks passed", 103 minutes, all 30 spikes, the tree the same before and after. `spikes/inputclient` took 124 seconds. What was added after it is five documents, one new file of `proofs/lib` that no spike reads, and one line of the audit of `proofs/adler32_client`; `make mainline` was run on the final tree for those.
 - **No zlib crash, out-of-bounds access, hang or interpreter report
   was found.**
+
+**2026-12-25, afternoon: the collaborator's two reviews of the
+specification of Milestone 2, and what was done with them.**
+
+- **What came in.** The owner put two documents in `docs/reviews`: the
+  collaborator's
+  [first review](../reviews/deflate-specification-review.md) of the
+  four trusted files and of the assistant's account of them, and
+  [a follow-up](../reviews/milestone-2-specification-review-findings.md).
+  Both are of commit `fde67a1`. They are in the tree as the owner gave
+  them.
+- **What they find.**
+  - **Keep the four differences.** No fifth was found in which
+    complete streams decode, in 14,561 sources of the first review and
+    81,482 calls of the second. No call with separate storage gave a
+    result the specification forbids.
+  - **The window (F1).** A stream of 14 bytes names a window of 256
+    bytes and copies from 257 back. Both decoders in Rocq and
+    `uncompress` take it. With a window of 256 the same build of zlib
+    takes it or answers "invalid distance too far back", according to
+    where the caller pauses.
+  - **Two lengths (F2).** `uncompress2`, given one variable for both
+    lengths, succeeds and leaves one of them.
+  - **A failed call (F3) and memory (F4).** The specification promises
+    less of them than zlib does, and "memory error" excuses every
+    call.
+  - **The account was wrong or thin in twelve places,** among them
+    what a null pointer gives, what `zlib_stream_unique` says, and
+    "distances 30 and 31" for distance symbols.
+- **What the assistant did.**
+  - **Checked every finding** against the text in Rocq and in zlib's
+    source. All stand.
+  - **Ran the main cases again,** against pristine zlib 1.4 and both
+    decoders in Rocq: the two streams of F1 at windows of 0, 8 and 15
+    bits and at every place to pause; the call of F2; the seven calls
+    of F3; four calls with null buffers; five raw streams. Every result
+    is the reviewer's. With a window of 8 or 0 bits the stream of F1
+    fails when the first call has 7 or 8 bytes of input, or room for
+    257, 258 or 259 bytes, and nowhere else.
+  - **Corrected the account** in place, the guide of 2026-12-06 in
+    five places, one sentence of
+    `tests/differential/inflate_unreached.txt`, and put a note at the
+    head of the list.
+  - **Wrote what stands,** with nine decisions for the owner and a
+    recommendation each:
+    [docs/reviews/milestone-2-specification-review-response.md](../reviews/milestone-2-specification-review-response.md).
+- **Limits.**
+  - **No file of the specification was changed, and no reading note.**
+  - **No test was added.** The driver and the inputs are in scratch.
+  - **The allocation failures of F4 were not run again,** nor the
+    reviewer's large comparisons.
+  - **The reviewer says its follow-up is not a second blind reading.**
+  - **Nothing was sent to zlib's maintainers.**
+  - **This is the second account by the assistant that a check found
+    wrong on the day it was written.** Both were right about the main
+    lines and wrong in what they left out or put loosely.
+- **For the owner, before a push.** The reviews say that `uncompress2`
+  and `uncompress` read through their length pointers before any
+  check. No one passed a null one. The assistant counts it with F0001
+  and not as a vulnerability, and names it so that the owner decides.
+- **The checks.** The changes are documents, and one sentence of prose
+  in a record the coverage tool reads only for its list of lines. The
+  quick checks were run, and not `make mainline` or `make full`.
+- **No zlib crash, out-of-bounds access, hang or interpreter report
+  was found.**
+
+**2026-12-25, afternoon, later: the owner decides five things on the
+review of the specification; the review's inputs become fixed tests.**
+
+- **What was asked.** The assistant put five of the nine decisions of
+  [the response](../reviews/milestone-2-specification-review-response.md)
+  to the owner as the ones that matter most, with its recommendations,
+  and named one thing to know before a push: that `uncompress2` and
+  `uncompress` read through their length pointers before any check.
+- **The owner's answer, whole:** "1. Yes. 2. Yes. 3. Yes. 4. Yes. 5.
+  Make a note to follow up with the maintainers, but don't wait on it.
+  I agree the uncompress2 and uncompress pointer issues aren't
+  vulnerabilities we need to hold back."
+- **What that decides.**
+  1. The four files of the specification stay as they are.
+  2. The first claim about `inflate` is for the window of 32K only. The
+     streaming model keeps apart the window the header names, the
+     window asked for, the history kept and the output of the present
+     call. Independence of where the caller pauses is claimed only
+     with a condition that enough history is kept.
+  3. A second, stronger relation for the claim about the C, beside
+     `uncompress_spec`: what a failed call reports, and "memory error"
+     only where an allocation failed. Not written yet. It goes to the
+     owner when it is.
+  4. The review's inputs become fixed tests.
+  5. A note to follow up with zlib's maintainers, with no waiting on
+     it. It is in the README, at the open point of Milestone 2 about
+     reporting the differences. Nothing has been sent.
+- **The fixed tests.** Twenty new cases: eight raw streams in
+  `tests/differential/deflate_cases.txt` and twelve zlib streams in
+  `tests/differential/zlib_cases.txt`.
+  - **Of the follow-up's 20 sources, twelve are new cases.** One is a
+    case that was there, byte for byte. Seven are the raw cases, to
+    which the test puts a header.
+  - **What they add that was not asked before:** a distance of exactly
+    one more than the window a header names; distances of 30 and 31
+    bytes, beside distance symbols 30 and 31; and a block that gives
+    two distance symbols a code and uses one.
+  - **Not done:** the test of F1 at places to pause. The fixed tests
+    give a stream whole.
+- **The checks.** The differential test passed with the new cases, on its second run: on the first, one case expected a message the assistant had guessed, "incorrect header check" for the bytes 0 0, where zlib says "unknown compression method". The fixed set is now 1859 inputs of raw Deflate and 1129 of the zlib stream, and the README says so. `make mainline` passed on the tree with the cases and the counts, in 17 minutes, with the tree the same before and after. This entry and the record of the decisions were written after it, and the quick checks were run on them. `make full` was not run: no proof and no spike changed. Two design documents still give the counts of 2026-12-06, 1851 and 1109, and are left as they are.
+- **No zlib crash, out-of-bounds access, hang or interpreter report
+  was found.**

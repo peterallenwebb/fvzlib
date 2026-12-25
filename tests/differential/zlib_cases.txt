@@ -257,3 +257,83 @@ case dictionary_identifier_cut
 case dictionary_flag_and_header_check_fails
   bytes 120 188  1 2 3 4
   expect invalid incorrect header check
+
+# ---------------------------------------------------------------------------
+# Inputs of the review of 2026-12-25.  The owner's collaborator made these
+# bytes for its own reading of the specification, and the owner decided the
+# same day that they are kept.  Several ask what a case above asks, with
+# other bytes.  The review's stream for no data is `of_nothing` above, byte
+# for byte, and its streams where the two readings differ are in
+# deflate_cases.txt without their headers.  See
+# docs/reviews/milestone-2-specification-review-findings.md.
+
+case review_window_256_distance_256
+  # Reading note Z1, and finding F1 of the review.  The header 8, 153
+  # names a window of 256 bytes.  The data is 65, then 66 for 256 bytes,
+  # then a length of 3 at a distance of 256.
+  bytes 8 153 115 116 26 225 0 232 127 0 45 146 67 8
+  data 65 66x259
+  expect decoded
+
+case review_window_256_distance_257
+  # The same with a distance of 257, one more than the window the header
+  # names.  uncompress() and inflateInit() ask for a window of 32K, and
+  # with it zlib takes this stream however the caller pauses.  Asked for
+  # a window of 256 by inflateInit2(), the same zlib takes it when it is
+  # given whole and refuses it, "invalid distance too far back", when the
+  # caller pauses before the last copy or within it.  This test does not
+  # pause.  A test that does belongs with the streaming model.
+  bytes 8 153 115 116 26 225 0 24 0 0 45 143 67 7
+  data 65 66x256 65 66 66
+  expect decoded
+
+case review_distances_30_and_31
+  # The bytes 0 to 31, then lengths of 3 at distances of 30 and 31.
+  # Distance symbols 30 and 31 have no meaning.  Distances of 30 and 31
+  # bytes are ordinary: distance symbol 9, with extra bits 5 and 6.
+  bytes 120 156 99 96 100 98 102 97 101 99 231 224 228 226 230 225 229 227 23 16 20 18 22 17 21 19 151 144 148 146 150 145 149 147 7 202 2 165 1 33 93 2 9
+  data 0..31 2 3 4 4 5 6
+  expect decoded
+
+case review_two_literals
+  bytes 120 156 75 76 4 0 1 37 0 195
+  data 97 97
+  expect decoded
+
+case review_wrong_checksum
+  bytes 120 156 75 76 4 0 1 37 0 194
+  expect invalid incorrect data check
+
+case review_bytes_after
+  bytes 120 156 75 76 4 0 1 37 0 195 9 9
+  data 97 97
+  expect decoded used 10
+
+case review_two_members
+  bytes 120 156 75 76 4 0 1 37 0 195 120 156 3 0 0 0 0 1
+  data 97 97
+  expect decoded used 10
+
+case review_dictionary_check_0
+  # A header that asks for a dictionary, with FCHECK of 0.
+  bytes 120 32 0 0 0 1 170
+  expect dictionary 1
+
+case review_dictionary_check_31
+  # The same with FCHECK of 31, the largest.
+  bytes 120 63 0 0 0 1 170
+  expect dictionary 1
+
+case review_bad_header
+  # 0 is a multiple of 31, so the check of the header passes, and the
+  # method is 0 and not 8.
+  bytes 0 0
+  expect invalid unknown compression method
+
+case review_block_type_3
+  bytes 120 156 79 76 4 0 0 0 0 1
+  expect invalid invalid block type
+
+case review_distance_before_the_start
+  bytes 120 156 115 4 66 0 0 0 0 1
+  expect invalid invalid distance too far back

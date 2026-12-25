@@ -575,3 +575,58 @@ case dynamic_single_literal_code
   10                   # 0, for the one distance code
   0 0 0
   expect invalid invalid code -- missing end-of-block
+
+# ---------------------------------------------------------------------------
+# Inputs of the review of 2026-12-25.  The owner's collaborator made these
+# bytes for its own reading of the specification, without those above, and
+# the owner decided the same day that they are kept.  Several ask what a
+# case above asks, with other bytes.  See
+# docs/reviews/deflate-specification-review.md and
+# docs/reviews/milestone-2-specification-review-findings.md.
+
+case review_end_only
+  # Reading note R1: a literal and length code that is the end of the
+  # block alone.
+  bytes 5 192 129 8 0 0 0 0 32 127 235 3
+  expect difference R1a -
+
+case review_two_distance_lengths_zero
+  # Reading note R1: two distance code lengths, both zero.
+  bytes 5 193 129 8 0 0 0 0 160 253 169 47 1
+  expect difference R1b 00
+
+case review_30_distance_codes
+  # Reading note R2: 30 distance codes, which all three take.
+  bytes 5 221 129 8 0 0 0 0 160 253 169 127 17 1
+  expect decoded 00
+
+case review_31_distance_codes
+  # Reading note R2: 31, of which the last has no code and is not used.
+  bytes 5 222 129 8 0 0 0 0 160 253 169 127 18 1
+  expect difference R2 00
+
+case review_32_distance_codes
+  bytes 5 223 129 8 0 0 0 0 160 253 169 127 19 1
+  expect difference R2 00
+
+case review_length_284_all_bits
+  # Reading note R4: one byte, then length code 284 with all five extra
+  # bits set, at distance 1.
+  bytes 115 28 249 0 0
+  expect difference R4 41*259
+
+case review_no_end_of_block
+  # The literal and length code has two codes, for 0 and 1, and none for
+  # the end of the block.  zlib refuses the header.  The model reads on
+  # for a literal until the input ends, and nothing after these bytes
+  # could make them a stream.
+  bytes 5 192 129 8 0 0 0 0 160 247 183 22
+  expect invalid invalid code -- missing end-of-block
+  model incomplete
+
+case review_two_distance_codes_one_used
+  # Reading note R1: two distance symbols have a code of one bit each, and
+  # the block uses one of them.  The RFC's sentence about one distance
+  # code says "used".  The code is full, and all three take it.
+  bytes 13 193 1 9 0 0 0 128 32 255 175 46 181 0
+  expect decoded 00000000
