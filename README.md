@@ -2227,6 +2227,13 @@ owner decides.
     to prove each function once." It can be read in more than one way,
     and is put to the owner again before anything is changed for it.
     See [the history](docs/history/milestone-3.md).
+- **A draft of the retrospective was written in the night of 2026-12-24
+  to 25,** while the owner was away:
+  [docs/retrospectives/milestone-3.md](docs/retrospectives/milestone-3.md).
+  It gives the assistant's reading of where each exit criterion stands
+  and a recommendation for each open decision. The owner has not read
+  it. The milestone is not closed, and closing it is the owner's
+  decision.
 
 ## Related work
 

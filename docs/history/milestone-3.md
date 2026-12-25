@@ -2024,3 +2024,72 @@ mislead. None was the text in Rocq.
   more than one form", or as "a function need not be proven more than
   once". The two lead to opposite records, so it is put to the owner
   again.
+
+**2026-12-24 to 25, night: a draft of the retrospective, on a branch;
+and a trial outside the tree.**
+
+- **By the owner's word,** on going to bed: "Until then, proceed
+  autonomously as best you can. If you reach any decision points
+  requiring my review, start a branch and work from there until the
+  morning."
+- **What the plan puts next is the close.** The specification's order
+  of work ends: "The open decisions put to the owner, the
+  retrospective, and closing." Closing, and whether a criterion is
+  met, are the owner's. So what was written is a draft, on the branch
+  `milestone-3-close-draft`. `main` is not changed by it, and nothing
+  is pushed.
+- **The draft is
+  [docs/retrospectives/milestone-3.md](../retrospectives/milestone-3.md).**
+  It has what the milestone was, with counts made by a script; whether
+  each question was answered; where each of the seven criteria stands,
+  in the assistant's reading; what went well and what went wrong; what
+  was not exercised; each open decision with a recommendation; ten
+  lessons; and five questions for the owner.
+  - **Three criteria are left for the owner in so many words:** the
+    fourth, the fifth and the seventh.
+  - **It takes the owner's answer on open decision 1 to mean that no
+    rule is wanted,** says that this is the assistant's reading, and
+    changes nothing for it.
+  - **The owner has not read it.** It was checked against the history
+    by the assistant, which wrote both. Ten of its statements were
+    corrected in that check.
+- **Tried outside the tree, and not recorded as a result:** a client
+  whose input comes from outside the program. The owner had asked on
+  2026-12-24 whether the theorems say of each function that it ends,
+  and was told that a client fed from outside is the shorter way to a
+  statement for every input.
+  - **The program,** ours: `main` has an array of 4096 bytes, calls an
+    outside function `fill` that writes into it and answers how many,
+    and calls `adler32_z` on that many.
+  - **The answer is yes.** As clightgen gives it, every behavior of
+    that program is a run that returns, in at most 190,855 steps,
+    whatever `fill` writes and whatever length up to 4096 it answers.
+    The theorems of questions 3 and 7 joined as they stand. No file of
+    `proofs/lib` was changed, and the five proofs with ticks of
+    `adler32.c` were used as they are.
+  - **It assumes that `fill` meets a contract,** in VST's model of
+    memory, and of the program with ticks. That hypothesis has no
+    witness, so by the owner's rule it cannot be recorded as it is.
+  - **The bound is for the room and not for what was read.** The
+    budget is a constant of the program, so a run that reads nothing
+    has the bound of one that reads 4096 bytes. A program that reads
+    until its input ends has no such bound.
+  - **Two wrong versions fail:** a budget one too small, and a `fill`
+    that promises nothing of what the cells hold.
+  - **It is in `build/scratch/q55`,** which is not kept in the
+    repository.
+- **Found on the way.** The first form of that trial took
+  `inline_calls_deterministic`. By `inline_det_iff` of 2026-12-23 that
+  hypothesis says of `fill` that it answers the same from the same
+  memory, which a function that reads input does not. So the first
+  form said nothing of one. The second takes
+  `verified_program_never_goes_wrong_declared`, which asks one result
+  of declared builtins only. Every statement about executions for a
+  client that reads input will need that form. The claim's statements
+  take the older hypothesis, and its program calls no outside
+  function.
+- **Not done.** Nothing is closed, no criterion is judged, the claim
+  is not changed, and the full check was not run: the branch changes
+  three documents.
+- **No zlib crash, out-of-bounds access, hang or interpreter report
+  was found.**
