@@ -131,6 +131,8 @@ As of 2026-12-19.
   on 638 streams, and on each it does, which proves nothing. The owner
   has not read the statement of either, takes the first
   as correct for now, and owes the reading by the end of the project.
+  (Since then: on 2026-12-24 the owner took both as read, from an
+  account of them in plain English.)
   One small client of `inflate` was then taken through both, on
   2026-12-22, in a first pass at the third part, made before the
   reading the owner had asked for: the program, with `inflate.c` as
@@ -786,7 +788,7 @@ Where the transformations stand:
 | Transformation | Ledger entry | Behavior preservation |
 |---|---|---|
 | Removing forward gotos | [T0001](ledger/T0001-goto-elimination.md) | Proven on 2026-12-21, in both directions, for a removal that covers `inflate` and `inflateBack`. Used for one small program, and on 2026-12-22 for one small client of `inflate`. |
-| Adding a tick counter | [T0002](ledger/T0002-tick-instrumentation.md) | Two theorems. One is proven and one is not. |
+| Adding a tick counter | [T0002](ledger/T0002-tick-instrumentation.md) | Two theorems, both proven. The second on 2026-12-24, for programs with no jump, with three side conditions more than it was first stated with. Used for one program, the client of `adler32.c`. The owner took its statement as read on 2026-12-24. |
 | Adding arithmetic guards | [T0003](ledger/T0003-arithmetic-guards.md) | Proven, in the direction the claim for `adler32.c` needs |
 | Splitting structure copies | [T0004](ledger/T0004-structure-copies.md) | Proven on 2026-12-22, in both directions, for copies with a variable of the function on one side, which all eighteen of zlib's are, and under a premise that memory is within the reach of a pointer. Used for one small program, and on 2026-12-22 for one small client of `inflate`. |
 
@@ -915,13 +917,18 @@ Where this stands, for `adler32.c`:
 - **A caller can refill the counter.** A client that sets the counter to
   the callee's bound before each call needs no budget of its own. This is
   an experiment, kept in the termination spike.
-- **Of the two generic theorems, one is proven.** That bounded ticks bound
-  the steps is proven, in `proofs/lib/TickBound.v`. That erasure preserves
-  behavior is stated in Rocq and not proven. It is a simulation across
-  differing memories, and is the larger risk. Both are ledger entry
-  [T0002](ledger/T0002-tick-instrumentation.md).
-- **So there is no termination theorem yet,** for any function. The cost
-  contracts have also not been taken through VST's soundness theorem.
+- **Both generic theorems are proven.** That bounded ticks bound the
+  steps is in `proofs/lib/TickBound.v`. That erasure preserves behavior
+  is in `proofs/lib/EraseSound.v`, since 2026-12-24. It is a simulation
+  across memories that differ by one block. It asks more of the program
+  than was first stated: as first stated it was false. Both are ledger
+  entry [T0002](ledger/T0002-tick-instrumentation.md).
+- **There is a termination theorem for one program,** since 2026-12-24.
+  The client of `adler32.c`, as clightgen gives it, ends, in at most
+  59,945 steps of CompCert's semantics of Clight. See
+  [proofs/adler32_client/README.md](proofs/adler32_client/README.md#the-client-as-written-ends).
+  There is none for a function taken alone, for another input, or for
+  any program with a jump.
 
 Risks:
 
@@ -1411,7 +1418,10 @@ Carried forward from this milestone.
    tick theorem, the unproven half of
    [T0002](ledger/T0002-tick-instrumentation.md), and the contracts with a
    cost bound taken through VST's soundness theorem. The claim does not
-   cover termination.
+   cover termination. **Done for the claim's client on 2026-12-24,** in
+   question 7 of Milestone 3: both are proven, and that program ends. The
+   claim still does not cover termination: whether it should is the
+   owner's to decide.
 2. **[T0001](ledger/T0001-goto-elimination.md) is unproven.** The claim
    does not rely on it, since `adler32.c` has no goto. The three files
    with goto will. It was proven on 2026-12-21, in Milestone 3.
@@ -1730,6 +1740,8 @@ owner decides.
     takes it as correct for now, owes the reading by the end of the
     project, and accepts the risk of that, which
     [the ledger entry](ledger/T0001-goto-elimination.md) sets out.
+    (Since then: taken as read on 2026-12-24, from an account in plain
+    English and not from the text of `Jumps.v`.)
 - **A spike of 2026-12-22 looked at the least clear step of part
   three before part two:** whether a contract that is only assumed,
   for a function from outside the program, can be carried to a
@@ -1790,7 +1802,8 @@ owner decides.
     has, on 2026-12-22. See the point on part three below.)
   - **The other half of part two is tested and not proven:** whether
     zlib only copies entries that were written. See the next point.
-  - **The owner has not read the statements.**
+  - **The owner has not read the statements.** (Since then: taken as
+    read on 2026-12-24, from an account in plain English.)
 - **Whether zlib copies only entries that were written was tested on
   2026-12-22, and on every stream tried it does.** It is a test in
   CompCert's interpreter and not a proof.
@@ -2142,7 +2155,8 @@ owner decides.
     [proofs/lib/README.md](proofs/lib/README.md#functions-from-outside-the-program).
     **The owner has not read them,** nor `Jumps.v` and the statements
     of the theorems for jumps and for structure copies. So the seventh
-    criterion of the milestone is not met.
+    criterion of the milestone is not met. (Since then: the owner took
+    all of them as read that night. See the last point on question 7.)
   - **What was not moved.** The lemmas by which a model in bytes is
     shown to meet a contract, the models of `memcpy` and `memset`, and
     the interface for allocators. Their form waits on decisions that
@@ -2164,11 +2178,45 @@ owner decides.
   `proofs/adler32_client/ClientTicked.v`).
   - **`proofs/lib/Soundness.v` is changed for it.** Its test of `main`
     admits a jump, since a tick holds one. The hypothesis is weaker than
-    the one the owner read.
-  - **Not done:** the erasure theorem, which is the question's first
-    result, and a bound on the ticks an execution spends. So nothing is
-    yet proven of the client as written, and there is still no theorem
-    that a call terminates.
+    the one the owner read. (Since then: taken as read that night.)
+- **Question 7's theorems are proven, the same day.** They are in
+  `proofs/lib`, and are ledger entry
+  [T0002](ledger/T0002-tick-instrumentation.md).
+  - **Erasing the ticks keeps behavior:** `erasure_preserves_behavior`
+    in `EraseSound.v`. This is the question's first result.
+  - **The counter counts:** `counter_counts` in `TickCount.v`. An
+    execution spends no more ticks than its budget.
+  - **The program as written takes no more steps than the program with
+    ticks:** `erased_steps_within` in `EraseSteps.v`.
+  - **The statement of the first, as it stood, was false.** It had one
+    side condition and now has four. `EraseNeedsData.v` proves the old
+    one false. Nothing relied on it.
+  - **For the claim's client:** as clightgen gives it, it ends
+    (`client_terminates`), in at most 59,945 steps (`client_bounded`).
+    Both are in `proofs/adler32_client/ClientEnds.v`, under the two
+    hypotheses about outside calls.
+  - **The limits.** One program, with buffers of 9 bytes at most.
+    Steps of CompCert's semantics of Clight. No program with a jump or
+    a label, so nothing yet for `inflate_fast`, whose two jumps go
+    backward. Nothing for a function taken alone.
+  - **The owner took every statement then owed a reading as read, that
+    night,** in two parts. First the four of this question: "Okay, then
+    I accept the four statements as read." Then the changed hypothesis
+    of `Soundness.v`, `Jumps.v` with its theorems, the theorems for
+    structure copies, and the four statements about outside functions:
+    "Take them as read".
+    - **What was put to the owner was an account in plain English,**
+      with where each could mislead. It was not the text in Rocq.
+    - **It does not say the unproven hypotheses are acceptable.**
+      `more_permission_same_call`, `outside_functions_meet`, the
+      hypotheses about builtins and the one about memory out of a
+      pointer's reach stay as they were.
+    - **Whether this meets the seventh criterion of the milestone** is
+      for its close.
+  - **Not done:** the question's last step. Open decision 1 waits on
+    the owner, and so does whether the claim for `adler32.c` should now
+    say that the client ends. The claim's text is not changed, and says
+    less than is now proven.
 
 ## Related work
 
@@ -2219,7 +2267,11 @@ None blocks Milestone 2. Milestone 3, adopted on 2026-12-19, takes up 2,
    contract no one has read, and is not the first C proof of an inflate
    function that these decisions must come before. Nothing was tried on
    a function with a `goto`, a `switch` or a guard of its own. The
-   decision is not made.
+   decision is not made. **What question 7 of Milestone 3 adds, on
+   2026-12-24:** a proof of the form with ticks now gives, for the
+   program as written, both "never goes wrong" and "ends", for a program
+   with no jump. So one proof, with ticks, could stand for both. That is
+   a finding, and the decision is still the owner's.
 2. **When to take up the two unproven transformation theorems,** T0001 for
    goto and the second half of T0002 for ticks. A
    [spike](spikes/forwardjumps/README.md) of 2026-12-15 ran the removal
@@ -2229,7 +2281,8 @@ None blocks Milestone 2. Milestone 3, adopted on 2026-12-19, takes up 2,
    theorem to prove is not quite the one T0001 states. **Settled for
    T0001 on 2026-12-21:** it was taken up in Milestone 3 and proven
    with the weaker condition. The half about ticks is question 7 of
-   that milestone.
+   that milestone. **Settled for T0002 on 2026-12-24:** it was taken up
+   there and proven, with three side conditions more.
 3. **What client each file gets.** A statement about executions needs a
    whole program. For `adler32.c` it is one small client. Whether later
    files get one each, or one general client, is not decided. For

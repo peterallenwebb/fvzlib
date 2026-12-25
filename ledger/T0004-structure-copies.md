@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Kind | Transformation obligation |
-| Status | Proven on 2026-12-22, as `copies_split` and `copies_split_behaviour` in proofs/lib/CopiesSound.v, under a premise about memory. The owner has not read the statement. Two small clients of `inflate` have been taken through the theorem, on 2026-12-22 and the night after, and no other program with `inflate` in it: see "What is not proven". |
+| Status | Proven on 2026-12-22, as `copies_split` and `copies_split_behaviour` in proofs/lib/CopiesSound.v, under a premise about memory. The owner took the statement as read on 2026-12-24, from an account of it in plain English. Two small clients of `inflate` have been taken through the theorem, on 2026-12-22 and the night after, and no other program with `inflate` in it: see "What is not proven". |
 | Recorded | 2026-12-22. The split was written on 2026-12-15 with no entry |
 
 ## The transformation
@@ -90,3 +90,4 @@ It will be relied on for inflate.c, infback.c and inftrees.c.
 - **2026-12-15.** The split was written, in spikes/structcopies, with no proof and no entry. One way it differs from the copy was found then: a field never written.
 - **2026-12-22.** Two more ways were found, an overlap in part and fields that wrap round, and a third while the proof was written, a destination that moves. The theorem was proven with checks and a premise that rule them out, as part two of question 3 of Milestone 3. Later that day the first way, a field never written, was tested for zlib's decoder in CompCert's interpreter, and not met on any stream tried. And the theorem was used for one small client of `inflate`, in spikes/inflateclient.
 - **2026-12-23.** Used for a second client of `inflate`, which lets zlib make its state, in spikes/initclient.
+- **2026-12-24.** The split, the three theorems and the premise about memory were put to the owner in plain English, with where they could mislead: the hypothesis that no outside function makes a block out of a pointer's reach, which nothing proves. The owner said: "Take them as read". What was put was an account, not the text in Rocq.

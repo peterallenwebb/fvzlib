@@ -119,7 +119,9 @@ programs whose memories differ by one block.
 
 Two theorems. On 2026-11-25 both were stated in Rocq, in
 `TickStatements.v`, and the first was proven, in `TickBound.v`. Both are
-now in `proofs/lib`. The second is not proven. See
+now in `proofs/lib`. The second was proven on 2026-12-24, in
+`proofs/lib/EraseSound.v`, with three side conditions more: as stated
+here it was false. See
 [the transfer spike](../transfer/README.md#the-two-theorems-about-ticks)
 and ledger entry T0002. The prose below is as written on 2026-11-24.
 

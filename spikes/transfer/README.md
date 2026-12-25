@@ -50,7 +50,7 @@ is the fallback the README anticipated.
 | `toy_ticked.v` | The instrumentation applied to the transformed toy | Erasure gives back the input exactly |
 | `verif_toy_ticked.v` | A VST cost contract for the instrumented toy | Proven |
 | `Transfer.v` | Where the goto goes in CompCert's semantics | Proven, no axioms |
-| `../../proofs/lib/TickStatements.v` | The two theorems about ticks, stated against CompCert's semantics. Added here on 2026-11-25 and moved to the shared library on 2026-11-27 | Definitions only |
+| `../../proofs/lib/TickStatements.v` | What the two theorems about ticks are stated in, against CompCert's semantics, and the statement of the first. Added here on 2026-11-25 and moved to the shared library on 2026-11-27 | Definitions only |
 | `../../proofs/lib/TickBound.v` | The first of the two: bounded ticks bound the steps. Added and moved on the same days | Proven |
 
 The two VST proofs rest on VST's standard axioms only.
@@ -130,6 +130,12 @@ of the original is a behavior of the instrumented one. No proof has been
 attempted, so the statement has not been tested by one and may need more
 side conditions. It does not cover a client that sets the counter again
 between calls.
+
+**Since 2026-12-24 it is proven, and was not as stated.** The statement
+above is false: `proofs/lib/EraseNeedsData.v` has a program it fails
+for. With three side conditions more it is `erasure_preserves_behavior`
+in `proofs/lib/EraseSound.v`, and it is no longer in `TickStatements.v`.
+The ledger entry has the conditions.
 
 ## Open problems the spike exposed
 

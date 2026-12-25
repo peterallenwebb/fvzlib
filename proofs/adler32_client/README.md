@@ -29,8 +29,15 @@ For the program `client.c`, on the project's first target, x86-64 Linux:
    A tick with the counter at zero is stuck. So no tick of it finds the
    counter at zero. This is about the program with ticks, not the program
    as written. See "The client with ticks".
+4. **It ends.** `client_terminates`, in `ClientEnds.v`, added 2026-12-24.
+   Every behavior of the program as clightgen gives it is a run that
+   returns: it does not go wrong, and it does not run forever. See "The
+   client as written ends".
+5. **And within a bound.** `client_bounded`, in `ClientEnds.v`. No
+   sequence of steps of the program, from its start, is longer than
+   59,945. A step is a step of CompCert's semantics of Clight.
 
-All three hold under two hypotheses about external calls, which are in
+All five hold under two hypotheses about external calls, which are in
 the statements. See "What they rest on".
 
 ## The program
@@ -64,6 +71,7 @@ the syntax tree the contracts are proven for.
 | `Guarded.v` | The client with the guarded form of the internal combine function is verified and never goes wrong. So in the client as written no test's condition holds, and the remainder's operand is not negative. |
 | `ClientTicked.v` | The client with ticks is what `instrument_program` makes of the client. `main` with ticks meets its contract. The whole program is verified in VST against the contracts with a cost bound. It never goes wrong. |
 | `ClientSteps.v` | Every function of the client with ticks has the instrumented form. An execution that has spent `c` ticks has taken at most `689 * (c + 1) + 2` steps. |
+| `ClientEnds.v` | The client meets the side conditions of the theorems about erasing ticks. Whatever it does, the client with ticks does. It ends, and no sequence of its steps is longer than 59,945. |
 | `AxiomAudit.v` | Every result, with what it depends on printed for the axiom check |
 
 The general theorems are in [proofs/lib](../lib/README.md):
@@ -110,21 +118,49 @@ one program.
   proofs come from `each_function_ticked` in
   `proofs/adler32/WholeFile.v`.
 
-What it does not give:
+What it does not give by itself:
 
-- **Nothing about the client as written.** That needs the second theorem
-  of ledger entry [T0002](../../ledger/T0002-tick-instrumentation.md),
-  that erasing the ticks keeps behavior. It is not proven.
-- **No bound on steps.** `ClientSteps.v` bounds steps by ticks spent.
-  Nothing yet shows that an execution spends at most 86 ticks: the
-  counter is a place in memory, and that nothing but a tick writes it is
-  not proven.
-- **Not that the program ends.** "Never goes wrong" allows a program that
-  runs for ever.
-- **Nothing of the counter at return.** The contract of `main` does not
-  speak of it.
+- **Nothing about the client as written,** and **no bound on steps.**
+  `ClientSteps.v` bounds steps by ticks spent, and the contract of `main`
+  does not speak of the counter at return. Both come from the theorems of
+  the next section.
 - **No loop over a full block.** The inputs are 9, 4 and 5 bytes, so the
   loop of `adler32_z` over blocks of 5552 bytes does not run.
+
+## The client as written ends
+
+Added 2026-12-24, as steps 3 to 5 of question 7 of Milestone 3.
+
+Three general theorems, in [proofs/lib](../lib/README.md), carry what is
+known of the client with ticks to the client as clightgen gives it. They
+are ledger entry [T0002](../../ledger/T0002-tick-instrumentation.md).
+`ClientEnds.v` applies them.
+
+- **The client can be instrumented.** `client_can_be_instrumented`: it
+  uses none of the three names, does not make the counter's name public,
+  has no global variable at all, and has no jump or label. All four are
+  checked by computation.
+- **The client with ticks spends at most 86 ticks,** by `counter_counts`.
+  So by `ClientSteps.v` it takes at most `689 * 87 + 2` steps, which is
+  59,945. It never goes wrong, so it ends.
+- **Whatever the client does, the client with ticks does,** by
+  `erasure_preserves_behavior`. So the client ends: `client_terminates`.
+- **The client takes no more steps than the client with ticks,** by
+  `erased_steps_within`. So no sequence of its steps is longer than
+  59,945: `client_bounded`.
+
+What it does not give:
+
+- **Nothing for another input.** The client's calls are fixed, on
+  buffers of 9 bytes at most. The contracts with a cost bound hold for
+  every length, and no theorem here carries that to executions.
+- **Not a bound in instructions or in time.** CompCert's compiler theorem
+  keeps behaviors, so the compiled client ends too. It does not keep a
+  count of steps.
+- **Not a tight bound.** 689 is the size of the largest function body
+  and stands for the steps between two ticks. How many steps the client
+  takes is not computed.
+- **Nothing of what the functions return.** As in result 1.
 
 ## What they rest on
 
@@ -158,11 +194,11 @@ What it does not give:
   theorem. `main` returns 0 whatever the checksums are.
 - **One translation unit.** Nothing here is about linking separately
   compiled files.
-- **No bound on time.** The contracts with a cost bound are carried to
-  executions for the client with ticks only, and what is carried is that
-  it never goes wrong. There is still no theorem that a call terminates,
-  and none about the cost of the program as written. See "The client
-  with ticks".
+- **A bound on steps for this program only.** Since 2026-12-24 the
+  program is shown to end, in at most 59,945 steps of CompCert's
+  semantics of Clight. There is no theorem that a call of `adler32` from
+  another caller terminates, and none that bounds time or instructions.
+  See "The client as written ends".
 - **CompCert's semantics of Clight.** Not ISO C, and not the code gcc
   produces.
 - **Not shown from the guarded program alone: that the original is safe.**

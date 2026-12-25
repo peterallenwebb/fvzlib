@@ -9,8 +9,8 @@
     The client is proven against the contract of [adler32_z] with ticks
     from the main proofs, and against nothing else.
 
-    It is exploratory.  The statement that erasing the ticks preserves
-    behavior, in [proofs/lib/TickStatements.v], does not cover a program
+    It is exploratory.  The theorem that erasing the ticks preserves
+    behavior, in [proofs/lib/EraseSound.v], does not cover a program
     that sets the counter like this, since that assignment is
     instrumentation too and the transformation does not add it. *)
 

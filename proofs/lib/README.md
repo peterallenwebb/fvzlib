@@ -12,7 +12,7 @@ state and prove theorems about any program.
 | `Ticks.v` | Adds a counter that is spent on entry to a function and at the start of each loop iteration, and removes it again |
 | `TickLogic.v` | How a VST contract speaks of that counter, and `with_ticks`, which makes the form with ticks of a contract. Needs VST and proves nothing about a program. |
 | `Executions.v` | What it means for a program never to go wrong, in CompCert's terms. Two definitions and a lemma. |
-| `TickStatements.v` | The two theorems about ticks, stated against CompCert's semantics. Definitions only. |
+| `TickStatements.v` | What the two theorems about ticks are stated in, against CompCert's semantics, and the statement of the first. Definitions only. |
 | `TickBound.v` | The first of the two, proven: an execution that spends few ticks takes few steps. Needs CompCert only. |
 | `Soundness.v` | `verified_program_never_goes_wrong`: a program VST has verified never goes wrong in CompCert's semantics. Applies VST's soundness theorem and adds what it does not give. |
 | `GuardSound.v` | `guards_removed`: if a program with guards never goes wrong, then in the program without them no guard's condition ever holds. Ledger entry T0003. Needs CompCert only. |
@@ -26,6 +26,14 @@ state and prove theorems about any program.
 | `Declared.v` | `tidy_reachable`: a program with no builtin statement calls only functions it declares. Needs CompCert only. |
 | `DeclaredSound.v` | `verified_program_never_goes_wrong_declared`: the theorem of `OutsideSound.v`, with "one result" asked only of the builtins the program declares. Needs VST's model. |
 | `ReachSound.v` | `verified_within_reach`: every memory a verified program reaches is within the reach of a pointer, with that asked only of the builtins the program declares and of outside calls whose precondition holds. Needs VST's model. |
+| `EraseGlobals.v` | The side conditions of the second theorem about ticks, `can_be_instrumented`. The program with ticks and the program as written: their global names, their start-up memories, and calls of outside functions. Needs CompCert only. |
+| `EraseExprs.v` | Expressions, loads and stores of the two programs. Needs CompCert only. |
+| `EraseFrames.v` | Statements with no jump, and entering and leaving a function, in the two programs. Needs CompCert only. |
+| `EraseSound.v` | `erasure_preserves_behavior`: if a program with ticks never goes wrong, the program as written behaves as it does. Ledger entry T0002. Needs CompCert only. |
+| `TickCount.v` | `counter_counts`: an execution of a program with ticks spends no more ticks than its budget. Needs CompCert only. |
+| `StepCount.v` | Sequences of a given number of steps, and `bounded_program_terminates`: a program that never goes wrong and whose executions are bounded ends. Needs CompCert only. |
+| `EraseSteps.v` | `erased_steps_within`: the program as written takes no more steps than the program with ticks. Needs CompCert only. |
+| `EraseNeedsData.v` | `first_statement_is_false`: the second theorem about ticks as it was stated until 2026-12-24 does not hold. Needs CompCert only. |
 
 ## The census
 
@@ -193,7 +201,8 @@ added, and each shows in the statement or in what it depends on.
     holds such a jump, and before this change no program with a tick in
     `main` could be taken through this theorem. The hypothesis about
     `main` is weaker than the one the owner read, so the theorem covers
-    more programs and no fewer.
+    more programs and no fewer. The owner took the change as read on
+    2026-12-24.
 - **That VST's copy of the step relation agrees with CompCert's.**
 
 VST's theorem also depends on two axioms beyond the six the contract
@@ -210,8 +219,8 @@ zlib calls `memcpy` and `memset`, and a client hands its results to
 something. Four files are for such programs. They were written in the
 spikes of 2026-12-22 and 23, and were moved here on 2026-12-24 by the
 owner's word, when question 3 of Milestone 3 was answered: later proofs
-stand on them. **The owner has not read their statements.** They are set
-out here to be read.
+stand on them. **The owner took their statements as read on 2026-12-24,**
+from an account of them in plain English. They are set out here.
 
 - **`verified_program_with_outside_calls_never_goes_wrong`,** in
   `OutsideSound.v`. A whole program that VST has verified, against
@@ -302,20 +311,88 @@ therefore differ in the counter and in nothing else.
 The instrumentation began in the contract transfer spike and moved here on
 2026-11-26, when the Adler-32 proofs came to depend on it. What a proof
 about a function with ticks implies for the function without them rests on
-two theorems, stated in `TickStatements.v`. Each is a definition of a
-proposition, so stating it assumes nothing.
+two theorems. They are ledger entry
+[T0002](../../ledger/T0002-tick-instrumentation.md). Both are proven.
 
-- **Bounded ticks bound the steps: proven,** in `TickBound.v`. In a
-  program whose functions are all instrumented, with bodies of size at
-  most `K`, an execution that has spent `c` ticks has taken at most
-  `K * (c + 1) + 2` steps.
-- **Erasing the ticks preserves behavior: stated, not proven.** It is
-  ledger entry [T0002](../../ledger/T0002-tick-instrumentation.md). No
-  proof has been attempted.
+- **Bounded ticks bound the steps,** in `TickBound.v`. In a program whose
+  functions are all instrumented, with bodies of size at most `K`, an
+  execution that has spent `c` ticks has taken at most `K * (c + 1) + 2`
+  steps. It is stated in `TickStatements.v`, as a definition of a
+  proposition.
+- **Erasing the ticks preserves behavior,** in `EraseSound.v`, since
+  2026-12-24. Take a program that can be instrumented, and instrument it
+  with any budget. If the program with ticks never goes wrong, every
+  behavior of the program as written is a behavior of the program with
+  ticks. So the program as written never goes wrong.
 
-These two files also began in the transfer spike, and moved here on
-2026-11-27. The record cites them, and a spike is not the place for what
-the record cites.
+`TickStatements.v` and `TickBound.v` also began in the transfer spike,
+and moved here on 2026-11-27. The record cites them, and a spike is not
+the place for what the record cites.
+
+### What the second theorem asks
+
+`can_be_instrumented`, in `EraseGlobals.v`, has four parts.
+
+| Part | What it says | Why |
+|---|---|---|
+| `names_are_new` | The program uses none of the three names the instrumentation adds. | It was the statement's one condition until 2026-12-24. |
+| Not public | The counter's name is not among the program's public names. | Outside functions see public names. The proof needs it. |
+| `counter_not_in_data` | No global variable starts out holding the address of the counter's name. | Without it the theorem is false. |
+| `no_jumps` | No function has a jump or a label. | The proof needs it. The first theorem asks it already. |
+
+Until 2026-12-24 the second theorem stood in `TickStatements.v` with the
+first part only, and no proof had been tried. `EraseNeedsData.v` proves
+that statement false. Its program has a variable that starts as the
+address of a name it does not define, the counter's. As written it has
+no start-up memory and goes wrong at once. With ticks it starts and
+returns. Nothing relied on the statement. clightgen gives no such
+program.
+
+### Two theorems beside it
+
+- **The counter counts,** `counter_counts` in `TickCount.v`. An execution
+  of a program with ticks, from its start, spends no more ticks than its
+  budget. With the first theorem this bounds its steps.
+- **The program as written takes no more steps,** `erased_steps_within`
+  in `EraseSteps.v`. If the program with ticks never goes wrong, every
+  sequence of steps of the program as written, from its start, is matched
+  by one at least as long of the program with ticks.
+
+With `bounded_program_terminates` of `StepCount.v`, the four give: a
+program whose form with ticks VST has verified ends, and takes no more
+steps than `K * (budget + 1) + 2`.
+[proofs/adler32_client](../adler32_client/README.md) does that for one
+program.
+
+### How the second theorem is proven
+
+A simulation from the program with ticks to the program as written. The
+two memories are related by an injection that leaves the counter's block
+out. A step of the program with ticks is one step of the program as
+written, or a step inside a tick, which the program as written does not
+take. The steps left in a tick are the index of the simulation. A tick
+that finds its counter at zero is at a jump to a label no function has,
+and has no step. Clight is determinate, so CompCert's theorems turn the
+simulation round, as for the jumps.
+
+`TickCount.v` goes through the simulation again with what is known of
+the counter. Outside a tick nothing writes a block the injection leaves
+out. Inside one the temporary holds what was read, the test has shown it
+is not zero, and the store writes one less.
+
+### The limits
+
+- **No jump and no label.** A function with forward jumps has them
+  removed first, by `Jumps.v`. The two backward jumps of `inflate_fast`
+  are not removed by anything proven.
+- **Whole programs.** Nothing here is about a function taken alone.
+- **A client that sets the counter again is not covered.**
+- **Steps of CompCert's semantics of Clight.** Not instructions and not
+  time.
+- **The owner took the four statements as read on 2026-12-24,** from an
+  account of them in plain English. The ledger entry lists them.
+- **CompCert's rule in which parameters are temporaries,** the one VST's
+  theorem speaks of.
 
 ## A preview for the whole library
 

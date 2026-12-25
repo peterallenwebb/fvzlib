@@ -98,21 +98,22 @@ What is proven, checked on 2026-11-26:
 
 The limits:
 
-- **These are contracts for instrumented code.** That the functions as
-  shipped take a bounded number of steps does not follow yet. It needs the
-  second theorem of ledger entry T0002, which is stated and not proven,
-  and it needs a proof that an execution spends no more ticks than its
-  counter starts with. These contracts are joined to VST's soundness
-  theorem for one program, from 2026-12-24: the client with ticks, in
-  [proofs/adler32_client](../adler32_client/README.md), never goes wrong.
-  There is still no theorem that any call terminates.
-- **What there is on the other side.** `StepBound.v` applies the first
-  theorem of T0002, which is proven: in a program made of the five
-  functions with ticks, an execution that has spent `c` ticks has taken at
-  most `689 * (c + 1) + 2` steps of CompCert's semantics. It counts steps
-  against ticks. The contracts here count ticks against the length of the
-  buffer. The two are not joined: nothing yet bounds the ticks an
-  execution spends.
+- **These are contracts for instrumented code,** and they are statements
+  in VST's logic. Since 2026-12-24 they reach the code as shipped for
+  one program. The client of
+  [proofs/adler32_client](../adler32_client/README.md), with ticks,
+  never goes wrong. The second theorem of ledger entry T0002, proven
+  that day, and two theorems beside it carry that to the client as
+  clightgen gives it: it ends, in at most 59,945 steps of CompCert's
+  semantics. There is no theorem that a call from another caller
+  terminates.
+- **How the two counts are joined.** `StepBound.v` applies the first
+  theorem of T0002: in a program made of the five functions with ticks,
+  an execution that has spent `c` ticks has taken at most
+  `689 * (c + 1) + 2` steps of CompCert's semantics. It counts steps
+  against ticks. The contracts here count ticks against the length of
+  the buffer. `counter_counts`, in `proofs/lib/TickCount.v`, joins them:
+  an execution spends no more ticks than its counter starts with.
 - **The bound is an upper bound.** A buffer of length zero spends 2 ticks,
   and its bound is 19, the value of the formula at zero. A buffer of one
   byte spends 1.
@@ -315,7 +316,7 @@ The limits of the review:
   is taken for a whole program that calls these functions, in
   [proofs/adler32_client](../adler32_client/README.md). It is one program.
   For the contracts with a cost bound the step is taken for that program
-  with ticks added, not for the program as written.
+  with ticks added, and carried from there to the program as written.
 - **The rest of the gap VST leaves.** The arithmetic VST does not check is
   listed and dealt with below. Aliasing, pointer arithmetic that leaves an
   object, and evaluation order are not addressed.

@@ -1846,3 +1846,141 @@ to VST's soundness theorem for one program.**
 - **Next.** The erasure theorem: the relation between the two programs'
   states, the start-up memories, and outside calls first.
 
+**2026-12-24, evening: the theorems of question 7 are proven; the client
+of `adler32.c` ends; and the erasure statement, as it stood, was false.**
+
+Steps 3, 4 and 5 of the plan for question 7, done in one afternoon
+outside the tree and brought into it on the owner's word: "Yes, do both".
+
+- **Erasing the ticks keeps behavior:** `erasure_preserves_behavior`, in
+  `proofs/lib/EraseSound.v`, on `EraseGlobals.v`, `EraseExprs.v` and
+  `EraseFrames.v` before it. Take a program that can be instrumented,
+  and instrument it with any budget. If the program with ticks never
+  goes wrong, every behavior of the program as written is a behavior of
+  the program with ticks. This is the second theorem of ledger entry
+  T0002 and the first result question 7 asked for.
+  - **How.** A simulation from the program with ticks to the program as
+    written, under an injection of memories that leaves the counter's
+    block out. A step is one step of the program as written, or a step
+    inside a tick. CompCert's theorems turn it round, as for the jumps.
+  - **CompCert's proofs for two of its passes were read as models,** for
+    start-up memories and for local variables. Their text is under a
+    licence that is not free for all uses, and none of it is here.
+- **The counter counts:** `counter_counts`, in `TickCount.v`. An
+  execution of a program with ticks, from its start, spends no more
+  ticks than its budget. This is the piece that was missing between the
+  contracts with a cost bound and the first theorem of T0002.
+- **The program as written takes no more steps:**
+  `erased_steps_within`, in `EraseSteps.v`. The plan did not name it.
+  Without it the bound on steps would be on the program with ticks
+  only.
+- **The statement of the erasure theorem, as it stood from 2026-11-25,
+  was false.** `EraseNeedsData.v` proves it, as
+  `first_statement_is_false`, with the program found by argument earlier
+  in the day. The definition is taken out of `TickStatements.v`, and the
+  theorem is stated with its proof.
+  - **It now asks four things,** as `can_be_instrumented`: the three
+    names are new; the counter's name is not public; no global variable
+    starts out holding the counter's address; no function has a jump or
+    a label.
+  - **The third is shown to be needed.** The second and the fourth are
+    needed by the proof, and are not shown to be needed by the theorem.
+  - **Nothing relied on the false statement.** It was a definition that
+    no theorem took as a hypothesis.
+- **For the claim's client,** in `proofs/adler32_client/ClientEnds.v`,
+  under the two hypotheses about outside calls:
+  - **It ends:** `client_terminates`. Every behavior of the client as
+    clightgen gives it is a run that returns.
+  - **Within a bound:** `client_bounded`. No sequence of its steps from
+    the start is longer than 59,945, which is `689 * 87 + 2`.
+- **The limits.**
+  - **One program, with buffers of 9 bytes at most.** The contracts
+    with a cost bound hold for every length. No theorem carries that to
+    executions: the statements about executions are about a whole
+    program, and this one's calls are fixed.
+  - **Steps of CompCert's semantics of Clight.** Not instructions, not
+    time. The bound is loose.
+  - **No program with a jump or a label.** Forward jumps are removed
+    first, by `Jumps.v`. The two backward jumps of `inflate_fast` are
+    open decision 6, and until it is settled nothing about that function
+    reaches an execution.
+  - **A client that sets the counter again between calls is not
+    covered.**
+- **The owner had not read the statements when they entered the
+  tree.** By the decision of 2026-12-19 they enter `proofs/lib` and are
+  put to the owner to read. The ledger entry lists them. The next entry
+  has the reading.
+- **What was said beforehand.** "1,200 to 2,000 lines" for the erasure
+  proof, then "1,200 to 1,600": its four files are 1,856 lines, and the
+  eight new files of `proofs/lib` 2,891. "Four to six days", with a
+  hold point at day five: one afternoon. "Two side conditions more":
+  three. That start-up memories would be the least clear part: they
+  were not, once the third condition was found.
+- **The claim's text is not changed.** `claims/adler32.md` says that the
+  cost bounds are for instrumented code and that no theorem says a call
+  terminates. For the claim's own client that now says less than is so.
+  Whether the claim should say the client ends is the owner's to decide.
+- **Open decision 1** waits on this question. What it adds is in the
+  README, under that decision. The decision is the owner's.
+
+**2026-12-24, night: the owner takes as read every statement then owed
+a reading.**
+
+In two parts, while the full check ran. Each was an account in plain
+English of what a statement says, what it leaves out and where it could
+mislead. None was the text in Rocq.
+
+- **First, the four statements of question 7:** `can_be_instrumented`,
+  `erasure_preserves_behavior`, `counter_counts` and
+  `erased_steps_within`, and how they join to give that the claim's
+  client ends.
+  - **The owner's one question:** whether this is a standard way to
+    prove termination with VST and CompCert, and whether the literature
+    has others to consider.
+  - **VST's logic cannot say that a function returns,** and no extension
+    of VST 2.x for termination was found.
+  - **The method is the tick translation of time credits,** as Mével,
+    Jourdan and Pottier use it for Iris (2019): a tick before each
+    step, a tick that fails when the credits run out, a proof that the
+    program with ticks is safe, and from it that the program as written
+    ends within the budget. There it is proven once, inside the logic,
+    for a small language. Here it is about CompCert's Clight.
+  - **Others looked at and not taken up:** time credits as ghost state
+    in the newer VST built on Iris, which is off the pinned toolchain; a
+    quantitative Hoare logic for Clight (Carbonneaux and others, 2014),
+    which is a second logic beside VST; Transfinite Iris, which is not
+    for C; and the call permissions of VeriFast and loop variants of
+    Frama-C, which are not proven sound against CompCert.
+  - **Two things noted for later, neither tried.** Credits as a
+    resource, so that a contract says what a call needs and no counter
+    value is passed through: it bears on open decision 1. And a bound
+    that survives compilation, which only the 2014 work has, with a
+    changed CompCert.
+  - **The owner's word:** "Okay, then I accept the four statements as
+    read."
+- **Then the others,** in four groups.
+  - **The changed hypothesis about `main` in `Soundness.v`.**
+  - **`Jumps.v`, with `jumps_removed` and `jumps_removed_behaviour`.**
+    The owner was told that a mistake in `Jumps.v` cannot make the two
+    theorems false, since they hold of whatever the removal returns.
+    That is so of statements about executions. It is not so of a
+    contract in VST for a function without its jumps. The text of
+    `Jumps.v` was not put to the owner.
+  - **`copies_split`, `copies_split_behaviour` and
+    `copies_split_checked`,** with what "within reach" means and the
+    hypothesis about outside functions that nothing proves.
+  - **The four statements about outside functions.** The owner was told
+    this is the group to look hardest at: `outside_functions_meet` is
+    where every assumed contract enters, and is about VST's model of
+    memory; `more_permission_same_call` stays in all of them and cannot
+    be shown to hold; the hypotheses about builtins have no witness.
+  - **The owner's word:** "Take them as read".
+- **What it does not say.** The owner was told, before answering: taking
+  them as read says the owner knows what each states, and does not say
+  the unproven hypotheses are acceptable. Those stay open.
+- **No reading is now listed as owed.** The reading of `Jumps.v` owed by
+  the end of the project, from 2026-12-22, is closed by this, on an
+  account and not on the text.
+- **The seventh criterion of the milestone** asks that the statement of
+  each foundation theorem be read by the owner. Whether an account in
+  plain English meets it is for the close of the milestone.

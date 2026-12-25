@@ -7,10 +7,10 @@
     most [689 * (c + 1) + 2] steps.
 
     [ClientTicked.v] shows that this program never goes wrong, so no tick
-    finds its counter at zero.  The two are still not a bound on steps.
-    Nothing here shows that an execution spends at most 86 ticks: the
-    counter is a place in memory, and that nothing but a tick writes it
-    is not proven.
+    finds its counter at zero.  The two are not yet a bound on steps:
+    nothing in this file shows that an execution spends at most 86
+    ticks.  [counter_counts] of [proofs/lib/TickCount.v] shows it, and
+    [ClientEnds.v] puts the three together.
 
     This file needs CompCert only. *)
 

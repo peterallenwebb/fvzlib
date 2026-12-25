@@ -28,11 +28,10 @@
     have its 2.
 
     The limits.  The program with ticks is not the program as written,
-    and nothing here is about the program as written: that needs the
-    second theorem of [TickStatements.v], which is not proven.  "Never
-    goes wrong" does not say the program ends.  The contract of [main]
-    says nothing of the counter at return.  And it is one program with
-    inputs of 9, 4 and 5 bytes. *)
+    and nothing in this file is about the program as written, or says
+    that either ends.  [ClientEnds.v] goes on from here to both.  The
+    contract of [main] says nothing of the counter at return.  And it is
+    one program with inputs of 9, 4 and 5 bytes. *)
 
 Require Import VST.floyd.proofauto.
 From fvzlib.format Require Import Bytes Adler32.

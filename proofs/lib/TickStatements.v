@@ -1,19 +1,25 @@
-(** * The two theorems about tick instrumentation, stated
+(** * The two theorems about tick instrumentation: what they are stated in
 
     [proofs/lib/Ticks.v] adds a counter to a function.  A VST proof about the
     instrumented function shows that the counter never runs out.  Two
     theorems are needed to turn that into a statement about the original
-    program.  This file states both, in terms of CompCert's semantics of
-    Clight.  It contains definitions only, and assumes nothing.
+    program.  This file has what they are stated in, in terms of
+    CompCert's semantics of Clight.  It contains definitions only, and
+    assumes nothing.
 
     - [bounded_ticks_bound_steps]: an execution of an instrumented program
-      that spends few ticks takes few steps.  Proven in [TickBound.v].
-    - [erasure_preserves_behavior]: if the instrumented program never goes
-      wrong, the original program behaves as the instrumented one does.
-      Not proven.  Its status is in ledger entry T0002.
+      that spends few ticks takes few steps.  Stated here, as a
+      definition of type [Prop], and proven in [TickBound.v].
+    - That erasing the ticks keeps behavior: if the instrumented program
+      never goes wrong, the original program behaves as the instrumented
+      one does.  [instrument_program] and [names_are_new], which it is
+      about, are here.  The theorem is [erasure_preserves_behavior] of
+      [EraseSound.v], and it is ledger entry T0002.
 
-    Each statement is a definition of type [Prop], not an axiom, so that
-    stating it adds nothing to what the project assumes. *)
+    Until 2026-12-24 the second was stated here too, with [names_are_new]
+    as its one side condition.  That statement was false, and
+    [EraseNeedsData.v] proves so.  The theorem has three conditions
+    more, which [EraseGlobals.v] defines. *)
 
 From compcert Require Import Coqlib Integers AST Ctypes Cop Values Memory
   Events Globalenvs Smallstep Behaviors Clight Clightdefs.
@@ -246,26 +252,19 @@ Definition names_are_new (p : Clight.program) : Prop :=
     execution: its trace of input and output events, and whether it
     terminates, with which value, or runs forever, or goes wrong.
 
-    Take a program that does not use the three names, and instrument it
-    with any budget.  If the instrumented program never goes wrong, then
-    every behavior of the original program is a behavior of the
-    instrumented one.  In particular the original never goes wrong
-    either.
+    Take a program that can be instrumented, and instrument it with any
+    budget.  If the instrumented program never goes wrong, then every
+    behavior of the original program is a behavior of the instrumented
+    one.  In particular the original never goes wrong either.
 
     The semantics is the one VST's soundness theorem speaks of, in which
     parameters are temporaries.
 
     This is the direction a transfer needs.  VST shows that the
-    instrumented program never goes wrong, and this statement then carries
+    instrumented program never goes wrong, and the theorem then carries
     what is known of its behaviors over to the program without ticks.
 
-    Not covered: a program where a client sets the counter again between
-    calls.  That assignment is instrumentation too, and
-    [instrument_program] does not add it. *)
-Definition erasure_preserves_behavior : Prop :=
-  forall (budget : int64) (p : Clight.program),
-    names_are_new p ->
-    never_goes_wrong (instrument_program budget p) ->
-    forall beh,
-      program_behaves (Clight.semantics2 p) beh ->
-      program_behaves (Clight.semantics2 (instrument_program budget p)) beh.
+    It is stated and proven in [EraseSound.v].  "Can be instrumented" is
+    [names_are_new] above and three conditions more, defined in
+    [EraseGlobals.v].  The statement is not here, because one of the
+    three is in terms of [TickBound.v], which comes after this file. *)

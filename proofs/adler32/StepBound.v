@@ -12,10 +12,12 @@
     which are statements in VST's logic.  Those contracts are taken
     through VST's soundness theorem for one program, the client with
     ticks, in [proofs/adler32_client/ClientTicked.v].  That shows no tick
-    of it finds the counter at zero.  It does not yet bound the ticks an
-    execution spends, and neither result speaks of the functions without
-    ticks.  So there is still no theorem that a call to a function of
-    [adler32.c] terminates. *)
+    of it finds the counter at zero.  Since 2026-12-24 the rest is done
+    for that program, in [proofs/adler32_client/ClientEnds.v]: the ticks
+    an execution spends are bounded by [counter_counts] of
+    [proofs/lib/TickCount.v], and the client without ticks is reached by
+    [erasure_preserves_behavior] of [proofs/lib/EraseSound.v].  It ends.
+    There is no theorem that a call from another caller terminates. *)
 
 From compcert Require Import Coqlib AST Ctypes Globalenvs Clight.
 From Stdlib Require Import List Lia.
@@ -60,10 +62,9 @@ Qed.
     The contracts in [CostContract.v] bound the ticks a call spends: at
     most [len / 5552 + len / 16 + 19] for [adler32_z] with a buffer.
     Putting the two together would bound the steps of a call by a linear
-    function of [len].  That link is not made here.  It needs a proof
-    that an execution spends no more ticks than the counter starts with,
-    and the second theorem of [TickStatements.v] to reach the code
-    without ticks. *)
+    function of [len].  That link is not made here.  It is made for one
+    whole program, with fixed lengths, in
+    [proofs/adler32_client/ClientEnds.v]. *)
 Theorem adler32_steps_bounded (ge : genv) entry :
   (forall b f, Genv.find_funct_ptr ge b = Some (Internal f) ->
                In f ticked_functions) ->

@@ -11,9 +11,9 @@
 
 From fvzlib.proofs.lib Require Soundness GuardSound ClightDeterminate
   JumpsSound Reach CopiesSound OutsideSound Declared DeclaredSound
-  ReachSound.
+  ReachSound EraseSound TickCount EraseSteps EraseNeedsData.
 From fvzlib.proofs.adler32_client Require Client Guarded ClientTicked
-  ClientSteps.
+  ClientSteps ClientEnds.
 
 (** The general theorems, which are about any program.  All but the
     first two are not used by this client: they are printed here so that
@@ -66,3 +66,21 @@ Print Assumptions ClientTicked.ticked_client_verified.
 Print Assumptions ClientTicked.ticked_client_never_goes_wrong.
 Print Assumptions ClientTicked.instrumented_client_never_goes_wrong.
 Print Assumptions ClientSteps.ticked_client_steps_by_ticks.
+
+(** The second theorem of T0002, that erasing the ticks keeps behavior,
+    with what bounds the ticks and the steps.  They are about any
+    program.  The last is the program that shows the theorem needs its
+    condition about data. *)
+Print Assumptions EraseSound.erasure_preserves_behavior.
+Print Assumptions EraseSound.erased_never_goes_wrong.
+Print Assumptions TickCount.counter_counts.
+Print Assumptions EraseSteps.erased_steps_within.
+Print Assumptions EraseNeedsData.first_statement_is_false.
+
+(** The client as written: it meets the side conditions, behaves as the
+    client with ticks does, ends, and within a bound on its steps. *)
+Print Assumptions ClientEnds.client_can_be_instrumented.
+Print Assumptions ClientEnds.client_behaves_as_ticked.
+Print Assumptions ClientEnds.client_never_goes_wrong_by_ticks.
+Print Assumptions ClientEnds.client_terminates.
+Print Assumptions ClientEnds.client_bounded.

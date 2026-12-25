@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Kind | Transformation obligation |
-| Status | Proven on 2026-12-21, as `jumps_removed` and `jumps_removed_behaviour` in proofs/lib/JumpsSound.v. The owner has not read the statement, takes it as correct for now, and owes the reading by the end of the project: see "The reading that is owed". Two small clients of `inflate` have been taken through the theorem, on 2026-12-22 and the night after, and no other program with `inflate` in it: see "What is not proven". |
+| Status | Proven on 2026-12-21, as `jumps_removed` and `jumps_removed_behaviour` in proofs/lib/JumpsSound.v. The owner took the statement as read on 2026-12-24, from an account of it in plain English, without reading the text of Jumps.v: see "The reading that is owed". Two small clients of `inflate` have been taken through the theorem, on 2026-12-22 and the night after, and no other program with `inflate` in it: see "What is not proven". |
 | Recorded | 2026-11-24 |
 
 ## The transformation
@@ -53,6 +53,11 @@ The milestone asks that the statement of a foundation be read by the owner. On 2
 - **What stands against it, all by the same author as the statement.** Rocq computes that the removal gives the functions the spikes use. Ten wrong versions were tried. Four functions it must refuse are refused.
 - **The owner accepts that risk** until the reading is done.
 
+**2026-12-24: taken as read.** The removal and the two theorems were put to the owner in plain English, with the other readings then owed: what the removal does, what it refuses, what the theorems say and leave out. The owner said: "Take them as read". What was put was an account. The 242 lines of Jumps.v were not put, and the owner has not said they were read.
+
+- **What the owner was told of the risk above.** A mistake in Jumps.v cannot make the two theorems false: they hold of whatever the removal returns, and their conclusion is about the program as written. That is so of "never goes wrong" and of behaviours. It is not so of a contract proven in VST for a function without its jumps: such a contract is about the function the removal gives.
+- **The reading is no longer listed as owed.** Whether an account in place of the text meets what the milestone asks of a foundation is for the close of the milestone.
+
 ## What is not proven
 
 - **Anything about a program with `inflate` in it, but for two small clients.** On 2026-12-22 a client that calls `inflate` once, on one stored block, was taken through this theorem and the one for structure copies, in spikes/inflateclient. That night a second, which calls `inflateInit2`, `inflate` and `inflateEnd`, was taken through both, in spikes/initclient. What follows was written before that, and holds of every other program. The removal that is proven gives, for `inflate` and for `inflateBack`, exactly the functions the spikes have used: that is computed, in spikes/jumpsproven. But the theorem is about a whole program with a `main`, and none that calls `inflate` has been taken through it. The functions the spikes prove contracts for have also had their structure copies split, by a second transformation, which is ledger entry T0004 and was proven on 2026-12-22.
@@ -85,3 +90,4 @@ It will be relied on for inflate.c and infback.c.
 - **2026-12-21.** Proven, with the weaker check, as part one of question 3 of Milestone 3.
 - **2026-12-22.** Used for one small client of `inflate`, in spikes/inflateclient: the client as written never goes wrong.
 - **2026-12-23.** Used for a second client, which lets zlib make its state, in spikes/initclient.
+- **2026-12-24.** The owner took the statement as read, from an account in plain English.
