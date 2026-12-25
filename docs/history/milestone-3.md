@@ -2132,3 +2132,154 @@ and a trial outside the tree.**
   three documents.
 - **No zlib crash, out-of-bounds access, hang or interpreter report
   was found.**
+
+**2026-12-25, morning: the owner's decisions at the close; the
+milestone is closed; a client fed from outside enters the tree.**
+
+- **What was put to the owner.** The assistant's report of the night,
+  with six decisions. The owner asked for a recommendation on each, and
+  then said: "Yes, push. I accept your recommendations for the rest of
+  the questions as my own decisions. Implement those decisions and let
+  me know when the guide for 5 is ready."
+- **Pushed:** `5db7553`, the claim's file saying that the client ends.
+  Alone, by the owner's word.
+- **The six decisions,** each in the words of the recommendation the
+  owner took.
+  1. **"We do not need to prove each function once."** Reading A, no
+     rule. The assistant withdrew its earlier recommendation to prove
+     every function once with ticks. The plan for each function says
+     which forms its claim needs. The assistant would use ticks from
+     the start wherever input from outside decides how long a loop
+     runs. That is its practice and not a rule.
+  2. **Push `5db7553`, and only it.** Done.
+  3. **The retrospective.**
+     - **Criterion 4:** met, and what was carried is said. The theorem
+       is general. The bound carried is one client's, for inputs of
+       nine bytes at most.
+     - **Criterion 5:** met. Decision 3 is: the client per claim, and
+       it reads its input a value at a time.
+     - **Criterion 7:** met, with one check added. The owner knows
+       what each theorem says and leaves out. What is left is that the
+       assistant's accounts may be wrong, which the accounts cannot
+       show. A collaborator is to check them against the text in Rocq,
+       the seven statements the accounts did not name included.
+     - **The milestone is closed,** with these left open by name: the
+       two hypotheses with no witness, the backward jumps of
+       `inflate_fast`, and the parked follow-ups on the allocator.
+  4. **The second trial becomes a spike, and not the first.** From the
+     first, one theorem is kept, `one_value_per_call`.
+  5. **The owner's review of the specification of Milestone 2 comes
+     next.** The assistant is to prepare a guide to it in plain words,
+     and would ask the collaborator to read the text in Rocq
+     alongside.
+  6. **The claim's stale sentence is corrected** to measured figures,
+     and `make mainline` is named as the shorter check.
+- **Done for them.**
+  - **The branch `milestone-3-close-draft` is on `main`,** by a
+    fast-forward, and is deleted. Its two commits are the draft and the
+    record of the two trials.
+  - **The retrospective is no longer a draft.** It says what the owner
+    decided, where it had left a matter to the owner. The owner was
+    given the decisions and not the file.
+  - **`spikes/inputclient`** is the second trial, under tidier names:
+    nine Rocq files of 1,139 lines, the client, an audit of 18 results,
+    and a README whose section "For the owner to read" is the guide to
+    the client, the contract of `next` and its model. `make full`
+    builds it, in about two minutes. Its three wrong versions are
+    checked by its Makefile on every build: two are made from the right
+    file by one change each, and one is kept.
+  - **The claim's file** gives the time of `make full` as measured, 100
+    to 115 minutes in three runs of 2026-12-24, and names
+    `make mainline`, 15 to 17 minutes in two runs.
+  - **The README** says the milestone is closed, settles open decisions
+    1 and 3, and lists the new spike.
+- **Limits, and what is not done.**
+  - **The owner has not read the new client, its contract or its
+    model.** By the decision of 2026-12-20 they are the owner's to
+    read. Nothing in the record leans on the spike.
+  - **The collaborator's check of the accounts has not been made.**
+    Criterion 7 is met by the owner's word, before it.
+  - **Open decision 4,** whether the layout is final and which
+    answered spikes leave the weekly run, was in the draft with a
+    recommendation and was not among the six. It stays open.
+  - **The first trial stays outside the tree,** in `build/scratch/q55`,
+    which is not kept in the repository.
+- **No zlib crash, out-of-bounds access, hang or interpreter report
+  was found.**
+
+**2026-12-25, morning, later: an account of the specification of
+Milestone 2 in plain words; and the check of the foundation accounts
+is made, and finds them wrong in six places.**
+
+- **The account of the specification.** The owner asked to be told
+  when the guide to the review of the specification is ready. A guide
+  exists since 2026-12-06, which asks the reader to read the RFC first
+  and gives that a day and a half. The shorter way is
+  [docs/reviews/milestone-2-specification-account.md](../reviews/milestone-2-specification-account.md):
+  the four files of trusted reading, 903 lines, each definition with
+  what it says, what it leaves out and where it is most likely wrong;
+  six places ranked to look hardest; five decisions for the owner.
+  - **By its author,** so a mistake of the author's is likely repeated
+    in it.
+  - **Checked in writing it.** By script: the two tables and the order
+    of the code-length code against `references/rfc1951.txt`, which
+    are the same. By reading the pinned source: the four places where
+    zlib reads otherwise, the check of the window, which is compiled
+    only with `INFLATE_STRICT`, and `uncompr.c` against the four
+    promises of `uncompress_spec`. Each is as the specification says
+    or allows. No theorem was read again and nothing was run but the
+    script.
+  - **A list for a second reader:**
+    [docs/reviews/milestone-2-specification-review-list.md](../reviews/milestone-2-specification-review-list.md).
+    That reading has not been made.
+- **The check the owner added to criterion 7.** The assistant wrote
+  [a list](../reviews/foundation-accounts-review-list.md) with its two
+  accounts of 2026-12-24 word for word. The owner gave it to the
+  collaborator, a language model, and gave the assistant
+  [the review](../reviews/foundation-accounts-review-findings.md) the
+  same morning.
+  - **24 findings: 6 wrong, 9 weak, 9 misleading.** The assistant
+    checked each against the text in Rocq, and all stand.
+  - **No theorem is wrong.** The six wrong things are what the owner
+    was told of `erasure_preserves_behavior`, of the checks on `main`,
+    of the removal of jumps, of `within_reach`, of the theorem for
+    declared functions, and of `verified_within_reach`. Each is about
+    what a theorem asks or what a check does. None is about what a
+    theorem concludes.
+  - **The heaviest.** The account said `verified_within_reach` asks
+    "one result" only of the builtins a program declares. It takes
+    `inline_calls_deterministic`, which is false of a function that
+    reads input. `proofs/lib/README.md` said so. The account in plain
+    words dropped it.
+  - **A finding in the owner's favour.** That no execution of the
+    client of `adler32.c` with ticks is longer than 59,945 steps takes
+    neither hypothesis about outside calls.
+  - **A new limit.** The removal of jumps may leave labels in a
+    function, and the erasure theorem asks for none. That bears on
+    the order "remove the jumps, then add the ticks".
+- **What was done.**
+  - **The corrected accounts:**
+    [docs/reviews/foundation-accounts-review-response.md](../reviews/foundation-accounts-review-response.md),
+    with every finding and what was done with it.
+  - **A new theorem in `proofs/lib`:** `verified_within_reach_declared`,
+    in `ReachDeclared.v`, which the review recommended. It is
+    `verified_within_reach` with `declared_inline_one_result` in place
+    of `inline_calls_deterministic`. Three lines of proof join two
+    theorems that were there. It rests on the axioms
+    `verified_within_reach` rests on, and is audited with it.
+  - **`proofs/lib/README.md`** corrected in six places, and one
+    sentence of the main README qualified.
+- **Limits.**
+  - **The owner has not read the corrected accounts, nor the new
+    statement.** Whether the seventh criterion is still met is the
+    owner's to say.
+  - **The assistant did not run the reviewer's five computed examples
+    again.** Each follows from the definition as read.
+  - **The reviewer says its first reading was not wholly blind:** the
+    list showed the accounts beside the instructions.
+  - **The retrospective and the main README still say "no witness"**
+    of the two hypotheses the review would call unresolved with
+    partial support. That wording is put to the owner.
+- **The checks.** `make full` passed on the tree before this entry and the documents and the theorem it describes were added: "full: all checks passed", 103 minutes, all 30 spikes, the tree the same before and after. `spikes/inputclient` took 124 seconds. What was added after it is five documents, one new file of `proofs/lib` that no spike reads, and one line of the audit of `proofs/adler32_client`; `make mainline` was run on the final tree for those.
+- **No zlib crash, out-of-bounds access, hang or interpreter report
+  was found.**

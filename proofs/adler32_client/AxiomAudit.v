@@ -11,7 +11,7 @@
 
 From fvzlib.proofs.lib Require Soundness GuardSound ClightDeterminate
   JumpsSound Reach CopiesSound OutsideSound Declared DeclaredSound
-  ReachSound EraseSound TickCount EraseSteps EraseNeedsData.
+  ReachSound ReachDeclared EraseSound TickCount EraseSteps EraseNeedsData.
 From fvzlib.proofs.adler32_client Require Client Guarded ClientTicked
   ClientSteps ClientEnds.
 
@@ -37,6 +37,7 @@ Print Assumptions DeclaredSound.verified_program_never_goes_wrong_declared.
 Print Assumptions DeclaredSound.declared_one_result_of_builtins.
 Print Assumptions ReachSound.verified_within_reach.
 Print Assumptions ReachSound.within_reach_of_sound.
+Print Assumptions ReachDeclared.verified_within_reach_declared.
 Print Assumptions ReachSound.declared_reach_of_builtins.
 
 (** The client: each function's contract, the whole program in VST's

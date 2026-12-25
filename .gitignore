@@ -28,6 +28,7 @@ spikes/initclient/client_clight.v
 spikes/outsidealloc/alloc_clight.v
 spikes/outsidereport/report_clight.v
 spikes/poolclient/prog_clight.v
+spikes/inputclient/input_clight.v
 
 # Copies, made by the spike's Makefile, of files in spikes/outsidealloc
 spikes/outsidebytes/Rebuilt.v
@@ -59,3 +60,7 @@ spikes/onescript/made_*.v
 
 # Python byte code
 __pycache__/
+
+# Wrong versions, made by the spike's Makefile from InputTicked.v
+spikes/inputclient/WrongBudget.v
+spikes/inputclient/WrongTake.v

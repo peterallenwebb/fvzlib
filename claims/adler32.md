@@ -444,8 +444,19 @@ tools/in-container.sh make full
 
 That builds the container, applies the patch, runs the build check and the
 differential test, checks every proof, prints what each proof depends on,
-and checks the references in this file. It takes about eight minutes after
-the container is built. Mutation testing is separate, and takes much
+and checks the references in this file. It also builds the project's
+exploratory spikes, which the claim does not rest on, and those take most
+of its time: between 100 and 115 minutes in three runs of 2026-12-24,
+after the container is built.
+
+Everything the claim rests on is checked by the shorter
+
+```
+tools/in-container.sh make mainline
+```
+
+which is `make full` without the spikes. It took 15 to 17 minutes in two
+runs on the same machine. Mutation testing is separate, and takes much
 longer:
 
 ```

@@ -153,12 +153,21 @@ As of 2026-12-19.
   which stand beside it. An earlier
   spike of 2026-12-22 found how a contract that is assumed, as the one
   for `memcpy` is, can be carried to a statement about executions: as a
-  hypothesis of that statement, which the owner decided to keep.
+  hypothesis of that statement, which the owner decided to keep. The
+  third and the fourth question were answered on 2026-12-24, and **the
+  owner closed the milestone on 2026-12-25,** with open items listed
+  under it.
 - **No one outside the project has reviewed the specification.** A guide
   for a review is in
   [docs/reviews](docs/reviews/adler32-specification-guide.md), and
   [a second](docs/reviews/deflate-specification-guide.md) for the text
   that Milestone 2 added. No one has made the review it describes.
+  For the owner's review of that text, which comes next, there is since
+  2026-12-25
+  [an account of it in plain words](docs/reviews/milestone-2-specification-account.md),
+  written by its author, and
+  [a list](docs/reviews/milestone-2-specification-review-list.md) by
+  which a second reader checks the text and the account.
 
 Each function ends in one of three states: proven as is, proven after a
 named patch, or excluded with a stated reason.
@@ -1793,7 +1802,10 @@ owner decides.
   - **The premise was not foreseen.** The address of a field wraps
     round at 2^64, and a copy of the whole structure reads straight on.
     Without the premise the theorem is false, and the example is
-    proven.
+    proven. (That was of the split as it then was, which took a copy
+    between two pointers. The split in `proofs/lib` refuses those, and
+    that its theorem fails without the premise is not shown: finding
+    F17 of the review of 2026-12-25.)
   - **The premise can be had** from a computed check and one new
     hypothesis: that no outside function makes a block larger than a
     pointer can reach. Whether to accept that hypothesis is the
@@ -2227,13 +2239,50 @@ owner decides.
     to prove each function once." It can be read in more than one way,
     and is put to the owner again before anything is changed for it.
     See [the history](docs/history/milestone-3.md).
-- **A draft of the retrospective was written in the night of 2026-12-24
-  to 25,** while the owner was away:
-  [docs/retrospectives/milestone-3.md](docs/retrospectives/milestone-3.md).
-  It gives the assistant's reading of where each exit criterion stands
-  and a recommendation for each open decision. The owner has not read
-  it. The milestone is not closed, and closing it is the owner's
-  decision.
+- **The owner closed the milestone on 2026-12-25.** The assistant had
+  drafted
+  [the retrospective](docs/retrospectives/milestone-3.md) in the night
+  before, and put six decisions to the owner with a recommendation for
+  each. The owner said: "I accept your recommendations for the rest of
+  the questions as my own decisions."
+  - **Open decision 1: no rule.** "We do not need to prove each
+    function once." is taken as: each function is proven plain, with
+    ticks, or both, as its claim needs.
+  - **Criteria 4, 5 and 7 are met.** For the fourth, what was carried
+    is said as it is: the erasure theorem is general, and the bound
+    carried is one client's. For the seventh a check is added: a
+    collaborator is to check the assistant's accounts of the
+    statements against the text in Rocq.
+  - **That check was made the same day, and found the accounts wrong
+    in six places.** Each is about what a theorem asks, and none about
+    what one concludes. No theorem is wrong.
+    [The findings](docs/reviews/foundation-accounts-review-findings.md)
+    are 24, and all stand.
+    [The corrected accounts](docs/reviews/foundation-accounts-review-response.md)
+    are for the owner to read, and whether the seventh criterion is
+    still met waits on that.
+    - **The heaviest:** the owner was told that
+      `verified_within_reach` asks "one result" only of what a program
+      declares. It asks it of every function. A theorem that does as
+      the account said, `verified_within_reach_declared`, is added to
+      `proofs/lib`. The owner has not read its statement.
+  - **Left open by name:** `more_permission_same_call` and the
+    hypothesis that each declared builtin has one result, neither of
+    which has a witness; the two backward jumps of `inflate_fast`; and
+    the follow-ups of the collaborator's review of the allocator.
+  - **A client that takes its input from outside is in the tree,**
+    [spikes/inputclient](spikes/inputclient/README.md): every behavior
+    of it is a run that returns, for every input of up to 4096 bytes
+    that its outside function can give. The owner has not yet read its
+    client and contract.
+  - **The claim's sentence about how long the check takes is
+    corrected** to measured times.
+  - **The owner's review of the specification of Milestone 2 comes
+    next,** before the plan for the streaming model is fixed.
+    [An account of the specification in plain words](docs/reviews/milestone-2-specification-account.md)
+    is written for it. It is by the author of the specification, as
+    the accounts above were by the author of the proofs, so a second
+    reader is asked to check it too.
 
 ## Related work
 
@@ -2288,7 +2337,11 @@ None blocks Milestone 2. Milestone 3, adopted on 2026-12-19, takes up 2,
    2026-12-24:** a proof of the form with ticks now gives, for the
    program as written, both "never goes wrong" and "ends", for a program
    with no jump. So one proof, with ticks, could stand for both. That is
-   a finding, and the decision is still the owner's.
+   a finding, and the decision is still the owner's. **Settled on
+   2026-12-25: no rule.** The owner had said "We do not need to prove
+   each function once.", and on 2026-12-25 took it as: a function is
+   proven plain, with ticks, or both, as its claim needs. The plan for
+   each function says which.
 2. **When to take up the two unproven transformation theorems,** T0001 for
    goto and the second half of T0002 for ticks. A
    [spike](spikes/forwardjumps/README.md) of 2026-12-15 ran the removal
@@ -2310,7 +2363,13 @@ None blocks Milestone 2. Milestone 3, adopted on 2026-12-19, takes up 2,
    2026-12-22 for one that does. Its contracts were drafted, the owner
    said they stand, and it is proven to the same kind of statement:
    [spikes/initclient](spikes/initclient/README.md). Whether the first
-   stays beside it is not decided.
+   stays beside it is not decided. **Settled on 2026-12-25: per claim,
+   and not once.** The client is written when the file's contracts are
+   stated against the model. It takes its input from outside the
+   program, a value at a time, so that its statement covers every
+   input up to a stated size.
+   [spikes/inputclient](spikes/inputclient/README.md) is such a client
+   for `adler32_z`.
 4. **Repository layout and CI.** The layout under
    [What is in the repository](#what-is-in-the-repository) is in use and
    has not been declared final. Continuous integration is
@@ -2398,3 +2457,4 @@ Small experiments that inform the decisions above.
 | The client's outside functions, assumed of bytes alone | Run. See [spikes/outsidebytes/README.md](spikes/outsidebytes/README.md). | Done in the night of 2026-12-22 to 23 while the owner was away, and not put to the owner beforehand. The client of `spikes/initclient` never goes wrong under a hypothesis in VST's words that `memcpy`, `memset`, `zcalloc` and `zcfree` meet their contracts. Here that hypothesis follows from four in CompCert's words, one for each function: CompCert's relation for the function does what a model does with the bytes of memory. `client_never_goes_wrong_bytes` is the client's statement with them. The model of `memcpy` loads and stores bytes where the ranges do not overlap, the model of `memset` stores a byte, and the model of `zcalloc` and `zcfree` is CompCert's own `malloc` and `free`, which keep the size of a block in the eight bytes before it: the model of `spikes/outsidealloc` could not be said of bytes. Each model meets its contract in any program. For each there is a relation with all ten properties that CompCert assumes of an outside function that does what the model does, and one choice of what all outside functions do meets every hypothesis about them, so the hypotheses do not ask the impossible. Then the reach hypothesis: a program with no builtin statement calls only functions it declares, and `verified_within_reach` shows, for such a program that VST has verified, that memory stays within a pointer's reach if the builtins it declares keep it there and the outside calls whose precondition holds do, by walking the steps as `proofs/lib/Reach.v` does with VST's safety beside it. For this client the second follows from the four models, so `client_never_goes_wrong_from_bytes` asks reach only of thirty-six builtins by name, none of them one of the four functions. The older hypothesis that an inline call has one result is found to say more than was seen: CompCert gives a builtin of a name it does not know the relation of the outside function of that name, so it says of every outside function that a call has one result (`inline_det_iff`), which is not so of a function whose answer depends on the outside world. For this client it is cut down the same way, to the thirty-six builtins (`verified_program_never_goes_wrong_declared`); the older statements and the claim for `adler32.c` keep it. VST's own hypothesis about external calls stays: what can be proven of what it asks of an outside function is so of the four relations (`four_more_permission_same`), and there is nothing to prove the rest from, which compares two outputs of an axiom of VST's. The two results of the claim for `adler32.c` that are about its program are proven again with one result asked only of the thirty-six builtins (`AdlerDeclared.v`), and the claim is not changed. A first form of this part, which asked reach "of a builtin CompCert does not know", was the old hypothesis in other words; it was caught before it was committed. Four lemmas read the models back. Twenty-two wrong versions fail. The four are still hypotheses: nothing shows that the C library does what the models do. The hypothesis in VST's words, which the owner decided to keep, is as it was. |
 | What a program hands to an outside function, in CompCert's words | Run. See [spikes/outsidereport/README.md](spikes/outsidereport/README.md). | Done in the night of 2026-12-22 to 23 while the owner was away, and not put to the owner beforehand. About a small program of ours, not zlib's client. The statements about executions for a client of zlib say that the program does not go wrong and no more, and VST's theorem for a whole program cannot carry what `main` returns. It does carry the precondition of every call of an outside function. `report.c` is the program of `spikes/outsidealloc` with one call more: it hands its block of sixteen zero bytes to `report`, an outside function whose contract says what it is handed. `reported_bytes` says that in every execution, at every call of `report`, the first argument is a pointer and CompCert's memory holds sixteen zero bytes there, under the hypothesis that the outside functions meet their contracts. `seen_in_behaviours` says the same of what is seen from outside: in every behaviour of the program, every event that names `report` carries sixteen zero bytes, under more hypotheses: that `report` puts the bytes it is handed in an event, and that the three other outside functions, and the builtins the program declares, emit no event of that name. Two hypotheses of earlier forms asked the impossible and were put right before anything was committed; that the first could not hold together with what `report` emits is itself proven. The hypothesis about `report`'s event holds of a function with all ten properties CompCert assumes. That all the hypotheses hold together is not shown. Eight wrong versions fail. Neither theorem says that `report` is called. A client of zlib that did the same needs a new client and contract, which are for the owner to read first. |
 | A client of zlib over an allocator that is part of the program | Run. See [spikes/poolclient/README.md](spikes/poolclient/README.md). | Built on 2026-12-24 by nine decisions of the owner's of that day, which adopt a collaborator's review of a draft. The client of `spikes/initclient` never goes wrong if `zcalloc` and `zcfree` meet assumed contracts, and a review found that nothing ties their token to a live block. Here nothing is assumed of an allocator. `client.c` is zlib's `inflate.c` and `zutil.c` as zlib ships them, a pool of ours, and a `main`; the program defines `malloc` and `free` itself as calls of the pool, so zlib's own `zcalloc` and `zcfree` are in the program and proven. `main` inflates one stored block and hands the answer, the output and its length to `report`, an outside function, or the answer and a length of 0 if `inflateInit2` cannot get memory. An interface for allocators says what a caller may know of one; the pool is proven to meet it, and `inflateInit2_`, `inflateEnd`, `zcalloc` and `zcfree` are proven for any allocator of it. The whole program is verified in VST with no hypothesis. `client_declared` says the client as clightgen gives it never goes wrong, with `memcpy`, `memset` and `report` assumed of bytes alone, the thirty-six builtins assumed to have one result and to keep memory within reach, and VST's own hypothesis. `client_reports_the_output` says that at every call of `report` the answer is 1, CompCert's memory holds the bytes 72 and 105, and the pool's count of blocks out holds 0. With a pool too small for zlib's state the same proofs give the answer -4 and no bytes; that, a larger pool, and a wrong client that does not call `inflateEnd` are built by hand and not by `make full`. The program is not ISO C: it defines names the standard keeps for the library, and reads the pool's cells through types other than their own. Not shown: that `report` is called, that nothing is left allocated when the program ends, anything of a caller's own allocator with an `opaque`, or anything of zlib over the C library's allocator. |
+| A client that takes its input from outside the program | Run. See [spikes/inputclient/README.md](spikes/inputclient/README.md). | Tried outside the tree in the night of 2026-12-24 to 25 while the owner was away, and brought in on 2026-12-25 by the owner's decision. About a small program of ours that calls `adler32_z`. It reads up to 4096 bytes from an outside function, a byte a call, and every behavior of it is a run that returns, in at most 3,014,377 steps, with no tick in the program. What is assumed of the outside function is about the bytes of memory, and a relation with CompCert's ten properties that reads meets it. One call of an outside function can bring in one value and no more, which is proven, and is why the client reads a byte a call. The bound is for the room and not for what was read. Two of its three hypotheses have no witness. The owner has not read the client or its contract. |

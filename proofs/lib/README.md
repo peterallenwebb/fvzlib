@@ -25,7 +25,8 @@ state and prove theorems about any program.
 | `OutsideSound.v` | `verified_program_with_outside_calls_never_goes_wrong`: a program VST has verified, which calls functions from outside it, never goes wrong, if those functions meet the contracts the proof assumed of them. Needs VST's model. |
 | `Declared.v` | `tidy_reachable`: a program with no builtin statement calls only functions it declares. Needs CompCert only. |
 | `DeclaredSound.v` | `verified_program_never_goes_wrong_declared`: the theorem of `OutsideSound.v`, with "one result" asked only of the builtins the program declares. Needs VST's model. |
-| `ReachSound.v` | `verified_within_reach`: every memory a verified program reaches is within the reach of a pointer, with that asked only of the builtins the program declares and of outside calls whose precondition holds. Needs VST's model. |
+| `ReachSound.v` | `verified_within_reach`: every memory a verified program reaches is within the reach of a pointer, with that asked only of the builtins the program declares and of outside calls whose precondition holds. It takes `inline_calls_deterministic`, which speaks of every function. Needs VST's model. |
+| `ReachDeclared.v` | `verified_within_reach_declared`: the same, with "one result" asked only of the functions the program declares. Needs VST's model. |
 | `EraseGlobals.v` | The side conditions of the second theorem about ticks, `can_be_instrumented`. The program with ticks and the program as written: their global names, their start-up memories, and calls of outside functions. Needs CompCert only. |
 | `EraseExprs.v` | Expressions, loads and stores of the two programs. Needs CompCert only. |
 | `EraseFrames.v` | Statements with no jump, and entering and leaving a function, in the two programs. Needs CompCert only. |
@@ -134,7 +135,9 @@ of a decoding table. `Copies.v` writes such a copy as loads of the three
 fields into three new temporaries, and then stores of them.
 
 It is for that one shape of structure: three fields at offsets 0, 1 and
-2, of one, one and two bytes. It refuses a function unless the three
+2, read as one, one and two bytes, in a structure of four bytes. The
+check `shape_ok` is of that layout. It does not look at the types the
+fields are declared with, nor at how many fields there are. It refuses a function unless the three
 temporaries differ, none is a parameter, none is read by the function,
 and every copy has a variable of the function on one side, named whole.
 Where that side is the source, the destination has to be reached through
@@ -152,12 +155,15 @@ and proven on 2026-12-22.
 - **`copies_split_checked`.** The same two, with the premise about
   memory had from `Reach.v`.
 
-The split is not the copy, and the theorem is false without its checks
-and its premise. A copy onto a place that overlaps its source in part
+The split is not the copy, and a split with no checks and no premise
+is not sound. A copy onto a place that overlaps its source in part
 has no step in Clight, and its split runs. And the address of a field is
 computed in the arithmetic of pointers, which wraps round, where a copy
 of the whole reads straight on. Each has a proven example in
 [spikes/splitoverlap](../../spikes/splitoverlap/README.md).
+Both examples are of a split that took a copy between two pointers,
+which this one refuses. That the theorem as it now stands fails
+without its premise is not shown.
 
 `Reach.v` is where the premise comes from. `within_reach` says that no
 byte of a memory is at the last offset a pointer can hold, or past it.
@@ -242,7 +248,8 @@ from an account of them in plain English. They are set out here.
   - **It asks of `main`** what `Soundness.v` asks.
 - **`tidy_reachable`,** in `Declared.v`. In a program that passes the
   computed check `no_builtin_statement`, every call a reached state is
-  at is of a function the program declares. It needs no hypothesis.
+  at is of a function the program declares, its own functions
+  included. It takes none of the hypotheses about outside calls.
 - **`verified_program_never_goes_wrong_declared`,** in
   `DeclaredSound.v`. The first theorem, for a program that passes
   that check, with `inline_calls_deterministic` taken out. In its
@@ -266,13 +273,30 @@ from an account of them in plain English. They are set out here.
   `within_reach_of_sound` is the same without it, for whoever has by
   another way that the states are safe and tidy, as `DeclaredSound.v`
   does.
+- **`verified_within_reach_declared`,** in `ReachDeclared.v`. The
+  theorem above with `inline_calls_deterministic` taken out and
+  `declared_inline_one_result` in its place. It joins
+  `DeclaredSound.reachable_sound` to `within_reach_of_sound` and
+  proves nothing new. Added on 2026-12-25: the account of
+  `verified_within_reach` given to the owner the day before said
+  this of it, and
+  [a review](../../docs/reviews/foundation-accounts-review-findings.md)
+  found that. The owner has not read its statement.
 
 **What these do not give.**
 
-- **`more_permission_same_call` stays in all of them.** It is VST's
-  own, and it cannot be shown to hold: see
+- **`more_permission_same_call` stays in all of them but
+  `tidy_reachable`.** It is VST's own. It is not shown to hold and
+  not shown false: see
   [spikes/outsidebytes](../../spikes/outsidebytes/README.md).
-- **That the hypotheses about builtins can hold is not shown.**
+- **That the hypotheses about builtins can hold is shown in part.**
+  `spikes/outsidebytes/CanHold.v` has a choice of relations for
+  outside functions with CompCert's ten properties and one result
+  at every name. It is not shown of CompCert's own relation, which
+  is a parameter.
+- **The accounts in plain words that the owner was given of these
+  statements were wrong in places.** The corrected accounts are in
+  [docs/reviews/foundation-accounts-review-response.md](../../docs/reviews/foundation-accounts-review-response.md).
 - **`outside_functions_meet` is about VST's memory.** To assume a
   function of the bytes of memory alone takes a model of it and a
   proof that the contract follows. That work is in the spikes and was

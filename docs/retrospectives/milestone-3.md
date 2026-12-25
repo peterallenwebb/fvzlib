@@ -1,9 +1,15 @@
 # Milestone 3 retrospective
 
-**A draft.** Written in the night of 2026-12-24 to 25 by the assistant,
-while the owner was away, on the branch `milestone-3-close-draft`. The
-owner has not read it. The milestone is not closed. Closing it is the
-owner's decision, and this file is written to be beside that decision.
+**The owner closed the milestone on 2026-12-25.** This file was written
+as a draft in the night of 2026-12-24 to 25 by the assistant, while the
+owner was away. On the morning of 2026-12-25 the assistant put six
+decisions to the owner with a recommendation for each, and the owner
+said: "I accept your recommendations for the rest of the questions as
+my own decisions." What that settled is in
+[What the owner decided at the close](#what-the-owner-decided-at-the-close),
+and the places below that were left to the owner now say what was
+decided. The owner was given the decisions and the recommendations, and
+not this file to read.
 
 This file looks back at the milestone. It is not a claim and adds no
 result. The record of what was done is in
@@ -65,7 +71,9 @@ commit that adopted the milestone:
 | `tools/` | 9,960 in 29 files | 10,689 in 31 files |
 | The ledger | 758 in 8 files | 953 in 9 files |
 
-Twelve spikes were added, which makes twenty-nine.
+Twelve spikes were added, which makes twenty-nine. A thirtieth,
+[spikes/inputclient](../../spikes/inputclient/README.md), was added at
+the close, after that count.
 
 ## Did it answer what it was for
 
@@ -121,19 +129,19 @@ both were found by the question that stood on them.
 
 ## Where each exit criterion stands
 
-This is the assistant's reading. Whether a criterion is met is the
-owner's to say, and three of the seven need the owner's word in so
-many words.
+The third column was the assistant's reading in the draft. Whether a
+criterion is met is the owner's to say, and three of the seven needed
+the owner's word. The last column has it, as given on 2026-12-25.
 
-| | Criterion | Where it stands | For the owner |
+| | Criterion | Where it stands | The owner's word |
 |---|---|---|---|
 | 1 | Stored blocks proven in pieces, with measurements | Met, by the owner's word of 2026-12-20. The error path was added as a second contract and the owner accepted that | Nothing |
 | 2 | A table of every function of the fourteen files | Met as worded. `make full` holds the table to what the tool finds. The owner took the question as answered on 2026-12-21 | Nothing |
 | 3 | The two theorems, and one contract carried to a statement about the code as compiled | Met. `jumps_removed`, `copies_split`, and three clients, each printed by the assumption audit. The owner took the question as answered on 2026-12-24 | Nothing |
-| 4 | The erasure theorem, and one function's cost bound carried to the code as shipped | Met as worded. `erasure_preserves_behavior` is for any program with no jump. The bound carried is the client's: 59,945 steps for calls on nine bytes at most. The cost of `adler32_z` as a function of the length is in its contract and is not carried as such | Whether a bound for one program's calls is "one function's cost bound" |
-| 5 | Each open decision a question bears on, made or put to the owner | Decisions 2 and 5 are settled. Decision 3 is partly made: three clients exist, and whether each file gets one is open. Decision 1 was put and answered, and the answer can be read two ways | Decision 1, below. Decision 3, below |
+| 4 | The erasure theorem, and one function's cost bound carried to the code as shipped | Met as worded. `erasure_preserves_behavior` is for any program with no jump. The bound carried is the client's: 59,945 steps for calls on nine bytes at most. The cost of `adler32_z` as a function of the length is in its contract and is not carried as such | Met, on 2026-12-25, with what was carried said as it is here. `spikes/inputclient`, added that day, carries a bound for every input of up to 4096 bytes, and is a spike |
+| 5 | Each open decision a question bears on, made or put to the owner | Decisions 2 and 5 are settled. Decision 3 is partly made: three clients exist, and whether each file gets one is open. Decision 1 was put and answered, and the answer could be read two ways | Met, on 2026-12-25. Decision 1 is settled as "no rule", and decision 3 as "per claim", both below |
 | 6 | Each answer written up as the spikes are | Met, in the assistant's reading: a README for each, and "what was said beforehand" in the history for each part | Nothing |
-| 7 | The statement of each foundation theorem read by the owner | No reading is listed as owed. On 2026-12-24 the owner took the statements as read, from accounts in plain English and not from the text in Rocq. The 242 lines of `Jumps.v` were not put | Whether an account meets "read by the owner" |
+| 7 | The statement of each foundation theorem read by the owner | No reading is listed as owed. On 2026-12-24 the owner took the statements as read, from accounts in plain English and not from the text in Rocq. The 242 lines of `Jumps.v` were not put | Met, on 2026-12-25, with a check added: a collaborator is to check the accounts against the text in Rocq, the statements named below included. **The check was made the same day and found the accounts wrong in six places,** each about what a theorem asks and none about what one concludes: [the list](../reviews/foundation-accounts-review-list.md), [the findings](../reviews/foundation-accounts-review-findings.md), [the corrected accounts](../reviews/foundation-accounts-review-response.md). Whether the criterion is still met waits on the owner's reading of the corrected accounts |
 
 **Statements in `proofs/lib` that the two accounts did not name.** The
 accounts of 2026-12-24 named the main theorem of each file. These are
@@ -254,23 +262,25 @@ The recommendations are the assistant's. The numbers are the README's.
    - **Reading A:** no such rule is wanted. A function may be proven
      plain, with ticks, or both, as suits it.
    - **Reading B:** a function need not be proven more than once.
-   - **The assistant takes reading A as the more likely,** because the
-     sentence answers the proposal "each function is to be proven
-     once, with ticks". Nothing has been changed for either.
-   - **Recommendation, if A:** close the decision as "no rule", and
-     keep the one-script method of `spikes/onescript` as a tool. Say
-     in the plan for each function which forms its claim needs.
+   - **Settled on 2026-12-25: reading A, no rule.** The assistant
+     withdrew its recommendation to prove each function once with
+     ticks, and the owner took "no rule" as the decision.
+   - **What follows from it.** The plan for each function says which
+     forms its claim needs. The one-script method of
+     `spikes/onescript` stays as a tool. The assistant's practice,
+     which is not a rule: ticks from the start wherever input from
+     outside decides how long a loop runs.
 2. **When to take up the two transformation theorems.** Settled.
 3. **What client each file gets.** Three clients of `inflate` exist in
-   the spikes. **Recommendation:** decide it per claim and not once.
-   Write the client when the file's contracts are stated against the
-   model, and let it take its input from outside the program, so that
-   its statement covers every input up to a stated size. Two trials
-   of such a client for `adler32_z` were made outside the tree on
-   2026-12-24, and are not recorded results. They found that under
-   CompCert's axiom one call of an outside function brings in one
-   value, so such a client takes its input a value at a time, in a
-   loop.
+   the spikes. **Settled on 2026-12-25: per claim and not once.** The
+   client is written when the file's contracts are stated against the
+   model, and it takes its input from outside the program, so that its
+   statement covers every input up to a stated size. Under CompCert's
+   axiom one call of an outside function brings in one value, so such
+   a client takes its input a value at a time, in a loop.
+   [spikes/inputclient](../../spikes/inputclient/README.md) is one for
+   `adler32_z`, brought into the tree on 2026-12-25. The owner has not
+   yet read its client and contract.
 4. **Repository layout and CI.** The split into `make mainline` and a
    weekly `make full` is in use. **Recommendation:** declare the layout
    final at this close, and retire from the weekly run the spikes
@@ -296,8 +306,9 @@ where it arose:
 - The follow-ups of the collaborator's review, parked under question
   5: an `opaque` value per allocator, leaks at exit, the differences
   from ISO C.
-- The sentence of `claims/adler32.md` that says the check "takes about
-  eight minutes". `make full` takes over a hundred.
+- The sentence of `claims/adler32.md` that said the check "takes about
+  eight minutes". Corrected on 2026-12-25, by the owner's decision, to
+  measured times, and `make mainline` is named as the shorter check.
 
 ## Lessons to carry forward
 
@@ -328,12 +339,50 @@ Opinions of the assistant.
     that reading always gives the same.** Use the theorem that asks
     one result of declared builtins only.
 
-## Questions for the owner at the close
+## What the owner decided at the close
 
-1. Which reading of "We do not need to prove each function once."
-2. Whether a bound for one program's calls meets criterion 4.
-3. Whether an account in plain English meets criterion 7.
-4. Whether the milestone is closed, and with which items left open.
-5. Whether the owner's review of the specification of Milestone 2
-   comes next, as the specification of this milestone says, before the
-   plan for the streaming model is fixed.
+The draft ended with five questions. The assistant put them to the
+owner on 2026-12-25 with a recommendation for each, and the owner took
+each recommendation as a decision: "I accept your recommendations for
+the rest of the questions as my own decisions."
+
+1. **"We do not need to prove each function once."** Reading A: no
+   rule. Each function is proven plain, with ticks, or both, as its
+   claim needs.
+2. **Criterion 4 is met,** with what was carried said plainly: the
+   theorem is general, and the bound carried is one client's, for
+   inputs of nine bytes at most.
+3. **Criterion 7 is met,** with a check added. The owner knows what
+   each theorem says and leaves out, which is what the criterion is
+   for. What is left is the chance that the assistant's accounts are
+   wrong, and that cannot be seen from the accounts. A collaborator is
+   to check them against the text in Rocq.
+   - **The check was made the same day.** It has 24 findings: 6 that
+     an account was wrong, 9 that one was weak, 9 that one would
+     mislead. All stand. No theorem is wrong. The heaviest: the
+     owner was told that `verified_within_reach` asks "one result"
+     only of what a program declares, and it asks it of every
+     function. A theorem that does as the account said,
+     `verified_within_reach_declared`, was added to `proofs/lib`.
+   - **So the owner's reading was of accounts wrong in six places.**
+     [The corrected accounts](../reviews/foundation-accounts-review-response.md)
+     are written. Whether the criterion is still met is the owner's
+     to say after reading them.
+4. **The milestone is closed.** Left open by name:
+   - `more_permission_same_call`, and the hypothesis that each declared
+     builtin has one result. Neither has a witness.
+   - The two backward jumps of `inflate_fast`, open decision 6.
+   - The follow-ups of the collaborator's review of the allocator,
+     parked under question 5.
+5. **The owner's review of the specification of Milestone 2 comes
+   next.** [An account of it in plain words](../reviews/milestone-2-specification-account.md)
+   is written for that, beside the guide of 2026-12-06, with
+   [a list for a second reader](../reviews/milestone-2-specification-review-list.md).
+   What the check of criterion 7 found bears on it: that account is of
+   the same kind and by the same author.
+
+Two more were decided with these.
+
+- **The second trial of a client fed from outside is in the tree,** as
+  `spikes/inputclient`, with the one theorem kept from the first.
+- **The stale sentence of the claim is corrected.**
