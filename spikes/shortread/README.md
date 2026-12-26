@@ -9,8 +9,14 @@ An exploration for step 4 of
 while the owner was away. **Nothing here is text to be trusted, and
 nothing is about zlib's C.** It uses no VST. The collaborator reviewed
 it on 2026-12-26, and it is changed on that review: see
-[what the review found](#what-the-review-of-2026-12-26-found). The
-owner has not read it.
+[what the review found](#what-the-review-of-2026-12-26-found). **The
+owner decided the same day what shape the function of step 4 takes,**
+and that shape is added here, over the function with room:
+[the function in the decided shape](#the-function-in-the-decided-shape).
+**The zlib stream is put around that,** the header and the check
+value, in the same shape:
+[the zlib stream around it](#the-zlib-stream-around-it). The owner has
+read neither.
 
 ## The question
 
@@ -73,6 +79,20 @@ it.
    minutes and forty-four seconds. A variant proven to compute the same
    takes six seconds. So does the function with room, made fast the
    same way and proven to compute the same.
+8. **In the shape the owner decided, a call says how many bytes it
+   took, and that agrees with zlib at every call, the refusing ones
+   among them.** The state keeps only bits of bytes already taken, and
+   the caller keeps the rest. A refusing call takes the fewest bytes on
+   which the item is refused. Where a call does not refuse, it is
+   proven that nothing is lost by the change of shape.
+9. **With the zlib stream around it, the function agrees with zlib at
+   every call as well:** 1,555,519 calls on zlib streams, whole and
+   spoiled, and on every header of two bytes. **For a stream given
+   whole, it is proven:** if the first call says the stream has ended,
+   the bytes it took are a zlib stream of the data written, as the
+   trusted text says what one is. For a stream given in pieces the
+   same is proven only under conditions that are not yet shown of the
+   function for the data.
 
 ## What was built
 
@@ -89,9 +109,14 @@ it.
 | `Fast.v` | A variant of the decoder that is fast enough to run, and that it computes what the decoder of `Timing.v` computes | Proven. No axiom |
 | `FastRoom.v` | The same for the function with room | Proven. No axiom |
 | `Schedules.v` | Four runs from the collaborator's review: the loop and the trial's caller differ; a code for the code lengths with no code in it; and what the function keeps that zlib has not taken | Computed by Rocq's kernel |
-| `wrong.py` | Twenty wrong versions of `Resume.v`, `Items.v`, `Timing.v`, `Room.v`, `RoomProgress.v`, `RoomPieces.v`, `Fast.v` and `FastRoom.v` | All fail, each in the proof named |
+| `Call.v` | One call in the shape decided for step 4, over the function with room and over its fast form: the state keeps only bits of bytes taken, and a call says how many bytes it took | Proven, under one condition on the function underneath. No axiom |
+| `CallEnd.v` | That condition, of the function of `Room.v`: the bits it leaves are an end of the bits it was given | Proven. No axiom |
+| `ZCall.v` | The zlib stream around that call, in the same shape: the header, a dictionary's identifier, the data, the check value | Proven, the end of a stream under three conditions on the function for the data. No axiom |
+| `ZCallOne.v` | The end of a zlib stream given whole in one call, with no condition, and of the fast function that the trial runs | Proven. No axiom |
+| `wrong.py` | Twenty-eight wrong versions of `Resume.v`, `Items.v`, `Timing.v`, `Room.v`, `RoomProgress.v`, `RoomPieces.v`, `Fast.v`, `FastRoom.v`, `Call.v`, `CallEnd.v`, `ZCall.v` and `ZCallOne.v` | All fail, each in the proof named |
+| `ztrial.py` | The trial of the zlib stream around the function, against pristine zlib | Passes, on every input and on the one in eight that each build runs |
 | `Extract.v`, `driver.ml`, `pieces.c`, `trial.py` | The trial against pristine zlib | Passes, on every input and on the one in four that each build runs |
-| `AxiomAudit.v` | What 87 results rest on | No axiom |
+| `AxiomAudit.v` | What 130 results rest on | No axiom |
 
 ## Stopping and going on, for any decoder
 
@@ -253,7 +278,7 @@ differential test have nothing like.
 
 ## Wrong versions
 
-**Twenty, each one change to a file that is kept. All fail,** in every
+**Twenty-eight, each one change to a file that is kept. All fail,** in every
 build. `wrong.py` makes each in a directory of its own and requires it
 to fail inside the proof named, with the error named. A version that
 failed elsewhere would be reported. For the two of the function with
@@ -285,6 +310,14 @@ the caller's loop.
 | `pieces-sooner` | The loop is said to end one call sooner | `loop_ends`, where the first call ends the stream |
 | `start-never-waits` | The start of a stream is said never to make a call wait for input, where what is so is that it is never refused | `calls_on_way` |
 | `empty-one-bit-sooner` | With a code for the code lengths that has no code in it, the reader refuses one bit sooner than zlib | `empty_code_refused_on_time` |
+| `keeps-whole-bytes` | In the decided shape, a call that stops for want of room keeps every bit left, whole bytes among them: the fault of `Room.v`'s shape | `nothing_lost` |
+| `says-it-took-all` | A call that stops for want of room says it took every byte | `nothing_lost` |
+| `wants-leaves-bytes` | A call that wants input leaves whole bytes with the caller | `wants_takes_all` |
+| `refused-bit-by-bit` | What a refusing call takes is counted a bit at a time, where zlib reads whole bytes | `refusals_take`, a computed example |
+| `leaves-a-start` | An item is said to leave a start of the bits, not an end | `item_end` |
+| `check-backwards` | Around a zlib stream, the four bytes of the check value are read with the least first | `check_part_place` |
+| `check-of-nothing` | The check value is compared with the Adler-32 of no data | `check_part_place` |
+| `one-call-takes-all` | A call given a zlib stream whole is said to take every byte it was given, where the bytes after the stream are left | `whole_stream_in_one_call` |
 
 ## The trial against zlib
 
@@ -725,9 +758,257 @@ still held, take time that grows as the product of the two. A caller
 that gives a long input whole and a byte of room at a time would show
 it. The trial has no such case among its long inputs.
 
+## The function in the decided shape
+
+`Call.v` and `CallEnd.v`, added on 2026-12-26 after the owner's
+decision of that day.
+
+**Why.** The collaborator's review of the branch found that the
+function of `Room.v` keeps, between calls, whole bytes that a call was
+given and did not take. zlib leaves those with the caller, who may
+change them before the next call. The owner took the review's
+proposal as the owner's decision:
+
+- the state keeps only bits of bytes already taken;
+- a call answers how many bytes it took;
+- the caller keeps the rest.
+
+**How it is built.** It is laid over the function with room, and
+changes nothing in it. A call is given the bytes the caller has. The
+function underneath is run on the bits kept, with the bits of those
+bytes after them. From the bits it leaves, the call works out how many
+bytes were taken:
+
+| How the call stops | Bytes taken | Bits kept |
+|---|---|---|
+| For want of input | All it was given | The bits no item has used. There may be more than a byte of them: an item is read whole or not at all |
+| For want of room, or at the end of the stream | Those of which some bit was used. The whole bytes after them are left | The bits of the last byte taken that no item has used: fewer than eight |
+| It refuses | Those before the refused item, and of the bytes after them the fewest on which the item is refused | None. After a refusal every call refuses, takes nothing and writes nothing |
+
+**What a refusing call takes was not known.** The decoders here did
+not say it, and the trial did not compare it: the review named that as
+an overstatement. The rule tried is that zlib reads a byte only when it
+needs one. So a refusing call takes just the bytes that make the item
+refused, as the reader with zlib's timing answers. **It held at every
+refusing call of the trial.**
+
+**What is proven,** each on no axiom:
+
+| Result | What it says |
+|---|---|
+| `takes_what_it_was_given` | A call takes no more bytes than it was given |
+| `wants_takes_all` | A call that wants input has taken all it was given |
+| `refused_for_good` | After a refusal every call refuses, takes nothing, and leaves the state and the room as they were |
+| `nothing_lost` | Where a call does not refuse, the bits it keeps, with the bits of the bytes it left, are exactly the bits the function underneath kept |
+| `goes_on_the_same` | So a caller who gives again the bytes a call left, with more after them, goes on exactly as the function of `Room.v` goes on from the bits it kept |
+| `room_call_leaves_an_end`, in `CallEnd.v` | The one thing those two ask of the function underneath: the bits it leaves are an end of the bits it was given. Proven of the function of `Room.v`, from its start on |
+| `call_fast_same` | Over the fast function with room, a call gives what a call over the function of `Room.v` gives |
+
+`zlib_nothing_lost` and `zlib_goes_on_the_same` are the two for zlib's
+reading of Deflate. So what is proven of the function of `Room.v`
+holds of calls in this shape, where they do not refuse.
+
+**Three runs are computed by Rocq's kernel,** in `Call.v`:
+
+- **What four refusals take.** A block of a kind there is not: one
+  byte of two. A stored block whose two lengths do not agree: five of
+  six. A code for the code lengths with no code in it, in a block that
+  declares 258 code lengths: 36 of 37. The same a byte short is not
+  refused: the call wants more and takes all 35.
+- **The stream of the review of the plan,** the letter A and a copy of
+  twenty more, given whole with room for one byte. The first call takes
+  all four bytes and keeps seven bits. The second is given nothing,
+  takes nothing and ends the stream.
+- **A stored block of the letters A and B,** given whole with room for
+  one byte. The first call takes six bytes of seven and leaves the last
+  with the caller, where `Room.v` kept it. The caller gives it again.
+
+**What the trial found.** Every case of the three parts and every kept
+case is given to this function as well, over the fast function with
+room. zlib's program is asked for the bytes a refusing call used.
+
+| Cases | Calls of zlib | Of them refusing | Ways on which the function and zlib differ |
+|---|---|---|---|
+| Kept cases, in pieces | 308 | 81 | 0 |
+| Kept cases, with room | 381 | 17 | 0 |
+| Part one, in pieces | 439,784 | 5,424 | 0 |
+| Part two, with room | 1,091,778 | 6,152 | 0 |
+| Part three, whole | 1,858 | 264 | 0 |
+| Part three, whole with 4,096 bytes of room | 1,886 | 264 | 0 |
+
+- **1,535,995 calls on every input, 12,202 of them refusing, and no
+  difference.** On the one input in four that each build runs: 387,820
+  calls, 3,579 refusing, and no difference.
+- **A version that takes too little is told apart.** Its refusing call
+  takes only the bytes before the item it refuses. It differs from
+  zlib on 11,049 ways on every input, and on 2,776 on one in four.
+- **A planted difference is caught,** on 255 of 300 ways.
+- **Three things are checked at every call of the trial,** and stop it:
+  a call that takes more than it was given, one that wants input with
+  input left, and one that stops for want of room and keeps a whole
+  byte. None happened.
+- **It is as fast as the function underneath:** 7.7 seconds on every
+  input whole and 8.7 with 4,096 bytes of room at each call, where the
+  limit is 60.
+
+**Limits of this shape as built.**
+
+- **What a refusing call takes is on test only.** Nothing is proven of
+  it but that it is no more than was given.
+- **That fewer than eight bits are kept after a stop for want of room
+  is checked at every call of the trial, and not proven.**
+- **Calls after a refusal, or after the end of a stream, are not in
+  this trial.** Its caller stops there. The trial of
+  [spikes/streamobligations](../streamobligations/README.md) makes
+  such calls of zlib.
+- **The bits kept are not zlib's.** After a call that wants input in
+  the head of a dynamic block, this function keeps every bit of the
+  head so far, and reads the head again from its start. zlib keeps the
+  code lengths it has read and a few bits. The bytes taken are the
+  same. The tie between what is kept here and zlib's C state is not
+  written, and the owner's decision asks for enough to be kept to make
+  it.
+- **The state still holds all the data written.** The windows are not
+  in it.
+- **Each call turns every byte it is given into bits.** A caller who
+  offers a long input again and again, with little room, pays for all
+  of it at each call. The trial has no such case among its long
+  inputs.
+- **Raw Deflate, the 32K window, `Z_NO_FLUSH`, no allocation:** as the
+  rest of this spike.
+
+## The zlib stream around it
+
+`ZCall.v` and `ztrial.py`, added on 2026-12-26.
+
+**What it is.** The zlib stream of RFC 1950 put around the call of
+`Call.v`, in the same shape: the caller keeps the bytes a call did not
+take, and a call answers how many it took. The design lists the zlib
+wrapper as not done in step 4; this is a first form of it.
+
+| Where the stream stands | What a call does |
+|---|---|
+| In the header | Takes bytes until it has two. With fewer it wants more. With two it refuses a header that `header_ok` of the Milestone 2 decoder refuses, having taken both. Otherwise it goes on in the same call |
+| In a dictionary's identifier | Takes bytes until it has four, and then asks for the dictionary. Every call after that asks again and takes nothing |
+| In the data | The call of `Call.v`, on the bytes not yet taken. When that says the Deflate stream has ended, the call goes on to the check value |
+| In the check value | Takes bytes until it has four. With fewer it wants more. With four it compares them with the Adler-32 of the data written: the stream has ended, or it is refused |
+| After the end, or after a refusal | Every call answers the same and takes nothing |
+
+**What is proven,** each on no axiom, for any function for the data
+that answers as the call of `Call.v` does:
+
+| Result | What it says |
+|---|---|
+| `wrapped_takes`, `zlib_wrapped_takes` | A call takes no more than it was given. The second is of the function the trial runs |
+| `wrapped_wants_takes_all`, `zlib_wrapped_wants_takes_all` | A call that wants input took all it was given |
+| `for_good` | After the end, a refusal or a request for a dictionary, every call answers the same, takes nothing and changes nothing |
+| `call_keeps_place`, `calls_keep_place` | What the place says of the bytes taken so far is kept by every call, whatever bytes the caller gives |
+| `end_is_a_stream` | When a call says the stream has ended, the bytes taken in all are a zlib stream of the data written: the Milestone 2 decoder, given them with any bytes after, decodes that data and uses exactly them. **Under three conditions on the function for the data** |
+
+**The three conditions are not proven of the function of `Call.v`.**
+They say that it is right about the bytes of a Deflate stream:
+
+- `took_start`: at its start it has taken no bytes;
+- `took_kept`: a call that does not refuse has taken, after the bytes
+  taken before, the bytes it says it took;
+- `took_end`: when it says the Deflate stream has ended, the bytes taken
+  are a whole Deflate stream of the data written, as the Milestone 2
+  decoder decodes it, whatever bytes follow.
+
+So the theorem says that the header and the check value add nothing
+that is wrong. That the data's part is right, call after call, is what
+is left. To prove it takes a fact that Milestone 2 does not state:
+that a reader which says "short" has used all the bits it was given.
+Then the bits kept between calls hold no whole byte that the stream
+does not use, and the bytes taken are counted exactly. The trial
+checks that at every call. It is not proven.
+
+**For a zlib stream given whole, nothing is left,** `ZCallOne.v`. The
+first call starts with no bits kept, so the bytes it took are counted
+exactly by what `CallEnd.v` proves, and the function of `Room.v` is
+proven right about the data.
+
+| Result | What it says |
+|---|---|
+| `first_call_ends` | If the first call of the function for the data says the Deflate stream has ended, the bytes it took are a whole Deflate stream of the data written, as the Milestone 2 decoder decodes it, whatever bytes follow |
+| `whole_stream_in_one_call` | So for the zlib stream around it: if the first call says the stream has ended, it took no more than it was given, and the Milestone 2 decoder, given the bytes taken with any bytes after, decodes the data written and uses exactly them. For both readings of Deflate |
+| `same_wrapped` | Two functions for the data that answer the same make the same function for the zlib stream. So what is proven with the function of `Room.v` holds with the fast one |
+| `zlib_whole_stream_in_one_call_f`, `one_call_took_a_zlib_stream` | The same of the function that the trial runs, with zlib's reading. The second says it by the trusted text: the bytes taken and the data written are in `zlib_1_4_stream` |
+
+That is how `uncompress` gives a stream whose lengths fit an
+`unsigned`: whole, with all the room the caller has. **It says nothing
+of a call that does not end the stream:** one that wants more, stops
+for want of room, or refuses.
+
+**Eight runs are computed by Rocq's kernel,** in `ZCall.v`: the stream
+of the letter "a" whole; the same with bytes after it, which are left;
+a wrong check value, refused with the data written and all four bytes
+taken; a check value cut short, where the call wants more; one byte of
+a header; a header that is refused, with two bytes taken; a header that
+asks for a dictionary, with six; and the stream a byte at a time, which
+ends at the ninth call.
+
+**The trial,** `ztrial.py`, against a zlib built with the checkers, as
+a zlib stream with the 32K window. zlib's program and the function
+print, for each call, how it stopped, the bytes it took and the data so
+far, and the lines are compared.
+
+- **The inputs** are the 1,127 zlib streams of the differential
+  test, each in up to six forms, 6,287 in all: itself; its last
+  byte changed, so the check value is wrong; its last one to four bytes
+  left off; its header changed for one that asks for a dictionary; the
+  second byte of its header changed; and one byte in the middle changed.
+- **Each is cut** whole, a byte at a time if short, in two at each of
+  the first six places and the last five, and three ways at random. A
+  share are then given room call by call: a byte, a fifth of the data,
+  exactly the data, a byte more, and sizes at random.
+- **Every header of two bytes,** all 65,536, is given whole and cut in
+  two.
+
+| Cases | Ways | Calls of zlib | Ended a stream | Refused | Asked for a dictionary | Ways on which the function and zlib differ |
+|---|---|---|---|---|---|---|
+| In pieces, room for everything | 95,704 | 602,739 | 8,227 | 30,888 | 15,644 | 0 |
+| With room call by call | 64,264 | 756,172 | 4,989 | 19,011 | 7,506 | 0 |
+| Every header of two bytes | 131,072 | 196,608 | 64 | 130,940 | 68 | 0 |
+
+- **1,555,519 calls on every input, 180,839 of them refusing and
+  23,218 asking for a dictionary, and no difference,** in the
+  answer, the bytes taken or the data. On the one stream in 8 that
+  each build runs, with one header in 8: 187,608 calls, and
+  no difference.
+- **A planted difference is caught,** on 227 of 300
+  ways.
+- **The version of `Call.v` whose refusing call takes too few bytes is
+  told apart** through the wrapper, on 12,267 ways on every input
+  and 1,709 in a build.
+- **The trial stops** if a call takes more than it was given, wants
+  input with input left, or leaves the data, for want of room or at its
+  end, with a whole byte kept. None happened.
+
+**Limits of the wrapper as built.**
+
+- **The end of a stream is proven without conditions only when the
+  first call ends it.** For a stream in pieces, or with room given call
+  by call, it is under the three conditions.
+- **Nothing is proven of a refusal:** that the function refuses only
+  what is no zlib stream, or when. Those are on test.
+- **The 32K window and `Z_NO_FLUSH` only.** A header that declares a
+  smaller window is read with the 32K window, as zlib reads it when
+  it is opened with that window.
+- **Setting a dictionary is not in it.** After a call asks for one,
+  every call asks again.
+- **Calls after the end, a refusal or a request are in the function
+  and not in the trial.** Its caller stops there.
+- **zlib's counters, its check field and its messages are not
+  compared.**
+- **Allocation is not in it,** nor the gzip wrapper.
+- **It adds about three minutes to the build.**
+
 ## Limits
 
-- **Raw Deflate only.** No zlib header, no check value, no dictionary.
+- **Raw Deflate only, but for `ZCall.v`,** which puts the zlib header
+  and check value around the function in the decided shape. No
+  dictionary is set.
 - **One window: 32K.** Smaller windows change which distances are
   refused, and the design's trials show it. Not tried here.
 - **`Z_NO_FLUSH` only.** No `Z_FINISH`, `Z_BLOCK`, `Z_TREES` or
@@ -743,8 +1024,9 @@ it. The trial has no such case among its long inputs.
   function of step 4. They are not attempted here.
 - **The other proofs are about input cut in pieces with no limit on
   room.** What is on test is wider than what is proven.
-- **What zlib uses of an input it refuses is not compared.** The
-  decoders do not say it. The data written by then is compared.
+- **What zlib uses of an input it refuses is compared only for the
+  function in the decided shape,** which says it. The decoders before
+  it do not. The data written by then is compared for all.
 - **The messages, `data_type` and the counters are not compared,**
   except that `total_out` is checked against the bytes written.
 - **A call given no room at all is not tried.** Every call has room for
@@ -766,18 +1048,19 @@ it. The trial has no such case among its long inputs.
   and one review found.** The third timing was on no input of the
   trial. Other inputs, windows and ways of calling may find more, and
   that the first trial "differed on none" did not show there were none.
-- **The function keeps bytes that zlib leaves with the caller,** as
-  said under [three callers](#three-callers). The function is right
-  only for a caller who gives the same bytes again.
+- **The function of `Room.v` keeps bytes that zlib leaves with the
+  caller,** as said under [three callers](#three-callers). It is right
+  only for a caller who gives the same bytes again. The function in
+  the decided shape does not keep them.
 - **The caller proven about is not the caller on test,** and neither is
   the design's.
 - **One target and one configuration.**
 - **Each build tries one input in four.** On that share: 118,970 calls
   in part one and 264,417 in part two, no difference from zlib, and
   each switch told apart.
-- **It adds to the full check:** about six minutes when it was
-  measured, with the full check building beside it. Nearly all of that
-  is the trial.
+- **It adds to the full check:** about ten and a half minutes when it
+  was measured alone, with the function in the decided shape. Before
+  that it was about six and a half. Nearly all of it is the trial.
 - **The design's limit for step 4 is met for input given whole,** with
   room for everything or for 4,096 bytes at a call. It is not measured
   for a long input with little room at each call, where the fast
@@ -874,8 +1157,11 @@ goes on. Two things are worth a look, and neither is long:
 Questions for the owner:
 
 1. **Should the function of step 4 be built on this shape?** The
-   assistant recommends yes, with the place made finer where the tie
-   to zlib's C needs it.
+   assistant recommended yes, with the place made finer where the tie
+   to zlib's C needs it. **Decided on 2026-12-26:** the function keeps
+   only bits of bytes already taken, a call answers how many bytes it
+   took, and the caller keeps the rest. That is
+   [the function in the decided shape](#the-function-in-the-decided-shape).
 2. **Should the collaborator look at it before step 4 starts?** The
    collaborator has, on 2026-12-26: see below. The first trial had
    passed, and a second reader found what it could not: an input it
@@ -894,7 +1180,7 @@ Of this spike it found four things, and all four stand:
 | A third place where zlib's timing differs: a code for the code lengths with no code in it | Put into `Timing.v`, with the proofs after it re-done, a computed example, a wrong version, and three kept cases. The other three decoders follow, being proven to compute the same |
 | The trial said zlib was built with the checkers, and it was not. It said the bytes used agree on every call, and those of a refusing call are not compared. A room of no bytes was a block of one byte | zlib is now built with the checkers here, and the build stops if it is not. The claim about bytes used is narrowed. A room or input of no bytes is the address past a block of one |
 | The loop proven about, the caller on test and the design's caller are three | Named, with a run that tells two of them apart computed and kept. The claim about obligation 14 is narrowed |
-| The function's state holds bytes that are the caller's | Recorded as a fault of the shape, with the review's proposal for step 4. Not changed here: `Room.v` is as it was |
+| The function's state holds bytes that are the caller's | Recorded as a fault of the shape, with the review's proposal for step 4. `Room.v` is as it was. After the owner's decision the proposed shape is laid over it, in `Call.v`, and proven to lose nothing |
 
 **What the assistant had said that was not so:** that the decoder with
 two timings "differs on none" was true of the inputs and read as more;
@@ -916,11 +1202,16 @@ every call; and that the first half of obligation 14 was proven.
 | `Fast.v` | The fast decoder, and that it computes the same |
 | `FastRoom.v` | The fast function with room, and that it computes the same |
 | `Schedules.v` | Four runs from the review, computed |
+| `Call.v` | One call in the shape decided for step 4, and what is proven of it |
+| `CallEnd.v` | The function with room leaves an end of its bits |
+| `ZCall.v` | One call of a zlib stream, around the call of `Call.v` |
+| `ztrial.py` | The trial of that against zlib |
+| `ZCallOne.v` | A zlib stream given whole in one call |
 | `Extract.v` | Writes the decoders out as OCaml. Compiled in the build directory |
 | `driver.ml` | Runs the decoders call by call |
 | `pieces.c` | Runs pristine zlib call by call |
 | `trial.py` | Makes the cases, runs both, compares |
-| `wrong.py` | The twenty wrong versions |
+| `wrong.py` | The twenty-eight wrong versions |
 | `AxiomAudit.v` | Prints what the results rest on |
 | `Makefile` | Compiles the proofs; checks the wrong versions and the axioms; runs the trial |
 

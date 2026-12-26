@@ -11,15 +11,18 @@
 #   make trial   the trial against pristine zlib on one input in four,
 #                alone.  Its third part, the fast decoder and the fast
 #                function with room on every input whole, and their
-#                times, always uses every input.
+#                times, always uses every input.  Then the trial of the
+#                zlib stream around the function, on one zlib stream in
+#                eight.
 #   make trial-all
-#                the trial on every input.  It takes several minutes, so
-#                it is not part of `make`.
+#                both trials on every input.  They take most of an hour,
+#                so they are not part of `make`.
 #   make clean   remove build products
 #
 # This reads two things that `make differential` makes at the top of the
-# repository: the source of pristine zlib 1.4, and the raw Deflate
-# inputs of the differential test as it gave them.  `make full` runs that
+# repository: the source of pristine zlib 1.4, and the inputs of the
+# differential test as it gave them: the raw Deflate inputs, the zlib
+# streams, and every header of two bytes.  `make full` runs that
 # before the spikes.  Called by itself, run `make differential` at the
 # top first.  It reads the built files of spec/format and spec/api, and
 # no other spike.
@@ -40,6 +43,11 @@ CHECKED  := $(OUT)/zlib-checked
 CHECKERS := -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
 # The raw Deflate inputs of the differential test, each whole on a line.
 RAW_GIVEN := $(firstword $(sort $(wildcard $(WORK)/given/*.deflate_cases.plain.txt)))
+# Its zlib streams, each whole on a line, and after them every header of
+# two bytes.  ztrial.py refuses a second file that is not those headers.
+ZLIB_GIVENS := $(sort $(wildcard $(WORK)/given/*.zlib_cases.plain.txt))
+ZLIB_GIVEN := $(firstword $(ZLIB_GIVENS))
+HEADERS    := $(word 2,$(ZLIB_GIVENS))
 CFLAGS := $(CHECKERS) -Wall -Wextra -Werror -I $(CHECKED)
 FLAGS := -Q . "" -Q $(ROOT)/spec/format fvzlib.format \
          -Q $(ROOT)/spec/api fvzlib.api
@@ -48,10 +56,13 @@ HERE  := $(CURDIR)
 AWAY  := -Q $(HERE) "" -Q $(HERE)/$(ROOT)/spec/format fvzlib.format \
          -Q $(HERE)/$(ROOT)/spec/api fvzlib.api
 FILES := Resume Items Timing Examples Room RoomEnd Fast RoomProgress \
-         RoomPieces FastRoom Schedules
+         RoomPieces FastRoom Schedules Call CallEnd ZCall \
+         ZCallOne
 
-# One input in this many is used by `make trial`.
+# One input in this many is used by `make trial`, and one zlib stream in
+# this many.
 SHARE := 4
+ZSHARE := 8
 
 .PHONY: all needs wrong programs trial trial-all clean
 all:
@@ -70,6 +81,7 @@ wrong:
 
 needs:
 	@test -f $(PRISTINE)/inflate.c && test -n "$(RAW_GIVEN)" \
+	    && test -n "$(ZLIB_GIVEN)" && test -n "$(HEADERS)" \
 	  || { echo "shortread: ERROR pristine zlib or the inputs of the differential test are not there; run 'make differential' at the top first"; \
 	       exit 1; }
 	@mkdir -p $(OUT)
@@ -104,10 +116,15 @@ programs: needs
 trial: programs
 	python3 -B trial.py --inputs $(RAW_GIVEN) --zlib $(OUT)/pieces \
 	    --model $(OUT)/model --out $(OUT) --share $(SHARE)
+	python3 -B ztrial.py --inputs $(ZLIB_GIVEN) --headers $(HEADERS) \
+	    --zlib $(OUT)/pieces --model $(OUT)/model --out $(OUT) \
+	    --share $(ZSHARE)
 
 trial-all: programs
 	python3 -B trial.py --inputs $(RAW_GIVEN) --zlib $(OUT)/pieces \
 	    --model $(OUT)/model --out $(OUT)/all
+	python3 -B ztrial.py --inputs $(ZLIB_GIVEN) --headers $(HEADERS) \
+	    --zlib $(OUT)/pieces --model $(OUT)/model --out $(OUT)/all
 
 clean:
 	rm -f *.vo *.vok *.vos *.glob .*.aux

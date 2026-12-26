@@ -33,7 +33,7 @@ another review and the owner's reading.
 | `cases.c` | Runs pristine zlib and writes `CaseRuns.v`, which is not kept in the repository | 18 runs |
 | `Cases.v`, `CaseFacts.v` | Seventeen of those runs, and the lives of their streams, each proven to meet the obligations | 40 and 22 |
 | `WrongDecoders.v` | Eighteen runs that are wrong on purpose, each proven to fail | 28 |
-| `trials.c` | Every rule that is not the manual's own words, run as a check against pristine zlib | 47 laws |
+| `trials.c` | Every rule that is not the manual's own words, run as a check against pristine zlib | 48 laws, one of them tried only and not in the text |
 | `AxiomAudit.v` | The 86 results this file rests on, each printed with what it depends on | |
 
 `make` builds all of it in under a minute. Nothing is admitted. The
@@ -309,7 +309,7 @@ bytes used. zlib uses all nine and answers "bad data".
 `trials.c`, on the inputs of the differential test as it gave them on
 2026-12-25: 1,129 zlib streams and 1,859 raw streams, each cut at
 random 16 times, refused the window 8 times, and run through the loop
-of `uncompr.c` with six sizes of room. 8,267,917 checks on the zlib
+of `uncompr.c` with six sizes of room. 8,292,125 checks on the zlib
 streams and 722,852 on the raw ones. Nothing broke. The numbers are of
 2026-12-26, with zlib itself built with the checkers.
 
@@ -329,6 +329,13 @@ streams and 722,852 on the raw ones. Nothing broke. The numbers are of
   room for the rest of the data, zlib returned `Z_DATA_ERROR` with all
   the data written and the check used and no more. It was tried before
   it was written down.
+- **A rule for a check that is cut short was tried, and is not in the
+  text.** A call that has the rest of the data in hand, and room for
+  it, writes all the data and uses every byte of the check it is
+  given. The same cuttings, with the check wrong or cut short at none
+  to three bytes. It held at each of the 24,208 calls it speaks of. It
+  would shut out the run of `StillAdmitted.v`. Whether it goes into the
+  text is the owner's to decide.
 - **15, with the check spoiled or cut short,** held on 118,012 calls.
   The end of the Deflate data is taken to be four bytes before the end
   of the stream, as zlib decoded the stream unspoiled. It is not found
@@ -436,6 +443,10 @@ One thing is for the owner whenever it is taken up: **what is promised
 for a check that is cut short when the room is exactly the data.** zlib
 uses all the input, and `uncompress2` answers "bad data". The text lets
 a decoder stop before the bytes of the check and answer "buffer error".
+The assistant recommends a rule that the trial now tries, and that
+holds of zlib at every call it speaks of: a call that has the rest of
+the data in hand, and room for it, writes all the data and uses every
+byte of the check it is given.
 
 ## For the collaborator: what to check
 

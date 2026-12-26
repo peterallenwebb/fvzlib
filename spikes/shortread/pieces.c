@@ -1,5 +1,5 @@
-/* Run pristine zlib's inflate call by call on raw Deflate input cut in
-   pieces, and print what each call ends with, in the form driver.ml
+/* Run pristine zlib's inflate call by call on input cut in pieces,
+   raw Deflate or, given the argument `zlib`, a zlib stream, and print what each call ends with, in the form driver.ml
    prints.  For the trial, trial.py.
 
    Standard input: one case to a line, a name, the bytes in hexadecimal
@@ -25,7 +25,15 @@
    without the address checker seeing it.
 
    Standard error: for each input that zlib refuses, the bytes of the
-   last block of input it had used and zlib's message. */
+   last block of input it had used and zlib's message.
+
+   Given the argument `used`, a refusing call is printed with the
+   bytes it used, as the others are, in place of `?`.  The function of
+   Call.v says that number, and the decoders before it do not.
+
+   Given the argument `zlib`, the input is taken as a zlib stream, with
+   the 32K window, and not as raw Deflate.  A call that asks for a
+   dictionary is printed as `dict`, and is the last. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -45,7 +53,13 @@ static void die(const char *name, const char *what) {
     exit(1);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    int say_used = 0, bits = -15;
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "used") == 0) say_used = 1;
+        else if (strcmp(argv[i], "zlib") == 0) bits = 15;
+        else die("?", "usage: pieces [used] [zlib]");
+    }
     while (fgets(line, sizeof line, stdin)) {
         char *name = strtok(line, " \n"), *hex = strtok(NULL, " \n"),
              *cuts = strtok(NULL, " \n"), *rooms = strtok(NULL, " \n");
@@ -67,7 +81,7 @@ int main(void) {
             if (*r || nrooms == 0) die(name, "too many rooms, or none");
         }
         memset(&z, 0, sizeof z);
-        if (inflateInit2(&z, -15) != Z_OK) die(name, "inflateInit2");
+        if (inflateInit2(&z, bits) != Z_OK) die(name, "inflateInit2");
         printf("%s", name);
         for (char *c = strtok(cuts, ","); c && ret == Z_OK;
              c = strtok(NULL, ",")) {
@@ -102,14 +116,18 @@ int main(void) {
                 total += wrote;
                 if (total != z.total_out) die(name, "total_out is wrong");
                 if (ret == Z_DATA_ERROR) {
-                    printf(" bad:?:%lu", total);
+                    if (say_used)
+                        printf(" bad:%lu:%lu", (unsigned long)used, total);
+                    else
+                        printf(" bad:?:%lu", total);
                     fprintf(stderr, "%s used %lu of %lu: %s\n", name,
                             (unsigned long)used, (unsigned long)left,
                             z.msg ? z.msg : "");
                 } else {
                     printf(" %s:%lu:%lu",
                            ret == Z_OK ? "ok" : ret == Z_STREAM_END ? "end"
-                           : ret == Z_BUF_ERROR ? "buf" : "other",
+                           : ret == Z_BUF_ERROR ? "buf"
+                           : ret == Z_NEED_DICT ? "dict" : "other",
                            (unsigned long)used, total);
                 }
                 free(piece_block);

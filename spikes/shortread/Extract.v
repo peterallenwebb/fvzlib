@@ -1,8 +1,9 @@
 (** The decoder that reads an item at a time, written out as an OCaml
     program for the trial against zlib: as [Items.v] has it, with zlib's
     timing in two places, as [Timing.v] has it, with room for the
-    output, as [Room.v] has it, and fast, as [Fast.v] and [FastRoom.v]
-    have it.
+    output, as [Room.v] has it, fast, as [Fast.v] and [FastRoom.v]
+    have it, in the shape decided for step 4, as [Call.v] has it, and
+    with the zlib stream around that, as [ZCall.v] has it.
 
     Nothing is proven from this file.  Extraction, the OCaml compiler and
     [driver.ml] are trusted for the trial only.  The Makefile copies this
@@ -12,7 +13,7 @@ From Corelib Require Extraction.
 From Stdlib Require Import ZArith List.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode DeflateZlib
   DeflateZlibFacts.
-Require Import Resume Items Timing Room Fast FastRoom.
+Require Import Resume Items Timing Room Fast FastRoom Call ZCall.
 Import ListNotations.
 
 (** One call: the place, the bits held, and the bytes now given.  With
@@ -38,5 +39,13 @@ Definition zlib_room_call (on stored far : bool) (s : kept_state)
 
 Extraction Language OCaml.
 Set Extraction Output Directory ".".
+(** One call in the shape decided for step 4, over the fast function
+    with room.  With [exact] off a refusing call takes too few bytes: a
+    wrong version, which the trial has to tell from zlib. *)
+Definition zlib_shaped_call_f (exact : bool) :=
+  call_fast zlib_checks as_zlib exact.
+
 Extraction "pieces.ml" zlib_call zlib_call_z start zlib_room_call room_start
-  zlib_call_f start_f zlib_room_call_f room_start_f.
+  zlib_call_f start_f zlib_room_call_f room_start_f
+  zlib_shaped_call_f shaped_start_f
+  zlib_wrapped_call_f wrapped_start_f.

@@ -37,8 +37,9 @@ adopt them". What that changed is said under finding 2 and at the end.
 - **Both gaps in the obligations that the review found are closed,**
   the second on the owner's decision. A narrower one, of a check that
   is cut short, is left open and written down.
-- **All three spikes are changed.** The changes are on the branch. They
-  are not merged.
+- **All three spikes are changed.** The changes were made on the
+  branch. It was merged into `main` the same day, on the owner's word,
+  after the full check passed on it.
 
 ## Finding by finding
 
@@ -271,5 +272,7 @@ recommendations became the owner's decisions:
 2. **The reading of the obligations,** 20 and 21 among them, and of the
    state between calls and the contract of step 3.
 3. **Whether the design is fixed.**
-4. **Committing these changes, merging the branch into `main`, and
-   pushing.** Each waits for the owner's word.
+4. **Pushing.** It waits for the owner's word. The changes were
+   committed and the branch merged into `main` on 2026-12-26, on the
+   owner's word: "When this check succeeds, or you get a successful
+   follow-up branch, go ahead and merge the branch."

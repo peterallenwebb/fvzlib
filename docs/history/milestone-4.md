@@ -629,3 +629,127 @@ decisions?" The owner answered: "Yes, adopt them".
   three spikes.
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**Midday: the full check, and the branch merged.** The owner's words:
+"When this check succeeds, or you get a successful follow-up branch, go
+ahead and merge the branch. Then, work autonomously until 6pm,
+continuing progress on fvzlib."
+
+- **`make full` passed** on the tree with the changes made on the
+  review and obligation 21: all 32 spikes, in 120 minutes, the tree the
+  same before and after.
+- **The changes were committed on `milestone-4-steps-2-3`, and the
+  branch was merged into `main`,** with nothing to reconcile. It was
+  not pushed: the owner's word was for the merge.
+- **What follows was done on a new branch, `milestone-4-step-4`,** as
+  the owner had said of work not yet seen.
+
+**The afternoon: the function in the decided shape.** It is added to
+[spikes/shortread](../../spikes/shortread/README.md): `Call.v` and
+`CallEnd.v`.
+
+- **Why this.** The owner decided that morning what shape the function
+  of step 4 takes: the state keeps only bits of bytes already taken, a
+  call answers how many bytes it took, and the caller keeps the rest.
+  Nothing had that shape yet, and what a refusing call takes had never
+  been compared with zlib.
+- **How it is built.** Over the function with room, which is not
+  changed. A call that wants input takes all it was given. One that
+  stops for want of room, or at the end, takes the bytes of which some
+  bit was used. One that refuses takes the bytes before the refused
+  item and the fewest after them on which the item is refused: zlib
+  reads a byte only when it needs one.
+- **On test, against zlib built with the checkers, at every call:**
+  1,535,995 calls on the inputs of the spike's trial, 12,202 of them
+  refusing, in pieces and with room. No difference in the answer, the
+  bytes written or the bytes taken. A version whose refusing call takes
+  only the bytes before its item differs on 11,049 ways.
+- **Proven:** where a call does not refuse, the bits it keeps, with the
+  bits of the bytes it left, are the bits the function with room kept;
+  so a caller who gives the bytes left again goes on as that function
+  goes on. That needed one new fact of the function with room: the bits
+  it leaves are an end of the bits it was given.
+- **Limits.** What a refusing call takes is on test only. That fewer
+  than eight bits are kept after a stop for want of room is checked at
+  every call and not proven. The bits kept are not the bits zlib's C
+  keeps: the tie the owner's decision asks for is not written.
+
+**The afternoon: the zlib stream around it.** `ZCall.v`, `ZCallOne.v`
+and `ztrial.py` of the same spike. The design lists the zlib wrapper
+as not done in step 4.
+
+- **What it is.** The header, a dictionary's identifier, the data and
+  the check value, in the same shape. A call takes the bytes of a
+  header or of a check value as it gets them, refuses a header when it
+  has both bytes and a check value when it has all four, and asks for
+  a dictionary when it has the identifier. Setting one is not in it.
+- **On test, at every call:** 1,555,519 calls of zlib over 291,040
+  ways. The 1,127 zlib streams of the differential test in up to
+  six forms, 6,287 in all: itself, a wrong check value, a check value
+  cut short, a header that asks for a dictionary, a header that is
+  refused, and a byte changed in the middle. Each cut in pieces, at the
+  header and at the check value among other places, and a share given
+  room call by call. And every header of two bytes, whole and cut in
+  two. 13,280 calls ended a stream, 180,839 refused and 23,218
+  asked for a dictionary. **No difference** in the answer, the bytes
+  taken or the data.
+- **Proven, for a stream given whole:** if the first call says the
+  stream has ended, it took no more than it was given, and the bytes it
+  took and the data written are in `zlib_1_4_stream` of the trusted
+  text. It is proven of the function the trial runs, on no axiom.
+- **Proven under conditions, for a stream in pieces:** the same, if the
+  function for the data is right about the bytes of a Deflate stream
+  from call to call. The three conditions are written in `ZCall.v` and
+  are not shown of the function.
+- **What stands in the way is one fact that Milestone 2 does not
+  state:** a reader that says "short" has used all the bits it was
+  given. Milestone 2 proves that "ok" and "bad" are kept when more
+  bits come, and says nothing of "short". With that fact the bits kept
+  between calls hold no whole byte the stream does not use, and the
+  bytes taken are exact. It is as large as the proof that "ok" is kept:
+  one lemma for each reader.
+- **One thing went as expected and is worth saying:** the proof for a
+  stream given whole needed nothing new of the readers. Every fact it
+  uses was proven by the night before.
+- **Checks on the work.** Twenty-eight wrong versions fail, each in a named
+  proof: three are of the wrapper. 130 results are audited, each on no
+  axiom. A planted difference is caught, and the version whose refusing
+  call takes too little is told apart through the wrapper, on
+  12,267 ways.
+- **Limits.**
+  - Nothing is proven of a refusal: that the function refuses only what
+    is no zlib stream, or when.
+  - The 32K window and `Z_NO_FLUSH` only. No dictionary is set. Calls
+    after the end, a refusal or a request are in the function and not
+    in the trial.
+  - zlib's counters, its check field and its messages are not compared.
+  - Nothing is about zlib's C.
+  - The spike's build now takes about 14 minutes, from about
+    six and a half.
+
+**The afternoon: a rule for a check value that is cut short, tried.**
+The point is the owner's, and nothing is decided.
+
+- **The rule:** a call that has the rest of the Deflate data in hand,
+  and room for it, writes all the data and uses every byte of the check
+  value it is given.
+- **It holds of zlib** at each of the 24,208 calls it speaks of: each
+  stream that ends, with its check value wrong or cut short at none to
+  three bytes, cut 12 times, with room in pieces, room for exactly the
+  data and a byte more, over the three flush values.
+- **It is law 48 of the trial of
+  [spikes/streamobligations](../../spikes/streamobligations/README.md),**
+  marked as tried only. It is not in the text of the obligations. The
+  trial now makes 9,014,977 checks, none broken.
+- **It would shut out the run of `StillAdmitted.v`.** The assistant
+  recommends it, with a clause to match for `uncompress2`.
+
+**For all three:**
+
+- **Done without asking:** the new branch; the function in the decided
+  shape, the wrapper and their proofs and trials, all in a spike; and
+  law 48 in the trial.
+- **No file of the specification changed,** and no proof outside the
+  two spikes.
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**

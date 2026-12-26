@@ -165,6 +165,66 @@ VERSIONS = {
         "      if length bits4 <? hlit + hdist + 258 then Short else Bad\n",
         "      if length bits4 <? hlit + hdist + 257 then Short else Bad\n",
         "empty_code_refused_on_time", "Unable to unify"),
+    # The function in the decided shape: a call that stops for want of
+    # room keeps every bit left, whole bytes among them.  That is the
+    # fault of Room.v's shape, which the review of the branch found.
+    "keeps-whole-bytes": (
+        "Call",
+        "              Some (stop, (k', firstn pre rest, false),\n",
+        "              Some (stop, (k', rest, false),\n",
+        "nothing_lost", "The variable rest was not found"),
+    # A call that stops for want of room says it took every byte.
+    "says-it-took-all": (
+        "Call",
+        "                    length given - untaken, room')\n"
+        "          end\n",
+        "                    length given, room')\n"
+        "          end\n",
+        "nothing_lost", "while it is expected to have type"),
+    # A call that wants input leaves whole bytes with the caller.
+    "wants-leaves-bytes": (
+        "Call",
+        "          | RWants => Some (RWants, (k', rest, false), length given, room')\n",
+        "          | RWants => Some (RWants, (k', rest, false),\n"
+        "                           length given - untaken, room')\n",
+        "wants_takes_all", "Unable to unify"),
+    # What a refusing call takes is counted a bit at a time, where zlib
+    # reads whole bytes.
+    "refused-bit-by-bit": (
+        "Call",
+        "        if refused_on k (firstn (pre + 8 * m) bits) then m\n",
+        "        if refused_on k (firstn (pre + m) bits) then m\n",
+        "refusals_take", "Unable to unify"),
+    # An item is said to leave a start of the bits, not an end.
+    "leaves-a-start": (
+        "CallEnd",
+        "    good s -> item how s bits = Ok (s', rest) ->\n"
+        "    exists used, bits = used ++ rest.\n",
+        "    good s -> item how s bits = Ok (s', rest) ->\n"
+        "    exists used, bits = rest ++ used.\n",
+        "item_end", "Unable to unify"),
+    # The zlib stream around it: the four bytes of the check value are
+    # read with the least first.
+    "check-backwards": (
+        "ZCall",
+        "    else if (msb_first got' =? update 1 (data_of c))%Z\n",
+        "    else if (msb_first (rev got') =? update 1 (data_of c))%Z\n",
+        "check_part_place", "Unable to unify"),
+    # The check value is compared with the Adler-32 of no data.
+    "check-of-nothing": (
+        "ZCall",
+        "    else if (msb_first got' =? update 1 (data_of c))%Z\n",
+        "    else if (msb_first got' =? update 1 [])%Z\n",
+        "check_part_place", "Unable to unify"),
+    # A zlib stream given whole: the call is said to take every byte it
+    # was given, where the bytes after the stream are left.
+    "one-call-takes-all": (
+        "ZCallOne",
+        "    taken <= length given /\\\n"
+        "    decode_zlib_as how (firstn taken given ++ more)\n",
+        "    taken = length given /\\\n"
+        "    decode_zlib_as how (firstn taken given ++ more)\n",
+        "whole_stream_in_one_call", "Cannot find witness"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

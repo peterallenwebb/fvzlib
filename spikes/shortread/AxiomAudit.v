@@ -3,7 +3,8 @@
     [audit/allowed-axioms.txt]. *)
 
 Require Resume Items Timing Examples Room RoomEnd Fast RoomProgress
-  RoomPieces FastRoom Schedules.
+  RoomPieces FastRoom Schedules Call CallEnd ZCall
+  ZCallOne.
 
 Print Assumptions Resume.run_one.
 Print Assumptions Resume.run_exists.
@@ -92,3 +93,46 @@ Print Assumptions RoomPieces.zlib_stream_start_not_refused.
 Print Assumptions FastRoom.far_back_f_same.
 Print Assumptions FastRoom.go_room_f_same.
 Print Assumptions FastRoom.room_call_f_same.
+Print Assumptions Call.takes_what_it_was_given.
+Print Assumptions Call.wants_takes_all.
+Print Assumptions Call.refused_for_good.
+Print Assumptions Call.call_keeps_fine.
+Print Assumptions Call.nothing_lost.
+Print Assumptions Call.goes_on_the_same.
+Print Assumptions Call.call_fast_same.
+Print Assumptions Call.refusals_take.
+Print Assumptions Call.pending_copy_shaped.
+Print Assumptions Call.stored_leaves_a_byte.
+Print Assumptions CallEnd.item_end.
+Print Assumptions CallEnd.far_back_end.
+Print Assumptions CallEnd.go_room_end.
+Print Assumptions CallEnd.room_call_leaves_an_end.
+Print Assumptions CallEnd.rfc_nothing_lost.
+Print Assumptions CallEnd.zlib_nothing_lost.
+Print Assumptions CallEnd.rfc_goes_on_the_same.
+Print Assumptions CallEnd.zlib_goes_on_the_same.
+Print Assumptions ZCall.for_good.
+Print Assumptions ZCall.wrapped_takes.
+Print Assumptions ZCall.wrapped_wants_takes_all.
+Print Assumptions ZCall.check_part_place.
+Print Assumptions ZCall.data_part_place.
+Print Assumptions ZCall.head_part_place.
+Print Assumptions ZCall.call_keeps_place.
+Print Assumptions ZCall.calls_keep_place.
+Print Assumptions ZCall.end_is_a_stream.
+Print Assumptions ZCall.zlib_wrapped_takes.
+Print Assumptions ZCall.zlib_wrapped_wants_takes_all.
+Print Assumptions ZCall.whole_stream.
+Print Assumptions ZCall.bytes_after_are_left.
+Print Assumptions ZCall.wrong_check.
+Print Assumptions ZCall.check_cut_short.
+Print Assumptions ZCall.header_one_byte.
+Print Assumptions ZCall.header_refused.
+Print Assumptions ZCall.asks_for_a_dictionary.
+Print Assumptions ZCall.a_byte_at_a_time.
+Print Assumptions ZCallOne.first_call_ends.
+Print Assumptions ZCallOne.whole_stream_in_one_call.
+Print Assumptions ZCallOne.zlib_whole_stream_in_one_call.
+Print Assumptions ZCallOne.same_wrapped.
+Print Assumptions ZCallOne.zlib_whole_stream_in_one_call_f.
+Print Assumptions ZCallOne.one_call_took_a_zlib_stream.

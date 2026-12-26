@@ -57,6 +57,22 @@ a time, and with room in the ways named beside them.  It requires:
   that Timing.v describes.
 - zlib answers four of them as is written of them here.
 
+The function in the decided shape: every case of the three parts and
+every kept case is given to the function of Call.v as well.  It is the
+fast function with room in the shape the owner decided for step 4: the
+caller keeps the bytes a call did not take, and each call says how many
+it took.  zlib's program is asked for the bytes a refusing call used,
+which the comparisons above leave out.  It requires:
+
+- The function prints what zlib prints, at every call: the refusing
+  calls with the bytes they took.
+- With a difference planted on purpose, the comparison fails.
+- A version whose refusing call takes only the bytes before the item it
+  refuses differs from zlib.  So the trial has refusals that tell it
+  apart.
+- On every input whole, with room for all the output and with ROOM
+  bytes at each call, it takes at most LIMIT seconds.
+
 With --share N only one input in N is used in parts one and two: the
 first, and every Nth after it.  The Makefile's `trial` does that, to
 keep the full check short, and its `trial-all` uses every input.  Part
@@ -228,12 +244,14 @@ def finished(run, what, deadline=DEADLINE):
     return out.splitlines()
 
 
-def reference(program, text, deadline=DEADLINE):
+def reference(program, text, deadline=DEADLINE, used=False):
     """A run of zlib's program: the lines it printed, and what it wrote
     to standard error.  The checkers it is built with stop it, and so
-    the trial, on the first thing they find."""
+    the trial, on the first thing they find.  With `used`, a refusing
+    call is printed with the bytes it used."""
     try:
-        ran = subprocess.run([str(program)], input=text, text=True,
+        ran = subprocess.run([str(program)] + (["used"] if used else []),
+                             input=text, text=True,
                              capture_output=True, timeout=deadline)
     except subprocess.TimeoutExpired:
         raise SystemExit(
@@ -243,6 +261,72 @@ def reference(program, text, deadline=DEADLINE):
         raise SystemExit("trial: ERROR zlib's program failed: "
                          + ran.stderr[-2000:])
     return ran.stdout.splitlines(), ran.stderr
+
+
+def shaped(args, where, stem, text, timed=False):
+    """The function of Call.v against zlib on these cases, at every
+    call, the refusing ones with the bytes they took.  Gives whether
+    something is wrong, and zlib's lines."""
+    began = time.monotonic()
+    got = finished(started(args.model, "call", text),
+                   "the function of Call.v", 5 * LIMIT if timed else DEADLINE)
+    took = time.monotonic() - began
+    want, _ = reference(args.zlib, text, used=True)
+    (args.out / f"{stem}-zlib.txt").write_text("\n".join(want) + "\n")
+    (args.out / f"{stem}.txt").write_text("\n".join(got) + "\n")
+    failed = False
+    if len(got) != len(want):
+        print(f"trial: ERROR {where}: the function of Call.v printed "
+              f"{len(got)} lines, and zlib {len(want)}")
+        failed = True
+    differ = [(z, t) for z, t in zip(want, got) if z != t]
+    for z, t in differ[:10]:
+        print("trial: DIFFERS\n  zlib    ", z[:300], "\n  function", t[:300])
+    words = [word for a in want for word in a.split()[1:-1]]
+    refusing = sum(word.startswith("bad:") for word in words)
+    if any(word.startswith("bad:?") for word in words):
+        print(f"trial: ERROR {where}: zlib's program did not say what a "
+              f"refusing call used")
+        failed = True
+    print(f"trial: {where}: the function of Call.v: {len(words)} calls of "
+          f"zlib, {refusing} of them refusing; {len(differ)} ways on which "
+          f"it and zlib differ")
+    if timed:
+        print(f"trial: {where}: the function of Call.v took {took:.1f} "
+              f"seconds; the limit is {LIMIT}")
+        if took > LIMIT:
+            print("trial: ERROR the function of Call.v is over the limit")
+            failed = True
+    return failed or bool(differ), want
+
+
+def shaped_wrong(args, wanted):
+    """The two wrong versions of the function of Call.v.  `wanted` is
+    pairs of cases and zlib's lines for them.  True if either is not
+    told from zlib."""
+    failed = False
+    text, want = wanted[0]
+    some = "\n".join(text.splitlines()[:PLANTED]) + "\n"
+    got = finished(started(args.model, "call-planted", some),
+                   "the planted function of Call.v")
+    caught = sum(z != t for z, t in zip(want, got))
+    print(f"trial: the function of Call.v: the planted difference is caught "
+          f"on {caught} of {len(got)} ways")
+    if caught == 0:
+        print("trial: ERROR the planted difference was not caught")
+        failed = True
+    told = 0
+    for text, want in wanted:
+        got = finished(started(args.model, "call-early", text),
+                       "the function of Call.v that takes too little")
+        told += sum(z != t for z, t in zip(want, got))
+    print(f"trial: the function of Call.v: a version whose refusing call "
+          f"takes only the bytes before the item it refuses differs from "
+          f"zlib on {told} ways")
+    if told == 0:
+        print("trial: ERROR no input tells such a version from zlib")
+        failed = True
+    return failed
 
 
 def kept(args):
@@ -287,6 +371,10 @@ def kept(args):
         print(f"trial: kept: {what}: {len(differ)} on which it and zlib "
               f"differ")
         failed |= bool(differ)
+    for where, stem, cases in (("kept: in pieces", "kept-call", text),
+                               ("kept: with room", "kept-call-room", rtext)):
+        wrong, _ = shaped(args, where, stem, cases)
+        failed |= wrong
     plain = finished(started(args.model, "plain", text),
                      "the decoder of Items.v")
     told = sum(z != p for z, p in zip(want, plain)
@@ -410,6 +498,10 @@ def main():
         print("trial: ERROR the planted difference was not caught")
         failed = True
 
+    # The function in the decided shape, on the same ways of cutting.
+    wrong, call_want = shaped(args, "in pieces", "call", text)
+    failed |= wrong
+
     # Part two: with room.
     totals = {a.split()[0][:-2]: int(a.split()[-2].split(":")[2])
               for a in answers["zlib"] if a.split()[0].endswith("#0")}
@@ -482,6 +574,11 @@ def main():
             print(f"trial: ERROR no input tells such a decoder from zlib")
             failed = True
 
+    # The function in the decided shape, on the same ways.
+    wrong, call_rwant = shaped(args, "with room", "call-room", rtext)
+    failed |= wrong
+    failed |= shaped_wrong(args, [(text, call_want), (rtext, call_rwant)])
+
     # Part three: every input whole, the fast decoder, and its time.
     whole, longest = [], 0
     for line in args.inputs.read_text().splitlines():
@@ -515,6 +612,9 @@ def main():
         print("trial: ERROR the fast decoder is over the limit")
         failed = True
 
+    wrong, _ = shaped(args, "whole", "whole-call", wtext, timed=True)
+    failed |= wrong
+
     # The same inputs whole, with room given call by call.
     wrtext = "".join(f"{line} {ROOM}\n" for line in whole)
     (args.out / "whole-room-cases.txt").write_text(wrtext)
@@ -542,6 +642,10 @@ def main():
     if took > LIMIT:
         print("trial: ERROR the fast function with room is over the limit")
         failed = True
+
+    wrong, _ = shaped(args, "whole with room", "whole-room-call", wrtext,
+                      timed=True)
+    failed |= wrong
 
     if failed:
         print("trial: ERROR see above")

@@ -614,7 +614,8 @@ decoder, which answer "ok", "bad" or "short".
     only when there is room. The last the trials above had found.
   - **zlib's bit buffer need not be in the model,** on this evidence,
     for a call that does not refuse: the bytes such a call uses follow
-    from the bits read. What a refusing call uses was not compared.
+    from the bits read. What a refusing call uses was not compared
+    then. It is now, for the function in the decided shape, below.
   - **The shape has a fault that the function of step 4 must not
     copy.** Its state keeps whole bytes that a call was given and did
     not take. zlib leaves those with the caller, who may change them.
@@ -622,6 +623,49 @@ decoder, which answer "ok", "bad" or "short".
     taken, a call answers how many bytes it took, and the caller keeps
     the rest. The owner decided on 2026-12-26 that the function of step
     4 takes that shape.
+  - **That shape is built, over the function with room,** the same
+    day: `Call.v` and `CallEnd.v` of the spike.
+    - **How many bytes a call takes:** all of them when it wants input;
+      those of which some bit was used when it stops for want of room
+      or at the end; and when it refuses, the fewest bytes on which the
+      item is refused. The last is the rule that zlib reads a byte only
+      when it needs one. After a refusal every call refuses and takes
+      nothing.
+    - **On test it is what zlib does, at every call:** 1,535,995 calls
+      on the inputs of the trial, 12,202 of them refusing, in pieces
+      and with room, and no difference in the answer, the bytes
+      written or the bytes taken. A version whose refusing call takes
+      too little is told apart.
+    - **Proven:** where a call does not refuse, the bits it keeps, with
+      the bits of the bytes it left, are the bits the function with
+      room kept. So a caller who gives the bytes left again goes on as
+      that function goes on, and what is proven of it holds of calls in
+      this shape. What a refusing call takes is on test only.
+    - **Not done of the owner's decision:** enough is not yet kept to
+      tie the state to the bits zlib's C holds. After a call that wants
+      input in the head of a dynamic block, this function keeps every
+      bit of the head and reads it again; zlib keeps the code lengths
+      read and a few bits. The bytes taken are the same.
+  - **The zlib stream is put around it, in the same shape,** the same
+    day: `ZCall.v` and `ZCallOne.v` of the spike. The header, a
+    dictionary's identifier, the data and the check value. A call takes
+    the bytes of a header or of a check value as it gets them.
+    - **On test it is what zlib does, at every call:** 1,555,519 calls
+      on the 1,127 zlib streams of the differential test, whole
+      and spoiled in five ways, in pieces and with room, and on every
+      header of two bytes. No difference in the answer, the bytes
+      taken or the data.
+    - **Proven, for a stream given whole:** if the first call says the
+      stream has ended, the bytes it took and the data written are in
+      `zlib_1_4_stream` of the trusted text. That is how `uncompress`
+      gives a stream.
+    - **For a stream in pieces the same is proven under three
+      conditions** on the function for the data, which are not shown
+      of it. They need one fact that Milestone 2 does not state: a
+      reader that says "short" has used all the bits it was given.
+      **That fact is work owed before step 6,** and it is what makes
+      the bytes taken exact from call to call.
+    - **Nothing is proven of a refusal.**
   - **Three callers are in this work, and they differ:** the loop that
     is proven about, the caller the trial runs, and the caller of
     obligation 14. The spike names them and keeps a run that tells two
@@ -653,8 +697,9 @@ decoder, which answer "ok", "bad" or "short".
     when more whole bytes come, and to read every stream that the
     Milestone 2 readers read to its end. Where it refuses or waits on
     input that is no stream is still on test only.
-  - **Not done:** the zlib wrapper, smaller windows, the flush values,
-    allocation, and the tie to zlib's C.
+  - **Not done:** setting a dictionary, smaller windows, the flush
+    values, allocation, and the tie to zlib's C. The zlib wrapper is
+    done in a first form, as said above.
 
 **5. The test, call by call.** A new runner. It gives zlib and the
 function the same calls and compares each: input used, output, return
@@ -681,7 +726,7 @@ Estimate: four days.
 **6. The theorems.**
 
 - The function meets every obligation of the text as agreed: now 0 to
-  10, 13, and 15 to 20.
+  10, 13, and 15 to 21.
 - The lives of the function's streams meet the obligations on the life
   of a stream: what is asked for, and which pieces are given back.
 - Obligation 11, the bound of 1,032, for every call of the function.
@@ -829,8 +874,18 @@ What was done with the review's smaller points is in
      "bad data". The text also allows a decoder that stops before the
      bytes of the check and answers "buffer error". A run that shows it
      is kept in the spike. The assistant recommends requiring what zlib
-     does there as well, after it is tried: a call that has all the
-     data written uses whatever bytes of the check it is given.
+     does there as well: a call that has the rest of the data in hand,
+     and room for it, writes all the data and uses whatever bytes of
+     the check it is given.
+   - **That rule was tried on 2026-12-26, and holds of zlib.** Each
+     stream of the trial that ends is given a wrong check, or its check
+     cut short at none to three bytes, and cut 12 times, with room in
+     pieces, room for exactly the data and a byte more, over the three
+     flush values. At each of the 24,208 calls that had the rest of
+     the data in hand and room for it, zlib wrote all the data and
+     used every byte of the check it was given. It is a law of the
+     trial, marked as tried only. It is not in the text, which is the
+     owner's to decide.
 2. **Whether this revision is fixed** as the design of the milestone.
 3. **The reading of the obligations in Rocq,** after the collaborator
    has looked at the revised text.

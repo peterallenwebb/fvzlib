@@ -43,7 +43,7 @@
 
 #define OUTMAX (1u << 23)
 #define INMAX (1u << 20)
-#define NLAW 49
+#define NLAW 50
 #define LIMIT 3
 
 static unsigned long long rng = 88172645463325252ull;
@@ -231,17 +231,21 @@ static void spoiled_cutting(size_t body_end, int flush_kind, int whole_check, in
     z_stream z; size_t pos = 0; unsigned long wrote = 0; int ret = Z_OK, calls = 0;
     start(&z, 0);
     while (calls++ < 100000) {
-        unsigned a = piece(), b = piece(), used, w; int flush, before = asks, in_hand;
+        unsigned a = piece(), b = piece(), used, w; int flush, before = asks, in_hand, data_hand; size_t reach;
         if (a > n - pos) a = (unsigned)(n - pos);
         if (room_kind) b = (unsigned)(reflen - wrote) + (room_kind == 2);
         if (b > OUTMAX - wrote) b = (unsigned)(OUTMAX - wrote);
         flush = flush_kind == 0 ? Z_NO_FLUSH : flush_kind == 1 ? Z_SYNC_FLUSH : (rnd() % 3 == 0 ? Z_FINISH : Z_NO_FLUSH);
         /* obligation 21: the whole wrong check in hand, and room for what is left of the data */
         in_hand = whole_check && pos + a >= body_end + 4 && wrote + b >= reflen;
+        /* tried, not in the text: the rest of the data in hand, and room for it */
+        data_hand = pos + a >= body_end && wrote + b >= reflen;
+        reach = pos + a < body_end + 4 ? pos + a : body_end + 4;
         z.next_in = in + pos; z.avail_in = a; z.next_out = out + wrote; z.avail_out = b;
         ret = inflate(&z, flush);
         used = a - z.avail_in; w = b - z.avail_out;
         every_call(ret, a, used, b, w, asks - before);
+        if (data_hand) say(48, wrote + w == reflen && pos + used == reach, "the rest of the data in hand, with room: %ld written of %ld, %ld short of the check bytes given", (long)(wrote + w), (long)reflen, (long)reach - (long)(pos + used));
         if (pos >= body_end && wrote < reflen && b > 0 && flush != Z_FINISH)
             say(31, w > 0, "data pending and room, and nothing written (returned %ld)", ret, 0, 0);
         pos += used; wrote += w;
@@ -392,6 +396,7 @@ int main(int argc, char **argv) {
     law_name[42] = "G two bytes that are no header in hand: Z_DATA_ERROR, two used, nothing written";
     law_name[43] = "G part of a header: all of it used, nothing written; Z_OK, or Z_BUF_ERROR with Z_FINISH or nothing given";
     law_name[44] = "G the pairs counted: 65,470 no header, 34 with a dictionary, 32 plain";
+    law_name[48] = "F tried only: the rest of the data in hand, with room for it: all the data written, and every byte of the check that was given used";
     law_name[47] = "F a whole wrong check in hand, with room for the data: Z_DATA_ERROR, all the data written, the check used and no more";
     law_name[46] = "  every cutting and every loop ends within its bound";
     tried[46] = 1;
@@ -422,7 +427,7 @@ int main(int argc, char **argv) {
     {
         /* A law that was never tried shows nothing.  These are of zlib
            streams alone and are not tried on raw ones. */
-        static const int zlib_only[] = {1, 10, 15, 16, 17, 18, 20, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 47};
+        static const int zlib_only[] = {1, 10, 15, 16, 17, 18, 20, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 47, 48};
         int j, untried = 0;
         for (i = 0; i < NLAW; i++) {
             int skip = 0;
