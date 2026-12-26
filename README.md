@@ -2380,7 +2380,8 @@ owner decides.
     the Milestone 2 specification?", the owner answered: "Yes, take
     it". The owner read the account and decided what the reviews
     raised, and did not read the Rocq text. So the plan for the
-    streaming model can now be fixed. It is not drafted.
+    streaming model can now be fixed. It was drafted the same
+    evening: see [Milestone 4](#milestone-4-the-streaming-model).
   - **The two points left open on 2026-12-22 are decided,** on
     2026-12-25. The owner adopted both recommendations of
     [a collaborator's review](docs/reviews/initclient-points-review.md):
@@ -2396,6 +2397,40 @@ owner decides.
       apart: safety, termination, functional correctness and resource
       correctness. They are under [The claim](#the-claim). Milestone 3
       is not reopened.
+
+### Milestone 4: the streaming model
+
+**Approved by the owner on 2026-12-25 "following revision", and not
+fixed.** The design is
+[docs/design/milestone-4.md](docs/design/milestone-4.md), which is the
+revision; the owner has not read it. What was done on which day is in
+[docs/history/milestone-4.md](docs/history/milestone-4.md).
+
+**The question:** what `inflate` does when it is called piece by piece.
+Milestone 2 said what a whole stream decodes to, and not what one call
+does with part of a stream and part of the room.
+
+- **Written under the owner's rule of the least clear steps first.**
+  Before the plan was written, the assistant tried against pristine
+  zlib whether the way of calling changes the end. On the fixed inputs,
+  with the 32K window, it does not.
+- **Two layers, as in Milestone 2.** A short trusted text of
+  obligations, saying what a caller may rely on; and an exact function
+  for one call, tested against zlib call by call and proven to meet the
+  obligations.
+- **The first draft was reviewed by the owner's collaborator,** who
+  found three of its five rules false or too loose:
+  [the review](docs/reviews/milestone-4-plan-review.md). The owner
+  adopted the review's recommendations on the ten decisions.
+- **The order of the work:** the obligations and the second relation
+  for `uncompress`, to be agreed; one proof of two calls of `inflate`
+  against the draft state, held to three days; the function; the test
+  call by call; the theorems, with streaming progress as one of them;
+  `inflateSetDictionary`; traceability and close.
+- **Nothing of it is written yet but the design.** The trials that the
+  design reports were run by programs that are not in the repository.
+- **Open, for the owner:** what is promised of output already written
+  when a stream turns out bad, and whether the revision is fixed.
 
 ## Related work
 
