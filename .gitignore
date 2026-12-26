@@ -64,3 +64,6 @@ __pycache__/
 # Wrong versions, made by the spike's Makefile from InputTicked.v
 spikes/inputclient/WrongBudget.v
 spikes/inputclient/WrongTake.v
+
+# Written by cases.c from runs of pristine zlib
+spikes/streamobligations/CaseRuns.v

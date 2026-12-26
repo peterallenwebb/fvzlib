@@ -146,7 +146,7 @@ SPIKES := transfer termination onescript forwardjumps structcopies \
           specblocks badlengths pieces jumpsproven outsidecall \
           splitoverlap copiesproven writtenentries \
           initclient outsidealloc outsidebytes outsidereport \
-          poolclient inputclient
+          poolclient inputclient streamobligations
 SPIKES_KEPT := inflateclient
 SPIKE_HEAVY := lengths storedcopy loopinvariant storedblocks badlengths \
                poolclient

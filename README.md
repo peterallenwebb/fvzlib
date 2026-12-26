@@ -2427,10 +2427,35 @@ does with part of a stream and part of the room.
   against the draft state, held to three days; the function; the test
   call by call; the theorems, with streaming progress as one of them;
   `inflateSetDictionary`; traceability and close.
-- **Nothing of it is written yet but the design.** The trials that the
-  design reports were run by programs that are not in the repository.
-- **Open, for the owner:** what is promised of output already written
-  when a stream turns out bad, and whether the revision is fixed.
+- **Step 2 is written, reviewed once and revised, and not agreed.**
+  [spikes/streamobligations](spikes/streamobligations/README.md) holds
+  the obligations of a caller of `inflate` and a second relation for
+  `uncompress2`, as drafts in Rocq: three files of text to be trusted,
+  219 lines that are not comment.
+  - **The collaborator proved that the first text let five kinds of
+    wrong decoder through:**
+    [the review](docs/reviews/milestone-4-obligations-review.md). The
+    owner took its decisions as the owner's own. The text was revised,
+    and each of the five is now a run proven to fail.
+  - **Proven from the obligations, with no decoder in hand:** a
+    caller's loop over a stream of `N` bytes with `M` bytes of data
+    makes at most `N + M + 1` calls and ends with exactly the data; and
+    the loop of `uncompr.c` meets the second relation, which is at
+    least the relation of Milestone 2.
+  - **On test, not proven:** that zlib's calls meet the obligations.
+    Every rule that is not the manual's own words was run against
+    pristine zlib before it went into the text.
+  - **Not accepted.** The revised text has not been reviewed, and the
+    owner has not read it. One bound it names, 1,032 bytes written for
+    each byte used, is not established.
+- **The trials that the design reports from before step 2** were run by
+  programs that are not in the repository.
+- **Next, by the owner's decision:** the proof of two calls of
+  `inflate`, without waiting for the text to be agreed.
+- **Open, for the owner:** what `uncompress2` is to promise for a wrong
+  check when the room is too small; whether the design is fixed; and
+  the reading of the obligations, after the collaborator has looked at
+  the revised text.
 
 ## Related work
 
@@ -2613,3 +2638,4 @@ Small experiments that inform the decisions above.
 | What a program hands to an outside function, in CompCert's words | Run. See [spikes/outsidereport/README.md](spikes/outsidereport/README.md). | Done in the night of 2026-12-22 to 23 while the owner was away, and not put to the owner beforehand. About a small program of ours, not zlib's client. The statements about executions for a client of zlib say that the program does not go wrong and no more, and VST's theorem for a whole program cannot carry what `main` returns. It does carry the precondition of every call of an outside function. `report.c` is the program of `spikes/outsidealloc` with one call more: it hands its block of sixteen zero bytes to `report`, an outside function whose contract says what it is handed. `reported_bytes` says that in every execution, at every call of `report`, the first argument is a pointer and CompCert's memory holds sixteen zero bytes there, under the hypothesis that the outside functions meet their contracts. `seen_in_behaviours` says the same of what is seen from outside: in every behaviour of the program, every event that names `report` carries sixteen zero bytes, under more hypotheses: that `report` puts the bytes it is handed in an event, and that the three other outside functions, and the builtins the program declares, emit no event of that name. Two hypotheses of earlier forms asked the impossible and were put right before anything was committed; that the first could not hold together with what `report` emits is itself proven. The hypothesis about `report`'s event holds of a function with all ten properties CompCert assumes. That all the hypotheses hold together is not shown. Eight wrong versions fail. Neither theorem says that `report` is called. A client of zlib that did the same needs a new client and contract, which are for the owner to read first. |
 | A client of zlib over an allocator that is part of the program | Run. See [spikes/poolclient/README.md](spikes/poolclient/README.md). | Built on 2026-12-24 by nine decisions of the owner's of that day, which adopt a collaborator's review of a draft. The client of `spikes/initclient` never goes wrong if `zcalloc` and `zcfree` meet assumed contracts, and a review found that nothing ties their token to a live block. Here nothing is assumed of an allocator. `client.c` is zlib's `inflate.c` and `zutil.c` as zlib ships them, a pool of ours, and a `main`; the program defines `malloc` and `free` itself as calls of the pool, so zlib's own `zcalloc` and `zcfree` are in the program and proven. `main` inflates one stored block and hands the answer, the output and its length to `report`, an outside function, or the answer and a length of 0 if `inflateInit2` cannot get memory. An interface for allocators says what a caller may know of one; the pool is proven to meet it, and `inflateInit2_`, `inflateEnd`, `zcalloc` and `zcfree` are proven for any allocator of it. The whole program is verified in VST with no hypothesis. `client_declared` says the client as clightgen gives it never goes wrong, with `memcpy`, `memset` and `report` assumed of bytes alone, the thirty-six builtins assumed to have one result and to keep memory within reach, and VST's own hypothesis. `client_reports_the_output` says that at every call of `report` the answer is 1, CompCert's memory holds the bytes 72 and 105, and the pool's count of blocks out holds 0. With a pool too small for zlib's state the same proofs give the answer -4 and no bytes; that, a larger pool, and a wrong client that does not call `inflateEnd` are built by hand and not by `make full`. The program is not ISO C: it defines names the standard keeps for the library, and reads the pool's cells through types other than their own. Not shown: that `report` is called, that nothing is left allocated when the program ends, anything of a caller's own allocator with an `opaque`, or anything of zlib over the C library's allocator. |
 | A client that takes its input from outside the program | Run. See [spikes/inputclient/README.md](spikes/inputclient/README.md). | Tried outside the tree in the night of 2026-12-24 to 25 while the owner was away, and brought in on 2026-12-25 by the owner's decision. About a small program of ours that calls `adler32_z`. It reads up to 4096 bytes from an outside function, a byte a call, and every behavior of it is a run that returns, in at most 3,014,377 steps, with no tick in the program. What is assumed of the outside function is about the bytes of memory, and a relation with CompCert's ten properties that reads meets it. One call of an outside function can bring in one value and no more, which is proven, and is why the client reads a byte a call. The bound is for the room and not for what was read. Two of its three hypotheses have no witness. The owner has not read the client or its contract. |
+| What a caller of `inflate` may rely on, as drafts in Rocq | Run. See [spikes/streamobligations/README.md](spikes/streamobligations/README.md). | Written on 2026-12-25 as step 2 of Milestone 4, and kept as a spike by the owner's decision of that day. No VST, and nothing about zlib's C. Three files are drafts of text to be trusted, and none is accepted: the obligations of a caller of `inflate`, call by call and over the life of a stream; a second, stronger relation for `uncompress2`; and `uncompress2` as calls of `inflate`. A collaborator's review proved that the first text let five kinds of wrong decoder through, and this is the text revised. From the obligations alone, a caller's loop over a stream of `N` bytes with `M` bytes of data makes at most `N + M + 1` calls and ends with exactly the data, and the loop of `uncompr.c` meets the second relation. Eleven runs of pristine zlib, written out by a program, are proven to meet the obligations, with the lives of their streams. Fifteen runs that are wrong on purpose are proven to fail, the review's five among them. Every rule that is not the manual's own words is run as a check against pristine zlib: 4,487,689 checks on the inputs of the differential test, none broken. 61 results are audited and rest on no axiom. The revised text has not been reviewed, the owner has not read it, and the bound of 1,032 bytes written for each byte used is not established. |

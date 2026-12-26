@@ -1,0 +1,447 @@
+(** * Runs of zlib, checked against the obligations
+
+    A DRAFT.  Proofs, not trusted text.
+
+    The runs are in [CaseRuns.v], written out by a program from calls of
+    pristine zlib 1.4.  Each theorem here says that such a run is one a
+    caller may rely on: [meets].  And that the whole life of its stream,
+    from [inflateInit2] to [inflateEnd], is: [lives].
+
+    One run that the program writes out is not proven here: [aa_bytewise],
+    a zlib stream given a byte at a time.  It writes part of the data
+    before the rest of the input is seen, and to check that against
+    obligation 2 needs a decoder that says what part of a stream decodes
+    to.  That is the function of step 4. *)
+
+From Stdlib Require Import ZArith List Bool Lia.
+From fvzlib.format Require Import Bytes Adler32 Deflate DeflateDecode.
+From fvzlib.format Require Import DeflateZlib DeflateZlibFacts ZlibStream.
+From fvzlib.format Require Import ZlibDecode ZlibDecodeFacts ZlibTests.
+Require Import InflateStream InflateLoop CaseFacts CaseRuns.
+Import ListNotations.
+
+Ltac bytes :=
+  simpl; unfold all_bytes;
+  repeat (apply Forall_cons; [unfold is_byte; lia|]); apply Forall_nil.
+
+Ltac code :=
+  unfold final; solve [repeat (first [reflexivity | left; reflexivity | right])].
+
+Ltac not_this := let H := fresh in intro H; vm_compute in H; discriminate H.
+
+Ltac each_earlier tac :=
+  let e := fresh "e" in let Hin := fresh "Hin" in
+  intros e Hin; simpl in Hin;
+  repeat (destruct Hin as [<- | Hin]; [tac|]); contradiction Hin.
+
+Ltac not_final :=
+  let H := fresh in
+  intro H; exfalso; unfold final in H; vm_compute in H;
+  destruct H as [H | [H | [H | H]]]; discriminate H.
+
+Ltac easy_ob :=
+  match goal with
+  | |- (_ \/ _) -> (_ \/ _) =>
+      first
+      [ solve [let H := fresh in intros [H | H]; vm_compute in H; discriminate H]
+      | solve [intros _; left; vm_compute; reflexivity]
+      | solve [intros _; right; vm_compute; reflexivity] ]
+  | |- _ \/ _ => solve [code]
+  | |- _ <= _ => solve [apply Nat.leb_le; vm_compute; reflexivity]
+  | |- all_bytes _ => solve [bytes]
+  | |- @eq nat _ _ => solve [vm_compute; reflexivity]
+  | |- @eq Z _ _ => solve [vm_compute; reflexivity]
+  | |- (@eq Z _ _) -> (_ < _ \/ _) =>
+      first
+      [ solve [not_this]
+      | solve [intros _; left; apply Nat.ltb_lt; vm_compute; reflexivity]
+      | solve [let H := fresh in intros _; right; intro H; simpl in H; discriminate H] ]
+  | |- (@eq Z _ _) -> (@eq nat _ _ /\ @eq (list Z) _ _) =>
+      first
+      [ solve [not_this]
+      | solve [intros _; split; vm_compute; reflexivity] ]
+  | |- (@eq Z _ _) -> _ => solve [not_this]
+  | |- @eq Z _ _ -> False => solve [not_this]
+  | |- not (@eq Z _ _) => solve [not_this]
+  | |- (@eq bool _ _) -> _ =>
+      first
+      [ solve [not_this]
+      | solve [intros _; each_earlier ltac:(vm_compute; reflexivity)]
+      | solve [let H := fresh in intros _ H; vm_compute in H; discriminate H]
+      | solve [intros _ _; vm_compute; reflexivity] ]
+  | |- (@eq kind _ _) -> _ =>
+      first
+      [ solve [let H := fresh in intro H; discriminate H]
+      | solve [intros _ _; vm_compute; reflexivity]
+      | solve [let H := fresh in intros _ H; exfalso; apply H; reflexivity]
+      | solve [let data := fresh in let Hw := fresh in
+               intros _ data Hw; apply whole_is_decoded in Hw;
+               vm_compute in Hw;
+               first [discriminate Hw | inversion Hw; reflexivity]] ]
+  | |- forall e', In e' _ -> final _ -> _ =>
+      solve [each_earlier ltac:(first [not_final | intros _; repeat split; vm_compute; reflexivity])]
+  end.
+
+Ltac never := unfold never_done; cbn [fst snd how]; repeat apply conj; try easy_ob.
+
+(** Obligation 4, by the decoder. *)
+Ltac within :=
+  apply no_more_than_a_stream;
+  [ bytes
+  | first [ left; vm_compute; reflexivity
+          | right; eexists; vm_compute; reflexivity ] ].
+
+(** Obligation 2, where what was used is a whole stream. *)
+Ltac wrote_of H :=
+  apply (written_of_whole _ _ _ _ H); eexists; vm_compute; reflexivity.
+
+(** Obligation 13, where its premise is false: not all the data has been
+    used. *)
+Ltac no_data_yet :=
+  let data := fresh "data" in let H := fresh "H" in
+  intros data H _ _; exfalso;
+  first
+  [ apply (whole_is_decoded Raw) in H; vm_compute in H; discriminate H
+  | let Heq := fresh in
+    destruct H as (? & ? & ? & ? & Heq & _); vm_compute in Heq;
+    discriminate Heq ].
+
+(** Obligation 13, where the call wrote something. *)
+Ltac wrote_some :=
+  let H := fresh in intros ? ? ? ? H; vm_compute in H; discriminate H.
+
+Ltac always :=
+  unfold always_done; cbn [fst snd how granted asked];
+  let Hnf := fresh "Hnf" in intros Hnf.
+
+(** Obligations 18 and 19 of a raw stream: they are of zlib streams. *)
+Ltac not_wrapped := let H := fresh in intro H; discriminate H.
+Ltac raw_headers := split; [not_wrapped | split; [not_wrapped|]].
+
+(** Obligation 18, where the header in hand names no dictionary. *)
+Ltac plain18 :=
+  let id := fresh in let Hd := fresh in
+  intros _ id Hd; exfalso;
+  exact (plain_header_no_dictionary 120 156 _ id header_default Hd).
+
+(** Obligation 18, where fewer than six bytes are in hand. *)
+Ltac short18 :=
+  let id := fresh in let Hd := fresh in
+  intros _ id Hd; exfalso; apply dictionary_needs_six in Hd;
+  vm_compute in Hd; repeat (apply le_S_n in Hd); inversion Hd.
+
+(** Obligation 19, where the two bytes in hand are a header. *)
+Ltac header19 Hh :=
+  let Heq := fresh in let Hno := fresh in
+  intros _ ? ? ? Heq Hno; exfalso; vm_compute in Heq;
+  injection Heq as <- <- _; exact (Hno _ Hh).
+
+(** Obligation 19, where fewer than two bytes are in hand. *)
+Ltac short19 :=
+  let Heq := fresh in
+  intros _ ? ? ? Heq _; vm_compute in Heq; discriminate Heq.
+
+(** Obligation 16, where the call returned the end. *)
+Ltac ends := intros; reflexivity.
+
+(** Obligation 16, where the end was not in hand: what was used and what
+    was given hold no whole stream, or there was not room for its data. *)
+Ltac end_not_in_hand Ih G :=
+  let n := fresh "n" in let data := fresh "data" in
+  let Hw := fresh "Hw" in let Hlen := fresh "Hlen" in
+  let m := fresh "m" in let Hm := fresh "Hm" in
+  intros n data Hw Hlen; exfalso;
+  destruct (in_hand_decoded _ Ih G n data ltac:(bytes) Hw) as (m & Hm);
+  vm_compute in Hm;
+  first [discriminate Hm | inversion Hm; subst; simpl in Hlen; lia].
+
+(** The streams of the cases. *)
+Definition As : list Z := repeat 65%Z 21.
+
+Lemma raw_stream : whole Raw [115; 196; 6; 0]%Z As.
+Proof. apply decoded_is_whole; [bytes | vm_compute; reflexivity]. Qed.
+
+Lemma aa_stream :
+  whole Zlib_wrapped [120; 156; 75; 76; 4; 0; 1; 37; 0; 195]%Z [97; 97]%Z.
+Proof. apply decoded_is_whole; [bytes | vm_compute; reflexivity]. Qed.
+
+Lemma aa_deflate : zlib_deflate [75; 76; 4; 0]%Z [97; 97]%Z.
+Proof.
+  apply (decoded_is_whole Raw); [bytes | vm_compute; reflexivity].
+Qed.
+
+(** The premise of [always_done] is false: an earlier call was final. *)
+Ltac ended Hnf :=
+  exfalso; eapply Hnf; [simpl; left; reflexivity | code].
+
+(** Obligation 2, where what was used holds the whole Deflate data of a
+    zlib stream. *)
+Ltac wrote_of_part rest :=
+  apply (written_of_deflate_part 120 156 [75; 76; 4; 0]%Z [97; 97]%Z rest _
+           aa_deflate);
+  eexists; vm_compute; reflexivity.
+
+(** Nothing has been written. *)
+Ltac wrote_nothing := intros ? data _; exists data; reflexivity.
+
+(** Obligation 15, where what was used holds the header, the whole
+    Deflate data and [t0] after it. *)
+Ltac data_and_check t0 :=
+  intros _;
+  apply (ob15_settled 120 156 [75; 76; 4; 0]%Z [97; 97]%Z t0 _ aa_deflate);
+  [ eexists; vm_compute; reflexivity
+  | first [ intros _; vm_compute; reflexivity
+          | let H := fresh in intro H; exfalso; apply H; reflexivity ]
+  | simpl; lia ].
+
+(** Obligation 15, where nothing is written and no Deflate data is whole. *)
+Ltac no_data_in :=
+  intros _; apply ob15_none;
+  [ bytes
+  | vm_compute; reflexivity
+  | let H := fresh in intros ? ? H; vm_compute in H; discriminate H ].
+
+(** The life of a stream whose calls meet the obligations. *)
+Ltac alive H :=
+  unfold lives; cbn [state_granted init_ret calls ended];
+  split; [reflexivity|]; split; [exact H|];
+  eexists; split; [reflexivity|]; split; vm_compute; reflexivity.
+
+Lemma header_dictionary : zlib_header 120 187 true.
+Proof. a_header. Qed.
+
+(** ** Raw streams *)
+
+Theorem pending_copy_meets : meets Raw pending_copy.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_of raw_stream.
+    + within.
+  - always. raw_headers. intros Hg.
+    split; [end_not_in_hand (@nil Z) [115; 196; 6; 0]%Z | no_data_yet].
+  - never.
+    + wrote_of raw_stream.
+    + intros _. exact raw_stream.
+    + within.
+  - always. raw_headers. intros Hg. split; [ends | wrote_some].
+Qed.
+
+(** The same with [Z_SYNC_FLUSH]. *)
+Theorem raw_sync_meets : meets Raw raw_sync.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_of raw_stream.
+    + within.
+  - always. raw_headers. intros Hg.
+    split; [end_not_in_hand (@nil Z) [115; 196; 6; 0]%Z | no_data_yet].
+  - never.
+    + wrote_of raw_stream.
+    + intros _. exact raw_stream.
+    + within.
+  - always. raw_headers. intros Hg. split; [ends | wrote_some].
+Qed.
+
+Theorem finish_no_room_meets : meets Raw finish_no_room.
+Proof.
+  apply meets_by_each. cbn [each_from]. split; [split | exact I].
+  - never.
+    + wrote_of raw_stream.
+    + within.
+  - always. raw_headers. intros Hg.
+    split; [end_not_in_hand (@nil Z) [115; 196; 6; 0]%Z | exact I].
+Qed.
+
+Theorem raw_all_room_meets : meets Raw raw_all_room.
+Proof.
+  apply meets_by_each. cbn [each_from]. split; [split | exact I].
+  - never.
+    + wrote_of raw_stream.
+    + intros _. exact raw_stream.
+    + within.
+  - always. raw_headers. intros Hg. split; [ends | no_data_yet].
+Qed.
+
+Theorem raw_all_room_finish_meets : meets Raw raw_all_room_finish.
+Proof.
+  apply meets_by_each. cbn [each_from]. split; [split | exact I].
+  - never.
+    + wrote_of raw_stream.
+    + intros _. exact raw_stream.
+    + within.
+  - always. raw_headers. intros Hg. split; [ends | exact I].
+Qed.
+
+(** ** zlib streams *)
+
+Theorem aa_whole_meets : meets Zlib_wrapped aa_whole.
+Proof.
+  apply meets_by_each. cbn [each_from]. split; [split | exact I].
+  - never.
+    + wrote_of aa_stream.
+    + intros _. exact aa_stream.
+    + within.
+    + data_and_check [1; 37; 0; 195]%Z.
+  - always. split; [plain18 | split; [header19 header_default|]].
+    intros Hg. split; [ends | no_data_yet].
+Qed.
+
+(** The allocation of the window refused: [Z_MEM_ERROR], two bytes
+    written, and the counters as they were before the call. *)
+Theorem aa_no_memory_meets : meets Zlib_wrapped aa_no_memory.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_of_part [1; 37; 0]%Z.
+    + within.
+    + intros _. left. split; reflexivity.
+    + data_and_check [1; 37; 0]%Z.
+  - always. split; [plain18 | split; [header19 header_default|]].
+    intros Hg. discriminate (Hg eq_refl).
+  - never.
+    + wrote_of_part [1; 37; 0]%Z.
+    + within.
+    + intros _. right. eexists. split; [left; reflexivity | reflexivity].
+    + data_and_check [1; 37; 0]%Z.
+  - always. ended Hnf.
+Qed.
+
+(** The same nine bytes with [Z_FINISH]: no memory is asked for, and the
+    last byte then ends the stream. *)
+Theorem aa_finish_nine_meets : meets Zlib_wrapped aa_finish_nine.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_of_part [1; 37; 0]%Z.
+    + within.
+    + data_and_check [1; 37; 0]%Z.
+  - always. split; [plain18 | split; [header19 header_default|]].
+    intros Hg.
+    split; [end_not_in_hand (@nil Z) [120; 156; 75; 76; 4; 0; 1; 37; 0]%Z
+           | exact I].
+  - never.
+    + wrote_of aa_stream.
+    + intros _. exact aa_stream.
+    + within.
+    + data_and_check [1; 37; 0; 195]%Z.
+  - always. split; [plain18 | split; [header19 header_default|]].
+    intros Hg. split; [ends | exact I].
+Qed.
+
+(** A header that names a dictionary: obligation 18, then the same
+    again. *)
+Theorem dictionary_meets : meets Zlib_wrapped dictionary.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + intros _. split; [reflexivity | split; [reflexivity|]].
+      exact names_dictionary_16909060.
+    + no_data_in.
+  - always. split; [|split; [header19 header_dictionary|]].
+    + intros _ id Hd. rewrite (dictionary_id _ _ Hd).
+      repeat split; vm_compute; reflexivity.
+    + intros Hg.
+      split; [end_not_in_hand (@nil Z) [120; 187; 1; 2; 3; 4; 0]%Z
+             | no_data_yet].
+  - never.
+    + wrote_nothing.
+    + within.
+    + intros _. split; [reflexivity | split; [reflexivity|]].
+      exact names_dictionary_16909060.
+    + no_data_in.
+  - always. ended Hnf.
+Qed.
+
+(** A wrong check after all the data: [Z_DATA_ERROR], with the data
+    written. *)
+Theorem bad_check_meets : meets Zlib_wrapped bad_check.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_of_part [1; 37; 0; 196]%Z.
+    + within.
+    + intros _. apply invalid_begins_nothing. vm_compute. reflexivity.
+    + data_and_check [1; 37; 0; 196]%Z.
+  - always. split; [plain18 | split; [header19 header_default|]].
+    intros Hg.
+    split; [end_not_in_hand (@nil Z) [120; 156; 75; 76; 4; 0; 1; 37; 0; 196]%Z
+           | no_data_yet].
+  - never.
+    + wrote_of_part [1; 37; 0; 196]%Z.
+    + within.
+    + intros _. apply invalid_begins_nothing. vm_compute. reflexivity.
+    + data_and_check [1; 37; 0; 196]%Z.
+  - always. ended Hnf.
+Qed.
+
+(** Two bytes that are no header, given one at a time: obligation 19 at
+    the call that has both in hand. *)
+Theorem no_header_meets : meets Zlib_wrapped no_header.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + no_data_in.
+  - always. split; [short18 | split; [short19|]].
+    intros Hg. split; [end_not_in_hand (@nil Z) [0]%Z | no_data_yet].
+  - never.
+    + wrote_nothing.
+    + within.
+    + intros _. apply invalid_begins_nothing. vm_compute. reflexivity.
+    + no_data_in.
+  - always. split; [short18 | split].
+    + intros _ cmf flg rest Heq Hno. repeat split; vm_compute; reflexivity.
+    + intros Hg. split; [end_not_in_hand [0]%Z [0; 75]%Z | no_data_yet].
+Qed.
+
+(** ** The whole life of each stream
+
+    What [inflateInit2] returned, the calls, and what [inflateEnd]
+    returned and gave back, as the program saw them. *)
+Theorem pending_copy_lives : lives Raw pending_copy_life.
+Proof. alive pending_copy_meets. Qed.
+
+Theorem raw_sync_lives : lives Raw raw_sync_life.
+Proof. alive raw_sync_meets. Qed.
+
+Theorem finish_no_room_lives : lives Raw finish_no_room_life.
+Proof. alive finish_no_room_meets. Qed.
+
+Theorem raw_all_room_lives : lives Raw raw_all_room_life.
+Proof. alive raw_all_room_meets. Qed.
+
+Theorem raw_all_room_finish_lives : lives Raw raw_all_room_finish_life.
+Proof. alive raw_all_room_finish_meets. Qed.
+
+Theorem aa_whole_lives : lives Zlib_wrapped aa_whole_life.
+Proof. alive aa_whole_meets. Qed.
+
+Theorem aa_no_memory_lives : lives Zlib_wrapped aa_no_memory_life.
+Proof. alive aa_no_memory_meets. Qed.
+
+Theorem aa_finish_nine_lives : lives Zlib_wrapped aa_finish_nine_life.
+Proof. alive aa_finish_nine_meets. Qed.
+
+Theorem dictionary_lives : lives Zlib_wrapped dictionary_life.
+Proof. alive dictionary_meets. Qed.
+
+Theorem bad_check_lives : lives Zlib_wrapped bad_check_life.
+Proof. alive bad_check_meets. Qed.
+
+Theorem no_header_lives : lives Zlib_wrapped no_header_life.
+Proof. alive no_header_meets. Qed.
+
+(** The stream that was not set up. *)
+Theorem no_state_lives : lives Zlib_wrapped no_state_life.
+Proof. repeat split. Qed.

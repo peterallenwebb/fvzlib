@@ -1,0 +1,87 @@
+(** * The obligations of a caller of inflate: what the results rest on
+
+    Every result, with the assumptions it depends on printed.
+    [tools/check_axioms.py] compiles this file.  Each result here is to be
+    closed: it rests on no axiom.  Nothing here uses VST or CompCert.
+
+    [Print Assumptions] does not show the hypotheses of a theorem.  Each
+    theorem about a loop has for hypotheses that the calls meet the
+    obligations and that the caller follows the loop.  Two have
+    [expands_within] as well, which is not established:
+    [loop_calls_any], and [no_output_from_nothing].  They are in the
+    statements, and are not listed here.
+
+    The modules are required and not imported, so each result is printed
+    under one fixed name. *)
+
+Require InflateStream InflateLoop CaseRuns CaseFacts Cases Uncompress2
+  Uncompress2Calls UncompressPattern WrongDecoders.
+
+(** A caller's loop, over any calls that meet the obligations. *)
+Print Assumptions InflateLoop.buf_error_nothing_to_do.
+Print Assumptions InflateLoop.drains_or_ends.
+Print Assumptions InflateLoop.check_after_data.
+Print Assumptions InflateLoop.loop_calls_stream.
+Print Assumptions InflateLoop.loop_ends_stream.
+Print Assumptions InflateLoop.same_end_however_cut.
+Print Assumptions InflateLoop.loop_calls_work.
+Print Assumptions InflateLoop.loop_calls_any.
+Print Assumptions InflateLoop.end_check.
+
+(** The loop of [uncompr.c], over any calls that meet the obligations. *)
+Print Assumptions UncompressPattern.pattern_own.
+Print Assumptions UncompressPattern.pattern_calls.
+Print Assumptions UncompressPattern.run_set_up.
+Print Assumptions UncompressPattern.run_refused.
+Print Assumptions UncompressPattern.run_refused_wrote.
+Print Assumptions UncompressPattern.run_with_memory.
+Print Assumptions UncompressPattern.calls_strong.
+Print Assumptions UncompressPattern.strong_is_stronger.
+
+(** Runs of zlib meet the obligations, and the lives of their streams. *)
+Print Assumptions Cases.pending_copy_meets.
+Print Assumptions Cases.raw_sync_meets.
+Print Assumptions Cases.finish_no_room_meets.
+Print Assumptions Cases.raw_all_room_meets.
+Print Assumptions Cases.raw_all_room_finish_meets.
+Print Assumptions Cases.aa_whole_meets.
+Print Assumptions Cases.aa_no_memory_meets.
+Print Assumptions Cases.aa_finish_nine_meets.
+Print Assumptions Cases.dictionary_meets.
+Print Assumptions Cases.bad_check_meets.
+Print Assumptions Cases.no_header_meets.
+Print Assumptions Cases.pending_copy_lives.
+Print Assumptions Cases.raw_sync_lives.
+Print Assumptions Cases.finish_no_room_lives.
+Print Assumptions Cases.raw_all_room_lives.
+Print Assumptions Cases.raw_all_room_finish_lives.
+Print Assumptions Cases.aa_whole_lives.
+Print Assumptions Cases.aa_no_memory_lives.
+Print Assumptions Cases.aa_finish_nine_lives.
+Print Assumptions Cases.dictionary_lives.
+Print Assumptions Cases.bad_check_lives.
+Print Assumptions Cases.no_header_lives.
+Print Assumptions Cases.no_state_lives.
+
+(** Runs that are wrong on purpose do not. *)
+Print Assumptions WrongDecoders.holds_back_is_safe.
+Print Assumptions WrongDecoders.holds_back_fails.
+Print Assumptions WrongDecoders.reads_past_fails.
+Print Assumptions WrongDecoders.ends_early_fails.
+Print Assumptions WrongDecoders.writes_wrong_fails.
+Print Assumptions WrongDecoders.refuses_fails.
+Print Assumptions WrongDecoders.will_not_start_fails.
+Print Assumptions WrongDecoders.miscounts_fails.
+Print Assumptions WrongDecoders.reads_check_early_fails.
+Print Assumptions WrongDecoders.stops_short_fails.
+Print Assumptions WrongDecoders.swallows_refusal_fails.
+Print Assumptions WrongDecoders.check_early_misleads.
+Print Assumptions WrongDecoders.masks_dictionary_fails.
+Print Assumptions WrongDecoders.wrong_bytes_fails.
+Print Assumptions WrongDecoders.wrong_bytes_not_uncompress2.
+Print Assumptions WrongDecoders.idle_finish_fails.
+Print Assumptions WrongDecoders.spare_both_fails.
+Print Assumptions WrongDecoders.invented_window_fails.
+Print Assumptions WrongDecoders.invented_window_fails_19.
+Print Assumptions WrongDecoders.invented_window_not_uncompress2.
+Print Assumptions WrongDecoders.no_output_from_nothing.

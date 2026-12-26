@@ -108,3 +108,99 @@ against zlib.**
 - **No proof, no statement and no file of the specification changed.**
 - **Checks.** The quick checks (`make check numbers claim`) on the tree
   with the new documents.
+
+**Later: step 2, the obligations in Rocq; a review that broke the first
+text; the owner's decisions; and the text revised.**
+
+- **What was asked.** With the design pushed, the assistant asked "Shall
+  I start step 2 in scratch: the obligations and the second `uncompress`
+  relation in Rocq, with decoders that are wrong on purpose?" The owner
+  answered: "Yes, start".
+- **The first text** was written outside the tracked tree: the
+  obligations, a second relation for `uncompress2`, a caller's loop and
+  the loop of `uncompr.c` proven from the obligations, nine runs of
+  zlib proven to meet them, ten wrong runs proven to fail, and a guide
+  that ended with seven questions for the owner.
+  - **Writing the client early did what the review of the plan said it
+    would.** The proof that the loop of `uncompr.c` meets the second
+    relation could not be done from the design's obligations. Two were
+    added for it, 15 and 16, and 7 was made to say more.
+  - Each new rule was run against zlib before it was written down:
+    330,428 checks, none broken.
+- **The owner gave it to the collaborator,** and gave the assistant
+  [the review](../reviews/milestone-4-obligations-review.md) with these
+  words: "Here's some feedback on the GUIDE.md from our collaborator.
+  You can take their decisions as my own."
+- **What the review found.** It rebuilt the work and its trial, and both
+  came out as reported. Then it proved, in Rocq, that the first text
+  let through:
+  - a decoder that answers every request for a dictionary with "bad
+    data";
+  - an `uncompress2` that gives back lengths which are not those of the
+    calls;
+  - a decoder that writes `bb` for `aa` where the check is wrong;
+  - a request for the window made up at a bad header, with "no memory"
+    as the answer;
+  - a call that stops with input and room to spare.
+- **The assistant compiled those proofs against the first text. All ten
+  were closed.** The findings are about the text. None is a fault of
+  zlib's.
+- **The owner's decisions,** by the words above, are the review's:
+  go on to the two-call proof of step 3; keep this work as a spike;
+  revise the two trusted texts before they are accepted. And its
+  answers to the seven questions, which are in the design under
+  [Decisions made](../design/milestone-4.md#decisions-made).
+- **The text was revised,** and is
+  [spikes/streamobligations](../../spikes/streamobligations/README.md).
+  - New obligations: 17, where a call stops; 18 and 19, the two headers
+    that have an answer of their own.
+  - 15 is now said of the Deflate data inside a zlib stream, so it
+    holds whatever stands where the check goes.
+  - 7 asks that a call which asks for memory has written something.
+  - `meets` guards each call by its own input and the input before it.
+  - The bound of 1,032 is out of the obligations. Obligation 12 is out
+    too, since it follows from 9 and 17.
+  - The life of a stream says which piece `inflateEnd` gives back.
+  - A third text, `Uncompress2Calls.v`, says what the two lengths of
+    `uncompress2` are, and a theorem carries it to the second relation.
+- **Each new rule was tried against zlib before it went into the text,**
+  on the inputs of the differential test: 1,129 zlib streams and 1,859
+  raw ones, 4,487,689 checks in all. None of the rules broke.
+- **One guess of the assistant's about zlib was wrong.** It expected the
+  loop of `uncompr.c`, on a stream whose check is spoiled, to answer
+  "buffer error" whenever the room is short. Where the check is cut
+  off, zlib uses all the input with output pending and the answer is
+  "bad data". The trial caught it three times. It was a guess about
+  zlib and not a rule of the text, and the trial now records what zlib
+  does.
+- **The review's five wrong decoders each fail the revised text,** as
+  theorems. Fifteen wrong runs fail in all, eleven runs of zlib meet
+  the obligations with the lives of their streams, and 61 results are
+  audited and rest on no axiom.
+- **What the review asked for and was not done.**
+  - Reading notes for the manual's four entries.
+  - A list of requests for memory and their answers. The frees are
+    listed by piece; the requests are still one answer for
+    `inflateInit2` and one for each call.
+  - A proof of the bound of 1,032.
+  - A loop for lengths that do not fit an `unsigned`.
+  - That a loop as a program reaches a stop. It needs the function.
+- **Limits.**
+  - The revised text has not been reviewed, and the owner has read
+    neither text. The three files are drafts and not accepted.
+  - The review's proofs and its C checks are not in the repository. The
+    proofs are about the first text, which was never committed. The
+    assistant did not run the C checks.
+  - Nothing is about zlib's C. That zlib's calls meet the obligations
+    is on test.
+  - One run of zlib that is written out, a stream given a byte at a
+    time, is not proven to meet the obligations.
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.** The trial and the program that writes the runs are built
+  with the address and undefined-behaviour checkers.
+- **Done without asking.** The draft design was brought into step with
+  the revised text. The review's request to do so is among what the
+  owner adopted.
+- **No file of the specification, no proof outside the new spike and no
+  claim changed.** The top `Makefile` names the new spike, and
+  `.gitignore` the file its program writes.

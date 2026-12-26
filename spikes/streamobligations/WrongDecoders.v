@@ -1,0 +1,390 @@
+(** * Runs that are wrong on purpose
+
+    A DRAFT.  Proofs, not trusted text.
+
+    Each run here is what a wrong decoder would do.  None was done by
+    zlib.  Each must fail the obligations, and each theorem says which
+    obligation it is that fails.
+
+    The first part holds the runs of the first text.  The second holds
+    the runs the collaborator's review found that the first text let
+    through: each was proven to meet that text, and each fails this
+    one. *)
+
+From Stdlib Require Import ZArith List Bool Lia.
+From fvzlib.format Require Import Bytes Adler32 Deflate DeflateDecode.
+From fvzlib.format Require Import DeflateZlib DeflateZlibFacts ZlibStream.
+From fvzlib.format Require Import ZlibDecode ZlibDecodeFacts ZlibTests.
+Require Import InflateStream InflateLoop CaseFacts CaseRuns Cases.
+From fvzlib.api Require Uncompress.
+Require Import Uncompress2 Uncompress2Calls.
+Import ListNotations.
+
+Definition call_of (g : list Z) (r : nat) : call :=
+  {| given := g; room := r; how := No_flush; granted := true |}.
+
+Ltac given_bytes :=
+  let e := fresh in let H := fresh in
+  intros e H; simpl in H;
+  repeat (destruct H as [<- | H]; [bytes|]); contradiction H.
+
+(** What the obligations say of the first call of a run. *)
+Ltac first_call H :=
+  destruct (H [] _ _ eq_refl ltac:(given_bytes)) as (Hn & Ha).
+
+(** What they say of the second. *)
+Ltac second_call H :=
+  destruct (H [_] _ _ eq_refl ltac:(given_bytes)) as (Hn & Ha).
+
+Ltac open_always Ha :=
+  unfold always_done in Ha; cbn [fst snd how granted asked call_of] in Ha.
+
+(** * The runs of the first text *)
+
+(** ** It holds output back
+
+    The raw stream [73 c4 06 00], 21 bytes of [A], with room for one.  The
+    first call is zlib's own.  The second, given room for one byte more
+    and no input, writes nothing and returns [Z_BUF_ERROR], where zlib
+    writes a byte. *)
+Definition holds_back : list event :=
+  [(call_of [115; 196; 6; 0]%Z 1,
+    {| ret := Z_OK; used := 4; written := [65%Z]; asked := true;
+       total_in := 4; total_out := 1; adler := 0%Z |});
+   (call_of [] 1,
+    {| ret := Z_BUF_ERROR; used := 0; written := []; asked := false;
+       total_in := 4; total_out := 1; adler := 0%Z |})].
+
+(** It does nothing a caller must be safe from. *)
+Theorem holds_back_is_safe :
+  each_from (never_done Raw) [] holds_back.
+Proof.
+  cbn [each_from]. split; [|split; [|exact I]].
+  - never.
+    + wrote_of raw_stream.
+    + within.
+  - never.
+    + wrote_of raw_stream.
+    + within.
+Qed.
+
+(** It fails obligation 13, draining.  The room is one byte, so the end is
+    not within reach and obligation 16 asks nothing of the call. *)
+Theorem holds_back_fails : ~ meets Raw holds_back.
+Proof.
+  intro H. second_call H. open_always Ha.
+  destruct Ha as (_ & _ & Hrest); [intros e' [<- | []]; not_final|].
+  destruct (Hrest ltac:(intro; reflexivity)) as (_ & H13).
+  apply (H13 As raw_stream); [not_this | simpl; lia | reflexivity].
+Qed.
+
+(** The second call again and again is a run of any length that is safe:
+    a caller that goes on calling while it knows data is owed gets the
+    same answer for ever.  The loop of [follows] stops at the first
+    [Z_BUF_ERROR], and so stops early, with data missing.  Neither a
+    bound on calls nor a right end is a consequence of safety. *)
+
+(** ** It reads past the end
+
+    The zlib stream of [aa] and one byte more.  It uses all eleven. *)
+Definition reads_past : list event :=
+  [(call_of [120; 156; 75; 76; 4; 0; 1; 37; 0; 195; 0]%Z 64,
+    {| ret := Z_STREAM_END; used := 11; written := [97; 97]%Z;
+       asked := false; total_in := 11; total_out := 2;
+       adler := 19202243%Z |})].
+
+(** It fails obligation 4.  It fails obligation 3 as well: the eleven
+    bytes are not a stream. *)
+Theorem reads_past_fails : ~ meets Zlib_wrapped reads_past.
+Proof.
+  intro H. first_call H. obl Hn.
+  specialize (O4 10 [97; 97]%Z ltac:(simpl; lia) aa_stream).
+  simpl in O4. discriminate O4.
+Qed.
+
+(** ** It reports the end early
+
+    The raw stream, room for one byte: one byte written, and
+    [Z_STREAM_END]. *)
+Definition ends_early : list event :=
+  [(call_of [115; 196; 6; 0]%Z 1,
+    {| ret := Z_STREAM_END; used := 4; written := [65%Z]; asked := false;
+       total_in := 4; total_out := 1; adler := 0%Z |})].
+
+(** It fails obligation 3. *)
+Theorem ends_early_fails : ~ meets Raw ends_early.
+Proof.
+  intro H. first_call H. obl Hn.
+  specialize (O3 eq_refl). apply whole_is_decoded in O3.
+  vm_compute in O3. discriminate O3.
+Qed.
+
+(** ** It writes a wrong byte *)
+Definition writes_wrong : list event :=
+  [(call_of [115; 196; 6; 0]%Z 1,
+    {| ret := Z_OK; used := 4; written := [66%Z]; asked := false;
+       total_in := 4; total_out := 1; adler := 0%Z |})].
+
+(** It fails obligation 2. *)
+Theorem writes_wrong_fails : ~ meets Raw writes_wrong.
+Proof.
+  intro H. first_call H. obl Hn.
+  destruct (O2 [] As raw_stream) as (rest & Hrest).
+  vm_compute in Hrest. discriminate Hrest.
+Qed.
+
+(** ** It says there is no memory, having asked for none
+
+    This is the decoder that the relation of [uncompress] cannot tell from
+    a right one: [mem_error_meets_spec] of [UncompressFacts.v]. *)
+Definition refuses : list event :=
+  [(call_of [115; 196; 6; 0]%Z 64,
+    {| ret := Z_MEM_ERROR; used := 0; written := []; asked := false;
+       total_in := 0; total_out := 0; adler := 0%Z |})].
+
+(** It fails obligation 7. *)
+Theorem refuses_fails : ~ meets Raw refuses.
+Proof.
+  intro H. first_call H. obl Hn.
+  destruct (O7 eq_refl) as [(Hasked & _) | (e' & [] & _)].
+  discriminate Hasked.
+Qed.
+
+(** ** It answers [Z_BUF_ERROR] though it has input and room
+
+    Room for one byte, so the end is not within reach and obligation 16
+    asks nothing. *)
+Definition will_not_start : list event :=
+  [(call_of [115; 196; 6; 0]%Z 1,
+    {| ret := Z_BUF_ERROR; used := 0; written := []; asked := false;
+       total_in := 0; total_out := 0; adler := 0%Z |})].
+
+(** It fails obligation 17, where a call stops.  In the first text it was
+    obligation 12. *)
+Theorem will_not_start_fails : ~ meets Raw will_not_start.
+Proof.
+  intro H. first_call H. obl Hn.
+  destruct (O17 ltac:(right; reflexivity)) as [Hu | Hw];
+    [vm_compute in Hu; discriminate Hu | vm_compute in Hw; discriminate Hw].
+Qed.
+
+(** ** It leaves the counters behind without a memory error *)
+Definition miscounts : list event :=
+  [(call_of [115; 196; 6; 0]%Z 1,
+    {| ret := Z_OK; used := 4; written := [65%Z]; asked := true;
+       total_in := 0; total_out := 0; adler := 0%Z |})].
+
+(** It fails obligation 10. *)
+Theorem miscounts_fails : ~ meets Raw miscounts.
+Proof.
+  intro H. first_call H. obl Hn.
+  vm_compute in O10i. discriminate O10i.
+Qed.
+
+(** ** It uses the check of a zlib stream while output waits for room
+
+    The zlib stream of [aa], room for one byte.  It uses all ten bytes.
+    zlib uses five and leaves the rest.  A loop like that of [uncompress]
+    would then take the stream for incomplete. *)
+Definition reads_check_early : list event :=
+  [(call_of [120; 156; 75; 76; 4; 0; 1; 37; 0; 195]%Z 1,
+    {| ret := Z_OK; used := 10; written := [97%Z]; asked := true;
+       total_in := 10; total_out := 1; adler := 6422626%Z |})].
+
+(** It fails obligation 15. *)
+Theorem reads_check_early_fails : ~ meets Zlib_wrapped reads_check_early.
+Proof.
+  intro H. first_call H. obl Hn.
+  destruct (O15 eq_refl) as (_ & H15).
+  destruct (H15 [97; 97]%Z [1; 37; 0; 195]%Z) as (Hall & _).
+  - exists 120%Z, 156%Z, [75; 76; 4; 0]%Z.
+    split; [reflexivity | split; [exact header_default | exact aa_deflate]].
+  - specialize (Hall ltac:(discriminate)). vm_compute in Hall.
+    discriminate Hall.
+Qed.
+
+(** ** It has the whole stream and room for it, and does not say the end *)
+Definition stops_short : list event :=
+  [(call_of [115; 196; 6; 0]%Z 64,
+    {| ret := Z_OK; used := 4; written := As; asked := true;
+       total_in := 4; total_out := 21; adler := 0%Z |})].
+
+(** It fails obligation 16. *)
+Theorem stops_short_fails : ~ meets Raw stops_short.
+Proof.
+  intro H. first_call H. open_always Ha.
+  destruct Ha as (_ & _ & Hrest); [intros e' []|].
+  destruct (Hrest ltac:(intro; reflexivity)) as (H16 & _).
+  specialize (H16 4 As raw_stream ltac:(simpl; lia)). discriminate H16.
+Qed.
+
+(** ** It is refused memory and goes on as if it had it *)
+Definition swallows_refusal : list event :=
+  [({| given := [115; 196; 6; 0]%Z; room := 1; how := No_flush;
+       granted := false |},
+    {| ret := Z_OK; used := 4; written := [65%Z]; asked := true;
+       total_in := 4; total_out := 1; adler := 0%Z |})].
+
+(** It fails obligation 7. *)
+Theorem swallows_refusal_fails : ~ meets Raw swallows_refusal.
+Proof.
+  intro H. first_call H. obl Hn.
+  specialize (O7r eq_refl eq_refl). discriminate O7r.
+Qed.
+
+(** ** Why obligation 15 is there
+
+    The run of [reads_check_early], and one call more with nothing left to
+    give.  The loop of [uncompr.c] would answer "bad data", of a source
+    that is a whole stream. *)
+Theorem check_early_misleads :
+  let source := [120; 156; 75; 76; 4; 0; 1; 37; 0; 195]%Z in
+  let run := reads_check_early ++
+             [(call_of [] 0,
+               {| ret := Z_BUF_ERROR; used := 0; written := []; asked := false;
+                  total_in := 10; total_out := 1; adler := 6422626%Z |})] in
+  result_of source run Z_BUF_ERROR = Uncompress.Z_DATA_ERROR /\
+  Uncompress.begins_with source 10 [97; 97]%Z.
+Proof.
+  split; [reflexivity|]. split; [simpl; lia | exact aa_stream].
+Qed.
+
+(** * The runs the review found
+
+    Source: the collaborator's review of the first text, 2026-12-25.  Each
+    of these met the first text.  The review proved it. *)
+
+(** ** It hides a request for a dictionary
+
+    A header that names a dictionary, answered with "bad data".  No stream
+    begins with such a header, so obligation 5 does not object. *)
+Definition masks_dictionary : list event :=
+  [(call_of [120; 187; 1; 2; 3; 4; 0]%Z 64,
+    {| ret := Z_DATA_ERROR; used := 6; written := []; asked := false;
+       total_in := 6; total_out := 0; adler := 1%Z |})].
+
+(** It fails obligation 18. *)
+Theorem masks_dictionary_fails : ~ meets Zlib_wrapped masks_dictionary.
+Proof.
+  intro H. first_call H. open_always Ha.
+  destruct Ha as (H18 & _); [intros e' []|].
+  destruct (H18 eq_refl 16909060%Z names_dictionary_16909060) as (Hret & _).
+  discriminate Hret.
+Qed.
+
+(** ** It writes other bytes where the check is wrong
+
+    The zlib stream of [aa] with the last byte of its check changed.  It
+    writes [bb] and answers "bad data".  No stream begins with these
+    bytes, so obligation 2 asks nothing of what is written. *)
+Definition wrong_bytes : list event :=
+  [(call_of [120; 156; 75; 76; 4; 0; 1; 37; 0; 196]%Z 64,
+    {| ret := Z_DATA_ERROR; used := 10; written := [98; 98]%Z; asked := false;
+       total_in := 10; total_out := 2; adler := adler32 [98; 98]%Z |})].
+
+(** It fails obligation 15. *)
+Theorem wrong_bytes_fails : ~ meets Zlib_wrapped wrong_bytes.
+Proof.
+  intro H. first_call H. obl Hn.
+  destruct (O15 eq_refl) as (H15 & _).
+  destruct (H15 [] [97; 97]%Z [1; 37; 0; 196]%Z) as (rest & Hrest).
+  - exists 120%Z, 156%Z, [75; 76; 4; 0]%Z.
+    split; [reflexivity | split; [exact header_default | exact aa_deflate]].
+  - vm_compute in Hrest. discriminate Hrest.
+Qed.
+
+(** And [uncompress2] may not give back [bb] of that source. *)
+Theorem wrong_bytes_not_uncompress2 :
+  ~ uncompress2_strong [120; 156; 75; 76; 4; 0; 1; 37; 0; 196]%Z 64 Granted
+      Uncompress.Z_DATA_ERROR [98; 98]%Z 2 10.
+Proof.
+  intro H. destruct (H ltac:(bytes)) as ((_ & _ & _ & _ & Hdata) & _).
+  destruct (Hdata 120%Z 156%Z [75; 76; 4; 0]%Z [1; 37; 0; 196]%Z [97; 97]%Z
+              eq_refl header_default aa_deflate) as ((rest & Hrest) & _).
+  vm_compute in Hrest. discriminate Hrest.
+Qed.
+
+(** ** It stops with input and room to spare *)
+
+(** With [Z_FINISH]: four bytes given, room for one, nothing done. *)
+Definition idle_finish : list event :=
+  [({| given := [115; 196; 6; 0]%Z; room := 1; how := Finish;
+       granted := true |},
+    {| ret := Z_BUF_ERROR; used := 0; written := []; asked := false;
+       total_in := 0; total_out := 0; adler := 0%Z |})].
+
+(** It fails obligation 17. *)
+Theorem idle_finish_fails : ~ meets Raw idle_finish.
+Proof.
+  intro H. first_call H. obl Hn.
+  destruct (O17 ltac:(right; reflexivity)) as [Hu | Hw];
+    [vm_compute in Hu; discriminate Hu | vm_compute in Hw; discriminate Hw].
+Qed.
+
+(** Nine bytes of the stream of [aa] given, room for 64: one byte used,
+    and [Z_OK]. *)
+Definition spare_both : list event :=
+  [(call_of [120; 156; 75; 76; 4; 0; 1; 37; 0]%Z 64,
+    {| ret := Z_OK; used := 1; written := []; asked := false;
+       total_in := 1; total_out := 0; adler := 1%Z |})].
+
+(** It fails obligation 17. *)
+Theorem spare_both_fails : ~ meets Zlib_wrapped spare_both.
+Proof.
+  intro H. first_call H. obl Hn.
+  destruct (O17 ltac:(left; reflexivity)) as [Hu | Hw];
+    [vm_compute in Hu; discriminate Hu | vm_compute in Hw; discriminate Hw].
+Qed.
+
+(** ** It makes up a request for the window
+
+    Two bytes that are no header.  It asks for the window, is refused, and
+    answers "no memory", where zlib answers "bad data" and asks for
+    nothing. *)
+Definition invented_window : list event :=
+  [({| given := [0; 0]%Z; room := 0; how := No_flush; granted := false |},
+    {| ret := Z_MEM_ERROR; used := 0; written := []; asked := true;
+       total_in := 0; total_out := 0; adler := 1%Z |})].
+
+(** It fails obligation 7: memory is asked for only by a call that has
+    written something. *)
+Theorem invented_window_fails : ~ meets Zlib_wrapped invented_window.
+Proof.
+  intro H. first_call H. obl Hn. now apply (O7w eq_refl).
+Qed.
+
+(** It fails obligation 19 as well, which is asked of a call whether or
+    not it was refused memory. *)
+Theorem invented_window_fails_19 : ~ meets Zlib_wrapped invented_window.
+Proof.
+  intro H. first_call H. open_always Ha.
+  destruct Ha as (_ & H19 & _); [intros e' []|].
+  destruct (H19 eq_refl 0%Z 0%Z [] eq_refl) as (Hret & _);
+    [not_a_header | discriminate Hret].
+Qed.
+
+(** And [uncompress2] may not answer "no memory" having written nothing. *)
+Theorem invented_window_not_uncompress2 :
+  ~ uncompress2_strong [0; 0]%Z 0 No_window Uncompress.Z_MEM_ERROR [] 0 0.
+Proof.
+  intro H. destruct (H ltac:(bytes)) as (_ & Hlt & _). lia.
+Qed.
+
+(** ** It reports lengths that are not those of the calls
+
+    The review's example: one byte written, and no byte of the source
+    reported used.  The relation tied to the calls, [uncompress2_calls],
+    reports the bytes the calls used.  With the bound on how much can be
+    written, a call of [uncompress2] that reports no byte used wrote
+    none.
+
+    This rests on [expands_within], which is not yet established. *)
+Theorem no_output_from_nothing (source : list Z) (room : nat) (l : life)
+    (result : Z) (dest : list Z) (dest_len : nat) :
+  state_granted l = true -> expands_within (calls l) ->
+  uncompress2_calls source room l result dest dest_len 0 -> dest_len = 0.
+Proof.
+  intros Hs He Hc. unfold uncompress2_calls in Hc. rewrite Hs in Hc.
+  destruct Hc as (h & e & Ht & _ & _ & _ & Hsl & Hdl & _).
+  specialize (He h e [] Ht). rewrite Ht in Hsl, Hdl. lia.
+Qed.

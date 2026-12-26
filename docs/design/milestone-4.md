@@ -7,7 +7,16 @@ the review's recommendations on its ten decisions: they are under
 [Decisions made](#decisions-made). This file is that revision. The owner
 has not read it, and it is not fixed until the owner says so.
 
-- [The review](../reviews/milestone-4-plan-review.md).
+**Brought into step with step 2 later the same day.** The obligations
+were written in Rocq, the collaborator reviewed that text and proved it
+let wrong decoders through, and the text was revised. The owner took the
+review's seven decisions as the owner's own. The sections on the
+obligations, the caller's loop, the second relation, steps 2 and 6, the
+exit criteria and the open points below say what stands after that.
+
+- [The review of the plan](../reviews/milestone-4-plan-review.md).
+- [The review of the first text of the obligations](../reviews/milestone-4-obligations-review.md).
+- [The obligations in Rocq, as a spike](../../spikes/streamobligations/README.md).
 - [The record, day by day](../history/milestone-4.md).
 
 ## The rule it is written under
@@ -227,14 +236,17 @@ each came out as it states.
 ## The obligations
 
 This section takes the place of the first draft's five rules. It is in
-plain words. The Rocq text is step 2. It is trusted text, and goes to
-the owner before anything is proven against it.
+plain words. The Rocq text is
+[spikes/streamobligations](../../spikes/streamobligations/README.md),
+revised once on review. It is a draft of trusted text, it is not
+accepted, and it goes to the owner before anything is proven against it
+in the tree.
 
 **The setting.** One stream, from `inflateInit2` to `inflateEnd`. It is
 a zlib stream or a raw one, with a window asked for. Each call of
-`inflate` is given input, room, a flush value, and an answer for each
-allocation it asks for. It returns a value, uses some of the input, and
-writes into some of the room.
+`inflate` is given input, room, a flush value, and an answer for the
+allocation it may ask for. It returns a value, uses some of the input,
+and writes into some of the room.
 
 **Two histories, kept apart from zlib's counters.** `I` is all the bytes
 used so far, in order. `O` is all the bytes written so far. The fields
@@ -242,16 +254,23 @@ used so far, in order. `O` is all the bytes written so far. The fields
 obligation 10 says when they agree with the histories.
 
 "A stream" below is one in zlib's reading, of the kind the stream was
-set up for. Obligations 2, 5, 12 and 13 are for the window of 32K.
+set up for. The text is for the window of 32K, and for no dictionary
+set.
+
+**The numbers are those of the Rocq text.** There is no 11, 12 or 14
+among the obligations: 11 is kept apart as a bound to be established, 12
+follows from 9 and 17, and 14 is the caller's loop, which is a theorem.
 
 ### What is never done
 
+0. **The codes.** The return value is `Z_OK`, `Z_STREAM_END`,
+   `Z_NEED_DICT`, `Z_DATA_ERROR`, `Z_MEM_ERROR` or `Z_BUF_ERROR`.
 1. **Bounds.** A call uses no more input than it was given, and what it
    uses is the beginning of what it was given. It writes no more than
-   the room.
+   the room, and what it writes is bytes.
 2. **Nothing wrong is written.** If a stream begins with `I`, then `O`
-   begins that stream's data. What this says of a stream that turns out
-   bad is [open](#open-for-the-owner).
+   begins that stream's data. Once no stream begins with `I` this says
+   nothing, and 15 speaks for a zlib stream.
 3. **The end.** `Z_STREAM_END` is returned only when `I` is exactly one
    whole stream and `O` is all of its data. For a zlib stream that
    includes the checksum.
@@ -259,67 +278,115 @@ set up for. Obligations 2, 5, 12 and 13 are for the window of 32K.
    after a stream are left to the caller.
 5. **An error is an error.** `Z_DATA_ERROR` is returned only when no
    stream begins with `I`.
-6. **A dictionary.** `Z_NEED_DICT` is returned only when `I` is a
-   header that names a dictionary, and `adler` then holds its
-   identifier.
-7. **Memory.** `Z_MEM_ERROR` is returned only at a call where an
-   allocation was asked for and refused. `inflate` asks for at most one
-   allocation in the life of a stream, for the window.
-8. **What is final stays final.** After the end, a data error or a
-   memory error, every later call returns the same and does nothing.
+6. **A dictionary.** `Z_NEED_DICT` is returned only when `I` is the six
+   bytes of a header that names a dictionary, and `adler` then holds
+   its identifier.
+7. **Memory.** `Z_MEM_ERROR` is returned at a call where an allocation
+   was asked for and refused, and only there or after. A refused call
+   returns it. `inflate` asks at most once in the life of a stream, for
+   the window, and only in a call that has written something.
+8. **What is final stays final.** After the end, a data error, a memory
+   error or "needs a dictionary", every later call returns the same,
+   uses nothing, writes nothing and asks for nothing.
 9. **Return values, by flush value.** With `Z_NO_FLUSH` and
    `Z_SYNC_FLUSH`, `Z_OK` means input was used or output written, and
    `Z_BUF_ERROR` means neither. With `Z_FINISH`, `Z_OK` is never
    returned, and `Z_BUF_ERROR` means only that the end was not reached.
-10. **The counters.** While there has been no memory error, the
-    pointers have moved by what each call used and wrote, and
-    `total_in` and `total_out` are the lengths of `I` and `O`. For a
-    zlib stream `adler` is the Adler-32 of `O`, but for obligation 6.
-    For a raw stream nothing is said of `adler`. At a memory error the
-    pointers have moved and the totals and `adler` have not.
-11. **No more than 1,032 bytes written for each byte used.** This is
-    what bounds the output of an input that is no stream. It held on
-    the fixed set, which has nothing near the limit. The number is
-    zlib's own for the format, and is to be established.
+10. **The counters.** `total_in` and `total_out` are the lengths of
+    what was used and written by the calls that did not return
+    `Z_MEM_ERROR`. For a zlib stream `adler` is the Adler-32 of that
+    output, but for obligation 6. For a raw stream nothing is said of
+    `adler`. At a memory error the pointers have moved and the totals
+    and `adler` have not.
+15. **For a zlib stream, the data and the check.** If `I` begins a
+    header and the Deflate data of a stream, `O` begins that data,
+    whatever stands where the check goes. If all the Deflate data is in
+    `I`, no byte of the check is used before all the data is written,
+    and no more than the four bytes of the check are used. So a wrong
+    check does not make what was written wrong, and a loop like that of
+    `uncompress` may take "no progress, and no input left" to mean the
+    stream is incomplete. It is not so of a raw stream.
+17. **Where a call stops.** A call that returns `Z_OK` or `Z_BUF_ERROR`
+    used all it was given or filled all the room.
 
 ### What is always done
 
-With the window of 32K, every allocation succeeding, and `Z_NO_FLUSH` or
-`Z_SYNC_FLUSH`:
+Before the end, an error or "needs a dictionary":
 
-12. **No refusal with something to work on.** Before the end or an
-    error, a call given input and room does not return `Z_BUF_ERROR`.
-13. **Draining.** If `I` is a whole stream and the call is given room,
-    it returns `Z_STREAM_END` or writes something. The first draft
-    lacked this. Without it a decoder could hold output back for ever.
+18. **A header that names a dictionary.** For a zlib stream, when the
+    six bytes of such a header are in hand, the call uses up to the
+    sixth and no more, writes nothing, asks for no memory, and returns
+    `Z_NEED_DICT` with the identifier. For every flush value and any
+    room.
+19. **Two bytes that are no header.** For a zlib stream, when they are
+    in hand, the call uses up to the second and no more, writes
+    nothing, asks for no memory, and returns `Z_DATA_ERROR`. For every
+    flush value and any room.
 
-And with `Z_FINISH`: a call given a whole stream and room for all of its
-data returns `Z_STREAM_END`.
+And by a call that was not refused memory:
+
+16. **The end is reached when it can be.** A call that has the rest of a
+    whole stream in hand, and room for the rest of its data, returns
+    `Z_STREAM_END`. For every flush value.
+13. **Draining.** With `Z_NO_FLUSH` or `Z_SYNC_FLUSH`: if all the data
+    was in what had been used before the call, some of it is not yet
+    written, and the call is given room, it writes something. Without
+    this a decoder could hold output back for ever.
+
+### How much can be written
+
+11. **No more than 1,032 bytes written for each byte used,** at every
+    call. This is what bounds the output of an input that is no stream.
+    The number is zlib's own for the format. **It is to be
+    established,** and is kept apart from the obligations so that
+    nothing else rests on it. The review's suggestion for the proof: a
+    match of at most 258 bytes costs at least two bits, a literal at
+    least one, a stored byte eight; and the count has to hold at every
+    call, with a copy pending, at a refusal, and on input that is bad
+    or cut short.
+
+### The life of a stream
+
+`inflateInit2` asks for memory once. Refused, it returns `Z_MEM_ERROR`,
+and there is nothing to call and nothing to end. Granted, `inflateEnd`
+returns `Z_OK` and gives back the state once, and the window once if a
+call was granted it and not otherwise. The state and the window are told
+apart. When memory is asked for is left to the function, and who owns
+which bytes to Layer 3.
 
 ### The caller's loop
 
-14. **A theorem to prove, about a loop that is written down.** The loop
-    keeps the input a call did not use and gives it again first. It
-    gives room for at least one byte at every call. When the input is
-    spent it goes on calling. It stops at `Z_STREAM_END`, at an error,
-    and at a `Z_BUF_ERROR` that comes with no input left.
+14. **A theorem, about a loop that is written down.** The loop keeps the
+    input a call did not use and gives it again first. It gives some
+    input while any is left, and room for at least one byte, at every
+    call. It uses `Z_NO_FLUSH` or `Z_SYNC_FLUSH`. It stops at any return
+    but `Z_OK`. A caller that waits for more input to arrive, or uses
+    `Z_FINISH`, needs another rule.
 
     - **For input that begins with a stream of `N` bytes with `M` bytes
-      of data:** the loop stops within `N + M + 1` calls, with
-      `Z_STREAM_END` and exactly the data.
-    - **For any other finite input:** the loop stops, within the bytes
-      used plus the bytes written plus one calls, and by obligation 11
-      that is bounded by the length of the input.
+      of data:** the loop makes at most `N + M + 1` calls, and when it
+      stops it is with `Z_STREAM_END` and exactly the data.
+    - **For any input:** the calls are at most the bytes used plus the
+      bytes written plus one. With obligation 11 that is bounded by the
+      length of the input.
 
-    The bound is the collaborator's. On the fixed set it held in every
-    one of 17,928 loops, and was met exactly in some.
+    The first two are proven from the obligations in the spike, with no
+    decoder in hand. The bound is the collaborator's. On the fixed set
+    it held in every one of 17,928 loops, and was met exactly in some.
+
+    **What is proven bounds runs that have happened.** That the loop, as
+    a program, can always take its next step, and so does reach a stop
+    within the bound, needs the function. It is part of step 6.
 
 ### The same end however it is cut
 
 With the window of 32K and every allocation succeeding, two loops of
-that kind over the same input come to the same data, the same extent of
-the stream, the same checksum and the same return value. What they
-asked of the allocator may differ.
+that kind over the same input, where that input begins with a stream,
+come to the same data, the same extent of the stream, the same checksum
+and the same return value. What they asked of the allocator may differ.
+This is proven from the obligations in the spike. **It says nothing of
+input that is bad or cut short,** where how the calls are cut can change
+what is written before the error. That is for the function to say.
 
 ### Rules that were wrong, and the runs that show it
 
@@ -345,6 +412,14 @@ pattern of `uncompr.c`, and step 6 proves that this meets the relation.
 What the trials add to its requirements: a distance too far back, with a
 destination exactly as large as the output before it, gives "buffer
 error" and not "data error" (trial 3).
+
+**As written in the spike, it is two texts.** One says what holds of the
+result and the two lengths, by what the allocator did. The other says
+what the two lengths are: the bytes the calls of `inflate` used and
+wrote. The review showed that the first alone lets the lengths be made
+up. Proven there from the obligations: whatever the second says of a
+stream whose life meets them meets the first, and whatever meets the
+first meets the relation of Milestone 2.
 
 ## The function
 
@@ -377,20 +452,28 @@ stops and is reported.
 does not, with the 32K window. That the place alone decides what
 follows is a hypothesis.
 
-**2. The obligations, as text to be agreed.** This is the next thing
-delivered.
+**2. The obligations, as text to be agreed.** Written, reviewed once and
+revised, on 2026-12-25. Not agreed.
 
-- The obligations above in Rocq, about 150 lines of trusted text, with
-  reading notes for the manual's text for `inflateInit`, `inflateInit2`,
-  `inflate` and `inflateEnd`.
-- The second relation for `uncompress`.
-- Decoders that are wrong on purpose, each of which must fail an
-  obligation: one that holds output back, one that reads past the end,
-  one that reports the end early.
-- The runs of the table above, as cases.
-- The owner reads it, and the collaborator checks it against the Rocq.
-
-Estimate: two to three days, then the owner's time.
+- **What is there:**
+  [spikes/streamobligations](../../spikes/streamobligations/README.md).
+  The obligations and the life of a stream, 134 lines that are not
+  comment; the second relation for `uncompress2`, in two files of 49
+  and 36; the caller's loop and the loop of `uncompr.c`, proven from
+  the obligations; eleven runs of zlib proven to meet them; fifteen
+  runs that are wrong on purpose proven to fail; and a trial of every
+  rule against zlib.
+- **What the first review found:** five kinds of wrong decoder that the
+  first text let through. Each is now a run that fails.
+- **What is left of the step:** the collaborator looks at the revised
+  text, it is revised again if need be, and the owner reads it. Then
+  the definitions that are agreed, and the lemmas a client can use, go
+  to `spec/api`.
+- **Not done:** reading notes for the manual's entries for
+  `inflateInit`, `inflateInit2`, `inflate` and `inflateEnd`. The source
+  of each obligation is said beside it, and that is a start.
+- **By the owner's decision the two-call proof of step 3 does not wait
+  for this.**
 
 **3. Can the state between two calls be tied to zlib's C state?** No
 proof has yet gone through a call that leaves mid-stream and a second
@@ -453,14 +536,19 @@ Estimate: four days.
 
 **6. The theorems.**
 
-- The function meets obligations 1 to 13.
-- The caller's loop, obligation 14, for a stream and for any other
-  finite input.
+- The function meets every obligation of the text as agreed: now 0 to
+  10, 13, and 15 to 19.
+- The lives of the function's streams meet the obligations on the life
+  of a stream: what is asked for, and which pieces are given back.
+- Obligation 11, the bound of 1,032, for every call of the function.
+- The caller's loop, as a program over the function: it can take its
+  next step after each `Z_OK`, and so reaches a stop within the bound,
+  for a stream and for any other finite input.
 - The same end however it is cut, with the 32K window and allocations
   succeeding; and with a smaller window, under a condition that enough
   history is kept.
 - `uncompress2`, as the function run in the pattern of `uncompr.c`,
-  meets the second relation.
+  with its lengths those of the calls, meets the second relation.
 
 Estimate: six to ten days. This is the largest step and the one whose
 size is known least.
@@ -476,20 +564,25 @@ trusted text against the Rocq. The retrospective.
 
 ## Exit criteria
 
-1. The obligations and the second relation for `uncompress` are written
-   in Rocq, the owner has read them, and each decoder that is wrong on
-   purpose fails one.
+1. The obligations, the life of a stream and the second relation for
+   `uncompress` are written in Rocq, the collaborator has found no
+   wrong decoder that meets them, the owner has read them, and each
+   decoder that is wrong on purpose fails one.
 2. The two-call proof of step 3 is done, or what stood in its way is
    recorded.
 3. The function is written, extracted, and agrees with zlib on every
    call of the fixed set, in every configuration of step 5.
 4. The test catches planted differences.
-5. The function is proven to meet obligations 1 to 13.
-6. **Streaming progress:** the caller's loop is proven to stop, with
-   its bound, for a stream and for any other finite input.
+5. The function is proven to meet every obligation of the agreed
+   text, 0 to 10, 13 and 15 to 19 as it now stands, and those on the
+   life of a stream.
+6. **Streaming progress:** the caller's loop, as a program over the
+   function, is proven to reach a stop, with its bound, for a stream
+   and for any other finite input. Obligation 11 is proven, or the
+   bound for other input is stated without it.
 7. The same end however it is cut is proven, for the 32K window.
 8. `uncompress2` in the pattern of `uncompr.c` is proven to meet the
-   second relation.
+   second relation, with the two lengths those of the calls.
 9. `inflateSetDictionary` has its obligations, its tests and its
    theorems.
 10. Every sentence of the manual's text for the functions covered has
@@ -530,19 +623,34 @@ answered: "Yes, adopt them".
 | 9 | The second relation for `uncompress` | Written early, proven later. The assistant had recommended writing it after the function, and changed its recommendation on the review |
 | 10 | Whether this is Milestone 4 | Approved, following revision. This file is the revision |
 
+**On the first text of the obligations.** Later on 2026-12-25 the
+assistant put seven questions to the owner with the first text. The
+collaborator's review answered each. The owner's word: "You can take
+their decisions as my own."
+
+| | Question | As decided |
+|---|---|---|
+| 1 | Output written before a stream turns out bad | For a zlib stream whose Deflate data is good and whose check is bad, what is written is that data, apart from the check, and all of it when the bad check is reported. For Deflate data that is itself bad, the earlier promises and the bounds. The function says the rest |
+| 2 | Obligations 15 and 16 | Both stay. 15 for zlib streams only. 16 for all three flush values |
+| 3 | The life of a stream | It stays in this text: what a caller can see of the memory, with the state and the window told apart. When memory is asked for is the function's, and ownership is Layer 3's |
+| 4 | The second relation | The two headers' results and the result of a refused `inflateInit2` are accepted. The lengths and the allocator's part have to be tied to the calls before the owner's decision of 2026-12-25 counts as met |
+| 5 | The bound of 1,032 | Kept, as a separate thing to prove and a named hypothesis of the bound for any input. The other obligations do not rest on it |
+| 6 | The loop's stopping rule | It stops at any return but `Z_OK`, for the loop as written above |
+| 7 | Where the files go | A spike, `spikes/streamobligations`, now. `spec/api` after review. Generators, trials and wrong runs kept so that each can be run alone |
+
+The review also recommended going on to the two-call proof of step 3
+without waiting for the text to be agreed, and the owner took that as
+well.
+
 ## Open, for the owner
 
-1. **What is promised of output already written when a stream turns out
-   bad.** Obligation 2 says nothing once no stream begins with `I`: for
-   example when the checksum at the end is wrong, after all the data
-   has been written. The review asked that this be decided. The
-   assistant recommends two things. First, state obligation 2 of the
-   Deflate data inside the stream, so that a wrong checksum or a bad
-   byte after the data does not empty it: what was written is still
-   the beginning of that data. Second, for Deflate data that is itself
-   bad, promise in the obligations only the bounds, and let the
-   function say exactly what was written, so that it depends on the
-   input alone.
+1. **What `uncompress2` is to promise for a wrong check when the room is
+   too small.** The decision of 2026-12-25 on output before bad data
+   settles what is written. It does not settle the result. zlib answers
+   "bad data" if there is room for the data or no input is left, and
+   "buffer error" otherwise; the trial of the spike records that. The
+   text leaves it to the function. The assistant recommends leaving it
+   so.
 2. **Whether this revision is fixed** as the design of the milestone.
-3. **The reading of the obligations in Rocq,** when step 2 has written
-   them.
+3. **The reading of the obligations in Rocq,** after the collaborator
+   has looked at the revised text.
