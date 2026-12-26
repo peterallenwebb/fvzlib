@@ -15,7 +15,7 @@ for an input of at most EVERY bytes and at 16 places otherwise; and three
 ways drawn at random, the same every time.  It requires:
 
 - The decoder with zlib's timing, of Timing.v, prints what zlib prints,
-  on every way of cutting.
+  on every way of cutting.  So does the fast decoder, of Fast.v.
 - The decoder of Items.v differs from zlib only on input that zlib
   refuses with one of the two messages named in TIMING.  Those are the
   two differences that Timing.v describes.
@@ -34,9 +34,17 @@ and three sizes drawn at random.  It requires:
   differs from zlib.  So the trial has inputs that tell each of the
   three apart, and each is needed.
 
-With --share N only one input in N is used, in both parts: the first,
-and every Nth after it.  The Makefile's `trial` does that, to keep the
-full check short, and its `trial-all` uses every input.
+Part three: every input that is not empty, the longest among them,
+each given whole in one call with room for all the output.  It requires:
+
+- The fast decoder, of Fast.v, prints what zlib prints.
+- The fast decoder takes at most LIMIT seconds for all of them.  That is
+  the limit the design of Milestone 4 sets for the function of step 4.
+
+With --share N only one input in N is used in parts one and two: the
+first, and every Nth after it.  The Makefile's `trial` does that, to
+keep the full check short, and its `trial-all` uses every input.  Part
+three always uses every input.
 
 Usage: trial.py --inputs FILE --zlib PROGRAM --model PROGRAM --out DIR
                 [--share N]
@@ -48,12 +56,14 @@ import random
 import re
 import subprocess
 import sys
+import time
 
 EVERY = 40
 MOST = 6000     # bytes: longer inputs are left out, and counted
 PLANTED = 300   # ways of cutting given to the planted difference
 LARGEST = 20000 # bytes of data: inputs with more are left out of part two
 SHORT = 400     # bytes of data: up to here a call may be given a byte or two
+LIMIT = 60      # seconds: the design's limit for the fixed inputs whole
 TIMING = ("invalid bit length repeat",
           "invalid code -- missing end-of-block")
 # The decoder of Room.v with one switch off, and what it then does.
@@ -176,6 +186,7 @@ def main():
 
     plain = started(args.model, "plain", text)
     timed = started(args.model, "timed", text)
+    fast = started(args.model, "fast", text)
     planted = started(args.model, "planted",
                       "\n".join(lines[:PLANTED]) + "\n")
     zlib = subprocess.run([str(args.zlib)], input=text, text=True,
@@ -186,6 +197,7 @@ def main():
     answers = {"zlib": zlib.stdout.splitlines(),
                "plain": finished(plain, "the decoder of Items.v"),
                "timed": finished(timed, "the decoder of Timing.v"),
+               "fast": finished(fast, "the decoder of Fast.v"),
                "planted": finished(planted, "the planted decoder")}
     for name, got in answers.items():
         (args.out / f"{name}.txt").write_text("\n".join(got) + "\n")
@@ -225,6 +237,13 @@ def main():
         print("trial: DIFFERS\n  zlib   ", z[:200], "\n  decoder", t[:200])
     print(f"trial: with zlib's timing, {len(differ)} ways of cutting on "
           f"which the decoder and zlib differ")
+    failed |= bool(differ)
+    differ = [(z, t) for z, t in zip(answers["zlib"], answers["fast"])
+              if z != t]
+    for z, t in differ[:10]:
+        print("trial: DIFFERS\n  zlib   ", z[:200], "\n  fast   ", t[:200])
+    print(f"trial: the fast decoder: {len(differ)} ways of cutting on "
+          f"which it and zlib differ")
     failed |= bool(differ)
 
     by_message = collections.Counter()
@@ -311,6 +330,43 @@ def main():
         if told == 0:
             print(f"trial: ERROR no input tells such a decoder from zlib")
             failed = True
+
+    # Part three: every input whole, the fast decoder, and its time.
+    whole, longest = [], 0
+    for line in args.inputs.read_text().splitlines():
+        name, digits = line.split()
+        if digits != "-":
+            whole.append(f"{name}#0 {digits} {len(digits) // 2}")
+            longest = max(longest, len(digits) // 2)
+    wtext = "\n".join(whole) + "\n"
+    (args.out / "whole-cases.txt").write_text(wtext)
+    began = time.monotonic()
+    got = finished(started(args.model, "fast", wtext), "the fast decoder")
+    took = time.monotonic() - began
+    zlib = subprocess.run([str(args.zlib)], input=wtext, text=True,
+                          capture_output=True)
+    if zlib.returncode != 0:
+        print("trial: ERROR zlib's program failed:", zlib.stderr[-2000:])
+        return 1
+    want = zlib.stdout.splitlines()
+    (args.out / "whole-zlib.txt").write_text("\n".join(want) + "\n")
+    (args.out / "whole-fast.txt").write_text("\n".join(got) + "\n")
+    if len(got) != len(whole) or len(want) != len(whole):
+        print(f"trial: ERROR whole: {len(got)} and {len(want)} lines for "
+              f"{len(whole)} inputs")
+        return 1
+    differ = [(z, t) for z, t in zip(want, got) if z != t]
+    for z, t in differ[:10]:
+        print("trial: DIFFERS\n  zlib   ", z[:200], "\n  fast   ", t[:200])
+    print(f"trial: whole: all {len(whole)} inputs that are not empty, the "
+          f"longest of {longest} bytes; {len(differ)} on which the fast "
+          f"decoder and zlib differ")
+    failed |= bool(differ)
+    print(f"trial: whole: the fast decoder took {took:.1f} seconds for all "
+          f"of them; the limit is {LIMIT}")
+    if took > LIMIT:
+        print("trial: ERROR the fast decoder is over the limit")
+        failed = True
 
     if failed:
         print("trial: ERROR see above")

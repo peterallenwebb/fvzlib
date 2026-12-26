@@ -53,6 +53,11 @@ that zlib does and the readers by themselves do not.**
    written of a stream, at any call, is the start of that stream's
    data. That it does bring a stream to its end, and what each call
    uses and answers, are on test only.
+7. **Written out as a program, the decoder is too slow for the design's
+   limit, and a variant of it is not.** The design allows the function
+   of step 4 a minute on the fixed inputs. The decoder takes six
+   minutes and forty-four seconds. A variant proven to compute the same
+   takes six seconds.
 
 ## What was built
 
@@ -64,9 +69,10 @@ that zlib does and the readers by themselves do not.**
 | `Examples.v` | The decoder run on two streams and on input that is no stream, and a caller that forgets the bits held | Computed by Rocq's kernel |
 | `Room.v` | The same with room for the output, as a function | A definition and two computed examples |
 | `RoomEnd.v` | What that function writes is right: at the end of a stream, and before it | Proven. No axiom |
-| `wrong.py` | Eight wrong versions of `Resume.v`, `Items.v` and `Room.v` | All fail, each in the proof named |
+| `Fast.v` | A variant of the decoder that is fast enough to run, and that it computes what the decoder of `Timing.v` computes | Proven. No axiom |
+| `wrong.py` | Eleven wrong versions of `Resume.v`, `Items.v`, `Room.v` and `Fast.v` | All fail, each in the proof named |
 | `Extract.v`, `driver.ml`, `pieces.c`, `trial.py` | The trial against pristine zlib | Passes, on every input and on the one in four that each build runs |
-| `AxiomAudit.v` | What 51 results rest on | No axiom |
+| `AxiomAudit.v` | What 57 results rest on | No axiom |
 
 ## Stopping and going on, for any decoder
 
@@ -195,12 +201,12 @@ and zlib differ in a call. Both are on input that is no stream.
 
 ## Wrong versions
 
-**Eight, each one change to a file that is kept. All fail,** in every
+**Eleven, each one change to a file that is kept. All fail,** in every
 build. `wrong.py` makes each in a directory of its own and requires it
 to fail inside the proof named, with the error named. A version that
-failed elsewhere would be reported. For the last two the change is to
-`Room.v`, which still compiles, and the proof that stops is in
-`RoomEnd.v`.
+failed elsewhere would be reported. For the two of the function with
+room the change is to `Room.v`, which still compiles, and the proof
+that stops is in `RoomEnd.v`.
 
 | Version | The change | The proof it stops |
 |---|---|---|
@@ -212,6 +218,9 @@ failed elsewhere would be reported. For the last two the change is to
 | `ends-early` | A call that stops for want of bits is taken to have ended | `go_run` |
 | `room-says-done` | The function with room says the stream has ended when it stops because its room is used up | `go_room_reads` |
 | `room-forgets-far` | The function with room passes over a copy from too far back and forgets that it did | `go_room_reads` |
+| `fast-back` | The fast decoder takes the byte a distance back from one place too far | `back_rev` |
+| `fast-short` | The fast decoder's reader of a number says "short" when exactly the bits it needs are left | `read_number_f_same` |
+| `fast-count` | The fast decoder adds a byte of a stored block to the data and does not count it | `item_f_same` |
 
 ## The trial against zlib
 
@@ -231,10 +240,11 @@ far; at the end, the data. The trial compares the lines.
 - **The inputs** are the raw Deflate inputs of the differential test:
   streams, and input that is no stream. 1,854 are used. Four are left
   out as longer than 6,000 bytes, and one is empty.
-- **Each build runs the trial on one input in four,** to keep the full
-  check short. `make trial-all` runs it on every input. **The numbers
-  below are of every input, run on 2026-12-26.** It was not run alone:
-  the full check was building beside it, and it took fifteen minutes.
+- **Each build runs parts one and two on one input in four,** to keep
+  the full check short. `make trial-all` runs them on every input.
+  **The numbers below are of every input, run on 2026-12-26.** It was
+  not run alone: the full check was building beside it, and it took
+  fifteen minutes. Part three is run on every input in every build.
 
 ### Part one: input in pieces, room for everything
 
@@ -249,6 +259,7 @@ or at sixteen, and three ways drawn at random.
 | zlib's last call wants more | 27,040 |
 | zlib's last call refuses | 5,424 |
 | The decoder of `Timing.v` differs from zlib | **0** |
+| The fast decoder of `Fast.v` differs from zlib | **0** |
 | The decoder of `Items.v` differs, where zlib says "invalid bit length repeat" | 5 |
 | The decoder of `Items.v` differs, where zlib says "invalid code -- missing end-of-block" | 277 |
 | The decoder of `Items.v` differs anywhere else | **0** |
@@ -352,6 +363,19 @@ far back never says the stream has ended, nor does any call after it
 Those are what step 6 of the design asks of the function of step 4, and
 here they are on test only.
 
+### Part three: every input whole, and the time it takes
+
+The fast decoder of `Fast.v` is given every input that is not empty,
+whole, in one call: all 1,858, the four longest among them. The trial
+requires that it prints what zlib prints, and that it takes no more
+than a minute for all of them.
+
+| | |
+|---|---|
+| Inputs | 1,858, the longest of 33,044 bytes |
+| The fast decoder differs from zlib | **0** |
+| Time, with the full check building beside it | 5.6 seconds |
+
 ### Checks on the trial itself
 
 - **A planted difference is caught,** in each part: a decoder that
@@ -360,6 +384,75 @@ here they are on test only.
   `73 c4 06 00` given whole with room for one byte. The first call uses
   all four bytes and writes one. The second is given nothing, writes
   twenty and ends the stream.
+
+## A decoder fast enough to run
+
+`Fast.v`. The design of Milestone 4 stops the work of step 4 if the
+function, written out as a program, cannot be run on the fixed inputs
+within a minute.
+
+**The decoder of `Timing.v` does not meet that.** Given each of the
+1,858 inputs whole, it takes six minutes and forty-four seconds. Nearly
+all of that is four inputs of about 33,000 bytes, a minute and more
+each. Without them it takes seven seconds.
+
+**Why, in two parts.** Each makes the time grow as the square of the
+length.
+
+1. **The Milestone 2 reader of a number measures all the bits that are
+   left, each time it reads.** `read_number` asks whether the bits left
+   are fewer than it needs by counting them all. So does everything
+   built on it: a byte of a stored block, the bits after a length or a
+   distance code, the head of a dynamic block.
+2. **The data is a list with the newest byte at its end.** Adding a
+   byte goes through all the data, and so does finding the byte a
+   distance back.
+
+**The assistant first took the second to be the whole of it, and it is
+the smaller part.** With only the data changed the time fell from 404
+seconds to 265. With the reader changed as well it fell to 5.
+
+**What `Fast.v` changes.**
+
+- `read_number_f` takes the bits it needs from the front and counts
+  those.
+- The data is kept newest first, with the count of it beside. A byte is
+  added in one step, and the byte a distance back is that many places
+  in.
+- Nothing else. The places, the items and the two timings are those of
+  `Timing.v`.
+
+**What is proven:** `call_f_same`. A call of the fast decoder, from a
+state of the decoder of `Timing.v` kept the fast way, gives exactly
+what a call of that decoder gives, kept the fast way: the same stop,
+the same place, the same data, the same count, the same bits left. So
+it holds of any number of calls, each from the state the one before
+left. What is proven and tried of the decoder of `Timing.v` holds of
+the fast one.
+
+**What is measured.** All with the full check building beside it, on
+this machine, once each:
+
+| The decoder | Time for the 1,858 inputs whole |
+|---|---|
+| Of `Timing.v` | 404 seconds |
+| With the data newest first, and the Milestone 2 reader of a number | 265 seconds |
+| Of `Fast.v` | 5 to 6 seconds |
+
+The second is not kept as a file. It was a step on the way.
+
+**What is still slow in it, and does not show on these inputs.**
+
+- The head of a dynamic block is read by the readers of Milestone 2,
+  which measure all the bits left for each number in it.
+- At a stored block's length, the place of the next whole byte is found
+  by counting all the bits left: once for each stored block.
+- A copy takes, for each byte, as many steps as its distance.
+- The bits are a list of bits, eight to a byte, and the numbers are
+  Rocq's, written out with nothing mapped to the machine's.
+
+**There is no fast function with room.** `Room.v` is built on the
+decoder of `Timing.v` and keeps its data oldest first.
 
 ## Limits
 
@@ -384,9 +477,11 @@ here they are on test only.
   except that `total_out` is checked against the bytes written.
 - **A call given no room at all is not tried.** Every call has room for
   a byte at least.
-- **Inputs longer than 6,000 bytes are left out of the trial,** four of
-  them: the decoder written out as OCaml is slow on them. Given whole
-  and once, they were run, and the decoder agrees with zlib on them.
+- **Inputs longer than 6,000 bytes are left out of parts one and two of
+  the trial,** four of them: the decoders written out as OCaml are slow
+  on them. Part three gives them whole to the fast decoder. Given whole
+  and once, they were also run through the decoder of `Timing.v`, which
+  agrees with zlib on them.
 - **The decoder written out as OCaml is trusted for the trial only.**
   Extraction, the OCaml compiler and `driver.ml` have no proof behind
   them. Nothing ties what the program prints to the Rocq definitions
@@ -401,17 +496,14 @@ here they are on test only.
 - **Each build tries one input in four.** On that share: 118,970 calls
   in part one and 264,417 in part two, no difference from zlib, and
   each switch told apart.
-- **It adds to the full check:** four and a half minutes when it was
+- **It adds to the full check:** five and a half minutes when it was
   measured, with the full check building beside it. Nearly all of that
   is the trial.
-- **The design's limit for step 4 is not met by this decoder as it is
-  written.** The design stops the work if the function, written out,
-  cannot be run on the fixed set within a minute. Given the inputs
-  whole, this decoder takes seven seconds on the 1,854 of at most 6,000
-  bytes, and six minutes and forty-four seconds with the four longest,
-  the longest of 33,044 bytes. It agrees with zlib on all of them. The
-  time goes on the data, which is kept as a list and added to at its
-  end. The function of step 4 has to keep its data another way.
+- **The design's limit for step 4 is met by the fast decoder only, and
+  only for input given whole with room for everything.** The function
+  with room is not fast, and its trial leaves out inputs with more than
+  20,000 bytes of data. The times are of one machine, measured once,
+  with other work beside.
 
 ## What was said beforehand
 
@@ -431,6 +523,9 @@ here they are on test only.
   run.** The four rules were written from reading `inflate.c`, not
   found one by one. So the assistant then made three of them switches,
   to see that the trial could have told.
+- **The assistant said the decoder was slow because of how it keeps its
+  data.** That was said before it was measured, and it is the smaller
+  part: the larger is the Milestone 2 reader of a number.
 - **The assistant expected a proof about room to be long.** The two
   here are short, since a call only reads items and moves data from
   "pending" to "written". The harder statements are not tried.
@@ -449,6 +544,11 @@ here they are on test only.
   the design had.
 - **What the model can leave out, on this evidence:** zlib's bit
   buffer. The bytes a call uses follow from the bits read.
+- **The function of step 4 cannot be built on the Milestone 2 readers
+  as they are and meet the design's minute.** It can be built on
+  readers that look only at the bits they need, with the data kept
+  newest first, and proven to compute the same. Then the minute is met
+  with room to spare.
 - **What is not met:** the rest of the proof about room; the zlib
   wrapper and its check; smaller windows; the flush values; allocation;
   and a state
@@ -486,11 +586,12 @@ Questions for the owner:
 | `Examples.v` | Computed examples, and the caller that forgets |
 | `Room.v` | The function with room, and its three switches |
 | `RoomEnd.v` | The two things proven of the function with room |
+| `Fast.v` | The fast decoder, and that it computes the same |
 | `Extract.v` | Writes the decoders out as OCaml. Compiled in the build directory |
 | `driver.ml` | Runs the decoders call by call |
 | `pieces.c` | Runs pristine zlib call by call |
 | `trial.py` | Makes the cases, runs both, compares |
-| `wrong.py` | The eight wrong versions |
+| `wrong.py` | The eleven wrong versions |
 | `AxiomAudit.v` | Prints what the results rest on |
 | `Makefile` | Compiles the proofs; checks the wrong versions and the axioms; runs the trial |
 

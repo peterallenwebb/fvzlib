@@ -371,3 +371,36 @@ while the proof of step 3 compiled and while the full check ran.
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.** The differences from zlib are in which call refuses input
   that is no stream. None is about memory.
+
+**The decoder made fast enough to run.** Added to
+[spikes/shortread](../../spikes/shortread/README.md) the same night,
+as `Fast.v`.
+
+- **Why.** The design stops the work of step 4 if its function, written
+  out, cannot be run on the fixed inputs within a minute. The decoder
+  of the spike took six minutes and forty-four seconds. By the owner's
+  rule of 2026-12-19 that was the next thing to settle.
+- **What was found.** Two things make it slow, each by the square of
+  the length.
+  - The Milestone 2 reader of a number, `read_number`, counts all the
+    bits that are left each time it reads.
+  - The data is a list with its newest byte last.
+- **The assistant had said it was the data.** That was written into the
+  spike's README before it was measured. With the data changed alone
+  the time fell from 404 seconds to 265. With the reader changed as
+  well it fell to 5.
+- **What is proven.** A call of the fast decoder gives exactly what a
+  call of the decoder of `Timing.v` gives, state for state, kept the
+  fast way. No axiom.
+- **What is on test.** The fast decoder gives zlib's answer on every
+  way of cutting of part one of the trial, and on all 1,858 inputs
+  given whole, the four longest among them, in six seconds. Each build
+  now runs that and fails if it takes more than a minute.
+- **Three more wrong versions fail,** eleven in all, and 57 results are
+  audited.
+- **Limits.** There is no fast function with room. The head of a
+  dynamic block is still read by the Milestone 2 readers. The times are
+  of one machine, once, with the full check building beside.
+- **No file of the specification changed.** `read_number` is as it was.
+  Whether the Milestone 2 decoder itself should read a number another
+  way is the owner's to say, and is not proposed here.

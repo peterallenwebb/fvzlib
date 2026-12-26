@@ -2,7 +2,7 @@
     compiles this file and requires each printed axiom to be in
     [audit/allowed-axioms.txt]. *)
 
-Require Resume Items Timing Examples Room RoomEnd.
+Require Resume Items Timing Examples Room RoomEnd Fast.
 
 Print Assumptions Resume.run_one.
 Print Assumptions Resume.run_exists.
@@ -55,3 +55,9 @@ Print Assumptions RoomEnd.far_keeps.
 Print Assumptions RoomEnd.room_written_is_right.
 Print Assumptions RoomEnd.rfc_room_written_is_right.
 Print Assumptions RoomEnd.zlib_room_written_is_right.
+Print Assumptions Fast.read_number_f_same.
+Print Assumptions Fast.read_table_f_same.
+Print Assumptions Fast.copy_r_rev.
+Print Assumptions Fast.item_f_same.
+Print Assumptions Fast.go_f_same.
+Print Assumptions Fast.call_f_same.

@@ -6,6 +6,7 @@
      timed         that of Timing.v
      planted       the second, with a difference planted on purpose,
                    which the trial has to catch
+     fast          that of Fast.v
      room          that of Room.v, which is given room for the output
      room-planted  the fourth, with a difference planted on purpose
      room-stops, room-takes, room-refuses
@@ -97,7 +98,7 @@ let rec take n l =
 
 let fail_usage () =
   prerr_endline
-    "usage: model plain|timed|planted|room|room-planted|room-stops|\
+    "usage: model plain|timed|planted|fast|room|room-planted|room-stops|\
      room-takes|room-refuses";
   exit 2
 
@@ -107,7 +108,7 @@ let variant =
 let call =
   match variant with
   | "plain" -> Pieces.zlib_call
-  | "timed" | "planted" -> Pieces.zlib_call_z
+  | "timed" | "planted" | "fast" -> Pieces.zlib_call_z
   | "room" | "room-planted" | "room-stops" | "room-takes" | "room-refuses" ->
       Pieces.zlib_call_z
   | _ -> fail_usage ()
@@ -177,11 +178,52 @@ let room_calls name out bytes sizes rooms =
   in
   piece Pieces.room_start Pieces.Nil bytes sizes 0 0 0
 
+(* The calls of the fast decoder.  It keeps its data newest first, and
+   the count of it beside. *)
+let rec turned acc = function
+  | Pieces.Nil -> acc
+  | Pieces.Cons (x, rest) -> turned (Pieces.Cons (x, acc)) rest
+
+let fast_calls name out bytes sizes =
+  let data_of = function
+    | Pieces.Pair (_, Pieces.Pair (newest_first, count)) ->
+        (newest_first, int_of_z count) in
+  let rec calls state held bytes sizes =
+    match sizes with
+    | [] -> fst (data_of state)
+    | n :: sizes ->
+        let (piece, bytes) = take n bytes in
+        (match Pieces.zlib_call_f state held (coq_list piece) with
+         | None -> fail name "the decoder ran out of rounds"
+         | Some (Pieces.Pair (Pieces.Pair (how, state'), rest)) ->
+             let (data, total) = data_of state' in
+             (match how with
+              | Pieces.Wants ->
+                  Buffer.add_string out (Printf.sprintf " ok:%d:%d" n total);
+                  calls state' rest bytes sizes
+              | Pieces.Done ->
+                  Buffer.add_string out
+                    (Printf.sprintf " end:%d:%d" (n - length rest / 8) total);
+                  data
+              | Pieces.Refused ->
+                  Buffer.add_string out (Printf.sprintf " bad:?:%d" total);
+                  data))
+  in
+  turned Pieces.Nil (calls Pieces.start_f Pieces.Nil bytes sizes)
+
 let () =
   try
     while true do
       let line = input_line stdin in
       match String.split_on_char ' ' line with
+      | [ name; hex; cuts ] when variant = "fast" ->
+          let bytes = ints_of_hex name hex in
+          let sizes = List.map int_of_string (String.split_on_char ',' cuts) in
+          let out = Buffer.create 256 in
+          Buffer.add_string out name;
+          let data = fast_calls name out bytes sizes in
+          Buffer.add_string out (" " ^ hex_of_bytes data);
+          print_endline (Buffer.contents out)
       | [ name; hex; cuts ] when not with_room ->
           let bytes = ints_of_hex name hex in
           let sizes = List.map int_of_string (String.split_on_char ',' cuts) in

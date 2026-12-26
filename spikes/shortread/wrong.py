@@ -81,6 +81,27 @@ VERSIONS = {
         "            | Some bits' => Some (RFull, (p, out1, [], true), bits', room1)\n",
         "            | Some bits' => Some (RFull, (p, out1, [], false), bits', room1)\n",
         "go_room_reads", "Unable to unify", "RoomEnd"),
+    # The fast decoder: the byte a distance back is taken one place too
+    # far back.
+    "fast-back": (
+        "Fast",
+        "  | S d => nth d rout 0%Z\n",
+        "  | S d => nth (S d) rout 0%Z\n",
+        "back_rev", "Cannot find witness"),
+    # The fast decoder: its reader of a number says "short" when exactly
+    # the bits it needs are left.
+    "fast-short": (
+        "Fast",
+        "  if length first <? width then Short\n",
+        "  if length first <=? width then Short\n",
+        "read_number_f_same", "Unable to unify"),
+    # The fast decoder: a byte of a stored block is added to the data and
+    # not counted.
+    "fast-count": (
+        "Fast",
+        "          Ok ((data_next last todo', (Z.of_nat b :: rout, (n + 1)%Z)), bits1)\n",
+        "          Ok ((data_next last todo', (Z.of_nat b :: rout, n)), bits1)\n",
+        "item_f_same", "Found no subterm matching"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

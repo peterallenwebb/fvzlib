@@ -555,7 +555,14 @@ decoder, which answer "ok", "bad" or "short".
     the bytes a call uses follow from the bits read.
   - **The limit of a minute is not met by that decoder as written:**
     over six minutes on the fixed inputs given whole, nearly all on the
-    four longest. It keeps its data as a list and adds to the end.
+    four longest. Two things make it slow. The Milestone 2 reader of a
+    number measures all the bits left each time it reads, and the data
+    is a list with its newest byte last.
+  - **It is met by a variant with both changed:** six seconds, with
+    zlib's answer on every input, and proven to compute exactly what
+    the other computes. So the function of step 4 is not to be built on
+    the Milestone 2 readers as they are, but on readers proven equal to
+    them that look only at the bits they need.
   - **Of the function with room two things are proven:** when it says
     a stream has ended, the data written is the stream's; and whatever
     it has written of a stream is the start of that stream's data.
