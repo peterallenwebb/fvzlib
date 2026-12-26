@@ -3,13 +3,17 @@
    inflate.c is read as zlib compiles it, and two functions are put
    after it.
 
-   feed2 gives inflate a first piece, in one buffer.  It then writes
-   over the start of that buffer, gives inflate a second piece in
-   another buffer, and returns what the second call answers. */
+   feed2 gives inflate a first piece, in one buffer, with the room for
+   output that the stream came with.  It then writes over the start of
+   that buffer, gives inflate a second piece in another buffer, with
+   other room for output, and returns what the second call answers.
+   So the second call has an input buffer and an output buffer of its
+   own. */
 #include "inflate.c"
 
 int feed2(z_streamp strm, unsigned char *a, unsigned na,
-          unsigned char *b, unsigned nb) {
+          unsigned char *b, unsigned nb,
+          unsigned char *out2, unsigned m2) {
     int ret;
     strm->next_in = a;
     strm->avail_in = na;
@@ -19,6 +23,8 @@ int feed2(z_streamp strm, unsigned char *a, unsigned na,
     a[0] = 0;
     strm->next_in = b;
     strm->avail_in = nb;
+    strm->next_out = out2;
+    strm->avail_out = m2;
     return inflate(strm, Z_NO_FLUSH);
 }
 

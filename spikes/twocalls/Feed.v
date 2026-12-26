@@ -2,7 +2,17 @@
 
     [feed2] of [client.c] calls [inflate] twice.  The first piece is in
     one buffer and the second in another, and between the calls the
-    function writes over the start of the first buffer.
+    function writes over the start of the first buffer.  The second
+    call is given other room for output than the first: the stream's
+    [next_out] and [avail_out] are set to a second buffer before it.
+    So the second call has an input buffer and an output buffer of its
+    own.  The first room for output is not given to the second call at
+    all: the caller keeps it.
+
+    In this slice of [inflate] nothing is written.  So what the proof
+    shows of the output is that the state between the calls does not
+    hold the first room.  It shows nothing of output carried from one
+    room to another.
 
     Its proof uses the one contract [inflate_piece_spec] for both calls.
     What the first call leaves is given to the second as it is.
@@ -31,12 +41,14 @@ Definition feed2_spec : ident * funspec :=
   WITH strm : val, shs : share, state : val, zalloc : val, zfree : val,
        a : val, sha : share, b : val, shb : share,
        outp : val, sho : share, m : Z,
+       outp2 : val, sho2 : share, m2 : Z,
        tin : Z, tout : Z, total : Z, wrap : Z,
        done : list Z, first : list Z, second : list Z
-  PRE [ tptr tstream, tptr tuchar, tuint, tptr tuchar, tuint ]
+  PRE [ tptr tstream, tptr tuchar, tuint, tptr tuchar, tuint,
+        tptr tuchar, tuint ]
     PROP (writable_share shs; writable_share sha; readable_share shb;
-          writable_share sho;
-          0 < m <= Int.max_unsigned;
+          writable_share sho; writable_share sho2;
+          0 < m <= Int.max_unsigned; 0 < m2 <= Int.max_unsigned;
           Forall is_byte done; Forall is_byte first; Forall is_byte second;
           0 < Zlength first; 0 < Zlength second;
           Zlength done + Zlength first + Zlength second <= 5;
@@ -44,7 +56,8 @@ Definition feed2_spec : ident * funspec :=
           (Zlength done + Zlength first + Zlength second = 5)%Z ->
           lengths_ok (done ++ first ++ second))
     PARAMS (strm; a; Vint (Int.repr (Zlength first));
-            b; Vint (Int.repr (Zlength second)))
+            b; Vint (Int.repr (Zlength second));
+            outp2; Vint (Int.repr m2))
     SEP (field_at_ shs tstream [StructField _next_in] strm;
          field_at_ shs tstream [StructField _avail_in] strm;
          field_at shs tstream [StructField _total_in] (Vlong (Int64.repr tin)) strm;
@@ -57,7 +70,8 @@ Definition feed2_spec : ident * funspec :=
            (map Vint (map Int.repr first)) a;
          data_at shb (tarray tuchar (Zlength second))
            (map Vint (map Int.repr second)) b;
-         data_at_ sho (tarray tuchar m) outp)
+         data_at_ sho (tarray tuchar m) outp;
+         data_at_ sho2 (tarray tuchar m2) outp2)
   POST [ tint ]
     PROP ()
     RETURN (Vint (Int.repr 0))
@@ -66,8 +80,8 @@ Definition feed2_spec : ident * funspec :=
          field_at shs tstream [StructField _avail_in] (Vint (Int.repr 0)) strm;
          field_at shs tstream [StructField _total_in]
            (Vlong (Int64.repr (tin + Zlength first + Zlength second))) strm;
-         field_at shs tstream [StructField _next_out] outp strm;
-         field_at shs tstream [StructField _avail_out] (Vint (Int.repr m)) strm;
+         field_at shs tstream [StructField _next_out] outp2 strm;
+         field_at shs tstream [StructField _avail_out] (Vint (Int.repr m2)) strm;
          field_at shs tstream [StructField _total_out] (Vlong (Int64.repr tout)) strm;
          field_at shs tstream [StructField _data_type]
            (Vint (Int.repr (bits_after (done ++ first ++ second)
@@ -78,7 +92,8 @@ Definition feed2_spec : ident * funspec :=
          data_at_ sha (tarray tuchar (Zlength first)) a;
          data_at shb (tarray tuchar (Zlength second))
            (map Vint (map Int.repr second)) b;
-         data_at_ sho (tarray tuchar m) outp).
+         data_at_ sho (tarray tuchar m) outp;
+         data_at_ sho2 (tarray tuchar m2) outp2).
 
 Definition Gfeed : funspecs := [inflate_piece_spec].
 
@@ -118,9 +133,13 @@ Proof.
   (* the first buffer is written over *)
   forward.
   forward. forward.
+  (* the second room for output *)
+  forward. forward.
   idtac "REACHED: the second call".
-  (* the second call: the bytes [second], after [done ++ first] *)
-  forward_call (strm, shs, state, zalloc, zfree, 0, b, shb, outp, sho, m,
+  (* the second call: the bytes [second], after [done ++ first], with
+     the second room for output *)
+  forward_call (strm, shs, state, zalloc, zfree, 0, b, shb,
+                outp2, sho2, m2,
                 tin + Zlength first, tout, total, wrap,
                 done ++ first, second);
     [ solve [ repeat split; auto; try rep_lia ] .. | ].

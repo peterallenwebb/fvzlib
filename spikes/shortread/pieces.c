@@ -8,15 +8,21 @@
    gone round again when it runs out.  Without it there is room for all
    the output.
 
-   With room, the calls are those of a caller's usual loop.  A piece is
-   given.  While a call fills its room, another call is made with what
-   is left of the piece and new room.  Then the next piece is given.
+   With room, the calls are those of a caller that calls again.  A
+   piece is given.  While a call fills its room, another call is made
+   with what is left of the piece, be it nothing, and new room.  Then
+   the next piece is given.  driver.ml makes the same calls.  The loop
+   of RoomPieces.v and the caller of spikes/streamobligations are other
+   callers: see the README.
 
    What a call is given is in blocks of memory of exactly its size: the
    input it has not used, copied afresh for each call, and with room the
-   output too.  They are freed when the call returns.  So zlib cannot
-   read a byte it was not given, read input again after its call, or
-   write past its room, without the address checker seeing it.
+   output too.  Where that size is nought the call is given the address
+   just past a block of one byte.  They are freed when the call returns.
+   The Makefile builds zlib itself, and this file, with the address and
+   undefined-behaviour checkers.  So zlib cannot read a byte it was not
+   given, read input again after its call, or write past its room,
+   without the address checker seeing it.
 
    Standard error: for each input that zlib refuses, the bytes of the
    last block of input it had used and zlib's message. */
@@ -70,11 +76,16 @@ int main(void) {
             if (at + left > n) die(name, "pieces longer than the input");
             do {
                 size_t space = rooms ? room[turn++ % nrooms] : ROOM - total;
-                unsigned char *piece = malloc(left ? left : 1);
-                unsigned char *put = rooms ? malloc(space ? space : 1)
-                                           : out + total;
+                unsigned char *piece_block = malloc(left ? left : 1);
+                unsigned char *put_block = rooms ? malloc(space ? space : 1)
+                                                 : NULL;
+                unsigned char *piece, *put;
                 size_t used, wrote;
-                if (!piece || !put) die(name, "no memory");
+                if (!piece_block || (rooms && !put_block))
+                    die(name, "no memory");
+                piece = left ? piece_block : piece_block + 1;
+                put = !rooms ? out + total
+                      : space ? put_block : put_block + 1;
                 if (space > ROOM - total) die(name, "no room");
                 memcpy(piece, in + at, left);
                 z.next_in = piece;
@@ -86,7 +97,7 @@ int main(void) {
                 wrote = space - z.avail_out;
                 if (rooms) {
                     memcpy(out + total, put, wrote);
-                    free(put);
+                    free(put_block);
                 }
                 total += wrote;
                 if (total != z.total_out) die(name, "total_out is wrong");
@@ -101,7 +112,7 @@ int main(void) {
                            : ret == Z_BUF_ERROR ? "buf" : "other",
                            (unsigned long)used, total);
                 }
-                free(piece);
+                free(piece_block);
                 z.next_in = NULL;
                 z.next_out = NULL;
                 at += used;

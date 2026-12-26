@@ -14,8 +14,9 @@
     The modules are required and not imported, so each result is printed
     under one fixed name. *)
 
-Require InflateStream InflateLoop CaseRuns CaseFacts Cases Uncompress2
-  Uncompress2Calls UncompressPattern WrongDecoders.
+Require InflateStream InflateLoop Headers CaseRuns CaseFacts Cases
+  Uncompress2 Uncompress2Calls UncompressPattern ShortRoom NoExpansion
+  StillAdmitted WrongDecoders.
 
 (** A caller's loop, over any calls that meet the obligations. *)
 Print Assumptions InflateLoop.buf_error_nothing_to_do.
@@ -28,15 +29,32 @@ Print Assumptions InflateLoop.loop_calls_work.
 Print Assumptions InflateLoop.loop_calls_any.
 Print Assumptions InflateLoop.end_check.
 
+(** A header that names a dictionary, given in pieces. *)
+Print Assumptions Headers.part_of_header_calls.
+Print Assumptions Headers.dictionary_in_pieces.
+
 (** The loop of [uncompr.c], over any calls that meet the obligations. *)
 Print Assumptions UncompressPattern.pattern_own.
 Print Assumptions UncompressPattern.pattern_calls.
 Print Assumptions UncompressPattern.run_set_up.
 Print Assumptions UncompressPattern.run_refused.
 Print Assumptions UncompressPattern.run_refused_wrote.
+Print Assumptions UncompressPattern.run_wrong_check.
 Print Assumptions UncompressPattern.run_with_memory.
 Print Assumptions UncompressPattern.calls_strong.
 Print Assumptions UncompressPattern.strong_is_stronger.
+
+(** The collaborator's, from the review of 2026-12-26: what
+    [uncompress2] answers with less room than the data; and that
+    nothing is written from nothing, without the bound. *)
+Print Assumptions ShortRoom.too_little_room.
+Print Assumptions NoExpansion.empty_input_history.
+Print Assumptions NoExpansion.no_output_from_nothing_for_lives.
+
+(** A run that the text still lets by, and zlib does not make: a check
+    that is cut short, with room for exactly the data.  It is a result
+    about the text, kept so that the gap is not lost. *)
+Print Assumptions StillAdmitted.cut_check_accepted.
 
 (** Runs of zlib meet the obligations, and the lives of their streams. *)
 Print Assumptions Cases.pending_copy_meets.
@@ -49,7 +67,13 @@ Print Assumptions Cases.aa_no_memory_meets.
 Print Assumptions Cases.aa_finish_nine_meets.
 Print Assumptions Cases.dictionary_meets.
 Print Assumptions Cases.bad_check_meets.
+Print Assumptions Cases.bad_check_exact_meets.
+Print Assumptions Cases.bad_check_exact_finish_meets.
+Print Assumptions Cases.bad_check_split_meets.
 Print Assumptions Cases.no_header_meets.
+Print Assumptions Cases.dictionary_split_meets.
+Print Assumptions Cases.dictionary_split_finish_meets.
+Print Assumptions Cases.aa_header_split_meets.
 Print Assumptions Cases.pending_copy_lives.
 Print Assumptions Cases.raw_sync_lives.
 Print Assumptions Cases.finish_no_room_lives.
@@ -60,7 +84,13 @@ Print Assumptions Cases.aa_no_memory_lives.
 Print Assumptions Cases.aa_finish_nine_lives.
 Print Assumptions Cases.dictionary_lives.
 Print Assumptions Cases.bad_check_lives.
+Print Assumptions Cases.bad_check_exact_lives.
+Print Assumptions Cases.bad_check_exact_finish_lives.
+Print Assumptions Cases.bad_check_split_lives.
 Print Assumptions Cases.no_header_lives.
+Print Assumptions Cases.dictionary_split_lives.
+Print Assumptions Cases.dictionary_split_finish_lives.
+Print Assumptions Cases.aa_header_split_lives.
 Print Assumptions Cases.no_state_lives.
 
 (** Runs that are wrong on purpose do not. *)
@@ -85,3 +115,9 @@ Print Assumptions WrongDecoders.invented_window_fails.
 Print Assumptions WrongDecoders.invented_window_fails_19.
 Print Assumptions WrongDecoders.invented_window_not_uncompress2.
 Print Assumptions WrongDecoders.no_output_from_nothing.
+Print Assumptions WrongDecoders.refuses_part_of_header_is_safe.
+Print Assumptions WrongDecoders.refuses_part_of_header_fails.
+Print Assumptions WrongDecoders.stalled_fails.
+Print Assumptions WrongDecoders.stalled_not_uncompress2.
+Print Assumptions WrongDecoders.stops_at_check_fails.
+Print Assumptions WrongDecoders.stops_at_check_not_uncompress2.

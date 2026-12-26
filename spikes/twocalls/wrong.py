@@ -41,6 +41,14 @@ CALLERS = {
         "                tin, tout, total, wrap,",
         [], "Feed", "the second call",
         "No applicable tactic"),
+    # The second call is told that its room for output is the first
+    # call's, when the stream has been given the second.
+    "old-room": (
+        "Feed",
+        "                outp2, sho2, m2,",
+        "                outp, sho, m,",
+        [], "Feed", "the second call",
+        "No applicable tactic"),
     # The caller's contract ends with the two pieces in the other order.
     "swapped": (
         "Feed",

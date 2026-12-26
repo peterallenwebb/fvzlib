@@ -165,7 +165,7 @@ Lemma drains_or_ends (k : kind) (h : list event) (e : event) (data : list Z) :
   ret (snd e) = Z_STREAM_END \/ written (snd e) <> [].
 Proof.
   intros Hn Ha Hnf Hg Hflush Hw Hroom.
-  destruct (Ha Hnf) as (_ & _ & Hrest). destruct (Hrest Hg) as (H16 & H13).
+  destruct (Ha Hnf) as (_ & _ & _ & Hrest). destruct (Hrest Hg) as (H16 & _ & H13).
   destruct (list_eq_dec Z.eq_dec (all_written h) data) as [Heq | Hne].
   - left. apply (H16 0 data).
     + simpl. now rewrite app_nil_r.

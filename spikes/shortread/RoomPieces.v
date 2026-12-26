@@ -85,7 +85,14 @@ Proof.
     [reflexivity|].
   apply kept_bind; [apply read_numbers_kept|]. intros given bits4 _.
   cbv beta iota zeta.
-  destruct (fullb 7 (code_length_code given)) eqn:F; [|reflexivity].
+  destruct (fullb 7 (code_length_code given)) eqn:F.
+  2: { destruct (forallb (Nat.eqb 0) given); [|reflexivity].
+       destruct (length bits4 <? hlit + hdist + 258) eqn:L;
+         [exact Logic.I|].
+       apply Nat.ltb_ge in L.
+       assert (L' : (length (bits4 ++ more) <? hlit + hdist + 258) = false)
+         by (apply Nat.ltb_ge; rewrite length_app; lia).
+       rewrite L'. reflexivity. }
   apply kept_bind.
   - apply read_code_lengths_z_kept;
       [now apply full_fits, fullb_ok | lia | rewrite length_app; lia].

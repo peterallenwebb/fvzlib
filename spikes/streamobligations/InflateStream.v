@@ -249,6 +249,19 @@ Definition never_done (k : kind) (h : list event) (e : event) : Prop :=
   (ret a = Z_OK \/ ret a = Z_BUF_ERROR ->
      used a = length (given c) \/ length (written a) = room c).
 
+(** ** Part of a header
+
+    Bytes in hand that are part of the header of a zlib stream and not
+    yet all of it: fewer than two bytes; or the two bytes of a header
+    that names a dictionary, and fewer than six.  Until there are two
+    bytes nothing can be said of them, and a header that names a
+    dictionary is not whole before the four bytes of the identifier. *)
+Definition part_of_header (bytes : list Z) : Prop :=
+  length bytes < 2 \/
+  (length bytes < 6 /\
+   exists cmf flg rest, bytes = cmf :: flg :: rest /\
+     zlib_header cmf flg true).
+
 (** ** What is always done
 
     [always_done k h e]: the call [e], made after the calls [h], does not
@@ -281,6 +294,21 @@ Definition always_done (k : kind) (h : list event) (e : event) : Prop :=
    forall cmf flg rest, all_used h ++ given c = cmf :: flg :: rest ->
      (forall fdict, ~ zlib_header cmf flg fdict) ->
      ret a = Z_DATA_ERROR /\ length I = 2 /\ O = [] /\ asked a = false) /\
+  (** 20. Part of a header.  While what has been used and what is given
+      are only part of a header, the call uses all it is given, writes
+      nothing, asks for no memory, and returns [Z_OK] or [Z_BUF_ERROR]:
+      it does not refuse, and it does not end the stream.  Which of the
+      two it returns is then settled by obligation 9: [Z_BUF_ERROR] with
+      [Z_FINISH] or if it was given nothing, and [Z_OK] otherwise.  For
+      every flush value and any room.  Source: zlib's code as read.
+
+      Without this a decoder could refuse the first two bytes of a
+      header that names a dictionary, since no stream that this text
+      takes begins with them, and obligation 18 would never be reached.
+      The collaborator's review of 2026-12-26 found that. *)
+  (k = Zlib_wrapped -> part_of_header (all_used h ++ given c) ->
+     used a = length (given c) /\ O = [] /\ asked a = false /\
+     (ret a = Z_OK \/ ret a = Z_BUF_ERROR)) /\
   (** The rest is asked only of a call that was not refused memory. *)
   ((asked a = true -> granted c = true) ->
    (** 16. The end is reached when it can be.  A call that has the rest of
@@ -292,6 +320,28 @@ Definition always_done (k : kind) (h : list event) (e : event) : Prop :=
       whole k (all_used h ++ firstn n (given c)) data ->
       length data <= length (all_written h) + room c ->
       ret a = Z_STREAM_END) /\
+   (** 21. A wrong check is refused when it can be.  A call that has in
+       hand the rest of the Deflate data of a zlib stream, and of four
+       bytes after it that are not the check of the data, and room for
+       the rest of the data, returns [Z_DATA_ERROR].  By then all the
+       data is written, and what has been used ends with the fourth of
+       those bytes.  For every flush value.  Source: zlib's code as
+       read.  The manual's words at obligation 5 say what the error
+       means, and not that it is given when it can be.
+
+       Without this a decoder could write all the data, stop before a
+       wrong check, and answer that it could do nothing; and the loop of
+       [uncompress] would answer "buffer error" where there was room for
+       the data.  The collaborator's review of 2026-12-26 found that,
+       and the owner decided the same day that the text requires what
+       zlib does.  Of a check that is cut short this says nothing. *)
+   (k = Zlib_wrapped ->
+    forall n data after,
+      data_in (all_used h ++ firstn n (given c)) data after ->
+      length after = 4 -> msb_first after <> adler32 data ->
+      length data <= length (all_written h) + room c ->
+      ret a = Z_DATA_ERROR /\ O = data /\
+      I = all_used h ++ firstn n (given c)) /\
    match how c with
    | No_flush | Sync_flush =>
        (** 13. Draining.  If all the data is in what has been used, and

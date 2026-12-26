@@ -459,3 +459,173 @@ night, as `RoomProgress.v`, `RoomPieces.v` and `FastRoom.v`.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**The morning: the collaborator's review of the branch.** The assistant
+reported the night's work and asked: "Shall I merge the branch
+milestone-4-steps-2-3 into local main, without pushing?" The owner
+answered: "Review first". The owner then gave the collaborator's
+review, with the words: "Here are some review notes on the branch from
+our collaborator". It is
+[docs/reviews/milestone-4-branch-review.md](../reviews/milestone-4-branch-review.md),
+and what was done with each finding is in
+[the response](../reviews/milestone-4-branch-review-response.md).
+
+- **What the review recommends:** changes before the branch is merged,
+  then keeping all three spikes on `main` and going on with step 4. It
+  would accept step 3, as a result about input.
+- **The owner had not yet said that its recommendations were the
+  owner's decisions.** The assistant took the owner's words as leave to
+  check the findings and correct its own work on the branch. Nothing
+  was merged or pushed. The owner's decision came later in the morning,
+  and is the next entry.
+- **Every finding stands.** The assistant ran the review's script here,
+  with and without the checkers. Its ten results in Rocq are closed,
+  its C checks pass on pristine zlib 1.4, and each run it describes
+  came out as it says.
+- **The obligations: one gap closed.** A header that names a
+  dictionary, given in pieces, could be refused for good by a decoder
+  that met every obligation. Obligation 20 is new: with part of a
+  header in hand, a call uses all it was given, writes nothing, asks
+  for no memory, and returns `Z_OK` or `Z_BUF_ERROR`.
+  - The review's run now fails, by 20.
+  - `dictionary_in_pieces` is proven from the obligations: however the
+    six bytes are cut, the call that has the sixth returns
+    `Z_NEED_DICT` with the identifier.
+  - Three runs of zlib with a header in pieces are proven to meet the
+    text. Fourteen runs in all.
+  - It was on test since 2026-12-25, as law 43 of the trial, and not in
+    the text. The first review's third check had asked it.
+- **The obligations: one gap left open at that point, and written
+  down.** A whole
+  wrong check, with room for exactly the data, may be answered "buffer
+  error", where zlib answers "bad data". The review's two runs are
+  kept in `StillAdmitted.v`. To require what zlib does is a new
+  obligation about `inflate`, and it is put to the owner.
+- **An open point is settled.** With less room than the data, what
+  `uncompress2` answers follows from the text. The collaborator proved
+  it. The proof is kept as `ShortRoom.v`. The assistant had put this to
+  the owner as open and recommended leaving it to the function.
+- **The short-read decoder: a third timing.** Raw `05 00 00 00` begins
+  a block whose code for the code lengths has no code in it. The
+  readers of Milestone 2 refuse there. zlib reads on a bit at a time
+  and refuses at the 36th byte.
+  - It is put into `Timing.v`, and the proofs after it are re-done.
+  - A computed example fixes the byte, and a wrong version that
+    refuses a bit sooner fails. Twenty wrong versions in all.
+  - Five inputs from the review are kept in every trial. Without the
+    third timing the decoder differs on 80 ways of cutting them.
+  - **The assistant had reported that the decoder "differs on none".**
+    That was so of the trial's inputs, none of which has such a code.
+    The review of the Milestone 2 specification had recorded such a
+    code the day before, and the assistant did not carry it over.
+- **The trials: what they claimed and did not do.**
+  - **zlib was not built with the checkers.** The record above says of
+    two trials that pristine zlib was run "with the address and
+    undefined-behaviour checkers". Only the programs that call zlib
+    were built with them. Now each of the three spikes builds pristine
+    zlib itself with both, from the source unchanged, and stops if
+    zlib's object files do not hold both. All three trials were run
+    again on that zlib. Nothing broke and nothing differed.
+  - **The bytes used by a call that refuses are not compared.** The
+    short-read spike had said the bytes used agree at every call.
+  - The planted comparison of the two-call spike counted any failure
+    as a catch. It now requires the planted difference and nothing
+    else.
+- **Three callers.** The loop that is proven about, the caller the
+  trial runs and the caller of obligation 14 make different calls. They
+  are named, and a run that tells two apart is computed and kept. The
+  claim that the first half of obligation 14 was proven of a function
+  is withdrawn.
+- **A fault of the shape for step 4.** The function's state keeps whole
+  bytes that a call did not take. zlib leaves them with the caller.
+  `Room.v` is not changed. The review's proposal for step 4 is put to
+  the owner.
+- **Step 3: a second room for output.** Both calls of `feed2` had the
+  same room for output, so "the second call has buffers of its own"
+  was so of the input only. `feed2` now gives the second call a second
+  room. The proof went through at the first attempt, and a wrong caller
+  that names the first room fails. Seventeen wrong versions in all.
+  With nothing written in the slice, it shows only that the state keeps
+  nothing of the first room.
+- **What was run, on the spikes as they then stood, outside the
+  tree.**
+  - The obligations spike: 76 results, each on no axiom. 8,819,113
+    checks against zlib, none broken.
+  - The two-call spike: the contract proven again, five wrong callers
+    fail, 27 results as before, and 92,160 calls of zlib, none differs.
+    The twelve wrong versions of the contract were not run again: the
+    contract and the state are not changed.
+  - The short-read spike: 87 results, each on no axiom. On every
+    input: 439,784 calls with room for everything and 1,091,778 with
+    room given call by call, and the decoder differs from zlib on
+    none, as before.
+- **Six things the assistant had said that were not so** are listed in
+  the response.
+- **Done without asking.** The three spikes were changed, obligation 20
+  was added to a draft of trusted text, and the collaborator's proofs
+  were brought into the spikes with their heads rewritten.
+- **No file of the specification changed,** and no proof outside the
+  three spikes.
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found,** now with zlib itself built with the checkers.
+
+**Later that morning: the owner's decision, and obligation 21.** The
+assistant reported what it had done with the review and asked: "Do you
+adopt the collaborator's recommendations in the branch review as your
+decisions?" The owner answered: "Yes, adopt them".
+
+- **What that decides,** as the design now records:
+  - changes before the branch is merged, and then the three spikes are
+    kept as spikes;
+  - a whole wrong check, with room for the data, is bad data, with all
+    the data written and the input used to the fourth byte of the check
+    and no further;
+  - the function of step 4 keeps only bits of bytes already taken, a
+    call answers how many bytes it took, and the caller keeps the rest;
+  - step 3 is accepted as a result about input, and exit criterion 2 is
+    met;
+  - step 4 goes on with exit criterion 1 open.
+- **The full check that was running was stopped,** by the assistant,
+  two minutes in: the decision meant another change to the tree. It
+  had got as far as the differential test, which was then run again by
+  itself to put back what it makes.
+- **The rule was tried against zlib before it was written,** by the
+  owner's rule of 2026-12-25. It is law 47 of the trial. Each stream
+  that ends is given a whole wrong check in two ways and cut 12 times:
+  six with room in pieces, three with room for exactly what is left of
+  the data at each call, and three with a byte more, over the three
+  flush values. At each of the 4,872 calls that had the wrong check in
+  hand and room for the rest of the data, zlib returned `Z_DATA_ERROR`
+  with all the data written and the check used and no more.
+- **Obligation 21** says that of a call that was not refused memory.
+  The second relation for `uncompress2` has a clause to match.
+  - The review's two runs now fail, by 21, and `uncompress2` may not
+    answer "buffer error" of either source.
+  - `run_wrong_check`: the loop of `uncompr.c`, over calls that meet
+    the obligations, gives the new clause. So `calls_strong` holds of
+    the stronger relation, as the review asked.
+  - Three more runs of zlib, with a wrong check and room for exactly
+    the data, are written out and proven to meet the text. Seventeen
+    in all, and eighteen wrong runs.
+- **A narrower gap is known and kept.** With the check cut short, and
+  room for exactly the data, a decoder may still stop before the bytes
+  of the check and answer "buffer error", where zlib uses all the input
+  and answers "bad data". The review said to treat a check that is cut
+  short apart. The run is kept as `StillAdmitted.v`, and the point is
+  put to the owner.
+- **What was run, outside the tree:** the obligations spike whole, with
+  21: 86 results, each on no axiom, and 8,990,769 checks against zlib
+  built with the checkers, none broken.
+- **Limits.**
+  - Obligation 21 and the new clause have not been reviewed.
+  - 21 is asked only of a call that was not refused memory. zlib asks
+    for none at such a call. That is on test and not in the text.
+  - The two-call spike and the short-read spike are as the first entry
+    of the day left them.
+- **Done without asking:** the run that is still let by was written and
+  kept; and the response to the review was changed to say what was
+  decided.
+- **No file of the specification changed,** and no proof outside the
+  three spikes.
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**

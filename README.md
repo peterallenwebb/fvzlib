@@ -2427,11 +2427,12 @@ does with part of a stream and part of the room.
   against the draft state, held to three days; the function; the test
   call by call; the theorems, with streaming progress as one of them;
   `inflateSetDictionary`; traceability and close.
-- **Step 2 is written, reviewed once and revised, and not agreed.**
+- **Step 2 is written, reviewed twice and revised twice, and not
+  agreed.**
   [spikes/streamobligations](spikes/streamobligations/README.md) holds
   the obligations of a caller of `inflate` and a second relation for
   `uncompress2`, as drafts in Rocq: three files of text to be trusted,
-  219 lines that are not comment.
+  241 lines that are not comment.
   - **The collaborator proved that the first text let five kinds of
     wrong decoder through:**
     [the review](docs/reviews/milestone-4-obligations-review.md). The
@@ -2445,9 +2446,25 @@ does with part of a stream and part of the room.
   - **On test, not proven:** that zlib's calls meet the obligations.
     Every rule that is not the manual's own words was run against
     pristine zlib before it went into the text.
-  - **Not accepted.** The revised text has not been reviewed, and the
-    owner has not read it. One bound it names, 1,032 bytes written for
-    each byte used, is not established.
+  - **The collaborator reviewed the revised text on 2026-12-26, with
+    the rest of the branch, and found two more gaps:**
+    [the review](docs/reviews/milestone-4-branch-review.md), and
+    [what was done with it](docs/reviews/milestone-4-branch-review-response.md).
+    A header that names a dictionary, given in pieces, could be refused
+    for good by a decoder that met every obligation. A new obligation,
+    20, closes that, and it is now proven that such a header is named
+    at its sixth byte however it is cut. **The other is closed on the
+    owner's decision of that day:** a whole wrong check, with room for
+    the data, is bad data, with all the data written and the check
+    used and no more. It is obligation 21 and a clause of the second
+    relation, tried against zlib before it was written. The review's
+    two runs now fail, and the loop of `uncompr.c` is proven to give
+    the clause. **A narrower gap is known and kept:** the same with the
+    check cut short and room for exactly the data.
+  - **Not accepted.** Obligations 20 and 21 have not been reviewed, and
+    the owner has read none of the text. Each of two reviews found a wrong
+    decoder that met every obligation. One bound the text names, 1,032
+    bytes written for each byte used, is not established.
 - **The trials that the design reports from before step 2** were run by
   programs that are not in the repository.
 - **Step 3, the proof of two calls of `inflate`, is done for the slice
@@ -2461,19 +2478,25 @@ does with part of a stream and part of the room.
     for that state of the bytes read, and gives it of those and the
     bytes just given.
   - **Two callers written in C are proven against that contract.** One
-    calls `inflate` twice, from two buffers, and writes over the first
-    between the calls. The other calls it once for each byte.
+    calls `inflate` twice, from two input buffers and with two rooms
+    for output, and writes over the first input buffer between the
+    calls. The other calls it once for each byte.
   - **So the four things the design asked of the proof hold:** what the
     first call leaves is what the second asks for; the second call has
     buffers of its own; the state is carried and not rebuilt from the
-    input; and the counters are right after each call.
+    input; and the counters are right after each call. **The second
+    held of the input only until the review of 2026-12-26,** which
+    found that both calls had the same room for output. With no byte
+    written in this slice, the second room shows that the state keeps
+    nothing of the first, and no more.
   - **Pristine zlib holds what the predicate says,** on test: 92,160
     calls, none differs.
   - **A slice.** No call writes output, so the window is not reached.
     `Z_FINISH`, a length of 0, a length that does not agree with its
     complement, and a call given no byte are left out.
-  - **The predicate and the contract are the assistant's, and no one
-    has read them.**
+  - **The predicate and the contract are the assistant's.** The
+    collaborator has read them and accepted the result for input. The
+    owner has not.
 - **The risk that step 4 names was explored the same night,** and is
   on the same branch:
   [spikes/shortread](spikes/shortread/README.md). No text to be
@@ -2484,10 +2507,14 @@ does with part of a stream and part of the room.
     input whole. Nothing is asked of a short read but that the item is
     read again.
   - **On test against pristine zlib, call by call:** with room for all
-    the output it differs from zlib in two places, both about which
-    call refuses input that is no stream. With room given call by call,
-    four more things are said of zlib, and a function that says them
-    agrees with zlib on 1,091,778 calls.
+    the output it differs from zlib in three places, all about which
+    call refuses input that is no stream. **The trial found two. The
+    review of 2026-12-26 found the third,** on four bytes that the
+    trial's inputs have nothing like; it is put in, and such inputs are
+    now kept in the trial. With room given call by call, four more
+    things are said of zlib, and a function that says them agrees with
+    zlib on 1,091,778 calls: the answer and the bytes written at every
+    call, and the bytes used at every call that does not refuse.
   - **Four things are proven of that function:** when it says a stream
     has ended, the data written is the stream's; whatever it has
     written of a stream is the start of that stream's data; given a
@@ -2495,7 +2522,14 @@ does with part of a stream and part of the room.
     down, with room for at least a byte at every call, it ends the
     stream within as many calls as there are pieces and bytes of data;
     and it does not refuse the start of a stream. The rest is on test
-    only.
+    only. **The loop proven about is not the caller the trial runs, and
+    neither is the caller of the design's obligation 14.**
+  - **A fault of its shape, which step 4 is not to copy:** its state
+    keeps whole bytes that a call did not take, where zlib leaves them
+    with the caller.
+  - **The trial is now of a zlib built with the address and
+    undefined-behaviour checkers.** Before the review it was not,
+    though the spike said so.
   - **Raw streams, the 32K window and `Z_NO_FLUSH` only.**
   - **One thing it found against the design's own limit, and a way
     past it:** written out and run, this decoder takes over six minutes
@@ -2505,12 +2539,16 @@ does with part of a stream and part of the room.
     A variant that does not, and keeps its data newest first, is proven
     to compute the same and takes six seconds. The function with room
     is made fast the same way.
+- **Decided by the owner on 2026-12-26,** taking the review's
+  recommendations: a whole wrong check with room is bad data; step 3 is
+  accepted as a result about input; the function of step 4 keeps only
+  bits of bytes already taken, and a call answers how many bytes it
+  took; and step 4 goes on with the first exit criterion open.
 - **Next:** the function of step 4.
-- **Open, for the owner:** what `uncompress2` is to promise for a wrong
-  check when the room is too small; whether the design is fixed; the
-  reading of the obligations, after the collaborator has looked at the
-  revised text; and the reading of the state between calls and the
-  contract of step 3, with whether that slice is enough of step 3.
+- **Open, for the owner:** what is promised for a check that is cut
+  short when the room is exactly the data; whether the design is fixed;
+  the reading of the obligations, 20 and 21 among them; and the reading
+  of the state between calls and the contract of step 3.
 
 ## Related work
 
@@ -2693,6 +2731,6 @@ Small experiments that inform the decisions above.
 | What a program hands to an outside function, in CompCert's words | Run. See [spikes/outsidereport/README.md](spikes/outsidereport/README.md). | Done in the night of 2026-12-22 to 23 while the owner was away, and not put to the owner beforehand. About a small program of ours, not zlib's client. The statements about executions for a client of zlib say that the program does not go wrong and no more, and VST's theorem for a whole program cannot carry what `main` returns. It does carry the precondition of every call of an outside function. `report.c` is the program of `spikes/outsidealloc` with one call more: it hands its block of sixteen zero bytes to `report`, an outside function whose contract says what it is handed. `reported_bytes` says that in every execution, at every call of `report`, the first argument is a pointer and CompCert's memory holds sixteen zero bytes there, under the hypothesis that the outside functions meet their contracts. `seen_in_behaviours` says the same of what is seen from outside: in every behaviour of the program, every event that names `report` carries sixteen zero bytes, under more hypotheses: that `report` puts the bytes it is handed in an event, and that the three other outside functions, and the builtins the program declares, emit no event of that name. Two hypotheses of earlier forms asked the impossible and were put right before anything was committed; that the first could not hold together with what `report` emits is itself proven. The hypothesis about `report`'s event holds of a function with all ten properties CompCert assumes. That all the hypotheses hold together is not shown. Eight wrong versions fail. Neither theorem says that `report` is called. A client of zlib that did the same needs a new client and contract, which are for the owner to read first. |
 | A client of zlib over an allocator that is part of the program | Run. See [spikes/poolclient/README.md](spikes/poolclient/README.md). | Built on 2026-12-24 by nine decisions of the owner's of that day, which adopt a collaborator's review of a draft. The client of `spikes/initclient` never goes wrong if `zcalloc` and `zcfree` meet assumed contracts, and a review found that nothing ties their token to a live block. Here nothing is assumed of an allocator. `client.c` is zlib's `inflate.c` and `zutil.c` as zlib ships them, a pool of ours, and a `main`; the program defines `malloc` and `free` itself as calls of the pool, so zlib's own `zcalloc` and `zcfree` are in the program and proven. `main` inflates one stored block and hands the answer, the output and its length to `report`, an outside function, or the answer and a length of 0 if `inflateInit2` cannot get memory. An interface for allocators says what a caller may know of one; the pool is proven to meet it, and `inflateInit2_`, `inflateEnd`, `zcalloc` and `zcfree` are proven for any allocator of it. The whole program is verified in VST with no hypothesis. `client_declared` says the client as clightgen gives it never goes wrong, with `memcpy`, `memset` and `report` assumed of bytes alone, the thirty-six builtins assumed to have one result and to keep memory within reach, and VST's own hypothesis. `client_reports_the_output` says that at every call of `report` the answer is 1, CompCert's memory holds the bytes 72 and 105, and the pool's count of blocks out holds 0. With a pool too small for zlib's state the same proofs give the answer -4 and no bytes; that, a larger pool, and a wrong client that does not call `inflateEnd` are built by hand and not by `make full`. The program is not ISO C: it defines names the standard keeps for the library, and reads the pool's cells through types other than their own. Not shown: that `report` is called, that nothing is left allocated when the program ends, anything of a caller's own allocator with an `opaque`, or anything of zlib over the C library's allocator. |
 | A client that takes its input from outside the program | Run. See [spikes/inputclient/README.md](spikes/inputclient/README.md). | Tried outside the tree in the night of 2026-12-24 to 25 while the owner was away, and brought in on 2026-12-25 by the owner's decision. About a small program of ours that calls `adler32_z`. It reads up to 4096 bytes from an outside function, a byte a call, and every behavior of it is a run that returns, in at most 3,014,377 steps, with no tick in the program. What is assumed of the outside function is about the bytes of memory, and a relation with CompCert's ten properties that reads meets it. One call of an outside function can bring in one value and no more, which is proven, and is why the client reads a byte a call. The bound is for the room and not for what was read. Two of its three hypotheses have no witness. The owner has not read the client or its contract. |
-| What a caller of `inflate` may rely on, as drafts in Rocq | Run. See [spikes/streamobligations/README.md](spikes/streamobligations/README.md). | Written on 2026-12-25 as step 2 of Milestone 4, and kept as a spike by the owner's decision of that day. No VST, and nothing about zlib's C. Three files are drafts of text to be trusted, and none is accepted: the obligations of a caller of `inflate`, call by call and over the life of a stream; a second, stronger relation for `uncompress2`; and `uncompress2` as calls of `inflate`. A collaborator's review proved that the first text let five kinds of wrong decoder through, and this is the text revised. From the obligations alone, a caller's loop over a stream of `N` bytes with `M` bytes of data makes at most `N + M + 1` calls and ends with exactly the data, and the loop of `uncompr.c` meets the second relation. Eleven runs of pristine zlib, written out by a program, are proven to meet the obligations, with the lives of their streams. Fifteen runs that are wrong on purpose are proven to fail, the review's five among them. Every rule that is not the manual's own words is run as a check against pristine zlib: 4,487,689 checks on the inputs of the differential test, none broken. 61 results are audited and rest on no axiom. The revised text has not been reviewed, the owner has not read it, and the bound of 1,032 bytes written for each byte used is not established. |
-| Two calls of `inflate`, and the state between them | Run. See [spikes/twocalls/README.md](spikes/twocalls/README.md). | Step 3 of Milestone 4, run on 2026-12-26 while the owner was away, and on a branch until the owner has seen it. Every proof about `inflate` before it is of one call. One predicate, `between`, says what zlib's state holds between two calls as a function of the bytes read so far, for the first five bytes of a stored block: the header byte, the length and its complement. One contract for `inflate` serves every call: it asks for `between` of the bytes read, and gives `between` of those and the bytes just given, with every byte given counted as used. Two callers written in C are proven against it. One calls `inflate` twice from two buffers and writes over the first between the calls; the other calls it once for each byte, through one buffer of one byte. So the state is carried by zlib and is not rebuilt from the input, and however the five bytes are cut the end is the same. Sixteen wrong versions of the callers, the state and the contract each fail at a named place. A program runs pristine zlib on all sixteen ways of cutting the five bytes and compares its fields with `between` after each call: 92,160 calls, none differs. 27 results are audited: the three proofs of contracts and one rule they use rest on the six allowed axioms, the other 23 on none. No call writes output, so the window is not reached. `Z_FINISH`, a length of 0, a length that does not agree with its complement and a call given no byte are left out. `between` is not tied to a model or to the obligations. It holds 7.5 GB and adds about eleven minutes to the full check. The predicate and the contract are the assistant's, and no one has read them. |
-| Taking up a short read, and a decoder run against zlib call by call | Run. See [spikes/shortread/README.md](spikes/shortread/README.md). | An exploration for step 4 of Milestone 4, run on 2026-12-26 while the owner was away, and on a branch until the owner has seen it. No VST, nothing about zlib's C, and no text to be trusted. The design names one risk of its own in step 4: the readers of Milestone 2 are proven to keep an "ok" and a "bad" when more bits come, and nothing is said of "short". Proven, of any decoder that reads one item at a time: it can stop at a short read, keep its bits, and read the item again when more come; and however the bits are cut into pieces of whole bytes, the end is the same. Nothing more is asked of the readers than Milestone 2 proved. Proven, for raw Deflate under both readings: the Milestone 2 readers put together an item at a time are such a decoder, and on input cut into any pieces it ends as the Milestone 2 decoder answers for the input whole. On test against pristine zlib, call by call, with room for all the output: on 38,412 ways of cutting 1,854 inputs, 439,784 calls, it differs on 282 ways, all on input that is no stream and all of two kinds, about which call refuses. With those two put in it differs on none. With room given call by call, a function says four more things that zlib does, and agrees with zlib on 1,091,778 calls: the same answer, bytes used and bytes written at every call. With any one of three of those things turned off it differs. Four things are proven of that function: when it says a stream has ended, the data written is the stream's; whatever it has written of a stream is the start of that stream's data; given a stream, whole or in pieces by a caller's loop that is written down, with room for at least a byte at every call, it ends the stream within as many calls as there are pieces and bytes of data; and it does not refuse the start of a stream. What each call uses, and that input which is no stream is refused, are on test only. Written out as a program the decoder is slow: six minutes and forty-four seconds on the fixed inputs given whole, where the design allows the function of step 4 a minute. Most of that is the Milestone 2 reader of a number, which measures all the bits left each time it reads; the rest is the data, kept with its newest byte last. A variant with both changed is proven to compute exactly the same, takes six seconds, and agrees with zlib on every input. The function with room is made fast the same way, proven to compute the same, and agrees with zlib on every way of cutting and of giving room. Nineteen wrong versions fail, each in a named proof. 82 results are audited and rest on no axiom. Raw streams, the 32K window and `Z_NO_FLUSH` only; no allocation. Each build runs the trial on one input in four. No one has read it. |
+| What a caller of `inflate` may rely on, as drafts in Rocq | Run. See [spikes/streamobligations/README.md](spikes/streamobligations/README.md). | Written on 2026-12-25 as step 2 of Milestone 4, and kept as a spike by the owner's decision of that day. No VST, and nothing about zlib's C. Three files are drafts of text to be trusted, and none is accepted: the obligations of a caller of `inflate`, call by call and over the life of a stream; a second, stronger relation for `uncompress2`; and `uncompress2` as calls of `inflate`. A collaborator's review proved that the first text let five kinds of wrong decoder through, and the text was revised. A second review, on 2026-12-26, found two more gaps, and both are closed: one by a new obligation, 20, about part of a header in hand, and the other by obligation 21 and a clause of the second relation, on the owner's decision of that day, that a whole wrong check with room for the data is bad data. A narrower gap is kept with a run that shows it: a check that is cut short, with room for exactly the data. From the obligations alone, a caller's loop over a stream of `N` bytes with `M` bytes of data makes at most `N + M + 1` calls and ends with exactly the data, and the loop of `uncompr.c` meets the second relation. It is also proven from the obligations that a header that names a dictionary is answered `Z_NEED_DICT` at its sixth byte however it is cut, and, by the collaborator, what `uncompress2` answers with less room than the data. Seventeen runs of pristine zlib, written out by a program, are proven to meet the obligations, with the lives of their streams. Eighteen runs that are wrong on purpose are proven to fail, the first review's five and three of the second's among them. Every rule that is not the manual's own words is run as a check against pristine zlib, built here with the address and undefined-behaviour checkers: 8,990,769 checks on the inputs of the differential test, none broken. 86 results are audited and rest on no axiom. Obligations 20 and 21 have not been reviewed, the owner has not read the text, and the bound of 1,032 bytes written for each byte used is not established. |
+| Two calls of `inflate`, and the state between them | Run. See [spikes/twocalls/README.md](spikes/twocalls/README.md). | Step 3 of Milestone 4, run on 2026-12-26 while the owner was away, reviewed by the collaborator the same day and changed on the review. Every proof about `inflate` before it is of one call. One predicate, `between`, says what zlib's state holds between two calls as a function of the bytes read so far, for the first five bytes of a stored block: the header byte, the length and its complement. One contract for `inflate` serves every call: it asks for `between` of the bytes read, and gives `between` of those and the bytes just given, with every byte given counted as used. Two callers written in C are proven against it. One calls `inflate` twice, from two input buffers and with two rooms for output, and writes over the first input buffer between the calls; the other calls it once for each byte, through one buffer of one byte. So the state is carried by zlib and is not rebuilt from the input, and however the five bytes are cut the end is the same. The second room for output was added on the review, which found that both calls had the same one; with nothing written in this slice it shows only that the state keeps nothing of the first. Seventeen wrong versions of the callers, the state and the contract each fail at a named place. A program runs pristine zlib on all sixteen ways of cutting the five bytes and compares its fields with `between` after each call: 92,160 calls, none differs. 27 results are audited: the three proofs of contracts and one rule they use rest on the six allowed axioms, the other 23 on none. No call writes output, so the window is not reached. `Z_FINISH`, a length of 0, a length that does not agree with its complement and a call given no byte are left out. `between` is not tied to a model or to the obligations, and does not say every field of zlib's state. It holds 7.5 GB and adds about eleven minutes to the full check. The predicate and the contract are the assistant's; the collaborator has read them, and the owner has not. |
+| Taking up a short read, and a decoder run against zlib call by call | Run. See [spikes/shortread/README.md](spikes/shortread/README.md). | An exploration for step 4 of Milestone 4, run on 2026-12-26 while the owner was away, reviewed by the collaborator the same day and changed on the review. No VST, nothing about zlib's C, and no text to be trusted. The design names one risk of its own in step 4: the readers of Milestone 2 are proven to keep an "ok" and a "bad" when more bits come, and nothing is said of "short". Proven, of any decoder that reads one item at a time: it can stop at a short read, keep its bits, and read the item again when more come; and however the bits are cut into pieces of whole bytes, the end is the same. Nothing more is asked of the readers than Milestone 2 proved. Proven, for raw Deflate under both readings: the Milestone 2 readers put together an item at a time are such a decoder, and on input cut into any pieces it ends as the Milestone 2 decoder answers for the input whole. On test against pristine zlib, call by call, with room for all the output: on 38,412 ways of cutting 1,854 inputs, 439,784 calls, it differs on 282 ways, all on input that is no stream and all of two kinds, about which call refuses. With those two put in it differs on none of them. The review found a third kind, on an input the trial did not have: a code for the code lengths with no code in it, where zlib reads on a bit at a time before it refuses. It is put in, and five inputs from the review are kept in every trial. With room given call by call, a function says four more things that zlib does, and agrees with zlib on 1,091,778 calls: the same answer and bytes written at every call, and the same bytes used at every call that does not refuse. With any one of three of those things turned off it differs. Four things are proven of that function: when it says a stream has ended, the data written is the stream's; whatever it has written of a stream is the start of that stream's data; given a stream, whole or in pieces by a caller's loop that is written down, with room for at least a byte at every call, it ends the stream within as many calls as there are pieces and bytes of data; and it does not refuse the start of a stream. What each call uses, and that input which is no stream is refused, are on test only. The loop that is proven about, the caller that the trial runs and the caller of the design's obligation 14 are three different callers, so that obligation is not proven of the function. The function's state keeps whole bytes that a call did not take, which zlib leaves with the caller: a fault of the shape, recorded for step 4. Written out as a program the decoder is slow: six minutes and forty-four seconds on the fixed inputs given whole, where the design allows the function of step 4 a minute. Most of that is the Milestone 2 reader of a number, which measures all the bits left each time it reads; the rest is the data, kept with its newest byte last. A variant with both changed is proven to compute exactly the same, takes six seconds, and agrees with zlib on every input. The function with room is made fast the same way, proven to compute the same, and agrees with zlib on every way of cutting and of giving room. Twenty wrong versions fail, each in a named proof. 87 results are audited and rest on no axiom. The trial is of a zlib built here with the address and undefined-behaviour checkers. Raw streams, the 32K window and `Z_NO_FLUSH` only; no allocation. Each build runs the trial on one input in four. The collaborator has read it, and the owner has not. |

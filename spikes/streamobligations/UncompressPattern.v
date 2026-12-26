@@ -329,8 +329,56 @@ Lemma run_ob16 :
     length data <= length (all_written h) + room (fst e) ->
     ret (snd e) = Z_STREAM_END.
 Proof.
-  destruct (run_always run_not_final_before) as (_ & _ & Hrest).
+  destruct (run_always run_not_final_before) as (_ & _ & _ & Hrest).
   exact (proj1 (Hrest Hgranted)).
+Qed.
+
+(** A whole wrong check, with room for the data: obligation 21 at the
+    last call.  The loop gives each call all that is left of the source
+    and of the room, so the check is in hand and there is room. *)
+Lemma run_wrong_check (cmf flg : Z) (compressed after rest data : list Z) :
+  source = [cmf; flg] ++ compressed ++ after ++ rest ->
+  zlib_header cmf flg false -> zlib_deflate compressed data ->
+  length after = 4 -> msb_first after <> adler32 data ->
+  length data <= room0 ->
+  ret (snd e) = Z_DATA_ERROR /\ O = data /\
+  length I = 2 + length compressed + 4.
+Proof.
+  intros Hsrc Hh Hd H4 Hne Hfits.
+  destruct (run_data_in cmf flg compressed (after ++ rest) data Hsrc Hh Hd)
+    as (_ & _ & HIle).
+  destruct (run_always run_not_final_before) as (_ & _ & _ & Hrest).
+  destruct (Hrest Hgranted) as (_ & H21 & _).
+  destruct (Hpattern h e [] eq_refl) as (Hgiven & Hroom & _).
+  destruct (pattern_beginning _ _ _ (pattern_front _ _ _ _ Hpattern))
+    as (r & Hr).
+  assert (Hg : given (fst e) = r).
+  { rewrite Hgiven, Hr, skipn_app, skipn_all, Nat.sub_diag. reflexivity. }
+  set (L := 2 + length compressed + 4) in *.
+  assert (HhL : length (all_used h) <= L).
+  { unfold I in HIle. rewrite all_used_snoc, length_app in HIle. lia. }
+  assert (HL : firstn L source = [cmf; flg] ++ compressed ++ after).
+  { rewrite Hsrc.
+    replace ([cmf; flg] ++ compressed ++ after ++ rest)
+      with (([cmf; flg] ++ compressed ++ after) ++ rest)
+      by (now rewrite <- !app_assoc).
+    replace L with (length ([cmf; flg] ++ compressed ++ after))
+      by (unfold L; rewrite !length_app, H4; simpl; lia).
+    rewrite firstn_app, firstn_all, Nat.sub_diag. simpl.
+    now rewrite app_nil_r. }
+  assert (Hfront : all_used h ++ firstn (L - length (all_used h)) r
+                   = [cmf; flg] ++ compressed ++ after).
+  { rewrite <- HL, Hr, firstn_app, (firstn_all2 (all_used h)) by exact HhL.
+    reflexivity. }
+  destruct (H21 eq_refl (L - length (all_used h)) data after)
+    as (Hret & HO & HI).
+  - exists cmf, flg, compressed. rewrite Hg.
+    split; [exact Hfront | split; [exact Hh | exact Hd]].
+  - exact H4.
+  - exact Hne.
+  - rewrite Hroom. lia.
+  - split; [exact Hret | split; [exact HO|]].
+    unfold I. rewrite HI, Hg, Hfront, !length_app, H4. simpl. lia.
 Qed.
 
 (** No progress, and input left: the destination is full. *)
@@ -473,7 +521,7 @@ Proof.
       + destruct (O6 Hret) as (_ & _ & Hd).
         exact (dictionary_begins_no_stream _ _ Hd).
     - exact (run_buf_incomplete Hgranted Hret Hall). }
-  split; [|split; [|split; [|split; [exact Hdata|]]]].
+  split; [|split; [|split; [|split; [exact Hdata | split]]]].
   - destruct run_cases as [(_ & H) | [(_ & H) | [(_ & _ & H) |
                           [(_ & _ & H) | (Hret & _)]]]]; auto.
     exfalso. exact (Hnot (run_mem Hret)).
@@ -501,6 +549,11 @@ Proof.
     + split; [|intros _; exact Hres]. intro Hfits. exfalso.
       exact (run_complete Hgranted n data Hb Hfits Hret Hleft).
     + exfalso. exact (Hnot (run_mem Hret)).
+  - intros cmf flg compressed after rest data Hsrc Hh Hd H4 Hne Hfits.
+    destruct (run_wrong_check Hgranted cmf flg compressed after rest data
+                Hsrc Hh Hd H4 Hne Hfits) as (Hret & HO & HI).
+    split; [|split; [rewrite Hdest; exact HO | exact HI]].
+    unfold result, result_of. rewrite Hret. reflexivity.
 Qed.
 
 End Run.
@@ -585,7 +638,7 @@ Proof.
   split.
   - intro Hb. destruct Hdec as [Hm | Hm]; [|left; exact (Hmem Hb Hm)].
     right. destruct (Hgood Hb Hm) as ((_ & _ & Hdl & Hin) &
-                                     (Hcodes & Hok & Hbuf & _ & Hcomplete)).
+                                     (Hcodes & Hok & Hbuf & _ & Hcomplete & _)).
     split.
     + intros used data Hbw. destruct (Hcomplete used data Hbw) as (Hfits & Hnot).
       split.

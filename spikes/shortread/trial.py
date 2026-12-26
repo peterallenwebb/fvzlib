@@ -45,10 +45,26 @@ each given whole.  It requires:
 - Each takes at most LIMIT seconds for all of them.  That is the limit
   the design of Milestone 4 sets for the function of step 4.
 
+Kept cases: a few inputs written here, that the inputs of the
+differential test have none like.  They are run in every trial, apart
+from the three parts and counted apart, cut at every place and a byte at
+a time, and with room in the ways named beside them.  It requires:
+
+- The decoders of Timing.v and Fast.v, and with room those of Room.v
+  and FastRoom.v, print what zlib prints.
+- The decoder of Items.v differs from zlib on a kept case of a code for
+  the code lengths with no code in it.  That is the third difference
+  that Timing.v describes.
+- zlib answers four of them as is written of them here.
+
 With --share N only one input in N is used in parts one and two: the
 first, and every Nth after it.  The Makefile's `trial` does that, to
 keep the full check short, and its `trial-all` uses every input.  Part
 three always uses every input.
+
+Every program is given DEADLINE seconds, and those of part three five
+times LIMIT.  One that has not finished by then is stopped, and the
+trial fails saying how far it had got.
 
 Usage: trial.py --inputs FILE --zlib PROGRAM --model PROGRAM --out DIR
                 [--share N]
@@ -69,8 +85,41 @@ LARGEST = 20000 # bytes of data: inputs with more are left out of part two
 SHORT = 400     # bytes of data: up to here a call may be given a byte or two
 LIMIT = 60      # seconds: the design's limit for the fixed inputs whole
 ROOM = 4096     # bytes: the room at each call, in part three
+DEADLINE = 3600 # seconds: a program still running then is stopped
 TIMING = ("invalid bit length repeat",
           "invalid code -- missing end-of-block")
+# Kept cases: a name and the bytes.  The first three are of zlib's third
+# timing.  A dynamic block whose code for the code lengths has no code
+# in it: zlib waits for a bit for each code length declared, 287 bits in
+# the first two and 289 in the third, and then refuses.  So zlib waits
+# on four bytes, refuses the second on its 36th byte and the third on
+# its 37th.  The last two are of callers: the letter A, and a stored
+# block of the letters AB.
+EMPTY = "kept-empty-code"
+KEPT = [
+    (EMPTY + "-4", "05000000"),
+    (EMPTY + "-36", "05" + "00" * 35),
+    (EMPTY + "-37", "15" + "00" * 36),
+    ("kept-letter-A", "730400"),
+    ("kept-stored-AB", "010200fdff4142"),
+]
+# Kept cases with room: a name, the bytes, the pieces and the room.  In
+# the first a call wants input and has used up its room at once: the
+# caller of pieces.c calls again with nothing, and zlib answers that it
+# could do nothing.  In the second zlib leaves a byte with its caller.
+KEPT_ROOM = [
+    ("kept-letter-A", "730400", "2,1", "1"),
+    ("kept-stored-AB", "010200fdff4142", "7", "1"),
+    (EMPTY + "-4", "05000000", "4", "1"),
+    (EMPTY + "-36", "05" + "00" * 35, "35,1", "1"),
+]
+# What zlib answers on those four, as the README and Schedules.v say.
+KEPT_SHOWN = [
+    ("kept-letter-A#r0", "ok:2:1 buf:0:1 end:1:1 41"),
+    ("kept-stored-AB#r1", "ok:6:1 end:1:2 4142"),
+    (EMPTY + "-4#r2", "ok:4:0 -"),
+    (EMPTY + "-36#r3", "ok:35:0 bad:?:0 -"),
+]
 # The decoder of Room.v with one switch off, and what it then does.
 SWITCHES = {
     "room-stops": "stops as soon as its room is used up",
@@ -162,12 +211,106 @@ def started(program, variant, text):
         stderr=subprocess.PIPE, text=True), text
 
 
-def finished(run, what):
+def finished(run, what, deadline=DEADLINE):
     process, text = run
-    out, err = process.communicate(text)
+    try:
+        out, err = process.communicate(text, timeout=deadline)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        out, err = process.communicate()
+        done = out.splitlines()
+        raise SystemExit(
+            f"trial: ERROR {what} had not finished after {deadline} "
+            f"seconds, and was stopped; it had answered {len(done)} cases"
+            + (f", the last: {done[-1][:160]}" if done else ""))
     if process.returncode != 0 or err.strip():
         raise SystemExit(f"trial: ERROR {what} failed: {err[-2000:]}")
     return out.splitlines()
+
+
+def reference(program, text, deadline=DEADLINE):
+    """A run of zlib's program: the lines it printed, and what it wrote
+    to standard error.  The checkers it is built with stop it, and so
+    the trial, on the first thing they find."""
+    try:
+        ran = subprocess.run([str(program)], input=text, text=True,
+                             capture_output=True, timeout=deadline)
+    except subprocess.TimeoutExpired:
+        raise SystemExit(
+            f"trial: ERROR zlib's program had not finished after {deadline} "
+            f"seconds, and was stopped")
+    if ran.returncode != 0:
+        raise SystemExit("trial: ERROR zlib's program failed: "
+                         + ran.stderr[-2000:])
+    return ran.stdout.splitlines(), ran.stderr
+
+
+def kept(args):
+    """The kept cases.  True if something is wrong."""
+    rng = random.Random(20261228)
+    lines = [f"{name}#{i} {digits} " + ",".join(map(str, sizes))
+             for name, digits in KEPT
+             for i, sizes in enumerate(ways(len(digits) // 2, rng))]
+    rlines = [f"{name}#r{i} {digits} {cuts} {room}"
+              for i, (name, digits, cuts, room) in enumerate(KEPT_ROOM)]
+    for name, digits in KEPT:
+        n = len(digits) // 2
+        for j, room in enumerate(("1", "2", "3,1", "258")):
+            rlines.append(f"{name}#w{j} {digits} {n} {room}")
+            rlines.append(f"{name}#e{j} {digits} "
+                          + ",".join(["1"] * n) + f" {room}")
+    text, rtext = "\n".join(lines) + "\n", "\n".join(rlines) + "\n"
+    (args.out / "kept-cases.txt").write_text(text)
+    (args.out / "kept-room-cases.txt").write_text(rtext)
+    want, _ = reference(args.zlib, text)
+    rwant, _ = reference(args.zlib, rtext)
+    (args.out / "kept-zlib.txt").write_text("\n".join(want + rwant) + "\n")
+    failed = False
+    calls = sum(len(a.split()) - 2 for a in want + rwant)
+    print(f"trial: kept: {len(KEPT)} inputs written in the trial; "
+          f"{len(lines)} ways of cutting and {len(rlines)} with room; "
+          f"{calls} calls of zlib")
+    for variant, what, cases, wanted in (
+            ("timed", "the decoder of Timing.v", text, want),
+            ("fast", "the decoder of Fast.v", text, want),
+            ("room", "the decoder of Room.v", rtext, rwant),
+            ("room-fast", "the function of FastRoom.v", rtext, rwant)):
+        got = finished(started(args.model, variant, cases), what)
+        differ = [(z, t) for z, t in zip(wanted, got) if z != t]
+        for z, t in differ[:10]:
+            print("trial: DIFFERS\n  zlib   ", z[:300],
+                  "\n  decoder", t[:300])
+        if len(got) != len(wanted):
+            print(f"trial: ERROR kept: {what} printed {len(got)} lines for "
+                  f"{len(wanted)} cases")
+            failed = True
+        print(f"trial: kept: {what}: {len(differ)} on which it and zlib "
+              f"differ")
+        failed |= bool(differ)
+    plain = finished(started(args.model, "plain", text),
+                     "the decoder of Items.v")
+    told = sum(z != p for z, p in zip(want, plain)
+               if z.startswith(EMPTY))
+    other = [(z, p) for z, p in zip(want, plain)
+             if z != p and not z.startswith(EMPTY)]
+    print(f"trial: kept: without the third timing, {told} ways of cutting "
+          f"differ where the code for the code lengths has no code in it")
+    if told == 0:
+        print("trial: ERROR no kept case tells the third timing apart")
+        failed = True
+    for z, p in other[:10]:
+        print("trial: DIFFERS, and not in timing\n  zlib   ", z[:200],
+              "\n  decoder", p[:200])
+    failed |= bool(other)
+    # zlib must do what is written of these four, or they no longer
+    # show it.
+    shown = {a.split()[0]: " ".join(a.split()[1:]) for a in rwant}
+    for name, calls_wanted in KEPT_SHOWN:
+        if shown.get(name) != calls_wanted:
+            print(f"trial: ERROR kept: zlib answers `{shown.get(name)}` on "
+                  f"{name}, and `{calls_wanted}` is written of it")
+            failed = True
+    return failed
 
 
 def main():
@@ -180,6 +323,7 @@ def main():
         parser.error("--share is 1 or more")
     args.out.mkdir(parents=True, exist_ok=True)
 
+    kept_failed = kept(args)
     lines, used, left_out = cases(args.inputs, args.share)
     if args.share > 1:
         print(f"trial: one input in {args.share}")
@@ -194,12 +338,8 @@ def main():
     fast = started(args.model, "fast", text)
     planted = started(args.model, "planted",
                       "\n".join(lines[:PLANTED]) + "\n")
-    zlib = subprocess.run([str(args.zlib)], input=text, text=True,
-                          capture_output=True)
-    if zlib.returncode != 0:
-        print("trial: ERROR zlib's program failed:", zlib.stderr[-2000:])
-        return 1
-    answers = {"zlib": zlib.stdout.splitlines(),
+    zlib_out, zlib_err = reference(args.zlib, text)
+    answers = {"zlib": zlib_out,
                "plain": finished(plain, "the decoder of Items.v"),
                "timed": finished(timed, "the decoder of Timing.v"),
                "fast": finished(fast, "the decoder of Fast.v"),
@@ -211,11 +351,11 @@ def main():
             print(f"trial: ERROR {name} printed {len(got)} lines "
                   f"for {want} cases")
             return 1
-    (args.out / "zlib-messages.txt").write_text(zlib.stderr)
+    (args.out / "zlib-messages.txt").write_text(zlib_err)
 
     # zlib's message for each way of cutting that it refuses.
     message = {}
-    for line in zlib.stderr.splitlines():
+    for line in zlib_err.splitlines():
         m = re.fullmatch(r"(\S+) used \d+ of \d+: (.*)", line)
         if not m:
             print("trial: ERROR zlib's program wrote:", line[:200])
@@ -235,7 +375,7 @@ def main():
     print(f"trial: zlib's last call: {last['end']} at the end of a stream, "
           f"{last['ok']} wanting more, {last['bad']} refusing")
 
-    failed = False
+    failed = kept_failed
     differ = [(z, t) for z, t in zip(answers["zlib"], answers["timed"])
               if z != t]
     for z, t in differ[:10]:
@@ -281,12 +421,8 @@ def main():
     room_planted = started(args.model, "room-planted",
                            "\n".join(rlines[:PLANTED]) + "\n")
     off = {name: started(args.model, name, rtext) for name in SWITCHES}
-    zlib = subprocess.run([str(args.zlib)], input=rtext, text=True,
-                          capture_output=True)
-    if zlib.returncode != 0:
-        print("trial: ERROR zlib's program failed:", zlib.stderr[-2000:])
-        return 1
-    ranswers = {"room-zlib": zlib.stdout.splitlines(),
+    zlib_out, zlib_err = reference(args.zlib, rtext)
+    ranswers = {"room-zlib": zlib_out,
                 "room": finished(room, "the decoder of Room.v"),
                 "room-fast": finished(room_fast,
                                       "the function of FastRoom.v"),
@@ -302,7 +438,7 @@ def main():
             print(f"trial: ERROR {name} printed {len(got)} lines "
                   f"for {want} cases")
             return 1
-    (args.out / "room-zlib-messages.txt").write_text(zlib.stderr)
+    (args.out / "room-zlib-messages.txt").write_text(zlib_err)
     kinds = collections.Counter(
         word.split(":")[0] for a in ranswers["room-zlib"]
         for word in a.split()[1:-1])
@@ -356,14 +492,10 @@ def main():
     wtext = "\n".join(whole) + "\n"
     (args.out / "whole-cases.txt").write_text(wtext)
     began = time.monotonic()
-    got = finished(started(args.model, "fast", wtext), "the fast decoder")
+    got = finished(started(args.model, "fast", wtext), "the fast decoder",
+                   5 * LIMIT)
     took = time.monotonic() - began
-    zlib = subprocess.run([str(args.zlib)], input=wtext, text=True,
-                          capture_output=True)
-    if zlib.returncode != 0:
-        print("trial: ERROR zlib's program failed:", zlib.stderr[-2000:])
-        return 1
-    want = zlib.stdout.splitlines()
+    want, _ = reference(args.zlib, wtext)
     (args.out / "whole-zlib.txt").write_text("\n".join(want) + "\n")
     (args.out / "whole-fast.txt").write_text("\n".join(got) + "\n")
     if len(got) != len(whole) or len(want) != len(whole):
@@ -388,14 +520,9 @@ def main():
     (args.out / "whole-room-cases.txt").write_text(wrtext)
     began = time.monotonic()
     got = finished(started(args.model, "room-fast", wrtext),
-                   "the fast function with room")
+                   "the fast function with room", 5 * LIMIT)
     took = time.monotonic() - began
-    zlib = subprocess.run([str(args.zlib)], input=wrtext, text=True,
-                          capture_output=True)
-    if zlib.returncode != 0:
-        print("trial: ERROR zlib's program failed:", zlib.stderr[-2000:])
-        return 1
-    want = zlib.stdout.splitlines()
+    want, _ = reference(args.zlib, wrtext)
     (args.out / "whole-room-zlib.txt").write_text("\n".join(want) + "\n")
     (args.out / "whole-room-fast.txt").write_text("\n".join(got) + "\n")
     if len(got) != len(whole) or len(want) != len(whole):

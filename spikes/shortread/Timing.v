@@ -1,8 +1,10 @@
-(** * The same decoder, with zlib's timing in two places
+(** * The same decoder, with zlib's timing in three places
 
-    The trial against zlib, [trial.py], found two places where the
-    readers of Milestone 2 and zlib differ in a call.  Both are about
-    input that is no stream, and both are about when it is refused.
+    There are three places where the readers of Milestone 2 and zlib
+    differ in a call.  All are about input that is no stream, and all
+    are about when it is refused.  The trial against zlib, [trial.py],
+    found the first two.  The collaborator's review of the branch found
+    the third, which no input of the trial then had.
 
     - A repeat of the previous code length, where there is none.  The
       reader of Milestone 2 refuses it when the symbol is read.  zlib
@@ -11,8 +13,14 @@
     - A literal and length code with no code for the end of the block.
       zlib refuses it when the block's codes have been read.  The reader
       of Milestone 2 does not look, and reads on.
+    - A code for the code lengths in which no symbol has a code.  The
+      reader of Milestone 2 refuses it at once.  zlib builds a table
+      for it all the same, reads one bit for every code length the
+      block declares and takes each to be the length nought, and only
+      then refuses the block, for want of a code for its end.  So until
+      that many bits are given, it waits.
 
-    [item_z] is [item] with those two changes.  The trial runs both.
+    [item_z] is [item] with those three changes.  The trial runs both.
 
     What is proven of [item_z] here is one thing only: an item it reads,
     the reader of [Items.v] reads the same way.  So a stream that this
@@ -69,8 +77,10 @@ Fixpoint read_code_lengths_z (fuel : nat)
         else Bad
     end.
 
-(** [read_dynamic_codes] of Milestone 2, with the reader above, and
-    refusing a literal and length code in which 256 has no code. *)
+(** [read_dynamic_codes] of Milestone 2, with the reader above,
+    refusing a literal and length code in which 256 has no code, and
+    waiting, where no symbol of the code for the code lengths has a
+    code, for a bit for each code length declared. *)
 Definition read_dynamic_codes_z (how : checks) (bits : list bool)
   : result (list nat * list nat * list bool) :=
   let* (hlit, bits1) := read_number 5 bits in
@@ -90,6 +100,8 @@ Definition read_dynamic_codes_z (how : checks) (bits : list bool)
       else if check_literal_code how litlen && check_distance_code how dist
       then Ok (litlen, dist, bits5)
       else Bad
+    else if forallb (Nat.eqb 0) given then
+      if length bits4 <? hlit + hdist + 258 then Short else Bad
     else Bad.
 
 Definition item_z (how : checks) (s : state) (bits : list bool)
@@ -149,7 +161,9 @@ Proof.
   destruct (read_numbers 3 (hclen + 4) bits3) as [[given bits4]| |];
     cbn [bind]; [|discriminate|discriminate].
   cbv zeta.
-  destruct (fullb 7 (code_length_code given)); [|discriminate].
+  destruct (fullb 7 (code_length_code given));
+    [|destruct (forallb (Nat.eqb 0) given);
+      [destruct (_ <? _)|]; discriminate].
   destruct (read_code_lengths_z (S (length bits4))
               (code_table (code_length_code given)) (hlit + hdist + 258) []
               bits4) as [[lens bits5]| |] eqn:E; cbn [bind];
@@ -188,3 +202,21 @@ Theorem done_z_done how s bits s' rest :
 Proof.
   intros [R St]. split; [exact (reads_z_reads _ _ _ _ _ R) | exact St].
 Qed.
+
+(** ** The third timing, computed
+
+    A dynamic block whose code for the code lengths has no code in it.
+    The first block declares 258 code lengths, after 29 bits of the
+    stream: 287 bits, which the 36th byte completes.  The second
+    declares 260: 289 bits, which the 37th byte completes.  zlib waits
+    on 35 bytes of the first and refuses on 36, and waits on 36 of the
+    second and refuses on 37.  The bits here are those after the three
+    that begin the block. *)
+Example empty_code_refused_on_time :
+  let after bytes := skipn 3 (bits_of_bytes bytes) in
+  (read_dynamic_codes_z zlib_checks (after (5%Z :: repeat 0%Z 34)),
+   read_dynamic_codes_z zlib_checks (after (5%Z :: repeat 0%Z 35)),
+   read_dynamic_codes_z zlib_checks (after (21%Z :: repeat 0%Z 35)),
+   read_dynamic_codes_z zlib_checks (after (21%Z :: repeat 0%Z 36)))
+  = (Short, Bad, Short, Bad).
+Proof. vm_compute. reflexivity. Qed.

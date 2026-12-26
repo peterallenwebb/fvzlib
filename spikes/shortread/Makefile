@@ -18,23 +18,29 @@
 #   make clean   remove build products
 #
 # This reads two things that `make differential` makes at the top of the
-# repository: pristine zlib 1.4 built as a library, and the raw Deflate
+# repository: the source of pristine zlib 1.4, and the raw Deflate
 # inputs of the differential test as it gave them.  `make full` runs that
 # before the spikes.  Called by itself, run `make differential` at the
 # top first.  It reads the built files of spec/format and spec/api, and
 # no other spike.
+#
+# zlib is built here, from that source unchanged, with the address and
+# undefined-behaviour checkers, and the build is refused if zlib's own
+# code for inflate does not hold both.  The library that `make
+# differential` builds from the pristine source has neither.
 #
 # The programs and what the trial prints go to build/shortread.
 # This is exploratory and not part of `make check`.
 
 ROOT     := ../..
 WORK     := $(ROOT)/build/differential
-PRISTINE := $(WORK)/pristine
+PRISTINE := $(ROOT)/build/zlib-pristine
 OUT      := $(ROOT)/build/shortread
+CHECKED  := $(OUT)/zlib-checked
+CHECKERS := -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
 # The raw Deflate inputs of the differential test, each whole on a line.
 RAW_GIVEN := $(firstword $(sort $(wildcard $(WORK)/given/*.deflate_cases.plain.txt)))
-CFLAGS := -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
-          -Wall -Wextra -Werror -I $(PRISTINE)
+CFLAGS := $(CHECKERS) -Wall -Wextra -Werror -I $(CHECKED)
 FLAGS := -Q . "" -Q $(ROOT)/spec/format fvzlib.format \
          -Q $(ROOT)/spec/api fvzlib.api
 # The same, for a file compiled in another directory.
@@ -42,7 +48,7 @@ HERE  := $(CURDIR)
 AWAY  := -Q $(HERE) "" -Q $(HERE)/$(ROOT)/spec/format fvzlib.format \
          -Q $(HERE)/$(ROOT)/spec/api fvzlib.api
 FILES := Resume Items Timing Examples Room RoomEnd Fast RoomProgress \
-         RoomPieces FastRoom
+         RoomPieces FastRoom Schedules
 
 # One input in this many is used by `make trial`.
 SHARE := 4
@@ -63,8 +69,8 @@ wrong:
 	python3 -B wrong.py --flags '$(FLAGS)'
 
 needs:
-	@test -f $(PRISTINE)/libz.a && test -n "$(RAW_GIVEN)" \
-	  || { echo "shortread: ERROR pristine zlib or the inputs of the differential test are not built; run 'make differential' at the top first"; \
+	@test -f $(PRISTINE)/inflate.c && test -n "$(RAW_GIVEN)" \
+	  || { echo "shortread: ERROR pristine zlib or the inputs of the differential test are not there; run 'make differential' at the top first"; \
 	       exit 1; }
 	@mkdir -p $(OUT)
 
@@ -80,7 +86,20 @@ programs: needs
 	cd $(OUT)/extract && ocamlfind ocamlopt -w -a -c pieces.mli pieces.ml
 	cd $(OUT)/extract && ocamlfind ocamlopt pieces.cmx driver.ml -o ../model 2>&1 \
 	  | { ! grep . ; }
-	$(CC) $(CFLAGS) pieces.c $(PRISTINE)/libz.a -o $(OUT)/pieces
+	rm -rf $(CHECKED)
+	cp -R $(PRISTINE) $(CHECKED)
+	cd $(CHECKED) && CFLAGS='$(CHECKERS)' ./configure --static \
+	    > configure.log 2>&1 || { cat configure.log; exit 1; }
+	cd $(CHECKED) && env -u MAKEFLAGS make libz.a > make.log 2>&1 \
+	  || { tail -n 20 make.log; exit 1; }
+	@for o in inflate inffast inftrees; do \
+	  for c in __asan_ __ubsan_; do \
+	    nm $(CHECKED)/$$o.o | grep -q $$c \
+	      || { echo "shortread: ERROR $$o.o of zlib was built without $$c"; \
+	           exit 1; }; \
+	  done; \
+	done
+	$(CC) $(CFLAGS) pieces.c $(CHECKED)/libz.a -o $(OUT)/pieces
 
 trial: programs
 	python3 -B trial.py --inputs $(RAW_GIVEN) --zlib $(OUT)/pieces \

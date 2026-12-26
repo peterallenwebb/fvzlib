@@ -158,6 +158,13 @@ VERSIONS = {
         "        (held ++ bits_of_bytes (concat (map fst calls)) ++ future) final ->\n"
         "      stop' <> RWants /\\ passed_far s' = false.\n",
         "calls_on_way", "No primitive equality found"),
+    # zlib's third timing: a code for the code lengths with no code in
+    # it is refused one bit sooner than zlib refuses it.
+    "empty-one-bit-sooner": (
+        "Timing",
+        "      if length bits4 <? hlit + hdist + 258 then Short else Bad\n",
+        "      if length bits4 <? hlit + hdist + 257 then Short else Bad\n",
+        "empty_code_refused_on_time", "Unable to unify"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

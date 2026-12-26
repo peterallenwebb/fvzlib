@@ -5,9 +5,12 @@ toolchain container, with Rocq 9.2.0, CompCert 3.18 and VST 2.17.
 Exploratory. Not part of `make check`. It is run by `make full`.
 
 Step 3 of [the design of Milestone 4](../../docs/design/milestone-4.md).
-**The contract and the state it is written with are the assistant's.
-No one has read them.** The section "For the owner to read" says where
-they are.
+**The contract and the state it is written with are the assistant's.**
+The collaborator reviewed them on 2026-12-26 and accepted the result,
+with corrections that are made here: see
+[what the review found](#what-the-review-of-2026-12-26-found). The
+owner has not read them. The section "For the owner to read" says
+where they are.
 
 ## The question
 
@@ -40,9 +43,10 @@ It allowed three days.
    `between` of those bytes and the bytes just given. So what one call
    leaves is what the next call asks for.
 3. **Two callers written in C are proven against that one contract.**
-   One calls `inflate` twice, with two buffers, and writes over the
-   first buffer between the calls. The other calls it once for each
-   byte, through a single buffer of one byte.
+   One calls `inflate` twice. The second call has an input buffer and
+   a room for output of its own, and the first input buffer is written
+   over between the calls. The other calls it once for each byte,
+   through a single buffer of one byte.
 4. **The counters are in the contract.** After each call every byte
    given is counted as used, and `total_in` has moved by that many.
 5. **However the five bytes are cut, the end is the same.** One call,
@@ -54,6 +58,15 @@ It allowed three days.
 
 It took one night, of the three days allowed.
 
+**What it shows is that the state does not depend on the buffers.** It
+is strongest for input: the first input buffer is written over before
+the second call. For output it shows less. No call in this slice
+writes a byte, so a second room for output shows that nothing of the
+first room is kept in the state, and nothing about output carried from
+one room to another. **Until the review of 2026-12-26 both calls had
+the same room for output,** and this file said the second call had
+buffers of its own. That was so of the input only.
+
 ## What was built
 
 | File | Contents | Result |
@@ -61,11 +74,11 @@ It took one night, of the three days allowed.
 | `Held.v` | `between`, and the numbers it is written with | Fifteen facts proven, on no axioms |
 | `PieceSpec.v` | `inflate_piece_spec`, the contract | A definition |
 | `PieceProof.v` | The proof that `inflate` meets it | Proven, in about seven minutes alone and eleven beside other proofs, holding 7.5 GB at most |
-| `client.c` | `inflate.c` with two callers after it | 30 lines of its own |
+| `client.c` | `inflate.c` with two callers after it | 33 lines of its own |
 | `Feed.v` | The caller of two calls | Proven, in 7 seconds |
 | `FeedEach.v` | The caller of a call a byte, with a loop invariant | Proven, in 6 seconds |
-| `wrong.py` | Sixteen wrong versions, each one change | All sixteen fail, each where it is expected to |
-| `held.c` | zlib as built, compared with `between` | 92,160 calls, none differs; a planted difference is caught |
+| `wrong.py` | Seventeen wrong versions, each one change | All seventeen fail, each where it is expected to |
+| `held.c` | zlib as built, compared with `between` | 92,160 calls, none differs; a planted difference is caught, and nothing else is reported |
 | `AxiomAudit.v` | What the 27 results rest on | The three proofs of contracts and one rule used in them on the six allowed axioms, the other 23 on none |
 
 The function is `f_inflate_split` of `spikes/structcopies`: `inflate`
@@ -131,25 +144,41 @@ those.
 - The input buffer is given back as it was.
 
 **Nothing in what the call asks for is about the buffer that `done`
-came from.** The caller does not own that buffer during the call, so
-the function cannot read it.
+came from.** The contract gives the call no permission to that buffer:
+what the call needs of the bytes read is in `between`, which is about
+the state. So the proof of the function cannot read the buffer, and
+the caller is free to keep it, write over it or give it back. An
+earlier text here said the caller "does not own" the buffer during the
+call. That was wrong: the caller may well own it. What matters is that
+the call is not given it.
+
+**Of the output the contract keeps the pointer and the counts, and
+nothing of what the room holds.** The room is given and given back
+with nothing said of its bytes.
 
 ## The two callers
 
 Both are in `client.c`, after `#include "inflate.c"`.
 
-**`feed2`** takes two buffers. It gives `inflate` the first, returns
-if the answer is not `Z_OK`, writes 0 over the first byte of the first
-buffer, gives `inflate` the second, and returns its answer.
+**`feed2`** takes two input buffers and a second room for output. It
+gives `inflate` the first buffer, with the room the stream came with.
+It returns if the answer is not `Z_OK`. It writes 0 over the first
+byte of the first buffer, sets the stream's `next_in` and `avail_in`
+to the second buffer and its `next_out` and `avail_out` to the second
+room, calls `inflate` again, and returns its answer.
 
 - Its contract: from `between` of `done`, with the two pieces `first`
   and `second` in the two buffers, it answers `Z_OK` and ends in
   `between` of `done ++ first ++ second`, with `total_in` moved by both
   lengths.
 - The first buffer comes back with nothing said of what it holds.
+- The first room for output comes back to the caller. It is never
+  given to the second call.
+- At the end the stream's `next_out` and `avail_out` are the second
+  room's.
 - Its proof calls the one contract twice. The second call is given
-  `done ++ first` as the bytes read, and `total_in` as the first call
-  left it.
+  `done ++ first` as the bytes read, `total_in` as the first call left
+  it, and the second room.
 
 **`feed_each`** takes the bytes in one array and a buffer of one byte.
 For each byte it copies the byte into the buffer and calls `inflate`
@@ -202,18 +231,19 @@ is reached once.
 
 ## Wrong versions
 
-**Sixteen, each a small change to a file that is kept: one change, or
-for `each-count` two that belong together. All fail.**
+**Seventeen, each a small change to a file that is kept: one change,
+or for `each-count` two that belong together. All fail.**
 `wrong.py` makes each in a directory of its own, and requires it to
 fail in the file, at the place and with the error named there. A
 version that failed for another reason would be reported.
 
-**Four wrong callers,** in every build:
+**Five wrong callers,** in every build:
 
 | Version | The change | Where it fails |
 |---|---|---|
 | `old-history` | The second call is told that only `done` has been read | At the second call, which asks for `between` of the first bytes alone. The state is `between` of those and the first piece |
 | `old-count` | The second call is told that `total_in` has not moved | At the second call. `total_in` has moved by the first piece |
+| `old-room` | The second call is told that its room for output is the first call's | At the second call. The stream's `next_out` is the second room |
 | `swapped` | `feed2`'s contract ends with the two pieces in the other order | At the end. The state is `between` of the pieces in the order given |
 | `each-count` | `feed_each`'s invariant keeps a count that does not move | After a call, where the invariant has to hold again |
 
@@ -256,8 +286,23 @@ They were run on 2026-12-26 and all twelve failed.
   the five values of `flush` that the contract allows and `zlib.h`
   names.
 
-**92,160 calls, none differs.** Built with a difference planted on
-purpose the program fails, and the Makefile requires that.
+**92,160 calls, none differs.** After each call the output pointer is
+also required to be where it was, which the review of 2026-12-26 asked
+for.
+
+**zlib itself is built with the address and undefined-behaviour
+checkers,** from the pristine source unchanged, and the build stops if
+`inflate.o`, `inffast.o` or `inftrees.o` does not hold both. Until the
+review only `held.c` was built with them, and linked with a zlib that
+had neither.
+
+**Built with a difference planted on purpose, the program has to
+report that difference and nothing else.** The Makefile requires that
+it runs to its end with the answer 1, prints nothing on the error
+stream, reports differences in `bits` and in `data_type` and in no
+other field, and counts 122,880 of them in 92,160 calls. Until the
+review, any failure of the planted program counted as a catch, a crash
+or a report from a checker among them.
 
 The formulas of `Held.v` are written again in C by hand. That the two
 are the same is by reading.
@@ -266,6 +311,13 @@ are the same is by reading.
 
 - **Five bytes of one kind of block.** The slice ends where the copy
   of the data begins. No call here writes output.
+- **So the second room for output shows little.** It shows that the
+  state between calls keeps nothing of the first room. Output written
+  to one room and carried on in another is not here.
+- **`between` does not say every field.** The stored length is not
+  said before the fifth byte. That the window size is nought does not
+  say the window pointer is null. Fields `between` does not name are
+  not in the contract at all.
 - **The window and its allocation are not reached,** since nothing is
   written. Those stay after the model, as the design says.
 - **Before the header no bits are held.** That is so at the first
@@ -336,8 +388,10 @@ are the same is by reading.
   caller's loop then has that predicate as its invariant.
 - **It supports the hypothesis of step 1 on this slice.** That the
   place in the stream alone decides what follows is proven here for
-  the C: two runs that have read the same bytes are in the same state,
-  whatever the calls.
+  the C: two runs that have read the same bytes are in the same
+  tracked state, whatever the calls. Tracked: what `between` says, for
+  the same stream, the same functions for memory and the same `wrap`
+  and `total`. It is not every field of zlib's state.
 - **What it asks of the model.** The state of the function of step 4
   has to say at least what `between` says: the mode, the last-block
   flag, the bits held and their number, and the stored length.
@@ -354,8 +408,8 @@ Four pieces of text are new and are the assistant's.
    of its definition. The table above is that text in words.
 2. **`inflate_piece_spec`,** in `PieceSpec.v`: lines 27 to 71. The
    section "The contract" above is that text in words.
-3. **The two callers,** at the end of `client.c`: 30 lines of C.
-4. **Their contracts,** `feed2_spec` in `Feed.v`, lines 29 to 82, and
+3. **The two callers,** at the end of `client.c`: 33 lines of C.
+4. **Their contracts,** `feed2_spec` in `Feed.v`, lines 39 to 96, and
    `feed_each_spec` in `FeedEach.v`, lines 18 to 62.
 
 Questions for the owner:
@@ -365,9 +419,26 @@ Questions for the owner:
    recommends yes. The next pauses worth a proof are those the model
    needs first, and they are not known until the function is written.
 2. **Should the spike be read by the collaborator before it is
-   merged?** The assistant recommends yes: the contract is new text
-   about zlib's C, and the collaborator found faults in the last such
-   text.
+   merged?** The collaborator has, on 2026-12-26: see below.
+
+## What the review of 2026-12-26 found
+
+The collaborator's review of the branch is
+[docs/reviews/milestone-4-branch-review.md](../../docs/reviews/milestone-4-branch-review.md),
+and what was done with each finding is in
+[the response](../../docs/reviews/milestone-4-branch-review-response.md).
+It read `between`, the contract, both callers and their contracts, and
+**accepted the result for input.** Of this spike it found:
+
+| Finding | What was done |
+|---|---|
+| Both calls of `feed2` had the same room for output, so "the second call has buffers of its own" was so of the input only | `feed2` now gives the second call a second room, and is proven so. A wrong caller that tells the second call it has the first room fails. What that shows, with nothing written, is said above |
+| The explanation of why the function cannot read the earlier buffer was wrong | Corrected, under "The contract" |
+| "The same state" said too much | Now "the same tracked state", with what `between` leaves unsaid in the limits |
+| The planted comparison counted any failure as a catch, and `held.c` did not check the output pointer | The planted program has to report what was planted and nothing else. `held.c` checks `next_out` |
+
+The review did not run the twelve wrong versions of the state and the
+contract.
 
 ## Files
 
@@ -379,7 +450,7 @@ Questions for the owner:
 | `client.c` | `inflate.c`, `feed2` and `feed_each` |
 | `Feed.v` | That the client's `inflate` is zlib's, `feed2_spec` and `body_feed2` |
 | `FeedEach.v` | `feed_each_spec` and `body_feed_each` |
-| `wrong.py` | The sixteen wrong versions |
+| `wrong.py` | The seventeen wrong versions |
 | `held.c` | The comparison with pristine zlib |
 | `AxiomAudit.v` | Prints what the results rest on |
 | `Makefile` | Builds `spikes/lengths`, then these files; checks the wrong callers and the axioms; runs `held.c` |

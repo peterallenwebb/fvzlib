@@ -34,7 +34,7 @@
     [Uncompress.v]. *)
 
 From Stdlib Require Import ZArith List.
-From fvzlib.format Require Import Bytes DeflateZlib ZlibStream.
+From fvzlib.format Require Import Bytes Adler32 DeflateZlib ZlibStream.
 From fvzlib.api Require Import Uncompress.
 Import ListNotations.
 
@@ -92,7 +92,21 @@ Definition with_memory (source : list Z) (room : nat)
       as too large if there is not. *)
   (forall used data, begins_with source used data ->
      (length data <= room -> result = Z_OK) /\
-     (room < length data -> result = Z_BUF_ERROR)).
+     (room < length data -> result = Z_BUF_ERROR)) /\
+  (** A whole wrong check, with room for the data, is bad data.  If the
+      source begins with a header that names no dictionary, a whole
+      Deflate stream, and four bytes that are not the check of its data,
+      and there is room for the data: the result is [Z_DATA_ERROR], all
+      the data was written, and the source was used to the end of those
+      four bytes and no further.  Of a check that is cut short this says
+      nothing. *)
+  (forall cmf flg compressed after rest data,
+     source = [cmf; flg] ++ compressed ++ after ++ rest ->
+     zlib_header cmf flg false -> zlib_deflate compressed data ->
+     length after = 4 -> msb_first after <> adler32 data ->
+     length data <= room ->
+     result = Z_DATA_ERROR /\ firstn dest_len dest = data /\
+     source_len = 2 + length compressed + 4).
 
 (** The two headers with a result of their own, whatever the room. *)
 Definition own_results (source : list Z) (result : Z)

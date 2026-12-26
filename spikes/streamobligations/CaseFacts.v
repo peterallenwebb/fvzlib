@@ -317,3 +317,47 @@ Proof.
   rewrite firstn_app, firstn_all2 by lia.
   replace (4 - length dictid) with 0 by lia. simpl. now rewrite app_nil_r.
 Qed.
+
+(** ** What settles obligation 21 *)
+
+(** If the Deflate data of a zlib stream and four bytes after it are
+    among the bytes in hand, the decoder finds the data in the bytes in
+    hand, the four bytes are those that follow it there, and the bytes
+    up to the fourth are known. *)
+Lemma check_in_hand (Ih G : list Z) (n : nat) (data after : list Z) :
+  all_bytes (Ih ++ G) ->
+  data_in (Ih ++ firstn n G) data after -> length after = 4 ->
+  exists m, zlib_inflate (skipn 2 (Ih ++ G)) = Decoded data m /\
+            after = firstn 4 (skipn (2 + m) (Ih ++ G)) /\
+            Ih ++ firstn n G = firstn (2 + m + 4) (Ih ++ G).
+Proof.
+  intros Hb (cmf & flg & comp & Heq & _ & Hd) H4.
+  assert (Hall : Ih ++ G = ([cmf; flg] ++ comp ++ after) ++ skipn n G).
+  { rewrite <- Heq, <- app_assoc, firstn_skipn. reflexivity. }
+  rewrite Hall in Hb. rewrite Hall, Heq. clear Hall Heq.
+  exists (length comp). set (T := skipn n G) in *.
+  change (skipn 2 (([cmf; flg] ++ comp ++ after) ++ T))
+    with ((comp ++ after) ++ T).
+  change (skipn (2 + length comp) (([cmf; flg] ++ comp ++ after) ++ T))
+    with (skipn (length comp) ((comp ++ after) ++ T)).
+  change (firstn (2 + length comp + 4) (([cmf; flg] ++ comp ++ after) ++ T))
+    with (cmf :: flg :: firstn (length comp + 4) ((comp ++ after) ++ T)).
+  change ([cmf; flg] ++ comp ++ after) with (cmf :: flg :: comp ++ after).
+  assert (Hb2 : all_bytes ((comp ++ after) ++ T)).
+  { change (all_bytes (cmf :: flg :: (comp ++ after) ++ T)) in Hb.
+    inversion Hb as [|? ? _ Hb']. now inversion Hb'. }
+  split; [|split].
+  - apply zlib_inflate_exactly; [exact Hb2|]. split.
+    + rewrite !length_app. lia.
+    + rewrite <- app_assoc, firstn_app, firstn_all, Nat.sub_diag. simpl.
+      now rewrite app_nil_r.
+  - rewrite <- app_assoc, skipn_app, skipn_all, Nat.sub_diag.
+    change (after = firstn 4 (after ++ T)).
+    rewrite <- H4, firstn_app, firstn_all, Nat.sub_diag. simpl.
+    now rewrite app_nil_r.
+  - do 2 f_equal.
+    replace (length comp + 4) with (length (comp ++ after))
+      by (rewrite length_app, H4; reflexivity).
+    rewrite firstn_app, firstn_all, Nat.sub_diag. simpl.
+    now rewrite app_nil_r.
+Qed.

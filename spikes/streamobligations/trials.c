@@ -42,7 +42,8 @@
 #include "zlib.h"
 
 #define OUTMAX (1u << 23)
-#define NLAW 48
+#define INMAX (1u << 20)
+#define NLAW 49
 #define LIMIT 3
 
 static unsigned long long rng = 88172645463325252ull;
@@ -172,14 +173,15 @@ static void refusal(void) {
 
 /* D: the loop of uncompr.c, for lengths that fit an unsigned. */
 static int pattern(unsigned long room, unsigned long *used, unsigned long *wrote) {
-    z_stream z; int err; unsigned long len = n, left = room;
+    z_stream z; int err, turns = 0; unsigned long len = n, left = room;
     start(&z, 0);
     z.next_in = in; z.avail_in = 0; z.next_out = out; z.avail_out = 0;
     do {
         if (z.avail_out == 0) { z.avail_out = (uInt)left; left -= z.avail_out; }
         if (z.avail_in == 0) { z.avail_in = (uInt)len; len -= z.avail_in; }
         err = inflate(&z, Z_NO_FLUSH);
-    } while (err == Z_OK);
+    } while (err == Z_OK && ++turns < 100000);
+    if (turns >= 100000) say(46, 0, "the loop of uncompr.c did not end in 100000 calls", 0, 0, 0);
     len += z.avail_in; left += z.avail_out;
     *used = n - len; *wrote = room - left;
     inflateEnd(&z);
@@ -222,15 +224,20 @@ static void patterns(void) {
 
 /* F: a zlib stream whose check is wrong or cut short.  Where its Deflate
  * data ends, and what the data is, are known from the stream before it was
- * spoiled, not from what zlib says of the spoiled one. */
-static void spoiled_cutting(size_t body_end, int flush_kind, int whole_check) {
+ * spoiled, not from what zlib says of the spoiled one.  The room at a
+ * call is a piece (room_kind 0), exactly what is left of the data (1), or
+ * a byte more than that (2). */
+static void spoiled_cutting(size_t body_end, int flush_kind, int whole_check, int room_kind) {
     z_stream z; size_t pos = 0; unsigned long wrote = 0; int ret = Z_OK, calls = 0;
     start(&z, 0);
     while (calls++ < 100000) {
-        unsigned a = piece(), b = piece(), used, w; int flush, before = asks;
+        unsigned a = piece(), b = piece(), used, w; int flush, before = asks, in_hand;
         if (a > n - pos) a = (unsigned)(n - pos);
+        if (room_kind) b = (unsigned)(reflen - wrote) + (room_kind == 2);
         if (b > OUTMAX - wrote) b = (unsigned)(OUTMAX - wrote);
         flush = flush_kind == 0 ? Z_NO_FLUSH : flush_kind == 1 ? Z_SYNC_FLUSH : (rnd() % 3 == 0 ? Z_FINISH : Z_NO_FLUSH);
+        /* obligation 21: the whole wrong check in hand, and room for what is left of the data */
+        in_hand = whole_check && pos + a >= body_end + 4 && wrote + b >= reflen;
         z.next_in = in + pos; z.avail_in = a; z.next_out = out + wrote; z.avail_out = b;
         ret = inflate(&z, flush);
         used = a - z.avail_in; w = b - z.avail_out;
@@ -244,23 +251,29 @@ static void spoiled_cutting(size_t body_end, int flush_kind, int whole_check) {
         say(35, ret != Z_STREAM_END && ret != Z_NEED_DICT && ret != Z_MEM_ERROR, "returned %ld", ret, 0, 0);
         if (ret == Z_DATA_ERROR) say(36, whole_check && pos == body_end + 4 && wrote == reflen, "Z_DATA_ERROR with %ld used and %ld written", (long)pos, (long)wrote, 0);
         if (whole_check && pos == body_end + 4) say(37, ret == Z_DATA_ERROR, "the wrong check all used, and returned %ld", ret, 0, 0);
+        if (in_hand) say(47, ret == Z_DATA_ERROR && pos == body_end + 4 && wrote == reflen, "a whole wrong check in hand, with room: returned %ld, %ld used after the data, %ld written", ret, (long)pos - (long)body_end, (long)wrote);
         if (ret != Z_OK && ret != Z_BUF_ERROR) break;
-        if (ret == Z_BUF_ERROR && pos == n && b > 0) break;
+        if (ret == Z_BUF_ERROR && pos == n && (b > 0 || wrote == reflen)) break;
     }
     if (calls > 100000) say(46, 0, "a cutting did not end in 100000 calls", 0, 0, 0);
     inflateEnd(&z);
 }
 
 static void spoiled(void) {
-    size_t n0 = n, body_end; int v, i; unsigned char keep[4];
-    if (wbits <= 0 || term != Z_STREAM_END || termin < 6) return;
-    body_end = termin - 4; memcpy(keep, in + body_end, 4);
+    size_t n0 = n, body_end; int v, i; unsigned char keep[6];
+    if (wbits <= 0 || term != Z_STREAM_END || termin < 6 || termin + 2 > INMAX) return;
+    /* where the data ends is taken from the reference: four bytes before
+       the end of the stream as zlib decoded it unspoiled */
+    body_end = termin - 4; memcpy(keep, in + body_end, 6);
     for (v = 0; v < 6; v++) {
         unsigned long rooms[4], used, wrote; int k = 0, r;
         if (v == 0) { n = termin; in[termin - 1] ^= 1; }
         else if (v == 1) { n = termin; in[body_end] ^= 0x80; }
         else n = body_end + (size_t)(v - 2);
-        for (i = 0; i < 6; i++) spoiled_cutting(body_end, i % 3, v < 2);
+        /* after a whole wrong check, two bytes more: they have to be left */
+        if (v < 2) { in[n++] = 0xab; in[n++] = 0xcd; }
+        for (i = 0; i < 6; i++) spoiled_cutting(body_end, i % 3, v < 2, 0);
+        for (i = 0; i < 6; i++) spoiled_cutting(body_end, i % 3, v < 2, 1 + i / 3);
         /* the loop of uncompr.c on it */
         rooms[k++] = 0; if (reflen > 1) rooms[k++] = reflen - 1; rooms[k++] = reflen; rooms[k++] = reflen + 1;
         for (i = 0; i < k; i++) {
@@ -269,9 +282,9 @@ static void spoiled(void) {
                 "the pattern on a spoiled check: used %ld, wrote %ld (room %ld)", (long)used, (long)wrote, (long)rooms[i]);
             /* with too little room: Z_BUF_ERROR while input is left; but all the Deflate data can be used with output pending, and then it is Z_DATA_ERROR */
             say(39, r == (rooms[i] >= reflen || used == n ? Z_DATA_ERROR : Z_BUF_ERROR), "the pattern on a spoiled check returned %ld (room %ld of %ld)", r, (long)rooms[i], (long)reflen);
-            if (rooms[i] >= reflen) say(40, wrote == reflen && used == n, "the pattern on a spoiled check, with room: used %ld of %ld, wrote %ld", (long)used, (long)n, (long)wrote);
+            if (rooms[i] >= reflen) say(40, wrote == reflen && used == (v < 2 ? termin : n), "the pattern on a spoiled check, with room: used %ld of %ld, wrote %ld", (long)used, (long)n, (long)wrote);
         }
-        memcpy(in + body_end, keep, 4); n = n0;
+        memcpy(in + body_end, keep, 6); n = n0;
     }
 }
 
@@ -281,7 +294,7 @@ static void spoiled(void) {
 static void header_run(const unsigned char *bytes, int len, int need, int expect, unsigned long id, const int *cut, int room, int flush) {
     z_stream z; unsigned char o[4]; int pos = 0, i, ret = Z_OK, done = 0;
     start(&z, 0);
-    for (i = 0; pos < len && !done; i++) {
+    for (i = 0; pos < len && !done && i < 8; i++) {
         int a = cut[i] > len - pos ? len - pos : cut[i], before = asks, used, w;
         z.next_in = (Bytef *)bytes + pos; z.avail_in = (uInt)a; z.next_out = o; z.avail_out = (uInt)room;
         ret = inflate(&z, flush);
@@ -295,15 +308,17 @@ static void header_run(const unsigned char *bytes, int len, int need, int expect
                 say(42, ret == Z_DATA_ERROR && pos + used == 2 && w == 0 && asks == before, "no header in hand: returned %ld, %ld used, %ld written", ret, pos + used, w);
             done = 1;
         } else {
-            say(43, ret == (flush == Z_FINISH ? Z_BUF_ERROR : Z_OK) && used == a && w == 0 && asks == before, "part of a header: returned %ld, %ld of %ld used", ret, used, a);
+            say(43, ret == (flush == Z_FINISH || a == 0 ? Z_BUF_ERROR : Z_OK) && used == a && w == 0 && asks == before, "part of a header: returned %ld, %ld of %ld used", ret, used, a);
         }
         pos += used;
     }
+    if (!done) say(46, 0, "the pieces of a header ran out before the header was in hand", 0, 0, 0);
     inflateEnd(&z);
 }
 
 static void headers(void) {
-    static const int cuts[5][8] = {{7, 7, 7, 7, 7, 7, 7, 7}, {1, 1, 1, 1, 1, 1, 1, 1}, {2, 4, 1, 1, 1, 1, 1, 1}, {5, 1, 1, 1, 1, 1, 1, 1}, {1, 6, 1, 1, 1, 1, 1, 1}};
+    /* the last has pieces of no bytes: a call given nothing, with part of a header in hand */
+    static const int cuts[6][8] = {{7, 7, 7, 7, 7, 7, 7, 7}, {1, 1, 1, 1, 1, 1, 1, 1}, {0, 1, 0, 1, 0, 7, 7, 7}, {2, 4, 1, 1, 1, 1, 1, 1}, {5, 1, 1, 1, 1, 1, 1, 1}, {1, 6, 1, 1, 1, 1, 1, 1}};
     static const int flushes[3] = {Z_NO_FLUSH, Z_SYNC_FLUSH, Z_FINISH};
     static const unsigned long ids[3] = {0x01020304ul, 0ul, 0xfffffffful};
     unsigned long none = 0, dict = 0, plain = 0; int cmf, flg, c, f, room, d;
@@ -315,13 +330,13 @@ static void headers(void) {
         b[0] = (unsigned char)cmf; b[1] = (unsigned char)flg;
         if (!is_header) {
             none++; b[2] = 0x4b; b[3] = 0x4c; b[4] = 4; b[5] = 0; b[6] = 1;
-            for (c = 0; c < 2; c++) for (f = 0; f < 3; f++) for (room = 0; room < 2; room++)
+            for (c = 0; c < 3; c++) for (f = 0; f < 3; f++) for (room = 0; room < 2; room++)
                 header_run(b, 7, 2, Z_DATA_ERROR, 0, cuts[c], room, flushes[f]);
         } else if (fdict) {
             dict++;
             for (d = 0; d < 3; d++) {
                 b[2] = (unsigned char)(ids[d] >> 24); b[3] = (unsigned char)(ids[d] >> 16); b[4] = (unsigned char)(ids[d] >> 8); b[5] = (unsigned char)ids[d]; b[6] = 0x4b;
-                for (c = 0; c < 5; c++) for (f = 0; f < 3; f++) for (room = 0; room < 2; room++)
+                for (c = 0; c < 6; c++) for (f = 0; f < 3; f++) for (room = 0; room < 2; room++)
                     header_run(b, 7, 6, Z_NEED_DICT, ids[d], cuts[c], room, flushes[f]);
             }
         } else plain++;
@@ -369,21 +384,22 @@ int main(int argc, char **argv) {
     law_name[34] = "F spoiled check: at most four bytes used after the data";
     law_name[35] = "F spoiled check: never the end, a dictionary, or a memory error";
     law_name[36] = "F spoiled check: Z_DATA_ERROR only with the whole check used and all the data written";
-    law_name[37] = "F spoiled check: the wrong check all used gives Z_DATA_ERROR (zlib; not in the text)";
+    law_name[37] = "F spoiled check: the wrong check all used gives Z_DATA_ERROR";
     law_name[38] = "F the pattern on a spoiled check: lengths and data as the text has them";
-    law_name[39] = "F the pattern on a spoiled check: Z_DATA_ERROR with room or no input left, else Z_BUF_ERROR (zlib; not in the text)";
-    law_name[40] = "F the pattern on a spoiled check, with room: all the data, all the source (zlib; not in the text)";
+    law_name[39] = "F the pattern on a spoiled check: Z_DATA_ERROR with room or no input left, else Z_BUF_ERROR (zlib; the text has it of a whole wrong check with room, and of too little room)";
+    law_name[40] = "F the pattern on a spoiled check, with room: all the data, and the source to the end of the check and no further (zlib; the text has it of a whole wrong check)";
     law_name[41] = "G a dictionary header in hand: Z_NEED_DICT, six used, nothing written, the identifier";
     law_name[42] = "G two bytes that are no header in hand: Z_DATA_ERROR, two used, nothing written";
-    law_name[43] = "G part of a header: all of it used, nothing written";
+    law_name[43] = "G part of a header: all of it used, nothing written; Z_OK, or Z_BUF_ERROR with Z_FINISH or nothing given";
     law_name[44] = "G the pairs counted: 65,470 no header, 34 with a dictionary, 32 plain";
-    law_name[46] = "  every cutting ends within 100,000 calls";
+    law_name[47] = "F a whole wrong check in hand, with room for the data: Z_DATA_ERROR, all the data written, the check used and no more";
+    law_name[46] = "  every cutting and every loop ends within its bound";
     tried[46] = 1;
     { z_stream z; int r; memset(&z, 0, sizeof z); asks = 0; frees = 0; fail_at = 1; z.zalloc = za; z.zfree = zf;
       r = inflateInit2(&z, wbits); cur = "init";
       say(26, r == Z_MEM_ERROR && asks == 1 && frees == 0 && z.state == Z_NULL, "inflateInit2 returned %ld, asked %ld, freed %ld", r, asks, frees); }
     if (wbits > 0) headers();
-    in = malloc(1u << 20); refout = malloc(OUTMAX + 64); out = malloc(OUTMAX + 64);
+    in = malloc(INMAX); refout = malloc(OUTMAX + 64); out = malloc(OUTMAX + 64);
     while (fgets(line, sizeof line, stdin)) {
         char *p = line; int k = 0;
         while (*p && *p != ' ' && *p != '\n' && k < 255) name[k++] = *p++;
@@ -406,7 +422,7 @@ int main(int argc, char **argv) {
     {
         /* A law that was never tried shows nothing.  These are of zlib
            streams alone and are not tried on raw ones. */
-        static const int zlib_only[] = {1, 10, 15, 16, 17, 18, 20, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44};
+        static const int zlib_only[] = {1, 10, 15, 16, 17, 18, 20, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 47};
         int j, untried = 0;
         for (i = 0; i < NLAW; i++) {
             int skip = 0;

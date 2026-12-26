@@ -3,7 +3,7 @@
     [audit/allowed-axioms.txt]. *)
 
 Require Resume Items Timing Examples Room RoomEnd Fast RoomProgress
-  RoomPieces FastRoom.
+  RoomPieces FastRoom Schedules.
 
 Print Assumptions Resume.run_one.
 Print Assumptions Resume.run_exists.
@@ -25,6 +25,11 @@ Print Assumptions Items.deflate_taken_up.
 Print Assumptions Items.deflate_same_end.
 Print Assumptions Timing.item_z_ok.
 Print Assumptions Timing.done_z_done.
+Print Assumptions Timing.empty_code_refused_on_time.
+Print Assumptions Schedules.wants_with_full_room.
+Print Assumptions Schedules.loop_takes_two_calls.
+Print Assumptions Schedules.waits_on_empty_code_length_code.
+Print Assumptions Schedules.rest_holds_what_zlib_has_not_taken.
 Print Assumptions Examples.feed_fed.
 Print Assumptions Examples.As_at_once.
 Print Assumptions Examples.As_first_byte.

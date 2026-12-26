@@ -28,10 +28,12 @@
    OUT the bytes of data so far; and the data in hexadecimal.  USED is
    `?` for bad: these decoders do not say it.
 
-   With room, the calls are those of a caller's usual loop.  A piece is
-   given.  While a call fills its room, another call is made with what
-   is left of the piece and new room.  Then the next piece is given.
-   zlib's program, pieces.c, makes the same calls. *)
+   With room, the calls are those of a caller that calls again.  A
+   piece is given.  While a call fills its room, another call is made
+   with what is left of the piece, be it nothing, and new room.  Then
+   the next piece is given.  zlib's program, pieces.c, makes the same
+   calls.  The loop of RoomPieces.v and the caller of
+   spikes/streamobligations are other callers: see the README. *)
 
 let fail name what =
   prerr_endline ("driver: " ^ name ^ ": " ^ what);

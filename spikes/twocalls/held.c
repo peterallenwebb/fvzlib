@@ -135,6 +135,9 @@ static void run(const unsigned char *d, int cuts, int flush) {
             differ("total_in", (long)z.total_in, 2 + k, d, k, cuts, flush);
         if (z.avail_out != sizeof out || z.total_out != 0)
             differ("total_out", (long)z.total_out, 0, d, k, cuts, flush);
+        if (z.next_out != out)
+            differ("next_out", (long)(z.next_out - out), 0, d, k, cuts,
+                   flush);
         if (z.data_type != bits_after(k) + 64 * last_after(d, k))
             differ("data_type", z.data_type,
                    bits_after(k) + 64 * last_after(d, k), d, k, cuts, flush);

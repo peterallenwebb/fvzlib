@@ -15,11 +15,16 @@
 #   make clean   remove build products
 #
 # This reads two things that `make differential` makes at the top of the
-# repository: pristine zlib 1.4 built as a library, and the inputs of
-# the differential test as it gave them.  `make full` runs that before
-# the spikes.  Called by itself, run `make differential` at the top
-# first.  It reads the built files of spec/format and spec/api, and no
-# other spike.
+# repository: the source of pristine zlib 1.4, and the inputs of the
+# differential test as it gave them.  `make full` runs that before the
+# spikes.  Called by itself, run `make differential` at the top first.
+# It reads the built files of spec/format and spec/api, and no other
+# spike.
+#
+# zlib is built here, from that source unchanged, with the address and
+# undefined-behaviour checkers, and the build is refused if zlib's own
+# code for inflate does not hold both.  The library that `make
+# differential` builds from the pristine source has neither.
 #
 # CaseRuns.v is written by cases.c and is not kept in the repository.
 # The programs and what the trials print go to build/streamobligations.
@@ -27,20 +32,22 @@
 
 ROOT     := ../..
 WORK     := $(ROOT)/build/differential
-PRISTINE := $(WORK)/pristine
+PRISTINE := $(ROOT)/build/zlib-pristine
 OUT      := $(ROOT)/build/streamobligations
+CHECKED  := $(OUT)/zlib-checked
+CHECKERS := -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
 # The inputs of the differential test, each stream whole on a line: the
 # zlib streams and the raw Deflate streams.
 ZLIB_GIVEN := $(firstword $(sort $(wildcard $(WORK)/given/*.zlib_cases.plain.txt)))
 RAW_GIVEN  := $(firstword $(sort $(wildcard $(WORK)/given/*.deflate_cases.plain.txt)))
-CFLAGS := -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
-          -Wall -Wextra -Werror -I $(PRISTINE)
+CFLAGS := $(CHECKERS) -Wall -Wextra -Werror -I $(CHECKED)
 FLAGS := -Q . "" -Q $(ROOT)/spec/format fvzlib.format \
          -Q $(ROOT)/spec/api fvzlib.api
-FILES := InflateStream InflateLoop CaseRuns CaseFacts Cases Uncompress2 \
-         Uncompress2Calls UncompressPattern
+FILES := InflateStream InflateLoop Headers CaseRuns CaseFacts Cases \
+         Uncompress2 Uncompress2Calls UncompressPattern ShortRoom \
+         NoExpansion StillAdmitted
 
-.PHONY: all needs runs wrong trials clean
+.PHONY: all needs zlib runs wrong trials clean
 all:
 ifndef DEPS_BUILT
 	$(MAKE) -C $(ROOT)
@@ -52,15 +59,31 @@ endif
 	$(MAKE) trials
 
 needs:
-	@test -f $(PRISTINE)/libz.a && test -n "$(ZLIB_GIVEN)" \
+	@test -f $(PRISTINE)/inflate.c && test -n "$(ZLIB_GIVEN)" \
 	    && test -n "$(RAW_GIVEN)" \
-	  || { echo "streamobligations: ERROR pristine zlib or the inputs of the differential test are not built; run 'make differential' at the top first"; \
+	  || { echo "streamobligations: ERROR pristine zlib or the inputs of the differential test are not there; run 'make differential' at the top first"; \
 	       exit 1; }
 	@mkdir -p $(OUT)
 
+# Pristine zlib with the checkers in its own code.
+zlib: needs
+	rm -rf $(CHECKED)
+	cp -R $(PRISTINE) $(CHECKED)
+	cd $(CHECKED) && CFLAGS='$(CHECKERS)' ./configure --static \
+	    > configure.log 2>&1 || { cat configure.log; exit 1; }
+	cd $(CHECKED) && env -u MAKEFLAGS make libz.a > make.log 2>&1 \
+	  || { tail -n 20 make.log; exit 1; }
+	@for o in inflate inffast inftrees uncompr; do \
+	  for c in __asan_ __ubsan_; do \
+	    nm $(CHECKED)/$$o.o | grep -q $$c \
+	      || { echo "streamobligations: ERROR $$o.o of zlib was built without $$c"; \
+	           exit 1; }; \
+	  done; \
+	done
+
 # What zlib did, written out by a program and not by hand.
-runs: needs
-	$(CC) $(CFLAGS) cases.c $(PRISTINE)/libz.a -o $(OUT)/cases
+runs: zlib
+	$(CC) $(CFLAGS) cases.c $(CHECKED)/libz.a -o $(OUT)/cases
 	$(OUT)/cases > $(OUT)/CaseRuns.v
 	cp $(OUT)/CaseRuns.v CaseRuns.v
 
@@ -79,8 +102,8 @@ define trial
 	  exit 1; fi
 endef
 
-trials: needs
-	$(CC) $(CFLAGS) trials.c $(PRISTINE)/libz.a -o $(OUT)/trials
+trials: zlib
+	$(CC) $(CFLAGS) trials.c $(CHECKED)/libz.a -o $(OUT)/trials
 	$(call trial,15,$(ZLIB_GIVEN),$(OUT)/trials-zlib.txt)
 	$(call trial,-15,$(RAW_GIVEN),$(OUT)/trials-raw.txt)
 	@awk '/^holds/ { n += $$NF } END { \

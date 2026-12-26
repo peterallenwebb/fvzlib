@@ -73,8 +73,8 @@ Qed.
 Theorem holds_back_fails : ~ meets Raw holds_back.
 Proof.
   intro H. second_call H. open_always Ha.
-  destruct Ha as (_ & _ & Hrest); [intros e' [<- | []]; not_final|].
-  destruct (Hrest ltac:(intro; reflexivity)) as (_ & H13).
+  destruct Ha as (_ & _ & _ & Hrest); [intros e' [<- | []]; not_final|].
+  destruct (Hrest ltac:(intro; reflexivity)) as (_ & _ & H13).
   apply (H13 As raw_stream); [not_this | simpl; lia | reflexivity].
 Qed.
 
@@ -213,7 +213,7 @@ Definition stops_short : list event :=
 Theorem stops_short_fails : ~ meets Raw stops_short.
 Proof.
   intro H. first_call H. open_always Ha.
-  destruct Ha as (_ & _ & Hrest); [intros e' []|].
+  destruct Ha as (_ & _ & _ & Hrest); [intros e' []|].
   destruct (Hrest ltac:(intro; reflexivity)) as (H16 & _).
   specialize (H16 4 As raw_stream ltac:(simpl; lia)). discriminate H16.
 Qed.
@@ -387,4 +387,161 @@ Proof.
   intros Hs He Hc. unfold uncompress2_calls in Hc. rewrite Hs in Hc.
   destruct Hc as (h & e & Ht & _ & _ & _ & Hsl & Hdl & _).
   specialize (He h e [] Ht). rewrite Ht in Hsl, Hdl. lia.
+Qed.
+
+(** ** It refuses part of a header
+
+    The collaborator's run, from the review of the branch of 2026-12-26.
+    The two bytes of a header that names a dictionary, and then the four
+    of its identifier.  The decoder refuses at the two bytes, and goes on
+    refusing, where zlib goes on and names the dictionary at the sixth:
+    [dictionary_split] of [Cases.v] is zlib's run.
+
+    The text before obligation 20 let this run by.  No stream that this
+    text takes begins with those two bytes, so obligation 5 allows the
+    refusal; obligation 18 asks nothing until six bytes are in hand; and
+    after a refusal nothing more is asked. *)
+Definition refuses_part_of_header : list event :=
+  [(call_of [120; 187]%Z 1,
+    {| ret := Z_DATA_ERROR; used := 2; written := []; asked := false;
+       total_in := 2; total_out := 0; adler := 1%Z |});
+   (call_of [1; 2; 3; 4]%Z 1,
+    {| ret := Z_DATA_ERROR; used := 0; written := []; asked := false;
+       total_in := 2; total_out := 0; adler := 1%Z |})].
+
+Lemma no_stream_begins_120_187 : ~ begins Zlib_wrapped [120; 187]%Z.
+Proof.
+  intros (more & data & c & f & comp & trailer & Heq & Hh & _).
+  simpl in Heq. inversion Heq; subst.
+  exact (header_one_flag _ _ header_dictionary Hh).
+Qed.
+
+(** It does nothing a caller must be safe from. *)
+Theorem refuses_part_of_header_is_safe :
+  each_from (never_done Zlib_wrapped) [] refuses_part_of_header.
+Proof.
+  cbn [each_from]. split; [|split; [|exact I]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + intros _. exact no_stream_begins_120_187.
+    + no_data_in.
+  - never.
+    + wrote_nothing.
+    + within.
+    + intros _. exact no_stream_begins_120_187.
+    + no_data_in.
+Qed.
+
+(** It fails obligation 20 at its first call. *)
+Theorem refuses_part_of_header_fails :
+  ~ meets Zlib_wrapped refuses_part_of_header.
+Proof.
+  intro H. first_call H. open_always Ha.
+  destruct Ha as (_ & _ & H20 & _); [intros e' []|].
+  destruct (H20 eq_refl) as (_ & _ & _ & [Hr | Hr]);
+    [|discriminate Hr|discriminate Hr].
+  right. split; [simpl; lia|]. exists 120%Z, 187%Z, (@nil Z).
+  split; [reflexivity | exact header_dictionary].
+Qed.
+
+(** ** It stops before a wrong check
+
+    The collaborator's two runs, from the review of the branch of
+    2026-12-26.  A zlib stream whose check is wrong, with room for
+    exactly its data.  zlib reads the check and answers "bad data",
+    having written all the data.  Each run here stops short of the check
+    and answers that it could do nothing, and [uncompress2] would then
+    answer "buffer error" with lengths that are not zlib's.
+
+    Before obligation 21 each met every obligation, lived, stayed within
+    the bound on what is written, and was taken by both relations for
+    [uncompress2].  Obligation 16 is of a stream that is whole, and
+    obligation 17 lets a call stop when its room is full. *)
+
+(** The stream of no data, with the last byte of its check 00 where 01
+    is right, and room for nothing. *)
+Definition corrupt : list Z := [120; 156; 3; 0; 0; 0; 0; 0]%Z.
+Definition stalled : list event :=
+  [(call_of corrupt 0,
+    {| ret := Z_BUF_ERROR; used := 0; written := []; asked := false;
+       total_in := 0; total_out := 0; adler := 1 |})].
+
+(** It fails obligation 21. *)
+Theorem stalled_fails : ~ meets Zlib_wrapped stalled.
+Proof.
+  intro H. first_call H. open_always Ha.
+  destruct Ha as (_ & _ & _ & Hrest); [intros e' []|].
+  destruct (Hrest ltac:(intro; reflexivity)) as (_ & H21 & _).
+  destruct (H21 eq_refl 8 [] [0; 0; 0; 0]%Z) as (Hret & _).
+  - exists 120%Z, 156%Z, [3; 0]%Z.
+    split; [reflexivity | split; [exact header_default | exact empty_deflate]].
+  - reflexivity.
+  - intro E. vm_compute in E. discriminate E.
+  - vm_compute. lia.
+  - vm_compute in Hret. discriminate Hret.
+Qed.
+
+(** And [uncompress2] may not answer "buffer error" of that source. *)
+Theorem stalled_not_uncompress2 :
+  ~ uncompress2_strong corrupt 0 Granted Uncompress.Z_BUF_ERROR [] 0 0.
+Proof.
+  intro H.
+  destruct (H ltac:(unfold corrupt; bytes))
+    as (_ & (_ & _ & _ & _ & _ & Hw) & _).
+  destruct (Hw 120%Z 156%Z [3; 0]%Z [0; 0; 0; 0]%Z [] []) as (Hr & _).
+  - reflexivity.
+  - exact header_default.
+  - exact empty_deflate.
+  - reflexivity.
+  - intro E. vm_compute in E. discriminate E.
+  - simpl. lia.
+  - vm_compute in Hr. discriminate Hr.
+Qed.
+
+(** The stream of [aa] with a wrong check, and room for two bytes.  The
+    first call writes both letters and stops before the check.  The
+    second, with no room left, does nothing. *)
+Definition bad_aa : list Z := [120; 156; 75; 76; 4; 0; 1; 37; 0; 196]%Z.
+Definition stops_at_check : list event :=
+  [(call_of bad_aa 2,
+    {| ret := Z_OK; used := 6; written := [97; 97]%Z; asked := true;
+       total_in := 6; total_out := 2; adler := adler32 [97; 97]%Z |});
+   (call_of [1; 37; 0; 196]%Z 0,
+    {| ret := Z_BUF_ERROR; used := 0; written := []; asked := false;
+       total_in := 6; total_out := 2; adler := adler32 [97; 97]%Z |})].
+
+(** It fails obligation 21, at its first call. *)
+Theorem stops_at_check_fails : ~ meets Zlib_wrapped stops_at_check.
+Proof.
+  intro H. first_call H. open_always Ha.
+  destruct Ha as (_ & _ & _ & Hrest); [intros e' []|].
+  destruct (Hrest ltac:(intro; reflexivity)) as (_ & H21 & _).
+  destruct (H21 eq_refl 10 [97; 97]%Z [1; 37; 0; 196]%Z) as (Hret & _).
+  - exists 120%Z, 156%Z, [75; 76; 4; 0]%Z.
+    split; [reflexivity | split; [exact header_default | exact aa_deflate]].
+  - reflexivity.
+  - intro E. vm_compute in E. discriminate E.
+  - vm_compute. lia.
+  - vm_compute in Hret. discriminate Hret.
+Qed.
+
+(** And [uncompress2] may not answer "buffer error" of that source, with
+    the lengths of that run. *)
+Theorem stops_at_check_not_uncompress2 :
+  ~ uncompress2_strong bad_aa 2 Granted Uncompress.Z_BUF_ERROR
+      [97; 97]%Z 2 6.
+Proof.
+  intro H.
+  destruct (H ltac:(unfold bad_aa; bytes))
+    as (_ & (_ & _ & _ & _ & _ & Hw) & _).
+  destruct (Hw 120%Z 156%Z [75; 76; 4; 0]%Z [1; 37; 0; 196]%Z []
+              [97; 97]%Z) as (Hr & _).
+  - reflexivity.
+  - exact header_default.
+  - exact aa_deflate.
+  - reflexivity.
+  - intro E. vm_compute in E. discriminate E.
+  - simpl. lia.
+  - vm_compute in Hr. discriminate Hr.
 Qed.
