@@ -18,10 +18,15 @@ exit criteria and the open points below say what stands after that.
 says below of what is done, exit criterion 2 and the open points say
 so. The owner has not seen it.
 
+**The risk that step 4 names was explored the same night.** Step 4
+below says what was found. Step 4 is not begun: no function is written
+that the milestone's theorems are to be about.
+
 - [The review of the plan](../reviews/milestone-4-plan-review.md).
 - [The review of the first text of the obligations](../reviews/milestone-4-obligations-review.md).
 - [The obligations in Rocq, as a spike](../../spikes/streamobligations/README.md).
 - [The proof of two calls, as a spike](../../spikes/twocalls/README.md).
+- [Taking up a short read, as a spike](../../spikes/shortread/README.md).
 - [The record, day by day](../history/milestone-4.md).
 
 ## The rule it is written under
@@ -530,6 +535,34 @@ decoder, which answer "ok", "bad" or "short".
 - Estimate: five to seven days. The work stops and is reported if the
   function cannot be extracted and run on the fixed set within a
   minute.
+- **Explored on 2026-12-26:**
+  [spikes/shortread](../../spikes/shortread/README.md). Raw streams,
+  the 32K window and `Z_NO_FLUSH` only.
+  - **The risk is answered for input in pieces.** A reader that was
+    short is run again from the start of its item, on the bits it had
+    and the new ones. That needs only what Milestone 2 proved of "ok"
+    and "bad". The end is proven the same however the input is cut,
+    and the same as the Milestone 2 decoder's.
+  - **A shape for the state:** a place, the bits not used, and for
+    room the data read and not yet written.
+  - **What zlib was found to do call by call, on test,** beyond the
+    readers: two timings of a refusal in the head of a dynamic block;
+    output that is pending is written before anything is read; with no
+    room a call reads on while nothing has to be written, but takes no
+    byte of a stored block; and a copy from too far back is refused
+    only when there is room. The last the trials above had found.
+  - **zlib's bit buffer need not be in the model,** on this evidence:
+    the bytes a call uses follow from the bits read.
+  - **The limit of a minute is not met by that decoder as written:**
+    over six minutes on the fixed inputs given whole, nearly all on the
+    four longest. It keeps its data as a list and adds to the end.
+  - **Of the function with room two things are proven:** when it says
+    a stream has ended, the data written is the stream's; and whatever
+    it has written of a stream is the start of that stream's data.
+    That it brings every stream to its end, and that the room given
+    changes nothing but the calls, are not.
+  - **Not done:** the zlib wrapper, smaller windows, the flush values,
+    allocation, and the tie to zlib's C.
 
 **5. The test, call by call.** A new runner. It gives zlib and the
 function the same calls and compares each: input used, output, return

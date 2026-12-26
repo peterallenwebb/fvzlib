@@ -299,3 +299,75 @@ night is on the branch `milestone-4-steps-2-3`. Nothing was pushed, and
 - **No file of the specification, no proof outside the new spike and no
   claim changed.** The top `Makefile` names the new spike, and
   `.gitignore` what its build makes.
+
+**An exploration for step 4: taking up a short read.** It is
+[spikes/shortread](../../spikes/shortread/README.md). It was written
+while the proof of step 3 compiled and while the full check ran.
+
+- **Why this.** With step 3 done, the next unclear thing in the design
+  is the risk it names in step 4: Milestone 2 says nothing of a reader
+  that answers "short", and a decoder called piece by piece has to go
+  on from one. By the owner's rule of 2026-12-19 the least clear step
+  comes first.
+- **What is proven.**
+  - Of any decoder that reads one item at a time: stopping at a short
+    read and going on ends as one call with all the bits would, and two
+    ways of cutting the same bits end the same.
+  - Of the Milestone 2 readers put together an item at a time, for raw
+    Deflate, under both readings: they are such a decoder, and on input
+    cut into any pieces it ends as `inflate_as` answers for the input
+    whole.
+  - **The risk turned out smaller than the design said.** A reader that
+    was short is run again from the start of its item. Nothing new is
+    asked of the readers.
+- **What is on test, against pristine zlib, call by call.**
+  - With room for all the output: 1,854 inputs, 38,412 ways of cutting,
+    439,784 calls. The decoder differs on 282 ways. All are on input
+    that is no stream, and all are of two kinds: zlib reads two more
+    bits before it refuses a repeat of a code length that has none
+    before it, and zlib refuses a code with no end-of-block symbol as
+    soon as the block's codes are read. With those two put in, no
+    difference.
+  - With room given call by call: 47,556 ways, 1,091,778 calls. A
+    function that says four things of zlib agrees with it at every
+    call, in the answer, the bytes used and the bytes written. With any
+    one of three of them turned off it differs, on 14,163, 4,663 and
+    365 ways.
+  - **That function agreed with zlib the first time it was run.** The
+    four things were written from reading `inflate.c`. So three were
+    then made switches, to see that the trial could have told.
+- **Two things are proven of the function with room.** Called on
+  bytes in any pieces with any room: if a call says the stream has
+  ended, the data written is what the Milestone 2 decoder gives, and
+  none is left to write; and if the bytes are the start of a stream,
+  what is written at any call is the start of that stream's data. Both
+  hold with the switches set any way. Neither says that a stream is
+  ever brought to its end.
+- **Checks on the work.** Eight wrong versions of the proofs' files
+  fail, each in a named proof. A planted difference is caught in each
+  part of the trial. 51 results are audited and rest on no axiom. zlib
+  is run with the address and undefined-behaviour checkers, and each
+  call's input and room are in memory of exactly their size.
+- **Limits.**
+  - Raw Deflate, the 32K window, `Z_NO_FLUSH`, every allocation
+    succeeding. No zlib header, check value or dictionary.
+  - Of the function with room only those two things are proven. What
+    is on test is wider than what is proven.
+  - Two items are larger than zlib's, so the state is not zlib's C
+    state.
+  - The decoder written out as OCaml is trusted for the trial only.
+  - The trial leaves out four inputs longer than 6,000 bytes. Given
+    whole and once they were run, and agree.
+  - **The decoder as written is over the design's limit of a minute:**
+    six minutes and forty-four seconds on the fixed inputs given whole,
+    seven seconds without the four longest.
+  - Each build runs the trial on one input in four. The numbers above
+    are of every input, run once this night beside the full check.
+- **Three guesses of the assistant's were wrong,** and Rocq's kernel
+  refused them: numbers of bits in three computed examples.
+- **Done without asking.** The exploration was begun, and it is a spike
+  in the tree. No text to be trusted is in it. The design's step 4 says
+  what was found, and is not begun.
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.** The differences from zlib are in which call refuses input
+  that is no stream. None is about memory.

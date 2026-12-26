@@ -72,3 +72,6 @@ spikes/streamobligations/CaseRuns.v
 # it, and the wrong versions that wrong.py makes
 spikes/twocalls/client_clight.v
 spikes/twocalls/wrong/
+
+# The wrong versions that wrong.py of spikes/shortread makes
+spikes/shortread/wrong/

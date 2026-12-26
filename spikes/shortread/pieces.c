@@ -1,0 +1,128 @@
+/* Run pristine zlib's inflate call by call on raw Deflate input cut in
+   pieces, and print what each call ends with, in the form driver.ml
+   prints.  For the trial, trial.py.
+
+   Standard input: one case to a line, a name, the bytes in hexadecimal
+   and the lengths of the pieces with commas between.  A fourth word, if
+   there is one, is the room given to each call, with commas between,
+   gone round again when it runs out.  Without it there is room for all
+   the output.
+
+   With room, the calls are those of a caller's usual loop.  A piece is
+   given.  While a call fills its room, another call is made with what
+   is left of the piece and new room.  Then the next piece is given.
+
+   What a call is given is in blocks of memory of exactly its size: the
+   input it has not used, copied afresh for each call, and with room the
+   output too.  They are freed when the call returns.  So zlib cannot
+   read a byte it was not given, read input again after its call, or
+   write past its room, without the address checker seeing it.
+
+   Standard error: for each input that zlib refuses, the bytes of the
+   last block of input it had used and zlib's message. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "zlib.h"
+
+#define ROOM (1 << 22)
+#define ROOMS 64
+static unsigned char in[1 << 20], out[ROOM];
+static char line[1 << 22];
+
+static int digit(int c) {
+    return c >= '0' && c <= '9' ? c - '0' : c - 'a' + 10;
+}
+
+static void die(const char *name, const char *what) {
+    fprintf(stderr, "pieces: %s: %s\n", name, what);
+    exit(1);
+}
+
+int main(void) {
+    while (fgets(line, sizeof line, stdin)) {
+        char *name = strtok(line, " \n"), *hex = strtok(NULL, " \n"),
+             *cuts = strtok(NULL, " \n"), *rooms = strtok(NULL, " \n");
+        size_t n = 0, at = 0, room[ROOMS], nrooms = 0, turn = 0;
+        unsigned long total = 0;
+        z_stream z;
+        int ret = Z_OK;
+        if (!name || !hex || !cuts) die("?", "not a name, bytes and cuts");
+        if (strcmp(hex, "-"))
+            for (; hex[2 * n]; n++)
+                in[n] = (unsigned char)(digit(hex[2 * n]) * 16
+                                        + digit(hex[2 * n + 1]));
+        if (rooms) {
+            char *r = rooms;
+            while (*r && nrooms < ROOMS) {
+                room[nrooms++] = (size_t)strtoul(r, &r, 10);
+                if (*r == ',') r++;
+            }
+            if (*r || nrooms == 0) die(name, "too many rooms, or none");
+        }
+        memset(&z, 0, sizeof z);
+        if (inflateInit2(&z, -15) != Z_OK) die(name, "inflateInit2");
+        printf("%s", name);
+        for (char *c = strtok(cuts, ","); c && ret == Z_OK;
+             c = strtok(NULL, ",")) {
+            size_t left = (size_t)atol(c);      /* of this piece */
+            int again;
+            if (at + left > n) die(name, "pieces longer than the input");
+            do {
+                size_t space = rooms ? room[turn++ % nrooms] : ROOM - total;
+                unsigned char *piece = malloc(left ? left : 1);
+                unsigned char *put = rooms ? malloc(space ? space : 1)
+                                           : out + total;
+                size_t used, wrote;
+                if (!piece || !put) die(name, "no memory");
+                if (space > ROOM - total) die(name, "no room");
+                memcpy(piece, in + at, left);
+                z.next_in = piece;
+                z.avail_in = (unsigned)left;
+                z.next_out = put;
+                z.avail_out = (unsigned)space;
+                ret = inflate(&z, Z_NO_FLUSH);
+                used = left - z.avail_in;
+                wrote = space - z.avail_out;
+                if (rooms) {
+                    memcpy(out + total, put, wrote);
+                    free(put);
+                }
+                total += wrote;
+                if (total != z.total_out) die(name, "total_out is wrong");
+                if (ret == Z_DATA_ERROR) {
+                    printf(" bad:?:%lu", total);
+                    fprintf(stderr, "%s used %lu of %lu: %s\n", name,
+                            (unsigned long)used, (unsigned long)left,
+                            z.msg ? z.msg : "");
+                } else {
+                    printf(" %s:%lu:%lu",
+                           ret == Z_OK ? "ok" : ret == Z_STREAM_END ? "end"
+                           : ret == Z_BUF_ERROR ? "buf" : "other",
+                           (unsigned long)used, total);
+                }
+                free(piece);
+                z.next_in = NULL;
+                z.next_out = NULL;
+                at += used;
+                left -= used;
+                /* Z_BUF_ERROR says that nothing could be done.  It is
+                   not final: the caller gives more input. */
+                again = rooms && wrote == space
+                        && (ret == Z_OK || ret == Z_BUF_ERROR);
+                if (ret == Z_BUF_ERROR) ret = Z_OK;
+            } while (again);
+            if (!rooms && ret == Z_OK && left != 0)
+                die(name, "input left with room to spare");
+            if (rooms && ret == Z_OK && left != 0)
+                die(name, "input left though the room was not filled");
+        }
+        if (!rooms && total == ROOM) die(name, "no room");
+        printf(" ");
+        if (total == 0) printf("-");
+        for (unsigned long i = 0; i < total; i++) printf("%02x", out[i]);
+        printf("\n");
+        inflateEnd(&z);
+    }
+    return 0;
+}
