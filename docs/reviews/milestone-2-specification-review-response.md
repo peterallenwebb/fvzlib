@@ -301,7 +301,13 @@ What each "yes" was to, in the numbers of the list above:
   nothing. Nothing has been sent, and nothing is sent without the
   owner's text.
 
-**Still the owner's:** whether the corrected account is the owner's
-reading of the specification (8); and whether reading notes R1, Z1, Z2
-and Z3 are to say what the review found (9). On the two lengths (5)
-nothing was asked.
+**The account as the owner's review (8).** Decided later the same
+day. Asked "Do you take the corrected account, with your
+collaborator's two reviews, as your review of the Milestone 2
+specification?", the owner answered: "Yes, take it". The owner did not
+read the Rocq text. The review that the design asks for before the
+plan for the streaming model is fixed is thereby done.
+
+**The reading notes (9).** Decided the same day, "Yes": R1, Z1, Z2 and
+Z3 each have a dated addition that says what the review found. On the
+two lengths (5) nothing was asked. Nothing of the nine is left open.

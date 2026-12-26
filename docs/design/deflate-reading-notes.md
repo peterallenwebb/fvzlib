@@ -116,6 +116,18 @@ code with a single symbol of one bit, which is a block that holds nothing
 but its own end. And it accepts any number of distance lengths that are
 all zero.
 
+**What "used" is taken to mean.** Added on 2026-12-25, by the owner's
+decision, from the collaborator's review of the specification
+([what stands](../reviews/milestone-2-specification-review-response.md)). The RFC's sentence is about one distance
+code being "used". The definition looks at the lengths a block gives,
+and not at the symbols it goes on to use. So a block that gives two
+distance symbols a code of one bit each, and uses only one of them, has
+a full code and is a block: both readings and zlib take it, and it is
+the fixed case `review_two_distance_codes_one_used`. Nor does the
+definition ask that a code suit how often each symbol occurs. The
+reviewer read the sentence the other way first, and agrees with this
+reading.
+
 ## R2. The number of distance codes
 
 **What the RFC says.** Section 3.2.7:
@@ -361,6 +373,35 @@ bytes "correct" for data with a distance of 300? If it is not, such
 bytes are no stream as the RFC has it, and `zlib_stream` takes too much.
 The decision above stands until the owner looks at it again.
 
+**With a smaller window, the answer depends on where the caller
+pauses.** Added on 2026-12-25, by the owner's decision, from the
+collaborator's review of the specification, its finding F1
+([what stands](../reviews/milestone-2-specification-review-response.md)). What is said above of zlib holds for the
+window of 32K. The question left open above, what zlib does when asked
+for a smaller window, was run:
+
+- **The stream.** Fourteen bytes. The header names a window of 256
+  bytes. The data is 257 bytes, then a length of 3 at a distance of
+  257.
+- **With the window of 32K,** which `inflateInit` and `uncompress` ask
+  for, zlib takes it however the caller pauses.
+- **Asked by `inflateInit2` for a window of 256 bytes,** by 8 or by 0
+  for the header's own, the same zlib takes it when it is given whole,
+  and answers "invalid distance too far back" when the first call has
+  7 or 8 bytes of input, or room for 257, 258 or 259 bytes of output.
+  The reviewer found it and the assistant ran it again.
+- **Why.** Within one call a copy can reach output that the call has
+  written. Between calls zlib keeps as much history as the window it
+  was asked for.
+
+The decision of 2026-12-04 stands for `zlib_stream` and `uncompress`.
+For what comes next the owner decided on 2026-12-25: the first claim
+about `inflate` is for the window of 32K only; the streaming model
+keeps apart the window the header names, the window the caller asked
+for, the history kept and the output of the present call; and that the
+result does not depend on where the caller pauses is claimed only with
+a condition that enough history is kept.
+
 ### Z2. What `uncompress2` reports when it fails
 
 The manual says that on return `*sourceLen` "is the number of source bytes
@@ -399,6 +440,29 @@ with several amounts of room. On every one of the calls that returned
 `Z_BUF_ERROR`, 1551 of them in the set as it is on 2026-12-06, `*destLen`
 on return was the room. That is seen and is not
 in the relation.
+
+**Not "in every case".** Added on 2026-12-25, by the owner's decision,
+from the collaborator's review of the specification, its findings F2
+and F4 ([what stands](../reviews/milestone-2-specification-review-response.md)). The note says above that
+`uncompr.c` sets both lengths in every case. Three things qualify it:
+
+- **A first allocation that fails.** `uncompress2_z` returns before it
+  sets either length, so both are left as the caller gave them. If the
+  second allocation fails, the one for the window, zlib has already
+  written output and reports it. The reviewer made the allocations
+  fail. The assistant read the source for it and did not run it.
+- **One variable for both lengths.** `uncompress2` writes the length
+  used and then the length written. Given one variable for both, a call
+  that succeeds leaves only the second in it. The manual does not say
+  the two must differ. Run by the reviewer and again by the assistant.
+- **The length pointers are read before any check** in `uncompress2`
+  and `uncompress`. That they point at lengths is the caller's to
+  ensure, and the C contract has to say so.
+
+The decision above stands for the relation. The owner decided on
+2026-12-25 that a second, stronger relation is to be written beside it
+for the claim about the C: what a failed call reports, "memory error"
+only where an allocation failed, and two lengths that are apart.
 
 ### Z3. A source that is not a stream, and little room
 
@@ -467,6 +531,30 @@ the three things below stay open here.
   "incomplete". The relation counts them as beginning no stream, so it
   asks for one of the two errors. zlib gives a data error. That the
   relation asks for an error at all is a choice, made in the writing.
+
+**What zlib reports in seven calls.** Added on 2026-12-25, by the
+owner's decision, from the collaborator's review of the specification,
+its finding F3 ([what stands](../reviews/milestone-2-specification-review-response.md)). The fixed set now makes
+3164 calls. The reviewer's seven, which the assistant ran again with
+the same results; the lengths are what was written and what was used:
+
+| Source | Room | Result | Written | Used |
+|---|---|---|---|---|
+| Nothing | 10 | data error | 0 | 0 |
+| A stream for `aa`, cut after five bytes | 1 | data error | 1 | 5 |
+| The same, cut after six | 1 | buffer error | 1 | 5 |
+| The whole stream | 1 | buffer error | 1 | 5 |
+| The stream with a wrong checksum | 1 | buffer error | 1 | 5 |
+| The same | 2 | data error | 2 | 10 |
+| A header that asks for a dictionary | 10 | data error | 0 | 6 |
+
+So zlib says more than the relation asks: an empty source and a
+dictionary are data errors whatever the room, and in the 5,802 calls of
+the reviewer's that answered "buffer error" the destination was full
+and input was left. A function that answers "buffer error" for an
+empty source with room to spare meets the relation. The points above
+stay undecided for the relation. The second, stronger relation that
+the owner decided on 2026-12-25 is where they are to be said.
 
 ### Z4. Bytes after the stream
 

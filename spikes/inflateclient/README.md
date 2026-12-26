@@ -4,6 +4,15 @@ Run on 2026-12-22 on the project's first target, x86-64 Linux, in the
 toolchain container, with Rocq 9.2.0, CompCert 3.18 and VST 2.17.
 Exploratory. Not part of `make check`. It is run by `make full`.
 
+**Kept, and no longer checked, from 2026-12-25.** By the owner's
+decision this spike stays in the repository as a record and is not
+built by `make full` any more: the Makefile names it in `SPIKES_KEPT`.
+It was built and audited in every full check until then. The client of
+`spikes/initclient` took its place: its contract for `inflate` implies
+the one proven here (`old_from_new` there). `make -C
+spikes/inflateclient` still builds it by hand. One file is still used:
+`spikes/initclient` copies `Whole.v` from here and checks the copy.
+
 **Changed on 2026-12-24.** `OutsideSound.v` is no longer copied here. It
 is now [`proofs/lib/OutsideSound.v`](../../proofs/lib/OutsideSound.v),
 by the owner's word of that day. The rest of the spike is as it was,

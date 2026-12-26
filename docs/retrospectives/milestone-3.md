@@ -103,9 +103,15 @@ to be.
     program hands to an outside function is said of the transformed
     program.
   - Every such statement rests on `more_permission_same_call`, which
-    is VST's own and is not shown to be one that can hold; on
-    hypotheses about builtins that have no witness; and, for zlib, on
-    contracts for `memcpy` and `memset`.
+    is VST's own and is unresolved, not shown to hold and not shown
+    false; on hypotheses about builtins that are unresolved, with
+    partial support; and, for zlib, on contracts for `memcpy` and
+    `memset`. (Reworded on 2026-12-25 by the owner's decision. It said
+    "not shown to be one that can hold" and "have no witness". The
+    support is a choice of outside functions with CompCert's ten
+    properties and one result at every name,
+    `spikes/outsidebytes/CanHold.v`. It is not shown of CompCert's own
+    relation, which is a parameter.)
   - That zlib copies only entries that were written is tested on 638
     streams, and not proven.
 - **Question 7, risk F: can termination be said of the code as
@@ -141,7 +147,7 @@ the owner's word. The last column has it, as given on 2026-12-25.
 | 4 | The erasure theorem, and one function's cost bound carried to the code as shipped | Met as worded. `erasure_preserves_behavior` is for any program with no jump. The bound carried is the client's: 59,945 steps for calls on nine bytes at most. The cost of `adler32_z` as a function of the length is in its contract and is not carried as such | Met, on 2026-12-25, with what was carried said as it is here. `spikes/inputclient`, added that day, carries a bound for every input of up to 4096 bytes, and is a spike |
 | 5 | Each open decision a question bears on, made or put to the owner | Decisions 2 and 5 are settled. Decision 3 is partly made: three clients exist, and whether each file gets one is open. Decision 1 was put and answered, and the answer could be read two ways | Met, on 2026-12-25. Decision 1 is settled as "no rule", and decision 3 as "per claim", both below |
 | 6 | Each answer written up as the spikes are | Met, in the assistant's reading: a README for each, and "what was said beforehand" in the history for each part | Nothing |
-| 7 | The statement of each foundation theorem read by the owner | No reading is listed as owed. On 2026-12-24 the owner took the statements as read, from accounts in plain English and not from the text in Rocq. The 242 lines of `Jumps.v` were not put | Met, on 2026-12-25, with a check added: a collaborator is to check the accounts against the text in Rocq, the statements named below included. **The check was made the same day and found the accounts wrong in six places,** each about what a theorem asks and none about what one concludes: [the list](../reviews/foundation-accounts-review-list.md), [the findings](../reviews/foundation-accounts-review-findings.md), [the corrected accounts](../reviews/foundation-accounts-review-response.md). Whether the criterion is still met waits on the owner's reading of the corrected accounts |
+| 7 | The statement of each foundation theorem read by the owner | No reading is listed as owed. On 2026-12-24 the owner took the statements as read, from accounts in plain English and not from the text in Rocq. The 242 lines of `Jumps.v` were not put | Met, on 2026-12-25, with a check added: a collaborator is to check the accounts against the text in Rocq, the statements named below included. **The check was made the same day and found the accounts wrong in six places,** each about what a theorem asks and none about what one concludes: [the list](../reviews/foundation-accounts-review-list.md), [the findings](../reviews/foundation-accounts-review-findings.md), [the corrected accounts](../reviews/foundation-accounts-review-response.md). Whether the criterion is still met waited on the owner's reading of the corrected accounts. **Met:** asked later that day whether the statements are still taken as read after the corrections, the owner answered "Yes, taken as read." |
 
 **Statements in `proofs/lib` that the two accounts did not name.** The
 accounts of 2026-12-24 named the main theorem of each file. These are
@@ -281,8 +287,18 @@ The recommendations are the assistant's. The numbers are the README's.
    [spikes/inputclient](../../spikes/inputclient/README.md) is one for
    `adler32_z`, brought into the tree on 2026-12-25. The owner has not
    yet read its client and contract.
-4. **Repository layout and CI.** The split into `make mainline` and a
-   weekly `make full` is in use. **Recommendation:** declare the layout
+   - **Accepted later that day,** on a collaborator's
+     [review](../reviews/inputclient-review.md), and adopted as the
+     approach for later clients that take bounded input from outside.
+     "Covers every input" above says too much: what is shown is that
+     every execution the assumed outside function allows ends within
+     the bound. That every sequence of bytes is read by some execution
+     is not shown.
+4. **Repository layout and CI.** (One spike has left the weekly run
+   since: `spikes/inflateclient`, on 2026-12-25, by the owner's
+   decision. The rest was decided the same day: the layout is final, and no more
+   spikes leave the weekly run for now.) The split into `make
+   mainline` and a weekly `make full` is in use. **Recommendation:** declare the layout
    final at this close, and retire from the weekly run the spikes
    whose questions are answered, as the owner decides for each.
 5. **Structure copies.** Settled. That zlib copies only written
@@ -364,13 +380,19 @@ the rest of the questions as my own decisions."
      only of what a program declares, and it asks it of every
      function. A theorem that does as the account said,
      `verified_within_reach_declared`, was added to `proofs/lib`.
+   - **The owner's word on both, later on 2026-12-25.** Of the
+     statements after the corrections: "Yes, taken as read." Of the
+     new theorem: "Yes. It stays." The owner read accounts in plain
+     words, and not the text in Rocq.
    - **So the owner's reading was of accounts wrong in six places.**
      [The corrected accounts](../reviews/foundation-accounts-review-response.md)
      are written. Whether the criterion is still met is the owner's
      to say after reading them.
 4. **The milestone is closed.** Left open by name:
    - `more_permission_same_call`, and the hypothesis that each declared
-     builtin has one result. Neither has a witness.
+     builtin has one result. Both are unresolved, the second with
+     partial support. (Until 2026-12-25 this said "Neither has a
+     witness", which is less than is shown.)
    - The two backward jumps of `inflate_fast`, open decision 6.
    - The follow-ups of the collaborator's review of the allocator,
      parked under question 5.
@@ -386,6 +408,10 @@ the rest of the questions as my own decisions."
      where the specification is unclear or weak for the streaming
      model, the window first.
      [What stands, with nine decisions for the owner](../reviews/milestone-2-specification-review-response.md).
+   - **Done, by the owner's word of 2026-12-25:** the corrected
+     account, with the collaborator's two reviews, is taken as the
+     owner's review of the specification. The owner did not read the
+     Rocq text.
 
 Two more were decided with these.
 

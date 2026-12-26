@@ -281,7 +281,8 @@ from an account of them in plain English. They are set out here.
   `verified_within_reach` given to the owner the day before said
   this of it, and
   [a review](../../docs/reviews/foundation-accounts-review-findings.md)
-  found that. The owner has not read its statement.
+  found that. The owner has not read its statement. The owner decided
+  the same day that it stays: "Yes. It stays."
 
 **What these do not give.**
 

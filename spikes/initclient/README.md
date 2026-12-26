@@ -33,6 +33,14 @@ are read, do the contracts stand as drafted, or what should change?
 - **What it does not settle.** Whether the first client stays once this
   one closes. Whether "does not get stuck" is the statement wanted. The
   owner did not say how much was read.
+- **Both settled on 2026-12-25.** The owner adopted the two
+  recommendations of
+  [a collaborator's review](../../docs/reviews/initclient-points-review.md):
+  "Yes, adopt both". The first client stays in the repository and is no
+  longer built by `make full`. "Does not get stuck" was enough for
+  Milestone 3, and the eventual claim is to give four guarantees apart:
+  safety, termination, functional correctness and resource
+  correctness.
 - **The guide below is as the owner had it,** but for the places of the
   files, one line on what is computed, and the last three sections.
   Where it says that nothing is proven, that was so when it was read.
@@ -549,9 +557,11 @@ top.
    fewer, `inflateEnd` and `zcfree`, and the client leaks its state.
 6. **Whether the first client stays** once this one closes. It is
    smaller and is proven. Its contract for `inflate` is the one this
-   draft replaces. **Open.**
+   draft replaces. **Open.** (Decided on 2026-12-25: it stays, and is
+   no longer checked.)
 7. **"Does not get stuck",** as before: whether that is the statement
-   wanted. **Open.**
+   wanted. **Open.** (Decided on 2026-12-25: enough for Milestone 3,
+   and not for the eventual claim.)
 
 ## Limits
 

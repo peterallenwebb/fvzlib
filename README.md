@@ -223,7 +223,9 @@ git submodule update --init
 tools/in-container.sh make full
 ```
 
-That runs every check and every proof. Once the toolchain container
+That runs every check and every proof, but for the spikes that the
+Makefile names as kept and no longer built: one, `spikes/inflateclient`,
+from 2026-12-25. Once the toolchain container
 exists it takes about forty minutes on a machine with 16 processors and
 61 GB of memory, and about an hour in continuous integration, on 4
 processors and 16 GB. Most of that is the spikes. They are built side by
@@ -339,7 +341,7 @@ What is in `audit/`:
 | `numbers.toml` | Numbers that this README and the reviewers' guides state, each with how it is counted afresh and the words it is stated in |
 | `survey/` | The survey of the fourteen source files without a proof: the table of what VST makes of each function, the counts, six facts about CompCert's semantics, seven probes, a rule for zlib's unions, and a README |
 
-This layout is provisional until the open decision about it is settled.
+This layout is final, by the owner's decision of 2026-12-25.
 
 ## Guiding principles
 
@@ -416,6 +418,23 @@ the start.
 - **One top-level theorem.** The claim is backed by a single linked theorem
   with its assumptions printed, not by per-function proofs joined by unchecked
   glue.
+- **Four guarantees, each told apart.** Decided 2026-12-25, when the
+  owner adopted a collaborator's review of what a statement about
+  executions says. "Never goes wrong" alone is not the claim. The
+  eventual claim gives four things, each as a statement of its own that
+  a reader can find, about executions of the program as written:
+  - **Safety:** execution never goes wrong.
+  - **Termination:** execution ends, within a stated bound.
+  - **Functional correctness:** the status returned, the input
+    consumed and the output produced agree with the specification.
+    For a program that takes its input from outside, the statement
+    relates the input it received to the output it produced (decided
+    the same day, on the review of `spikes/inputclient`).
+  - **Resource correctness:** every allocation is released on every
+    way out that applies.
+
+  The sections below say what each asks. How each is reached is left
+  to the planned work.
 
 ### Subject and scope
 
@@ -1685,7 +1704,10 @@ owner decides.
 - **Open decisions 2, 3 and 5 below are taken up in question 3,** and
   decision 1 after question 7.
 - **The review of the specification of Milestone 2 is due before the
-  specification of the streaming model is fixed.**
+  specification of the streaming model is fixed.** Done on 2026-12-25,
+  by the owner's word: the corrected account in plain words, with the
+  collaborator's two readings of the text, is taken as the owner's
+  review. The owner did not read the Rocq text.
 
 **Where it stands.**
 
@@ -1919,7 +1941,8 @@ owner decides.
     The client, built by gcc, returns 1.
   - **Not checked:** that any of the contracts can be proven.
   - **Open:** whether the first client stays, and whether "does not get
-    stuck" is the statement wanted.
+    stuck" is the statement wanted. Both decided on 2026-12-25: see the
+    close of the milestone below.
 - **A program that gets its memory from an outside function can be
   taken to executions, and the contracts drafted for `zcalloc` and
   `zcfree` can be met. Shown on 2026-12-22, for a small program and a
@@ -2278,21 +2301,44 @@ owner decides.
     are 24, and all stand.
     [The corrected accounts](docs/reviews/foundation-accounts-review-response.md)
     are for the owner to read, and whether the seventh criterion is
-    still met waits on that.
+    still met waits on that. **Decided later on 2026-12-25:** asked
+    whether the statements are still taken as read after the
+    corrections, the owner answered "Yes, taken as read.". So the
+    seventh criterion is met. The owner read accounts and corrections
+    in plain words, and not the text in Rocq.
     - **The heaviest:** the owner was told that
       `verified_within_reach` asks "one result" only of what a program
       declares. It asks it of every function. A theorem that does as
       the account said, `verified_within_reach_declared`, is added to
-      `proofs/lib`. The owner has not read its statement.
+      `proofs/lib`. The owner has not read its statement. Asked whether
+      it stays, the owner answered the same day: "Yes. It stays."
   - **Left open by name:** `more_permission_same_call` and the
-    hypothesis that each declared builtin has one result, neither of
-    which has a witness; the two backward jumps of `inflate_fast`; and
+    hypothesis that each declared builtin has one result, both
+    unresolved, the second with partial support (reworded on
+    2026-12-25 by the owner's decision, from "neither of which has a
+    witness": a choice of outside functions with one result at every
+    name exists, and it is not shown of CompCert's own relation); the
+    two backward jumps of `inflate_fast`; and
     the follow-ups of the collaborator's review of the allocator.
   - **A client that takes its input from outside is in the tree,**
     [spikes/inputclient](spikes/inputclient/README.md): every behavior
     of it is a run that returns, for every input of up to 4096 bytes
     that its outside function can give. The owner has not yet read its
     client and contract.
+    - **Accepted by the owner on 2026-12-25,** on
+      [a collaborator's review](docs/reviews/inputclient-review.md) that
+      found no defect: "Yes, adopt all five". The client, the contract
+      for `next` and its model stand as written for this spike, and
+      this is the approach for later clients that take bounded input
+      from outside.
+    - **"Every input" is qualified.** What is shown is that every
+      execution the assumed `next` allows ends within the bound, and
+      that a `next` allowing every byte at each call can exist. That
+      every sequence of bytes is read by some execution is not shown:
+      a `next` that always answers "no more" meets the hypothesis too.
+    - **A later claim of functional correctness has to relate the
+      input received to the output produced.** It is under
+      [The claim](#the-claim).
   - **The claim's sentence about how long the check takes is
     corrected** to measured times.
   - **The owner's review of the specification of Milestone 2 comes
@@ -2328,6 +2374,28 @@ owner decides.
     failed. The review's inputs are fixed tests, 20 new cases. And a
     note is made to follow up with zlib's maintainers, without waiting
     on it.
+  - **The owner's review of the specification is done,** by the
+    owner's word of 2026-12-25. Asked "Do you take the corrected
+    account, with your collaborator's two reviews, as your review of
+    the Milestone 2 specification?", the owner answered: "Yes, take
+    it". The owner read the account and decided what the reviews
+    raised, and did not read the Rocq text. So the plan for the
+    streaming model can now be fixed. It is not drafted.
+  - **The two points left open on 2026-12-22 are decided,** on
+    2026-12-25. The owner adopted both recommendations of
+    [a collaborator's review](docs/reviews/initclient-points-review.md):
+    "Yes, adopt both".
+    - **The first client stays in the repository and is no longer
+      checked.** `spikes/inflateclient` is named in `SPIKES_KEPT` of
+      the Makefile, and `make full` does not build it. It was built
+      and audited in every full check until that day.
+      `spikes/initclient` still copies its `Whole.v` and checks the
+      copy.
+    - **"Does not get stuck" was enough for Milestone 3, and is not
+      the eventual claim.** That claim is to give four guarantees
+      apart: safety, termination, functional correctness and resource
+      correctness. They are under [The claim](#the-claim). Milestone 3
+      is not reopened.
 
 ## Related work
 
@@ -2416,8 +2484,15 @@ None blocks Milestone 2. Milestone 3, adopted on 2026-12-19, takes up 2,
    [spikes/inputclient](spikes/inputclient/README.md) is such a client
    for `adler32_z`.
 4. **Repository layout and CI.** The layout under
-   [What is in the repository](#what-is-in-the-repository) is in use and
-   has not been declared final. Continuous integration is
+   [What is in the repository](#what-is-in-the-repository) is in use.
+   **Declared final by the owner on 2026-12-25,** with no more spikes
+   taken out of the weekly run for now. One had left it that day,
+   `spikes/inflateclient`. Of the 29 still built, 13 are read by no
+   other spike, and they are about a fifth of the time the spikes
+   take; the costly ones are read by the clients built on them. A
+   spike that is not built is checked nowhere. They are to leave when
+   proofs against the streaming model take their place. Continuous
+   integration is
    `.github/workflows/mainline.yml`. On every push to `main` and every
    pull request it builds the toolchain container, or takes it from a
    cache, and runs `make mainline` in it: everything but the spikes.
@@ -2496,7 +2571,7 @@ Small experiments that inform the decisions above.
 | The split of a structure copy, and a copy that overlaps | Run. See [spikes/splitoverlap/README.md](spikes/splitoverlap/README.md). | The first step of part two of question 3 of Milestone 3. The theorem that part asks for, that the split keeps behaviour where the split function does not get stuck, is not true as stated. In CompCert's semantics a copy of a structure has a step only if source and destination are in different blocks, at the same place, or apart, and the split has steps whatever the overlap. From one state, with the destination two bytes after the source, the copy is proven to have no step and its split to run to the end. CompCert's interpreter calls the same copy undefined in a whole program and runs its split. All eighteen copies of zlib have a variable of the function on one side, whole, and its block is four bytes: where the split's loads have values, the other side is then in another block or at the same place. That is proven for one memory. That a variable's block keeps to its own bytes while the function runs was not proven there, nor the theorem: both were later the same day. A second example, of fields that wrap round the end of the address space, was added then. Whether zlib only copies entries that were written is not looked at. |
 | The split of structure copies, proven | Run. See [spikes/copiesproven/README.md](spikes/copiesproven/README.md). | Part two of question 3 of Milestone 3, but for one half. The theorem is in `proofs/lib` and is ledger entry T0004: if a program with the copies of some functions split never goes wrong, and every memory it reaches is within the reach of a pointer, the program as written never goes wrong, and whatever it does the other does. It is for copies with a variable of the function on one side, which all eighteen of zlib's are. The premise about memory was not foreseen: the address of a field wraps round at 2^64 and a copy of the whole does not, and without the premise the theorem is false. It can be had from a computed check and a new hypothesis about outside functions, which the owner has not accepted. Here a small program of ours with the three kinds of copy zlib has is verified in VST with its copies split, and shown by the theorem never to go wrong as written. The split that is proven computes, for `inflate`, `inflateBack` and `inflate_table`, the functions the earlier spikes use, and both transformations apply in turn to the whole of `inflate.c`. Nineteen wrong versions fail. No program with `inflate` in it has been taken through the theorem, whether zlib only copies entries that were written is not looked at here, and the owner has not read the statement. |
 | Whether zlib copies only table entries that were written | Run. See [spikes/writtenentries/README.md](spikes/writtenentries/README.md). | The other half of part two of question 3 of Milestone 3. A test and not a proof, and nothing in it is Rocq. The decoder, with each of its eighteen copies of a table entry written field by field as the split writes it, is run in CompCert's interpreter, which stops where a value never written is stored. On 31 valid streams and 607 damaged ones, each decoded by `inflate` and by `inflateBack`, fed whole and a byte at a time, it did not stop, and every result was that of the same program built by gcc. `inflateInit2_` sets the whole state of `inflate` to zero, so `inflate` cannot copy a field never written whatever `inflate_table` wrote; `inflateBackInit_` does not, and there the entries copied must be ones `inflate_table` wrote. With the tables of `inflate` made undefined again after init, the same streams pass. Of six damaged decoders five are caught, and the sixth leaves nothing unwritten. `make full` repeats the stricter run on 31 valid streams and 207 damaged. No finding came. That zlib copies only entries that were written is proven for no input. |
-| A client of `inflate`, carried to executions | Run. See [spikes/inflateclient/README.md](spikes/inflateclient/README.md). | A first pass at part three of question 3 of Milestone 3, with a client and a contract the owner has not chosen or read. `client.c` is `inflate.c` with a `main` after it that makes a stream and a state by hand and calls `inflate` once on one stored block of two bytes. Its `inflate` is, term for term, the function clightgen gives for `inflate.c`, and the removal of jumps and the split of copies turn it into the function the stored-block contract is proven for: both computed. The whole program so transformed is verified in VST: `inflate` by the proof of `spikes/pieces` as it is, `main` by a new proof, and the other nineteen functions of `inflate.c` by a contract that can never be used, so that VST's statement says the program never calls them. From there the theorem of `spikes/outsidecall` and the two theorems of `proofs/lib` give `client_never_goes_wrong`: the program as written never goes wrong, under the two hypotheses about external calls, the hypothesis that outside functions meet their contracts, which is where `memcpy` is assumed, and the hypothesis that no outside function makes a block larger than a pointer can reach. VST did not end in 50 minutes on a variable of the 7176 bytes of zlib's state, so the state is held as its bytes with nine fields carved out. Eight wrong versions of the client fail. The statement is that the program does not get stuck: what `inflate` wrote is not in it. One client, one stream, the state made by hand, one file and not a linked program. |
+| A client of `inflate`, carried to executions | Run, and kept: from 2026-12-25 it is no longer built by `make full`, by the owner's decision. See [spikes/inflateclient/README.md](spikes/inflateclient/README.md). | A first pass at part three of question 3 of Milestone 3, with a client and a contract the owner has not chosen or read. `client.c` is `inflate.c` with a `main` after it that makes a stream and a state by hand and calls `inflate` once on one stored block of two bytes. Its `inflate` is, term for term, the function clightgen gives for `inflate.c`, and the removal of jumps and the split of copies turn it into the function the stored-block contract is proven for: both computed. The whole program so transformed is verified in VST: `inflate` by the proof of `spikes/pieces` as it is, `main` by a new proof, and the other nineteen functions of `inflate.c` by a contract that can never be used, so that VST's statement says the program never calls them. From there the theorem of `spikes/outsidecall` and the two theorems of `proofs/lib` give `client_never_goes_wrong`: the program as written never goes wrong, under the two hypotheses about external calls, the hypothesis that outside functions meet their contracts, which is where `memcpy` is assumed, and the hypothesis that no outside function makes a block larger than a pointer can reach. VST did not end in 50 minutes on a variable of the 7176 bytes of zlib's state, so the state is held as its bytes with nine fields carved out. Eight wrong versions of the client fail. The statement is that the program does not get stuck: what `inflate` wrote is not in it. One client, one stream, the state made by hand, one file and not a linked program. |
 | A client that lets zlib make its state, carried to executions | Run. See [spikes/initclient/README.md](spikes/initclient/README.md). | The reading before part three of question 3 of Milestone 3, which the owner decided on 2026-12-20 would come first. When the owner read it nothing was proven. `client.c` is `inflate.c` with a `main` after it that leaves the stream's memory functions null, calls `inflateInit2` for a raw stream, `inflate` on one stored block of two bytes, and `inflateEnd`. The drafts are contracts for `inflateInit2_`, the three reset functions it calls, `inflate` and `inflateEnd`, to be proven, and for `memset`, `zcalloc` and `zcfree`, to be assumed as the one for `memcpy` is. The contract for `inflate` is the proven one of `spikes/storedblocks` made wider in two ways, since that one asks for a mode that zlib's init does not leave and for one share over the stream and the state; so the proof of `inflate` has to be made again. Rocq checks that each statement is well formed, and computes that the client's `inflate` is zlib's and that the two transformations apply. The owner was given the drafts with a reading guide on 2026-12-22 and said they stand. Since then the init side is proven against the contracts as the owner read them: that a block of 7176 bytes is the 37 fields of the state and three gaps; `inflateStateCheck` with two shares; the three reset functions; and `inflateInit2_` for both outcomes, a state or no memory. Eight wrong versions of the contracts fail. Then the rest: `inflate` from `HEAD` or `TYPE` with two shares, from thirteen pieces copied from `spikes/pieces` and two new lemmas; `inflateEnd`; `main`; the whole program in VST; and `client_never_goes_wrong`, that the client as clightgen gives it never goes wrong, for any token, under four hypotheses. Nine more wrong versions fail. The statement says the program does not get stuck and no more, and four contracts of outside functions are assumed in it. The owner has not seen it proven. |
 | Memory from an outside function, and whether its contract can be met | Run. See [spikes/outsidealloc/README.md](spikes/outsidealloc/README.md). | Done before any proof of part three of question 3 of Milestone 3, because its answer could have changed the drafted contracts. `alloc.c` gets a block through a function pointer in a structure from `zcalloc`, sets it to zero with `memset`, and gives it back to `zcfree`; all three are outside functions with the contracts drafted in `spikes/initclient`, word for word. `main` is proven, the whole program is verified in VST for any token, and `alloc_program_never_goes_wrong` says it never goes wrong under the three hypotheses of `spikes/outsidecall`. Then a model: `zcalloc` answers null or makes a block as CompCert's `Mem.alloc` does, `zcfree` frees it as `Mem.free` does, and the token is what is left of the block's share. `model_zcalloc_meets` and `model_zcfree_meets` say the model meets the two contracts in the way the hypothesis asks, by a proof in the lowest layer of VST. Four wrong versions of the model fail. So the hypothesis is not about nothing for these two functions. It is a model and not the C library, nothing is shown for `memset` or `memcpy`, and the hypothesis itself stays a hypothesis. The spike also corrects the record: the hypothesis does not ask that an outside call changes no permission. |
 | The client's outside functions, assumed of bytes alone | Run. See [spikes/outsidebytes/README.md](spikes/outsidebytes/README.md). | Done in the night of 2026-12-22 to 23 while the owner was away, and not put to the owner beforehand. The client of `spikes/initclient` never goes wrong under a hypothesis in VST's words that `memcpy`, `memset`, `zcalloc` and `zcfree` meet their contracts. Here that hypothesis follows from four in CompCert's words, one for each function: CompCert's relation for the function does what a model does with the bytes of memory. `client_never_goes_wrong_bytes` is the client's statement with them. The model of `memcpy` loads and stores bytes where the ranges do not overlap, the model of `memset` stores a byte, and the model of `zcalloc` and `zcfree` is CompCert's own `malloc` and `free`, which keep the size of a block in the eight bytes before it: the model of `spikes/outsidealloc` could not be said of bytes. Each model meets its contract in any program. For each there is a relation with all ten properties that CompCert assumes of an outside function that does what the model does, and one choice of what all outside functions do meets every hypothesis about them, so the hypotheses do not ask the impossible. Then the reach hypothesis: a program with no builtin statement calls only functions it declares, and `verified_within_reach` shows, for such a program that VST has verified, that memory stays within a pointer's reach if the builtins it declares keep it there and the outside calls whose precondition holds do, by walking the steps as `proofs/lib/Reach.v` does with VST's safety beside it. For this client the second follows from the four models, so `client_never_goes_wrong_from_bytes` asks reach only of thirty-six builtins by name, none of them one of the four functions. The older hypothesis that an inline call has one result is found to say more than was seen: CompCert gives a builtin of a name it does not know the relation of the outside function of that name, so it says of every outside function that a call has one result (`inline_det_iff`), which is not so of a function whose answer depends on the outside world. For this client it is cut down the same way, to the thirty-six builtins (`verified_program_never_goes_wrong_declared`); the older statements and the claim for `adler32.c` keep it. VST's own hypothesis about external calls stays: what can be proven of what it asks of an outside function is so of the four relations (`four_more_permission_same`), and there is nothing to prove the rest from, which compares two outputs of an axiom of VST's. The two results of the claim for `adler32.c` that are about its program are proven again with one result asked only of the thirty-six builtins (`AdlerDeclared.v`), and the claim is not changed. A first form of this part, which asked reach "of a builtin CompCert does not know", was the old hypothesis in other words; it was caught before it was committed. Four lemmas read the models back. Twenty-two wrong versions fail. The four are still hypotheses: nothing shows that the C library does what the models do. The hypothesis in VST's words, which the owner decided to keep, is as it was. |

@@ -116,9 +116,20 @@ proofs:
 # files.  Called by itself, `make -C spikes/NAME`, a spike builds what it
 # depends on first.  Needs `make proofs` first.
 #
-# SPIKES must name every directory of spikes/, so that none is left
-# unchecked: the first line of the recipe checks that.  The order of the
-# list is the order `make clean` takes.
+# SPIKES and SPIKES_KEPT together must name every directory of spikes/,
+# so that none is left unchecked without it being said: the first line of
+# the recipe checks that.  The order of the list is the order `make clean`
+# takes.
+#
+# SPIKES_KEPT names the spikes that are kept in the repository and are no
+# longer built by `make spikes` or `make full`.  Each was built and
+# audited in every full check until the day it was put here, and can
+# still be built by hand, `make -C spikes/NAME`.  No spike that is built
+# may read one of them with -Q: the second line of the recipe checks
+# that.  A file of one may be copied by a spike that is built, as
+# spikes/initclient copies Whole.v of inflateclient, and is then checked
+# where it is copied to.
+#   inflateclient  kept from 2026-12-25, by the owner's decision.
 #
 # SPIKE_HEAVY names the spikes whose proofs hold much memory: on
 # 2026-12-19 from 4.5 to 9.7 GB each, against 3.5 GB at most for the
@@ -133,9 +144,10 @@ SPIKES := transfer termination onescript forwardjumps structcopies \
           backwardjumps inflatestep needbits headerbits speclink \
           lengths storedcopy specstream loopinvariant storedblocks \
           specblocks badlengths pieces jumpsproven outsidecall \
-          splitoverlap copiesproven writtenentries inflateclient \
+          splitoverlap copiesproven writtenentries \
           initclient outsidealloc outsidebytes outsidereport \
           poolclient inputclient
+SPIKES_KEPT := inflateclient
 SPIKE_HEAVY := lengths storedcopy loopinvariant storedblocks badlengths \
                poolclient
 SPIKE_ROOMY := $(shell awk '/^MemTotal/ { if ($$2 >= 30 * 1024 * 1024) \
@@ -147,9 +159,12 @@ spike_reads = $(filter-out $(1),$(sort $(shell \
   grep -o -E -e '-Q \.\./[a-z0-9_]+' spikes/$(1)/Makefile | sed 's|.*/||')))
 
 spikes:
-	@test "$(sort $(SPIKES))" = \
+	@test "$(sort $(SPIKES) $(SPIKES_KEPT))" = \
 	    "$(sort $(patsubst spikes/%/Makefile,%,$(wildcard spikes/*/Makefile)))" \
-	  || { echo "spikes: SPIKES does not name every directory of spikes/"; \
+	  || { echo "spikes: SPIKES and SPIKES_KEPT do not name every directory of spikes/"; \
+	       exit 1; }
+	@test -z "$(filter $(SPIKES),$(SPIKES_KEPT))" \
+	  || { echo "spikes: a spike is named in both SPIKES and SPIKES_KEPT"; \
 	       exit 1; }
 	@test -z "$(filter-out $(SPIKES),$(foreach s,$(SPIKES),$(call spike_reads,$(s))))" \
 	  || { echo "spikes: a spike reads a directory that SPIKES does not name"; \
@@ -225,7 +240,7 @@ clean:
 	$(MAKE) -C proofs/lib clean
 	$(MAKE) -C proofs/adler32 clean
 	$(MAKE) -C proofs/adler32_client clean
-	for d in $(SPIKES); do $(MAKE) -C spikes/$$d clean || exit 1; done
+	for d in $(SPIKES) $(SPIKES_KEPT); do $(MAKE) -C spikes/$$d clean || exit 1; done
 	if [ -f $(ROCQ_MAKEFILE) ]; then $(MAKE) -f $(ROCQ_MAKEFILE) cleanall; fi
 	rm -f $(ROCQ_MAKEFILE) $(ROCQ_MAKEFILE).conf
 	rm -rf build

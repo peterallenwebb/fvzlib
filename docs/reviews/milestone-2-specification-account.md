@@ -59,6 +59,11 @@ spots. On 2026-12-25 the owner's collaborator, another model, read them
 against their sources and ran its own tests. No person has made the
 review the guide describes.
 
+**Taken by the owner as the owner's review, on 2026-12-25.** Asked
+whether this account as corrected, with the collaborator's two
+reviews, is the owner's review of the specification, the owner
+answered: "Yes, take it". The owner did not read the Rocq text.
+
 ## How to use it
 
 1. **Read the next section,** which is the whole specification in

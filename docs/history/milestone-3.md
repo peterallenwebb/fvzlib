@@ -2391,3 +2391,209 @@ review of the specification; the review's inputs become fixed tests.**
 - **The checks.** The differential test passed with the new cases, on its second run: on the first, one case expected a message the assistant had guessed, "incorrect header check" for the bytes 0 0, where zlib says "unknown compression method". The fixed set is now 1859 inputs of raw Deflate and 1129 of the zlib stream, and the README says so. `make mainline` passed on the tree with the cases and the counts, in 17 minutes, with the tree the same before and after. This entry and the record of the decisions were written after it, and the quick checks were run on them. `make full` was not run: no proof and no spike changed. Two design documents still give the counts of 2026-12-06, 1851 and 1109, and are left as they are.
 - **No zlib crash, out-of-bounds access, hang or interpreter report
   was found.**
+
+**2026-12-25, afternoon, last: the owner takes the corrected account
+as the review of the specification of Milestone 2.**
+
+- **What was asked.** The owner asked what still waited for a decision
+  or a review. The assistant listed seven things and named one as
+  holding up the main line: whether the owner's review of the
+  specification is done. It recommended that it is, because the
+  account has now been checked against the text by another reader.
+- **The question and the answer.** "Do you take the corrected account,
+  with your collaborator's two reviews, as your review of the Milestone
+  2 specification?" The owner: "Yes, take it".
+- **What it is and is not.**
+  - The owner read the account in plain words and decided what the two
+    reviews raised.
+  - The owner did not read the Rocq text. Two readings of it against
+    its sources were made by the collaborator, a language model, and
+    three earlier by models of the author's kind. No person has made
+    the review that the guide of 2026-12-06 describes.
+  - The account was wrong or thin in twelve places before it was
+    corrected. What it still gets wrong, no one knows.
+- **What it opens.** The design asks for this review before the plan
+  for the streaming model is fixed. That plan can now be fixed. It is
+  not drafted.
+- **Still with the owner:** the corrected accounts of the statements
+  of `proofs/lib` and criterion 7; whether
+  `verified_within_reach_declared` stays; the reading of
+  `spikes/inputclient`; whether four reading notes are to say what the
+  review found; the wording "unresolved, with partial support"; and
+  open decision 4.
+- **The checks.** Documents only. The quick checks were run.
+- **No zlib crash, out-of-bounds access, hang or interpreter report
+  was found.**
+
+**2026-12-25, afternoon: two more answers from the owner, and a review
+that is about another client than the one asked of.**
+
+- **What was asked.** Of the seven things the assistant had listed as
+  waiting, the owner answered three by number.
+- **The owner's words.** "2. Yes, taken as read. 3. Yes. It stays. 4.
+  See following review", with a review by the collaborator pasted
+  under it.
+- **2: the statements of `proofs/lib`, after the corrections, are
+  taken as read.** So the seventh criterion of Milestone 3 is met. The
+  owner read the two accounts of 2026-12-24 and
+  [the corrections](../reviews/foundation-accounts-review-response.md)
+  in plain words, and not the text in Rocq.
+- **3: `verified_within_reach_declared` stays in `proofs/lib`.**
+- **4: the review is not about what was asked.**
+  - **What was asked** was the reading of `spikes/inputclient`: its
+    client, the contract for `next`, and its model.
+  - **What the review is about** is `spikes/initclient`, the client
+    that calls `inflateInit2_`: the seven points put to the owner on
+    2026-12-22, of which the last two were left open. It is in
+    [docs/reviews/initclient-points-review.md](../reviews/initclient-points-review.md),
+    word for word but for its links.
+  - **What it recommends.** It endorses the first five as the owner
+    decided them, with qualifications. Of the sixth: keep the first
+    client, `spikes/inflateclient`, in the repository and take it out
+    of routine checking, minding that `spikes/initclient` copies its
+    `Whole.v`. Of the seventh: "does not get stuck" is enough for
+    Milestone 3, and the eventual claim is to give four things apart:
+    safety, termination, the right status, input and output, and that
+    all memory is given back on every way out. It would not reopen
+    Milestone 3.
+  - **Its facts were checked and are so.**
+  - **It is not recorded as the owner's decision.** The owner pointed
+    to it and did not say its recommendations are adopted. Points 6
+    and 7 of `spikes/initclient` stay marked open.
+  - **The reading of `spikes/inputclient` is still owed.**
+- **The checks.** Documents only. The quick checks were run.
+- **No zlib crash, out-of-bounds access, hang or interpreter report
+  was found.**
+
+**2026-12-25, afternoon: the owner adopts the review's two
+recommendations; the first client leaves the full check; four
+guarantees are written into the objectives.**
+
+- **What was asked.** "Do you adopt the collaborator's recommendations
+  on points 6 and 7 of spikes/initclient as your decisions?"
+- **The owner's answer.** "Yes, adopt both".
+- **Point 6: the first client stays, and is no longer checked.**
+  - `spikes/inflateclient` stays in the repository as a record.
+  - The Makefile has a new list, `SPIKES_KEPT`, of spikes that are
+    kept and not built by `make spikes` or `make full`. It names that
+    one. `SPIKES` and `SPIKES_KEPT` together must name every directory
+    of `spikes/`, no spike may be in both, and no spike that is built
+    may read a kept one with `-Q`. The first two checks were run alone
+    and refuse a list that breaks them.
+  - **The review's caution is kept.** `spikes/initclient` copies
+    `Whole.v` from the first client. The file stays where it is, and
+    the copy is compiled and audited in `spikes/initclient` as before.
+  - **What is lost.** The first client's own proofs and its audit are
+    no longer checked on any machine. They were, in every full check
+    until this day. A change to `proofs/lib` or to the spikes it reads
+    that breaks them would not be seen.
+  - The full check now builds 29 spikes.
+- **Point 7: "does not get stuck" was enough for Milestone 3, and is
+  not the eventual claim.**
+  - The README's objectives, under "The claim", now ask for four
+    guarantees, each a statement of its own about executions of the
+    program as written: safety, termination, functional correctness,
+    and resource correctness.
+  - **Where each stands today,** for the record. Safety: carried to
+    the program as written, for the claim's client and three clients
+    of `inflate`. Termination: for the client of `adler32.c` and the
+    client fed from outside, not for any client of `inflate`.
+    Functional correctness: in VST's postconditions, and of
+    executions only what `spikes/outsidereport` and `spikes/poolclient`
+    say of the transformed program. Resource correctness: at the call
+    of `report` in `spikes/poolclient`, not at the program's end.
+  - Milestone 3 is not reopened.
+- **Not decided by this.** What the review says of points 1 to 5,
+  which the owner had decided on 2026-12-22: another review of the
+  contracts before a published claim, a concrete allocator wherever a
+  claim depends on lifetime, the tables when compressed blocks are
+  proven, and a client contract that fails if cleanup is left out. The
+  owner adopted "both", of points 6 and 7.
+- **Still owed:** the owner's reading of `spikes/inputclient`.
+
+**2026-12-25, afternoon: the review of the client fed from outside,
+and the owner adopts its five recommendations.**
+
+- **What came in.** The owner gave the collaborator's review of the
+  right spike, `spikes/inputclient`:
+  [docs/reviews/inputclient-review.md](../reviews/inputclient-review.md),
+  word for word but for its links. It found no defect in the client,
+  the contract for `next` or the model.
+- **What it found said too loosely.** The spike's README answered its
+  question "yes, for every input up to a stated size". The review
+  tells three claims apart. Every execution that the assumed `next`
+  allows ends within the bound: shown. A relation for `next` that
+  allows every byte at each call exists: shown. For every sequence of
+  bytes there is an execution that reads it: not shown. A `next` that
+  always answers -1 meets the model, and under it the program reads
+  nothing.
+- **What the assistant checked.** The review's facts, by reading: the
+  room of 4096 bytes against the loop of `adler32.c` that begins at
+  5552, `n / 5552 = 0` in the proof, the contract of `take`, and the
+  statement of `a_semantics_exists`. All are so. It did not run the
+  reviewer's proof about the function that always answers -1.
+- **The question and the answer.** "Do you adopt the collaborator's
+  five recommendations on spikes/inputclient as your decisions?" The
+  owner: "Yes, adopt all five".
+- **What that decides.**
+  1. The client, the contract and the model are accepted as written,
+     for this spike. The reading that was owed is done.
+  2. This is the approach for later clients that take bounded input
+     from outside.
+  3. "Every input" is qualified until a theorem says that every
+     sequence is read by some execution. The spike's README, the main
+     README and the retrospective are corrected.
+  4. A later claim of functional correctness has to relate the input
+     received to the output produced. Written into the objectives.
+  5. `more_permission_same_call` and the hypothesis about declared
+     builtins stay open, by name.
+- **Noted and not decided:** a room of at least 11,105 bytes, so that
+  the main loop of `adler32.c` is reached; and -1 as the project's
+  sign for the end of input.
+- **No proof and no statement changed.**
+
+**2026-12-25, afternoon: the last three things that waited on the
+owner.**
+
+- **What was asked.** The owner asked to be walked through the
+  decisions still waiting, one by one. There were three, each with the
+  assistant's recommendation.
+- **The owner's answer.** "1. Yes 2. Yes 3. Yes".
+- **1: four reading notes say what the review found.** R1, Z1, Z2 and
+  Z3 of `docs/design/deflate-reading-notes.md` each have a dated
+  addition.
+  - R1: "used" is read of the lengths a block gives, not of the
+    symbols it uses.
+  - Z1: with a window smaller than 32K, zlib's answer depends on where
+    the caller pauses.
+  - Z2: `uncompr.c` does not set both lengths "in every case"; a first
+    allocation that fails leaves both, one variable for both loses one,
+    and the pointers are read before any check.
+  - Z3: what zlib reports in the review's seven calls.
+  - No decision recorded in a note is changed.
+- **2: the wording of two hypotheses.** The retrospective and the main
+  README said `more_permission_same_call` and the hypothesis about
+  declared builtins have "no witness". They now say both are
+  unresolved, the second with partial support, and what the support
+  is. `proofs/lib/README.md` said so already.
+- **3: the layout is final, and no more spikes leave the weekly run
+  for now.**
+  - **A mistake in what the owner was told.** The assistant said that
+    ten of the 29 spikes are read by no other, about a sixth of the
+    build time. It had counted by eye. By script, from the Makefiles
+    and the times of the full check of 2026-12-25: 13 are read by no
+    other spike, 1481 of 6828 seconds, about a fifth. Two of the 13
+    have a file that another spike copies. The recommendation does not
+    turn on the difference.
+- **With these, nothing the assistant had listed waits on the owner.**
+  Not written yet: the plan for the streaming model, and the second,
+  stronger relation for `uncompress`.
+- **No proof and no statement changed.**
+- **Checks.** `make full` passed on the tree with the first client
+  moved to `SPIKES_KEPT`: "full: all checks passed", 29 spikes, 105
+  minutes, the tree the same before and after. `spikes/initclient`,
+  which copies `Whole.v` from the kept spike, built and audited in it.
+  The records of the owner's answers on `spikes/inputclient` and on
+  the last three decisions are documents, written after that check.
+  The quick checks (`make check numbers claim`) passed on the final
+  tree.

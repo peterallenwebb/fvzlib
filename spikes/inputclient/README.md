@@ -9,11 +9,62 @@ was away, and brought into the tree on 2026-12-25 by the owner's
 decision of that day. **It is about a small program of ours that calls
 `adler32_z`, and not about a client of `inflate`.**
 
-**The owner has not read the client, the contract for `next`, or its
-model in bytes.** They are new, and by the owner's decision of
-2026-12-20 a new client and its contracts are put to the owner. The
-section [For the owner to read](#for-the-owner-to-read) is the guide to
-them. Until they are read, nothing in the record leans on this spike.
+**The client, the contract for `next` and its model are accepted by
+the owner, as written, for this spike.** Decided on 2026-12-25, on a
+collaborator's review: see [The owner's answer](#the-owners-answer).
+The section [For the owner to read](#for-the-owner-to-read) is the
+guide as the reviewer had it.
+
+## The owner's answer
+
+**"Yes, adopt all five".** Said on 2026-12-25. The owner's
+collaborator, a language model, had read the section for the owner
+against the C, the definitions and the statements:
+[its review](../../docs/reviews/inputclient-review.md). It found no
+defect and made five recommendations. Asked whether they are adopted
+as the owner's decisions, the owner answered as above. The five:
+
+1. **The client, the contract and the model are accepted as written,
+   for this spike.**
+2. **This is the approach for later clients that take bounded input
+   from outside:** a value a call, in a loop outside `main`, into a
+   room of a stated size.
+3. **"Every input" is qualified,** until there is a theorem that every
+   sequence of bytes is read by some execution. See below.
+4. **A later claim of functional correctness has to relate the input
+   received to the output produced.** The contract of `take` here says
+   only that some bytes of the returned length are in the room.
+5. **The two unresolved hypotheses stay open, by name:**
+   `more_permission_same_call`, and that each declared builtin has one
+   result. The reviewer's word was "unwitnessed". By the owner's
+   decision of the same day the record says "unresolved", the second
+   with partial support.
+
+**What "every input" does and does not mean here.** The review tells
+three claims apart:
+
+| Claim | Shown? |
+|---|---|
+| Every execution that the assumed `next` allows ends within the bound | Yes, under the three hypotheses |
+| There is a relation for `next`, with CompCert's ten properties, that allows every byte and the end of input at each call | Yes: `a_semantics_exists` |
+| For every sequence of up to 4096 bytes there is an execution that reads exactly that sequence | No. No theorem here says it |
+
+A `next` that always answers -1 meets the model as well, and under it
+the program reads nothing. The reviewer proved that in Rocq. The
+assistant did not run that proof; it follows from the model, which
+allows any answer from -1 to 255 and asks for none. So the answer
+below, "yes, for every input up to a stated size", says too much as it
+was first written, and is corrected.
+
+**What the review notes and the owner was not asked to decide.**
+
+- **The room of 4096 bytes never reaches the main loop of
+  `adler32.c`,** which begins at 5552 bytes. The reviewer would in time
+  make the room at least 11,105 bytes, for two whole rounds of that
+  loop and a rest. The proof would change: it uses `n / 5552 = 0`.
+- **-1 as the project's sign for the end of input.** The reviewer
+  would say so outright, and have any adapter to a real input function
+  turn its own signs for end and for error into it.
 
 ## The question
 
@@ -28,7 +79,11 @@ outside itself?**
 
 ## The answer
 
-Yes, for every input up to a stated size.
+Yes, in this sense: whatever `next` answers within its contract, up to
+a stated size, the program ends within one bound. (As first written
+this said "Yes, for every input up to a stated size". Corrected on
+2026-12-25 after a review: that every sequence of bytes is read by some
+execution is not shown. See [The owner's answer](#the-owners-answer).)
 
 - **The program** ([input.c](input.c)) reads up to 4096 bytes from an
   outside function `next`, a byte a call, and calls `adler32_z` on what
@@ -201,7 +256,10 @@ is 689 × 4375 + 2, where 689 is the size of the largest function body.
 1. `more_permission_same_call`, which is VST's own. It is not shown to
    be one that can hold.
 2. `declared_inline_one_result`: each builtin the program declares has
-   one result from a given memory. It has no witness. The older
+   one result from a given memory. It is unresolved, with partial
+   support: a choice of outside functions with one result at every
+   name exists (`spikes/outsidebytes/CanHold.v`), and it is not shown
+   of CompCert's own relation. The older
    hypothesis, `inline_calls_deterministic`, asks one result of every
    function CompCert does not know, and so is false of a `next` that
    reads. A client that reads input needs this narrower one.
@@ -225,9 +283,11 @@ with no result.
   is a larger budget and the same proof, which is not tried.
 - **It is said of this program,** and not of every caller of
   `adler32_z`. It covers every input of up to 4096 bytes that `next`
-  can give. The cost of `adler32_z` as a function of the length is in
+  can give, and a `next` that gives only some of them meets the
+  hypothesis too. The cost of `adler32_z` as a function of the length is in
   its contract and is used here.
-- **Two of the three hypotheses have no witness.**
+- **Two of the three hypotheses are unresolved,** the second with
+  partial support, as said above.
 - **The witness is one choice of relations.** It shows the hypothesis
   about `next` is not contradictory. It does not show that a real
   input function meets it.

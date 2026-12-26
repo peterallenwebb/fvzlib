@@ -359,3 +359,8 @@ check is asked for it, in
    assistant recommends it does. The corrections here and in
    `proofs/lib/README.md` say so already. The retrospective and the
    main README still say it the old way.
+
+**Decided by the owner, later on 2026-12-25.** Of the first: "Yes,
+taken as read." Of the second: "Yes. It stays." The third was decided the same day,
+"Yes": the retrospective and the main README now say "unresolved", with
+what support there is.
