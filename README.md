@@ -2450,12 +2450,37 @@ does with part of a stream and part of the room.
     each byte used, is not established.
 - **The trials that the design reports from before step 2** were run by
   programs that are not in the repository.
-- **Next, by the owner's decision:** the proof of two calls of
-  `inflate`, without waiting for the text to be agreed.
+- **Step 3, the proof of two calls of `inflate`, is done for the slice
+  the design names, and for a little more.** It was done on 2026-12-26
+  while the owner was away, and is on the branch
+  `milestone-4-steps-2-3` until the owner has seen it:
+  [spikes/twocalls](spikes/twocalls/README.md).
+  - **One predicate says what zlib holds between two calls,** as a
+    function of the bytes read so far, for the first five bytes of a
+    stored block. One contract for `inflate` serves every call: it asks
+    for that state of the bytes read, and gives it of those and the
+    bytes just given.
+  - **Two callers written in C are proven against that contract.** One
+    calls `inflate` twice, from two buffers, and writes over the first
+    between the calls. The other calls it once for each byte.
+  - **So the four things the design asked of the proof hold:** what the
+    first call leaves is what the second asks for; the second call has
+    buffers of its own; the state is carried and not rebuilt from the
+    input; and the counters are right after each call.
+  - **Pristine zlib holds what the predicate says,** on test: 92,160
+    calls, none differs.
+  - **A slice.** No call writes output, so the window is not reached.
+    `Z_FINISH`, a length of 0, a length that does not agree with its
+    complement, and a call given no byte are left out.
+  - **The predicate and the contract are the assistant's, and no one
+    has read them.**
+- **Next:** the function of step 4, whose named risk is taking up a
+  read that stopped for lack of input.
 - **Open, for the owner:** what `uncompress2` is to promise for a wrong
-  check when the room is too small; whether the design is fixed; and
-  the reading of the obligations, after the collaborator has looked at
-  the revised text.
+  check when the room is too small; whether the design is fixed; the
+  reading of the obligations, after the collaborator has looked at the
+  revised text; and the reading of the state between calls and the
+  contract of step 3, with whether that slice is enough of step 3.
 
 ## Related work
 
@@ -2639,3 +2664,4 @@ Small experiments that inform the decisions above.
 | A client of zlib over an allocator that is part of the program | Run. See [spikes/poolclient/README.md](spikes/poolclient/README.md). | Built on 2026-12-24 by nine decisions of the owner's of that day, which adopt a collaborator's review of a draft. The client of `spikes/initclient` never goes wrong if `zcalloc` and `zcfree` meet assumed contracts, and a review found that nothing ties their token to a live block. Here nothing is assumed of an allocator. `client.c` is zlib's `inflate.c` and `zutil.c` as zlib ships them, a pool of ours, and a `main`; the program defines `malloc` and `free` itself as calls of the pool, so zlib's own `zcalloc` and `zcfree` are in the program and proven. `main` inflates one stored block and hands the answer, the output and its length to `report`, an outside function, or the answer and a length of 0 if `inflateInit2` cannot get memory. An interface for allocators says what a caller may know of one; the pool is proven to meet it, and `inflateInit2_`, `inflateEnd`, `zcalloc` and `zcfree` are proven for any allocator of it. The whole program is verified in VST with no hypothesis. `client_declared` says the client as clightgen gives it never goes wrong, with `memcpy`, `memset` and `report` assumed of bytes alone, the thirty-six builtins assumed to have one result and to keep memory within reach, and VST's own hypothesis. `client_reports_the_output` says that at every call of `report` the answer is 1, CompCert's memory holds the bytes 72 and 105, and the pool's count of blocks out holds 0. With a pool too small for zlib's state the same proofs give the answer -4 and no bytes; that, a larger pool, and a wrong client that does not call `inflateEnd` are built by hand and not by `make full`. The program is not ISO C: it defines names the standard keeps for the library, and reads the pool's cells through types other than their own. Not shown: that `report` is called, that nothing is left allocated when the program ends, anything of a caller's own allocator with an `opaque`, or anything of zlib over the C library's allocator. |
 | A client that takes its input from outside the program | Run. See [spikes/inputclient/README.md](spikes/inputclient/README.md). | Tried outside the tree in the night of 2026-12-24 to 25 while the owner was away, and brought in on 2026-12-25 by the owner's decision. About a small program of ours that calls `adler32_z`. It reads up to 4096 bytes from an outside function, a byte a call, and every behavior of it is a run that returns, in at most 3,014,377 steps, with no tick in the program. What is assumed of the outside function is about the bytes of memory, and a relation with CompCert's ten properties that reads meets it. One call of an outside function can bring in one value and no more, which is proven, and is why the client reads a byte a call. The bound is for the room and not for what was read. Two of its three hypotheses have no witness. The owner has not read the client or its contract. |
 | What a caller of `inflate` may rely on, as drafts in Rocq | Run. See [spikes/streamobligations/README.md](spikes/streamobligations/README.md). | Written on 2026-12-25 as step 2 of Milestone 4, and kept as a spike by the owner's decision of that day. No VST, and nothing about zlib's C. Three files are drafts of text to be trusted, and none is accepted: the obligations of a caller of `inflate`, call by call and over the life of a stream; a second, stronger relation for `uncompress2`; and `uncompress2` as calls of `inflate`. A collaborator's review proved that the first text let five kinds of wrong decoder through, and this is the text revised. From the obligations alone, a caller's loop over a stream of `N` bytes with `M` bytes of data makes at most `N + M + 1` calls and ends with exactly the data, and the loop of `uncompr.c` meets the second relation. Eleven runs of pristine zlib, written out by a program, are proven to meet the obligations, with the lives of their streams. Fifteen runs that are wrong on purpose are proven to fail, the review's five among them. Every rule that is not the manual's own words is run as a check against pristine zlib: 4,487,689 checks on the inputs of the differential test, none broken. 61 results are audited and rest on no axiom. The revised text has not been reviewed, the owner has not read it, and the bound of 1,032 bytes written for each byte used is not established. |
+| Two calls of `inflate`, and the state between them | Run. See [spikes/twocalls/README.md](spikes/twocalls/README.md). | Step 3 of Milestone 4, run on 2026-12-26 while the owner was away, and on a branch until the owner has seen it. Every proof about `inflate` before it is of one call. One predicate, `between`, says what zlib's state holds between two calls as a function of the bytes read so far, for the first five bytes of a stored block: the header byte, the length and its complement. One contract for `inflate` serves every call: it asks for `between` of the bytes read, and gives `between` of those and the bytes just given, with every byte given counted as used. Two callers written in C are proven against it. One calls `inflate` twice from two buffers and writes over the first between the calls; the other calls it once for each byte, through one buffer of one byte. So the state is carried by zlib and is not rebuilt from the input, and however the five bytes are cut the end is the same. Sixteen wrong versions of the callers, the state and the contract each fail at a named place. A program runs pristine zlib on all sixteen ways of cutting the five bytes and compares its fields with `between` after each call: 92,160 calls, none differs. 27 results are audited: the three proofs of contracts and one rule they use rest on the six allowed axioms, the other 23 on none. No call writes output, so the window is not reached. `Z_FINISH`, a length of 0, a length that does not agree with its complement and a call given no byte are left out. `between` is not tied to a model or to the obligations. It holds 7.5 GB and adds about eleven minutes to the full check. The predicate and the contract are the assistant's, and no one has read them. |

@@ -146,10 +146,10 @@ SPIKES := transfer termination onescript forwardjumps structcopies \
           specblocks badlengths pieces jumpsproven outsidecall \
           splitoverlap copiesproven writtenentries \
           initclient outsidealloc outsidebytes outsidereport \
-          poolclient inputclient streamobligations
+          poolclient inputclient streamobligations twocalls
 SPIKES_KEPT := inflateclient
 SPIKE_HEAVY := lengths storedcopy loopinvariant storedblocks badlengths \
-               poolclient
+               poolclient twocalls
 SPIKE_ROOMY := $(shell awk '/^MemTotal/ { if ($$2 >= 30 * 1024 * 1024) \
   print "yes" }' /proc/meminfo 2>/dev/null)
 SPIKE_JOBS ?= $(if $(SPIKE_ROOMY),3,2)

@@ -67,3 +67,8 @@ spikes/inputclient/WrongTake.v
 
 # Written by cases.c from runs of pristine zlib
 spikes/streamobligations/CaseRuns.v
+
+# Made by the Makefile of spikes/twocalls: the client as clightgen gives
+# it, and the wrong versions that wrong.py makes
+spikes/twocalls/client_clight.v
+spikes/twocalls/wrong/

@@ -204,3 +204,98 @@ text; the owner's decisions; and the text revised.**
 - **No file of the specification, no proof outside the new spike and no
   claim changed.** The top `Makefile` names the new spike, and
   `.gitignore` the file its program writes.
+
+## 2026-12-26
+
+**The night, while the owner was away.** The owner's words on leaving:
+"I am stepping away, and will return tomorrow around 8AM. Until then,
+make progress as best you can on fvzlib, using a branch if needed to
+commit changes I haven't had a chance to review yet." The work of the
+night is on the branch `milestone-4-steps-2-3`. Nothing was pushed, and
+`main` is as it was.
+
+**Step 3: two calls of `inflate`.** It is
+[spikes/twocalls](../../spikes/twocalls/README.md).
+
+- **What was asked.** No proof had gone through a call of `inflate`
+  that leaves mid-stream and a second call that takes it up. The design
+  asked for one, on a stored block whose header is cut partway through
+  its length or the length's complement, and allowed three days.
+- **How it went.**
+  - A contract for the four bytes of the length and its complement, cut
+    anywhere, went through first, in about half an hour.
+  - It was then widened to the header byte, so that the slice is the
+    first five bytes of a stored block. That took longer than the first
+    proof. There are two ways to the loop that pulls the bytes: the
+    header was read by an earlier call, or it is read in this one. The
+    proof states the round of that loop once, at its head, and the two
+    ways are brought to it.
+  - One night in all.
+- **What is proven.**
+  - `between`: what zlib's state holds between two calls, as a function
+    of the bytes read so far. It names the mode, the last-block flag,
+    the bit buffer, the bits held and the stored length. It does not
+    name the buffer the bytes came from or how they were cut.
+  - One contract for `inflate`, for every call of the slice. Before,
+    the state is `between` of the bytes read. After, it is `between` of
+    those and the bytes just given, the answer is `Z_OK`, and every
+    byte given is counted as used.
+  - Two callers in C, against that contract. `feed2` calls `inflate`
+    twice from two buffers, and writes over the first buffer between
+    the calls. `feed_each` calls it once for each byte, through one
+    buffer of one byte.
+- **The four things the design counted as success.**
+  - The postcondition of the first call gives the precondition of the
+    second: both are `between`, and the callers' proofs use nothing
+    else.
+  - The second call has buffers of its own: `feed2` has two, and
+    spoils the first before the second call.
+  - The state is carried and not rebuilt: the contract asks nothing
+    about the buffer that the earlier bytes came from.
+  - The counters are right after each call: they are in the contract.
+- **Wrong versions: sixteen, all fail.** Four wrong callers fail in
+  every build. Twelve wrong versions of `between` and of the contract
+  fail when asked for, since each takes up to eleven minutes. Each is
+  required to fail at a named place with a named error.
+  - **The first run of them showed a weakness in the check, not in the
+    proof.** Several failed later than the place of substance, or at
+    the end of the proof. The proofs were made to stop where an
+    entailment cannot be shown, and one version was changed.
+- **zlib as it is built.** A program runs pristine zlib, with the
+  address and undefined-behaviour checkers, on all sixteen ways of
+  cutting the five bytes, for all 64 headers of a stored block, six
+  lengths and five values of `flush`. After each call it compares
+  zlib's fields with `between` and the contract: 92,160 calls, none
+  differs. With a difference planted on purpose it fails.
+- **The audit.** 27 results. The three proofs of contracts and one rule
+  they use rest on the six allowed axioms. The other 23 rest on none.
+- **Limits.**
+  - Five bytes of one kind of block. No call writes output, so the
+    window and its allocation are not reached.
+  - Before the header no bits are held. After a compressed block a
+    header may begin in the middle of a byte, and that is not covered.
+  - `Z_FINISH` and `Z_TREES`, a length of 0, a length that does not
+    agree with its complement, a byte past the five, and a call given
+    no byte are left out.
+  - `between` is not tied to a model, since the function of step 4 does
+    not exist, and no call here is written as a call of the
+    obligations.
+  - The callers are proven function by function. There is no whole
+    program and no statement about executions or about termination.
+  - The program that runs zlib is a test, of one configuration: a zlib
+    stream with the 32K window, at its first block.
+  - **The predicate and the contract are the assistant's. No one has
+    read them.**
+- **What it costs.** The proof of the contract takes seven minutes
+  alone and holds 7.5 GB. The spike is named among those that hold much
+  memory, and adds about eleven minutes to the full check.
+- **Done without asking.**
+  - The proof is a spike in the tree and not a proof in scratch, which
+    is what the design said. The full check builds it.
+  - The slice is wider than the design's: the header byte is in it.
+  - The design, the README and this record were brought into step.
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**
+- **No file of the specification, no proof outside the new spike and no
+  claim changed.** The top `Makefile` names the new spike, and
+  `.gitignore` what its build makes.

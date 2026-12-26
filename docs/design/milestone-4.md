@@ -14,9 +14,14 @@ review's seven decisions as the owner's own. The sections on the
 obligations, the caller's loop, the second relation, steps 2 and 6, the
 exit criteria and the open points below say what stands after that.
 
+**Step 3 was done on 2026-12-26,** while the owner was away. What step 3
+says below of what is done, exit criterion 2 and the open points say
+so. The owner has not seen it.
+
 - [The review of the plan](../reviews/milestone-4-plan-review.md).
 - [The review of the first text of the obligations](../reviews/milestone-4-obligations-review.md).
 - [The obligations in Rocq, as a spike](../../spikes/streamobligations/README.md).
+- [The proof of two calls, as a spike](../../spikes/twocalls/README.md).
 - [The record, day by day](../history/milestone-4.md).
 
 ## The rule it is written under
@@ -499,6 +504,20 @@ recorded.
 - **Three days.** If the mode and the held bits are not tied to the
   draft state by the end of the third, the work stops and what the
   state lacked is reported.
+- **Done on 2026-12-26, in one night:**
+  [spikes/twocalls](../../spikes/twocalls/README.md).
+  - **Wider than the slice above in two ways.** The header byte is in
+    it as well, so the five bytes may be cut anywhere. And there is one
+    contract for every call, with a caller that makes any number of
+    calls, a byte to each, beside the caller that makes two.
+  - **Each of the four things counted as success holds,** and the
+    spike's README says where.
+  - **The state is a predicate of the bytes read so far,** and of
+    nothing else. That is what the function of step 4 is to be tied
+    to. It is not yet tied to anything: there is no function.
+  - **A spike in the tree, not a proof in scratch.** The assistant did
+    that without asking, so that the full check builds it.
+  - **Not read.** The predicate and the contract are the assistant's.
 
 **4. The function, in Rocq.** Built from the readers of the Milestone 2
 decoder, which answer "ok", "bad" or "short".
@@ -569,7 +588,8 @@ trusted text against the Rocq. The retrospective.
    wrong decoder that meets them, the owner has read them, and each
    decoder that is wrong on purpose fails one.
 2. The two-call proof of step 3 is done, or what stood in its way is
-   recorded.
+   recorded. **Done on 2026-12-26 for the slice of step 3.** Whether
+   that slice is enough is the owner's to say.
 3. The function is written, extracted, and agrees with zlib on every
    call of the fixed set, in every configuration of step 5.
 4. The test catches planted differences.
@@ -654,3 +674,7 @@ well.
 2. **Whether this revision is fixed** as the design of the milestone.
 3. **The reading of the obligations in Rocq,** after the collaborator
    has looked at the revised text.
+4. **The reading of step 3:** the state between calls, the contract of
+   `inflate` for a piece, the two callers and their contracts. The
+   spike's README says where they are, under "For the owner to read".
+   And whether the slice is enough for exit criterion 2.
