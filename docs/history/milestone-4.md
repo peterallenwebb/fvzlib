@@ -753,3 +753,113 @@ The point is the owner's, and nothing is decided.
   two spikes.
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**Later in the afternoon: a stream given in pieces, a refusal, and
+that a stream comes to its end.** `Needs.v`, `CallTook.v`,
+`CallRefuse.v`, `CallEnds.v`, `CallGives.v` and `CallAny.v` of the same
+spike.
+
+- **What was missing is proven.** A reader that says "short" needs
+  more bits than it was given: if it reads an item when more bits come
+  after, the item uses all the bits there were and at least one of the
+  new ones. It is proven of the readers of a number, a symbol and the
+  extra bits of a length or distance, of an item of `Items.v`, and of
+  the item with zlib's timing.
+- **It was smaller than the assistant had said.** The entry before
+  this one puts it at a lemma for each reader, as large as the proof
+  that "ok" is kept. The head of a dynamic block is the largest reader,
+  and it needed none: Milestone 2 already has that a head, once read,
+  is read the same whatever follows the bits it used. For zlib's
+  timing one lemma was new: where Milestone 2's reader of the code
+  lengths reads them, the one with zlib's timing does not say "short".
+- **The three conditions of `ZCall.v` are proven of the function of
+  `Call.v`.** So, from the start, with whatever bytes and room the
+  caller gives at each call: when a call says the zlib stream has
+  ended, the bytes taken in all and the data written are in
+  `zlib_1_4_stream` of the trusted text. It is proven of the function
+  the trial runs, on no axiom.
+- **What is kept between calls,** proven: fewer than eight bits, or
+  the bits of an item that is not whole.
+- **A refusal is proven sound.** When a call refuses, no zlib stream
+  starts with the bytes taken in all: whatever bytes come after, the
+  whole is not in `zlib_1_4_stream`. It is of the header, of the check
+  value, and of the Deflate data. A copy from too far back is refused
+  only when there is room, and calls may pass in between: the bytes
+  taken by the first of them already start no stream. The design's
+  decision 7 has this as: an error is never reported of the beginning
+  of a stream. It keeps that apart from when an error is reported.
+- **A request for a dictionary names one.** When the calls ask for a
+  dictionary, the bytes taken and the identifier asked for are in
+  `names_dictionary` of the trusted text. So each of the three answers
+  that are for good, the end, a refusal and a request, is proven right
+  about the bytes taken, for any calls.
+- **What was there before of a refusal.** `stream_start_not_refused`
+  says it of the function underneath, and of the bytes given. The new
+  theorem is of the decided shape with the zlib stream around it, and
+  of the bytes taken.
+- **A zlib stream given whole comes to its end, in the decided
+  shape.** A caller's loop is written down: it gives the bytes it has,
+  with room for at least a byte, and after a call that stops for want
+  of room gives the bytes that call did not take. For a stream in
+  `zlib_1_4_stream` with any bytes after it, the loop ends with a call
+  that says the stream has ended, within one call more than the data
+  has bytes. The data written is the stream's, and the bytes left with
+  the caller are exactly the bytes after the stream.
+- **The same for a caller that gives part of what it has,** in
+  `CallGives.v`: at every call at least one of the bytes it has, and
+  room for at least one byte. For a stream of `N` bytes with `M` bytes
+  of data the loop ends within `N + M + 1` calls. Every call that does
+  not end the stream takes a byte or writes one. **No byte past the end
+  of the stream is taken:** that is `took_within`, and it stands on the
+  fact of `Needs.v`.
+- **How that stands to obligation 14.** It is the obligation's first
+  half, of a function, with the obligation's bound. The design says of
+  that half that it "needs the function" and is part of step 6. The
+  caller is the obligation's: it keeps the input a call did not use and
+  gives it again first, and gives some input and room for at least a
+  byte at every call. It is written down as a function over the
+  function of step 4, which has one window and `Z_NO_FLUSH`. It goes
+  on after a call that stops for want of room or of input, where the
+  obligation's caller goes on after `Z_OK`: that these are the same
+  calls is not proven.
+- **For any input the calls are bounded,** in `CallAny.v`. One call,
+  of any bytes, from any place, given room for a byte: if it stops for
+  want of room it has written at least a byte, and if it wants input it
+  has taken every byte it was given. The function with room stops for
+  want of room only with none left. So the calls of a loop are at most
+  the bytes taken, and the bytes written, and one. The loop goes on
+  after a call that stops for want of room, and after one that wants
+  input while the caller has a byte left.
+- **That is like the obligation's second half, and not it word for
+  word.** After a call that wanted input and took the caller's last
+  byte, the design's caller calls once more with nothing, and stops
+  when that call can do nothing. The loop here stops a call sooner.
+- **That there are such calls** is run by Rocq's kernel: the stream of
+  the letter "a" in two calls, the same with a wrong check value, a
+  header that is no header, and a header that names a dictionary. Five
+  runs of the loops are computed too. Twenty-one letters in six calls
+  given whole, and in seven given three bytes at a time, with the two
+  bytes after the stream left. And three of input that is no stream: a
+  block of a kind there is none of, a stream cut short, and a wrong
+  check value with a byte after it, which is left with the caller.
+- **Checks on the work.** Eighteen more wrong versions fail, forty-six
+  in all. 212 results are audited, each on no axiom.
+- **Limits.**
+  - When the calls refuse is not proven: that bytes which start no
+    stream are refused, or at which call. A function that never
+    refused would meet the theorem.
+  - That a refusing call takes what zlib takes is on test only.
+  - The end is proven to come where every call is given a byte and
+    room for a byte. Nothing is proven of a call made with nothing to
+    give while the caller has a byte, or of a call given no room.
+  - The loops' calls are not tested against zlib one for one. What is
+    on test is each call of the function, by the trial's caller.
+  - The fact about "short" is proven in the spike, over Milestone 2's
+    readers. No file of Milestone 2 is changed. It belongs with them
+    when step 4 is built in the main line.
+  - Nothing is about zlib's C.
+- **Done without asking:** the six proof files, in the spike.
+- **No file of the specification changed,** and no proof outside the
+  spike.
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**

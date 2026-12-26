@@ -57,7 +57,8 @@ AWAY  := -Q $(HERE) "" -Q $(HERE)/$(ROOT)/spec/format fvzlib.format \
          -Q $(HERE)/$(ROOT)/spec/api fvzlib.api
 FILES := Resume Items Timing Examples Room RoomEnd Fast RoomProgress \
          RoomPieces FastRoom Schedules Call CallEnd ZCall \
-         ZCallOne
+         ZCallOne Needs CallTook CallRefuse CallEnds CallGives \
+         CallAny
 
 # One input in this many is used by `make trial`, and one zlib stream in
 # this many.

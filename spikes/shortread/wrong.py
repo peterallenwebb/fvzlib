@@ -225,6 +225,146 @@ VERSIONS = {
         "    taken = length given /\\\n"
         "    decode_zlib_as how (firstn taken given ++ more)\n",
         "whole_stream_in_one_call", "Cannot find witness"),
+    # A reader that says "short" is said to need two bits more, where
+    # one may be enough.
+    "short-needs-two": (
+        "Needs",
+        "  r = Short -> forall x rest, r' = Ok (x, rest) -> "
+        "length rest < length more.\n",
+        "  r = Short -> forall x rest, r' = Ok (x, rest) -> "
+        "S (length rest) < length more.\n",
+        "read_number_needs", "Cannot find witness"),
+    # A reader is said to need more bits whatever bits come after, not
+    # whole bytes only: a stored block finds its byte boundary from the
+    # number of bits left.
+    "needs-any-bits": (
+        "Needs",
+        "    good s -> whole more ->\n"
+        "    needs more (item how s bits) (item how s (bits ++ more)).\n",
+        "    good s -> True ->\n"
+        "    needs more (item how s bits) (item how s (bits ++ more)).\n",
+        "item_needs", "Tactic generated a subgoal identical to the original goal"),
+    # A call that does not refuse is said to have taken every byte it
+    # was given, where it leaves with the caller those it did not use.
+    "took-every-byte": (
+        "CallTook",
+        "    stop <> RRefused -> took c' (T ++ firstn taken given).\n",
+        "    stop <> RRefused -> took c' (T ++ given).\n",
+        "took_kept", "The term"),
+    # Fewer than seven bits are said to be kept between calls, where
+    # there may be seven.
+    "keeps-six-bits": (
+        "CallTook",
+        "    length held < 8 \\/\n"
+        "    (pending k = [] /\\ item_z how (place_of k, written k) held = Short).\n",
+        "    length held < 7 \\/\n"
+        "    (pending k = [] /\\ item_z how (place_of k, written k) held = Short).\n",
+        "took_kept", "Unable to unify"),
+    # A refusing call is said to start no stream with the bytes before
+    # the refused item only, where the item may not be whole in them.
+    "refusal-takes-too-few": (
+        "CallRefuse",
+        "    call_slow how r true c given room = Some (RRefused, c', taken, room') ->\n"
+        "    doomed (T ++ firstn taken given).\n",
+        "    call_slow how r false c given room = Some (RRefused, c', taken, room') ->\n"
+        "    doomed (T ++ firstn taken given).\n",
+        "took2_refused", "cannot unify"),
+    # The bytes taken are said to start no stream when the calls say the
+    # stream has ended.
+    "an-end-starts-no-stream": (
+        "CallRefuse",
+        "    calls_take call data_of (ZHead [], c0) [] (ZBad, c') T ->\n"
+        "    no_stream T.\n",
+        "    calls_take call data_of (ZHead [], c0) [] (ZEnd, c') T ->\n"
+        "    no_stream T.\n",
+        "refusal_is_no_stream", "cannot unify"),
+    # A copy from too far back is said to be refused without the bytes
+    # after it, whether or not it is whole without them.
+    "copy-cut-anywhere": (
+        "CallRefuse",
+        "  far_back how s (bits ++ more) = Some b4 -> length more <= length b4 ->\n",
+        "  far_back how s (bits ++ more) = Some b4 -> True ->\n",
+        "far_without", "Cannot find witness"),
+    # The identifier asked for is said to be the four bytes read
+    # backwards.
+    "identifier-backwards": (
+        "CallRefuse",
+        "          length got = 4 /\\ id = msb_first got\n",
+        "          length got = 4 /\\ id = msb_first (rev got)\n",
+        "id_part_id", "Attempt to save an incomplete proof"),
+    # The loop is said to end a stream within as many calls as the data
+    # has bytes, where a stream of no data takes one call.
+    "one-call-fewer": (
+        "CallEnds",
+        "      n <= S (length data) /\\ data_s c' = data.\n",
+        "      n <= length data /\\ data_s c' = data.\n",
+        "whole_stream_comes_to_end", "Cannot find witness"),
+    # A call of the loop may be given no room.
+    "a-call-with-no-room": (
+        "CallEnds",
+        "    decode_zlib_as how bytes = Zlib_decoded data used ->\n"
+        "    Forall (fun room => 0 < room) rooms ->\n",
+        "    decode_zlib_as how bytes = Zlib_decoded data used ->\n"
+        "    Forall (fun room => 0 <= room) rooms ->\n",
+        "whole_stream_comes_to_end", "while it is expected to have type"),
+    # The loop is said to leave the caller one byte fewer than the bytes
+    # after the stream.
+    "a-byte-after-is-taken": (
+        "CallEnds",
+        "      = Some (n, (ZEnd, c'), skipn used bytes) /\\\n",
+        "      = Some (n, (ZEnd, c'), skipn (S used) bytes) /\\\n",
+        "whole_stream_comes_to_end", "Unable to unify"),
+    # A call of the loop that gives in parts may be given no byte.
+    "a-call-given-no-byte": (
+        "CallGives",
+        "      inv w U -> 0 < g -> 0 < room ->\n",
+        "      inv w U -> 0 <= g -> 0 < room ->\n",
+        "step", "Cannot find witness"),
+    # The loop that gives in parts is said to end a stream in one call
+    # fewer than the design's bound.
+    "one-call-under-the-bound": (
+        "CallGives",
+        "        n <= S (left w U) /\\ data_s c' = data.\n",
+        "        n <= left w U /\\ data_s c' = data.\n",
+        "gives_feed", "Cannot find witness"),
+    # What is left to do is counted without the data still to write,
+    # so that the bound is the bytes of the stream alone.
+    "bound-forgets-the-data": (
+        "CallGives",
+        "          (used0 + length U - length rest) + 4\n"
+        "          + (length data - length (data_s c))\n",
+        "          (used0 + length U - length rest) + 4\n",
+        "body_step", "Cannot find witness"),
+    # While the stream has not ended, the bytes taken are said to be
+    # fewer than the Deflate stream's, where they may be all of them.
+    "all-taken-is-the-end": (
+        "CallGives",
+        "    length Tb <= used.\n",
+        "    length Tb < used.\n",
+        "took_within", "Cannot find witness"),
+    # For any input, the loop is said to make no more calls than the
+    # bytes taken and the bytes written, without the one more.
+    "any-input-without-the-one": (
+        "CallAny",
+        "    n + length U2 + length (wdata w)\n"
+        "    <= length U + length (wdata w2) + 1.\n",
+        "    n + length U2 + length (wdata w)\n"
+        "    <= length U + length (wdata w2).\n",
+        "calls_within_taken_and_written", "Cannot find witness"),
+    # A call given no room is said to have written when it stops for
+    # want of room.
+    "writes-with-no-room": (
+        "CallAny",
+        "    well_placed p -> 0 < room ->\n",
+        "    well_placed p -> 0 <= room ->\n",
+        "call_takes_or_writes", "while it is expected to have type"),
+    # The function with room is said to stop for want of room only with
+    # none left, and a call that refuses is said to as well.
+    "refuses-only-with-no-room": (
+        "CallAny",
+        "  (stop = RFull -> room' = 0).\nProof.\n  induction fuel",
+        "  (stop = RRefused -> room' = 0).\nProof.\n  induction fuel",
+        "go_room_room", "No applicable tactic"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

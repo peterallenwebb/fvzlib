@@ -659,13 +659,43 @@ decoder, which answer "ok", "bad" or "short".
       stream has ended, the bytes it took and the data written are in
       `zlib_1_4_stream` of the trusted text. That is how `uncompress`
       gives a stream.
-    - **For a stream in pieces the same is proven under three
-      conditions** on the function for the data, which are not shown
-      of it. They need one fact that Milestone 2 does not state: a
-      reader that says "short" has used all the bits it was given.
-      **That fact is work owed before step 6,** and it is what makes
-      the bytes taken exact from call to call.
-    - **Nothing is proven of a refusal.**
+    - **For a stream in pieces the same is proven,** whatever bytes
+      and room the caller gives at each call: `Needs.v` and
+      `CallTook.v` of the spike. It took one fact that Milestone 2
+      does not state, and that is proven there: a reader that says
+      "short" needs more bits than it was given. It is what makes the
+      bytes taken exact from call to call. **That fact belongs with
+      the Milestone 2 facts when step 4 is built in the main line.**
+    - **A refusal is proven sound,** for any calls: when a call
+      refuses, no zlib stream starts with the bytes taken in all.
+      `CallRefuse.v` of the spike. It is of the header, the check
+      value and the Deflate data, a copy from too far back among them.
+    - **A request for a dictionary names one,** proven: the bytes
+      taken and the identifier asked for are in `names_dictionary` of
+      the trusted text. Setting a dictionary is still not in the
+      function.
+    - **A zlib stream comes to its end within `N + M + 1` calls,**
+      proven: `CallEnds.v` and `CallGives.v` of the spike. The caller
+      keeps the bytes a call did not take and gives of them first, and
+      at every call gives at least one byte and room for at least one.
+      For a stream of `N` bytes with `M` bytes of data, with any bytes
+      after it, a call says the stream has ended within that many
+      calls, with exactly the data, and the bytes after the stream are
+      left with the caller. **This is the first half of
+      [obligation 14](#the-callers-loop), of a function, with the
+      obligation's bound.** It is of the loop written down as a
+      function over the function of step 4, with one window and
+      `Z_NO_FLUSH`. No byte past the end of the stream is taken.
+    - **For any input the calls are bounded,** proven: `CallAny.v`
+      of the spike. A call that stops for want of room, given room,
+      has written a byte, and a call that wants input has taken every
+      byte it was given. So the calls of a loop that is written down
+      are at most the bytes taken, and the bytes written, and one.
+      **That is like the obligation's second half,** for a loop that
+      stops one call sooner than the obligation's when the caller has
+      nothing left to give.
+    - **When the calls refuse is not proven:** that input which is no
+      stream is refused, or at which call.
   - **Three callers are in this work, and they differ:** the loop that
     is proven about, the caller the trial runs, and the caller of
     obligation 14. The spike names them and keeps a run that tells two
@@ -690,9 +720,10 @@ decoder, which answer "ok", "bad" or "short".
     stream. The third is like the first half of obligation 14, **for a
     loop that is not obligation 14's caller,** and its bound counts the
     pieces given where the obligation's counts the bytes of the stream.
-    So obligation 14 is not proven of a function. Its second half, for
-    input that is no stream, that such input is refused, and what a
-    call uses, are not proven.
+    So obligation 14 is not proven of that function. Its second half,
+    for input that is no stream, that such input is refused, and what
+    a call uses, are not proven of it. **Of the function in the decided
+    shape more is proven:** see the entries on that shape above.
   - **The reader with zlib's timing is proven to keep its answers**
     when more whole bytes come, and to read every stream that the
     Milestone 2 readers read to its end. Where it refuses or waits on
