@@ -417,3 +417,190 @@ Example a_wrong_check_in_ten_calls :
           [120; 156; 115; 196; 6; 0; 58; 188; 5; 87; 9]%Z)
   = (10, ZBad, [9]%Z, 21).
 Proof. vm_compute. reflexivity. Qed.
+
+(** ** The design's caller, word for word
+
+    The caller of the design's obligation 14 stops at any return but
+    [Z_OK].  zlib returns [Z_OK] from a call that goes on and has taken
+    a byte or written one, and says that a call could do nothing where
+    it has done neither.  [zok] is that caller: it goes on after a call
+    that stops for want of room or of input **and has taken a byte or
+    written one.** *)
+
+Section LoopOk.
+  Context {C : Type}.
+  Variable call : C -> list Z -> nat -> option (rstop * C * nat * nat).
+  Variable data_of : C -> list Z.
+
+  Fixpoint zok (gives : list (nat * nat)) (w : wrapped (C := C))
+      (U : list Z) : nat * wrapped (C := C) * list Z :=
+    match gives with
+    | [] => (0, w, U)
+    | (g, room) :: gives' =>
+        match wrapped_call call data_of w (firstn g U) room with
+        | Some (stop, w', taken, _) =>
+            let did := (0 <? taken)
+                       || (length (data_of (snd w))
+                           <? length (data_of (snd w'))) in
+            match stop with
+            | ZFull | ZWants =>
+                if did then
+                  let '(n, w2, U2) := zok gives' w' (skipn taken U) in
+                  (S n, w2, U2)
+                else (1, w', skipn taken U)
+            | _ => (1, w', skipn taken U)
+            end
+        | None => (1, w, U)
+        end
+    end.
+End LoopOk.
+
+Section BoundOk.
+  Variable how : checks.
+  Variable r : rules.
+  Variable exact : bool.
+
+  Local Abbreviation call := (call_slow how r exact).
+
+  (** **A call that goes on and could do nothing was given nothing.**
+      Given room for a byte: a call that stops for want of room or of
+      input, and has taken no byte and written none, was given no
+      byte, and it wants input.  So the design's caller, which gives a
+      byte while it has one, stops for such a call only when it has
+      nothing left to give. *)
+  Theorem nothing_done_only_with_nothing_given p c given room stop
+      (w' : wrapped (C := shaped (K := kept_state))) taken room' :
+    0 < room -> well_placed p ->
+    wrapped_call call data_s (p, c) given room
+    = Some (stop, w', taken, room') ->
+    stop = ZFull \/ stop = ZWants ->
+    taken = 0 -> length (wdata w') = length (data_s c) ->
+    given = [] /\ stop = ZWants.
+  Proof.
+    intros Pos Wp H St T0 Same.
+    destruct (call_takes_or_writes how r exact _ _ _ _ _ _ _ _ Wp Pos H)
+      as [_ [_ [_ [Fu Wa]]]].
+    destruct St as [-> | ->]; [specialize (Fu eq_refl); lia|].
+    specialize (Wa eq_refl). split; [|reflexivity].
+    destruct given; [reflexivity | cbn [length] in Wa; lia].
+  Qed.
+
+  (** **The second half of obligation 14, of the function:** for any
+      bytes, from any place, the calls the design's caller makes are at
+      most the bytes taken, and the bytes written, and one. *)
+  Theorem ok_calls_within_taken_and_written : forall gives w U n w2 U2,
+    well_placed (fst w) ->
+    Forall (fun gr => 0 < fst gr /\ 0 < snd gr) gives ->
+    zok call data_s gives w U = (n, w2, U2) ->
+    well_placed (fst w2) /\ length U2 <= length U /\
+    length (wdata w) <= length (wdata w2) /\
+    n + length U2 + length (wdata w) <= length U + length (wdata w2) + 1.
+  Proof.
+    induction gives as [|[g room] gives IH]; intros w U n w2 U2 Wp Pos H.
+    { cbn in H. inversion H; subst. repeat split; [exact Wp|lia..]. }
+    inversion Pos as [|? ? [Pg Pr] Pgives]; subst. cbn [fst snd] in *.
+    cbn [zok] in H. destruct w as [p c]. cbn [fst] in Wp.
+    destruct (wrapped_call call data_s (p, c) (firstn g U) room)
+      as [[[[stop w'] taken] room']|] eqn:Ec.
+    2:{ inversion H; subst. cbn [fst]. repeat split; [exact Wp|lia..]. }
+    destruct (call_takes_or_writes how r exact _ _ _ _ _ _ _ _ Wp Pr Ec)
+      as [Wp' [Tk [Mo [_ _]]]].
+    pose proof (length_firstn g U) as Lf.
+    pose proof (length_skipn taken U) as Ls.
+    unfold wdata in *. cbn [snd] in *. cbv zeta in H.
+    assert (Last : (1, w', skipn taken U) = (n, w2, U2) ->
+                   well_placed (fst w2) /\ length U2 <= length U /\
+                   length (data_s c) <= length (data_s (snd w2)) /\
+                   n + length U2 + length (data_s c)
+                   <= length U + length (data_s (snd w2)) + 1).
+    { intro E. inversion E; subst. repeat split; [exact Wp'|lia..]. }
+    assert (More :
+              ((0 <? taken)
+               || (length (data_s c) <? length (data_s (snd w'))) = true) ->
+              (let '(n1, w1, U1) := zok call data_s gives w' (skipn taken U)
+               in (S n1, w1, U1)) = (n, w2, U2) ->
+              well_placed (fst w2) /\ length U2 <= length U /\
+              length (data_s c) <= length (data_s (snd w2)) /\
+              n + length U2 + length (data_s c)
+              <= length U + length (data_s (snd w2)) + 1).
+    { intros Did E.
+      destruct (zok call data_s gives w' (skipn taken U))
+        as [[n1 w1] U1] eqn:Z. inversion E; subst.
+      destruct (IH _ _ _ _ _ Wp' Pgives Z) as [A [B [D F]]].
+      split; [exact A|].
+      apply orb_prop in Did.
+      destruct Did as [Did|Did];
+        [apply Nat.ltb_lt in Did | apply Nat.ltb_lt in Did]; lia. }
+    destruct stop; try exact (Last H);
+      (destruct ((0 <? taken)
+                 || (length (data_s c) <? length (data_s (snd w')))) eqn:Did;
+       [exact (More eq_refl H) | exact (Last H)]).
+  Qed.
+End BoundOk.
+
+Section SameLoopOk.
+  Context {C1 C2 : Type}.
+  Variable call1 : C1 -> list Z -> nat -> option (rstop * C1 * nat * nat).
+  Variable call2 : C2 -> list Z -> nat -> option (rstop * C2 * nat * nat).
+  Variable data1 : C1 -> list Z.
+  Variable data2 : C2 -> list Z.
+  Variable f : C1 -> C2.
+  Hypothesis call_same : forall c given room,
+    call2 (f c) given room
+    = option_map (fun '(s, c', t, rm) => (s, f c', t, rm))
+        (call1 c given room).
+  Hypothesis data_same : forall c, data2 (f c) = data1 c.
+
+  Lemma zok_same gives : forall p c U,
+    zok call2 data2 gives (p, f c) U
+    = loop_same f (zok call1 data1 gives (p, c) U).
+  Proof.
+    induction gives as [|[g room] gives IH]; intros p c U; cbn [zok];
+      [reflexivity|].
+    rewrite (same_wrapped call1 call2 data1 data2 f call_same data_same).
+    destruct (wrapped_call call1 data1 (p, c) (firstn g U) room)
+      as [[[[s [p1 c1]] t] rm]|]; cbn [option_map answer_same];
+      [|reflexivity].
+    cbn [snd]. rewrite !data_same.
+    destruct s; try reflexivity;
+      (destruct ((0 <? t) || (length (data1 c) <? length (data1 c1)));
+       [|reflexivity]);
+      rewrite IH;
+      destruct (zok call1 data1 gives (p1, c1) (skipn t U))
+        as [[n [p2 c2]] U2]; reflexivity.
+  Qed.
+End SameLoopOk.
+
+(** **The function that the trial runs, from its start, on any
+    bytes.**  The calls the design's caller makes are at most the
+    bytes taken, and the bytes written, and one. *)
+Theorem zlib_ok_calls_within_taken_and_written_f exact gives U n w2 U2 :
+  Forall (fun gr => 0 < fst gr /\ 0 < snd gr) gives ->
+  zok (call_fast zlib_checks as_zlib exact) data_f gives wrapped_start_f U
+  = (n, w2, U2) ->
+  length U2 <= length U /\
+  n <= (length U - length U2) + length (data_f (snd w2)) + 1.
+Proof.
+  intros Pos H.
+  change wrapped_start_f with (ZHead [], shaped_fast shaped_start) in H.
+  rewrite (zok_same (call_slow zlib_checks as_zlib exact)
+             (call_fast zlib_checks as_zlib exact) data_s data_f shaped_fast
+             (call_fast_same zlib_checks as_zlib exact) data_f_same) in H.
+  destruct (zok (call_slow zlib_checks as_zlib exact) data_s gives
+              (ZHead [], shaped_start) U) as [[n1 [p1 c1]] U1] eqn:Z.
+  cbn [loop_same] in H. inversion H; subst.
+  destruct (ok_calls_within_taken_and_written zlib_checks as_zlib exact gives
+              (ZHead [], shaped_start) U n (p1, c1) U2
+              ltac:(cbn; lia) Pos Z) as [_ [A [_ B]]].
+  unfold wdata in B. cbn [snd] in B. cbn [snd]. rewrite data_f_same.
+  change (length (data_s shaped_start)) with 0 in B. lia.
+Qed.
+
+(** The stream cut short of the run above, by the design's caller: it
+    makes the five calls, and one more with nothing, which can do
+    nothing. *)
+Example a_stream_cut_short_in_six_calls :
+  seen (zok (call_fast zlib_checks as_zlib true) data_f (repeat (1, 1) 32)
+          wrapped_start_f (firstn 5 of_21_a))
+  = (6, ZBody, [], 1).
+Proof. vm_compute. reflexivity. Qed.

@@ -118,10 +118,12 @@ it.
    that gives all it has at every call ends within `M + 1`.
 14. **And for any input the calls are bounded:** a call that stops for
    want of room, given room, has written a byte, and a call that wants
-   input has taken every byte it was given. So a caller's loop makes at
-   most as many calls as the bytes taken, and the bytes written, and
-   one. That is like the second half of obligation 14. It does not say
-   that input which is no stream is refused.
+   input has taken every byte it was given. So the design's caller
+   makes at most as many calls as the bytes taken, and the bytes
+   written, and one: the second half of obligation 14, of a function.
+   **It stops for a call that could do nothing only when it has nothing
+   left to give.** None of this says that input which is no stream is
+   refused.
 
 ## What was built
 
@@ -147,11 +149,11 @@ it.
 | `CallRefuse.v` | A refusal is sound: when the calls refuse, no zlib stream starts with the bytes taken. And a request for a dictionary names one | Proven. No axiom |
 | `CallEnds.v` | A zlib stream given whole comes to its end in this shape, within a number of calls, and the bytes after it are left with the caller | Proven. No axiom |
 | `CallGives.v` | The same for a caller that gives part of what it has at each call, within the design's number of calls. No byte past the end of the stream is taken | Proven. No axiom |
-| `CallAny.v` | For any input: a call that goes on takes a byte or writes one, so a caller's loop makes at most as many calls as the bytes taken, and the bytes written, and one | Proven. No axiom |
-| `wrong.py` | Forty-six wrong versions of `Resume.v`, `Items.v`, `Timing.v`, `Room.v`, `RoomProgress.v`, `RoomPieces.v`, `Fast.v`, `FastRoom.v`, `Call.v`, `CallEnd.v`, `ZCall.v`, `ZCallOne.v`, `Needs.v`, `CallTook.v`, `CallRefuse.v`, `CallEnds.v`, `CallGives.v` and `CallAny.v` | All fail, each in the proof named |
+| `CallAny.v` | For any input: a call that goes on takes a byte or writes one, so the design's caller makes at most as many calls as the bytes taken, and the bytes written, and one | Proven. No axiom |
+| `wrong.py` | Forty-eight wrong versions of `Resume.v`, `Items.v`, `Timing.v`, `Room.v`, `RoomProgress.v`, `RoomPieces.v`, `Fast.v`, `FastRoom.v`, `Call.v`, `CallEnd.v`, `ZCall.v`, `ZCallOne.v`, `Needs.v`, `CallTook.v`, `CallRefuse.v`, `CallEnds.v`, `CallGives.v` and `CallAny.v` | All fail, each in the proof named |
 | `ztrial.py` | The trial of the zlib stream around the function, against pristine zlib | Passes, on every input and on the one in eight that each build runs |
 | `Extract.v`, `driver.ml`, `pieces.c`, `trial.py` | The trial against pristine zlib | Passes, on every input and on the one in four that each build runs |
-| `AxiomAudit.v` | What 212 results rest on | No axiom |
+| `AxiomAudit.v` | What 217 results rest on | No axiom |
 
 ## Stopping and going on, for any decoder
 
@@ -313,7 +315,7 @@ differential test have nothing like.
 
 ## Wrong versions
 
-**Forty-six, each one change to a file that is kept. All fail,** in every
+**Forty-eight, each one change to a file that is kept. All fail,** in every
 build. `wrong.py` makes each in a directory of its own and requires it
 to fail inside the proof named, with the error named. A version that
 failed elsewhere would be reported. For the two of the function with
@@ -371,6 +373,8 @@ the caller's loop.
 | `any-input-without-the-one` | For any input, the loop is said to make no more calls than the bytes taken and the bytes written, without the one more | `calls_within_taken_and_written` |
 | `writes-with-no-room` | A call given no room is said to have written when it stops for want of room | `call_takes_or_writes` |
 | `refuses-only-with-no-room` | A call that refuses is said to have no room left, as one that stops for want of room has | `go_room_room` |
+| `nothing-done-is-want-of-room` | A call that could do nothing is said to have stopped for want of room, where it wants input | `nothing_done_only_with_nothing_given` |
+| `the-design-caller-without-the-one` | The design's caller is said to make no more calls than the bytes taken and the bytes written, without the one more | `ok_calls_within_taken_and_written` |
 
 ## The trial against zlib
 
@@ -1189,12 +1193,30 @@ says "short" needs more bits than it was given.
 | `zlib_calls_within_taken_and_written_f` | The same of the function that the trial runs, from its start |
 | `no_stream_in_three_calls`, `a_stream_cut_short_in_five_calls`, `a_wrong_check_in_ten_calls` | Three runs by Rocq's kernel: a header and a block of a kind there is none of; the first five bytes of a stream; a stream with a wrong check value and a byte after it, which is left with the caller |
 
-**How that stands to obligation 14.** Its second half says that for any
-input the calls are at most the bytes used plus the bytes written plus
-one. This is that, of a function, for a loop that differs in one
-place: after a call that wanted input and took the caller's last byte,
-the design's caller calls once more with nothing, and stops when that
-call can do nothing. `zany` stops a call sooner.
+**The design's caller, word for word.** The caller of obligation 14
+stops at any return but `Z_OK`. By the design's obligation 9, with
+`Z_NO_FLUSH` a call returns `Z_OK` when it goes on and has used input
+or written output, and says it could do nothing when it has done
+neither. `zok` is that caller: it goes on after a call that stops for
+want of room or of input **and has taken a byte or written one.**
+
+| Result | What it says |
+|---|---|
+| `nothing_done_only_with_nothing_given` | **A call that goes on and could do nothing was given nothing.** Given room for a byte: a call that stops for want of room or of input, and has taken no byte and written none, was given no byte, and it wants input |
+| `ok_calls_within_taken_and_written`, `zlib_ok_calls_within_taken_and_written_f` | **The second half of obligation 14, of a function:** for any bytes, the calls the design's caller makes are at most the bytes taken, and the bytes written, and one. The second is of the function that the trial runs, from its start |
+| `a_stream_cut_short_in_six_calls` | A run by Rocq's kernel: the stream cut short of the run above. The design's caller makes the five calls, and one more with nothing, which can do nothing |
+
+**What is in the bound and what is not.** The bound on `zok` follows
+from its rule of stopping: a call it goes on after has taken a byte or
+written one. **What says something of the function is the first
+result:** a caller that gives a byte while it has one, and room for a
+byte, is never stopped for nothing done while it has a byte left. So
+`zany`, which has no such rule, is bounded too: it is the same caller
+stopped sooner, at the first call that wants input once the caller has
+nothing left.
+
+**That `zok`'s rule is zlib's `Z_OK` is the design's obligation 9, and
+is on test, not proven:** nothing here is about zlib's C.
 
 #### What these do not say
 
@@ -1204,8 +1226,8 @@ call can do nothing. `zany` stops a call sooner.
   for want of room having written nothing.
 - **The loops are not the caller the trial runs,** which calls again
   with nothing after a call that fills its room: see
-  [three callers](#three-callers). They are three more callers in this
-  work. What they have over `loop` of `RoomPieces.v` is that the caller
+  [three callers](#three-callers). They are four more callers in this
+  work: `zfeed`, `zgives`, `zany` and `zok`. What they have over `loop` of `RoomPieces.v` is that the caller
   keeps the bytes, as zlib's caller does.
 - **The calls of the loops are not tested against zlib one for one.**
   What is on test is each call of the function, by the trial's caller.
@@ -1280,7 +1302,7 @@ far, and the lines are compared.
 - **zlib's counters, its check field and its messages are not
   compared.**
 - **Allocation is not in it,** nor the gzip wrapper.
-- **The spike's build takes about 12 minutes with it,** and with
+- **The spike's build takes about 14 minutes with it,** and with
   the proofs of a stream in pieces, of a refusal and of the end.
 
 ## Limits
@@ -1494,12 +1516,12 @@ every call; and that the first half of obligation 14 was proven.
 | `CallRefuse.v` | A refusal is sound, and a request for a dictionary names one |
 | `CallEnds.v` | A stream given whole comes to its end |
 | `CallGives.v` | A stream given in parts comes to its end, within the design's bound |
-| `CallAny.v` | For any input, a bound on the calls |
+| `CallAny.v` | For any input, a bound on the calls, for the design's caller |
 | `Extract.v` | Writes the decoders out as OCaml. Compiled in the build directory |
 | `driver.ml` | Runs the decoders call by call |
 | `pieces.c` | Runs pristine zlib call by call |
 | `trial.py` | Makes the cases, runs both, compares |
-| `wrong.py` | The forty-six wrong versions |
+| `wrong.py` | The forty-eight wrong versions |
 | `AxiomAudit.v` | Prints what the results rest on |
 | `Makefile` | Compiles the proofs; checks the wrong versions and the axioms; runs the trial |
 

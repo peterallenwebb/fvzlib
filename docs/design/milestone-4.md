@@ -691,9 +691,12 @@ decoder, which answer "ok", "bad" or "short".
       has written a byte, and a call that wants input has taken every
       byte it was given. So the calls of a loop that is written down
       are at most the bytes taken, and the bytes written, and one.
-      **That is like the obligation's second half,** for a loop that
-      stops one call sooner than the obligation's when the caller has
-      nothing left to give.
+      **That is the obligation's second half, of a function,** for the
+      obligation's caller written down: it goes on after a call that
+      goes on and has taken a byte or written one, which is `Z_OK` by
+      [obligation 9](#the-obligations). Given a byte and room for a
+      byte, no call that goes on does nothing: so that caller stops
+      for nothing done only when it has nothing left to give.
     - **When the calls refuse is not proven:** that input which is no
       stream is refused, or at which call.
   - **Three callers are in this work, and they differ:** the loop that

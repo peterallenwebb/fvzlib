@@ -218,3 +218,8 @@ Print Assumptions CallAny.zlib_calls_within_taken_and_written_f.
 Print Assumptions CallAny.no_stream_in_three_calls.
 Print Assumptions CallAny.a_stream_cut_short_in_five_calls.
 Print Assumptions CallAny.a_wrong_check_in_ten_calls.
+Print Assumptions CallAny.nothing_done_only_with_nothing_given.
+Print Assumptions CallAny.ok_calls_within_taken_and_written.
+Print Assumptions CallAny.zok_same.
+Print Assumptions CallAny.zlib_ok_calls_within_taken_and_written_f.
+Print Assumptions CallAny.a_stream_cut_short_in_six_calls.

@@ -365,6 +365,22 @@ VERSIONS = {
         "  (stop = RFull -> room' = 0).\nProof.\n  induction fuel",
         "  (stop = RRefused -> room' = 0).\nProof.\n  induction fuel",
         "go_room_room", "No applicable tactic"),
+    # A call that could do nothing is said to have stopped for want of
+    # room, where it wants input.
+    "nothing-done-is-want-of-room": (
+        "CallAny",
+        "    given = [] /\\ stop = ZWants.\n",
+        "    given = [] /\\ stop = ZFull.\n",
+        "nothing_done_only_with_nothing_given", "Unable to unify"),
+    # The design's caller is said to make no more calls than the bytes
+    # taken and the bytes written, without the one more.
+    "the-design-caller-without-the-one": (
+        "CallAny",
+        "    n + length U2 + length (wdata w) <= length U"
+        " + length (wdata w2) + 1.\n",
+        "    n + length U2 + length (wdata w) <= length U"
+        " + length (wdata w2).\n",
+        "ok_calls_within_taken_and_written", "Cannot find witness"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

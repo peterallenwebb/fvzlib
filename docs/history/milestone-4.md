@@ -834,16 +834,28 @@ spike.
   word.** After a call that wanted input and took the caller's last
   byte, the design's caller calls once more with nothing, and stops
   when that call can do nothing. The loop here stops a call sooner.
+- **The design's caller, word for word, was added after,** in the same
+  file. It stops at any return but `Z_OK`, and by the design's
+  obligation 9 that is a call that goes on and has taken a byte or
+  written one. For any bytes its calls are at most the bytes taken,
+  and the bytes written, and one: the obligation's second half, of a
+  function. The bound follows from the caller's rule of stopping.
+  What says something of the function is that, given a byte and room
+  for a byte, no call that goes on does nothing. So the caller stops
+  for nothing done only when it has nothing left to give. That the
+  rule is zlib's `Z_OK` is on test, not proven.
 - **That there are such calls** is run by Rocq's kernel: the stream of
   the letter "a" in two calls, the same with a wrong check value, a
-  header that is no header, and a header that names a dictionary. Five
+  header that is no header, and a header that names a dictionary. Six
   runs of the loops are computed too. Twenty-one letters in six calls
   given whole, and in seven given three bytes at a time, with the two
   bytes after the stream left. And three of input that is no stream: a
   block of a kind there is none of, a stream cut short, and a wrong
   check value with a byte after it, which is left with the caller.
-- **Checks on the work.** Eighteen more wrong versions fail, forty-six
-  in all. 212 results are audited, each on no axiom.
+  The stream cut short is run by the design's caller as well: one call
+  more, which can do nothing.
+- **Checks on the work.** Twenty more wrong versions fail, forty-eight
+  in all. 217 results are audited, each on no axiom.
 - **Limits.**
   - When the calls refuse is not proven: that bytes which start no
     stream are refused, or at which call. A function that never
