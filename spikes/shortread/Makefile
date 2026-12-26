@@ -9,8 +9,9 @@
 #                four
 #   make wrong   the wrong versions, alone
 #   make trial   the trial against pristine zlib on one input in four,
-#                alone.  Its third part, the fast decoder on every input
-#                whole and its time, always uses every input.
+#                alone.  Its third part, the fast decoder and the fast
+#                function with room on every input whole, and their
+#                times, always uses every input.
 #   make trial-all
 #                the trial on every input.  It takes several minutes, so
 #                it is not part of `make`.
@@ -40,7 +41,8 @@ FLAGS := -Q . "" -Q $(ROOT)/spec/format fvzlib.format \
 HERE  := $(CURDIR)
 AWAY  := -Q $(HERE) "" -Q $(HERE)/$(ROOT)/spec/format fvzlib.format \
          -Q $(HERE)/$(ROOT)/spec/api fvzlib.api
-FILES := Resume Items Timing Examples Room RoomEnd Fast
+FILES := Resume Items Timing Examples Room RoomEnd Fast RoomProgress \
+         RoomPieces FastRoom
 
 # One input in this many is used by `make trial`.
 SHARE := 4
@@ -55,8 +57,8 @@ endif
 	python3 $(ROOT)/tools/check_axioms.py --flags '$(FLAGS)' .
 	$(MAKE) trial
 
-# Each wrong version is a change to Resume.v, Items.v, Room.v or Fast.v
-# that has to stop a named proof.
+# Each wrong version is a change to one of the files, which has to stop
+# a named proof.
 wrong:
 	python3 -B wrong.py --flags '$(FLAGS)'
 

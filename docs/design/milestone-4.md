@@ -562,12 +562,21 @@ decoder, which answer "ok", "bad" or "short".
     zlib's answer on every input, and proven to compute exactly what
     the other computes. So the function of step 4 is not to be built on
     the Milestone 2 readers as they are, but on readers proven equal to
-    them that look only at the bits they need.
-  - **Of the function with room two things are proven:** when it says
-    a stream has ended, the data written is the stream's; and whatever
-    it has written of a stream is the start of that stream's data.
-    That it brings every stream to its end, and that the room given
-    changes nothing but the calls, are not.
+    them that look only at the bits they need. The function with room
+    is made fast the same way, and is as fast for input given whole.
+  - **Of the function with room four things are proven:** when it
+    says a stream has ended, the data written is the stream's; whatever
+    it has written of a stream is the start of that stream's data; a
+    caller's loop that is written down as a function brings a stream,
+    whole or in pieces, to its end, within as many calls as there are
+    pieces and bytes of data; and no call refuses the start of a
+    stream. The third is the first half of obligation 14, for that
+    loop. Its second half, for input that is no stream, that such input
+    is refused, and what a call uses, are not proven.
+  - **The reader with zlib's timing is proven to keep its answers**
+    when more whole bytes come, and to read every stream that the
+    Milestone 2 readers read to its end. Where it refuses or waits on
+    input that is no stream is still on test only.
   - **Not done:** the zlib wrapper, smaller windows, the flush values,
     allocation, and the tie to zlib's C.
 

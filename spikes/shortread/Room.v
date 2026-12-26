@@ -9,8 +9,11 @@
     so that the trial's findings are written down as something that
     runs.  **Two things are proven of it,** in [RoomEnd.v]: when it says
     a stream has ended, the data written is the stream's; and whatever
-    it has written is the start of the stream's data.  The rest is on
-    test only.
+    it has written is the start of the stream's data.  **A third,** in
+    [RoomProgress.v] and [RoomPieces.v]: given a stream, whole or in
+    pieces, and room at every call, it ends the stream within a number
+    of calls.  **And a fourth:** it does not refuse the start of a
+    stream.  The rest is on test only.
 
     What the trial found zlib to do, and this function does:
 

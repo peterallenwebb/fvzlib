@@ -14,10 +14,14 @@
 
     [item_z] is [item] with those two changes.  The trial runs both.
 
-    What is proven of [item_z] is one thing only: an item it reads, the
-    reader of [Items.v] reads the same way.  So a stream that this
-    decoder decodes, that one decodes to the same data.  Nothing is
-    proven of where the two refuse or wait: that is on test. *)
+    What is proven of [item_z] here is one thing only: an item it reads,
+    the reader of [Items.v] reads the same way.  So a stream that this
+    decoder decodes, that one decodes to the same data.  The other way
+    about, for items read to the end of a stream, is proven in
+    [RoomProgress.v]; and that [item_z] keeps its answer when more
+    whole bytes come, in [RoomPieces.v].  Nothing is proven of where
+    the two refuse or wait on input that is no stream: that is on
+    test. *)
 
 From Stdlib Require Import ZArith List PeanoNat Bool Lia.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode

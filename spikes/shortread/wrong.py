@@ -102,6 +102,62 @@ VERSIONS = {
         "          Ok ((data_next last todo', (Z.of_nat b :: rout, (n + 1)%Z)), bits1)\n",
         "          Ok ((data_next last todo', (Z.of_nat b :: rout, n)), bits1)\n",
         "item_f_same", "Found no subterm matching"),
+    # The fast function with room: the bytes it writes are not counted.
+    "fastroom-count": (
+        "FastRoom",
+        "  let n1 := (n + Z.of_nat k)%Z in\n",
+        "  let n1 := n in\n",
+        "go_room_f_same", "Found no subterm matching"),
+    # The fast function with room: the bytes an item added are kept the
+    # wrong way round.
+    "fastroom-added": (
+        "FastRoom",
+        "                  (rev (firstn (Z.to_nat (n' - n1)) rout')) false bits' room1\n",
+        "                  (firstn (Z.to_nat (n' - n1)) rout') false bits' room1\n",
+        "go_room_f_same", "Found no subterm matching"),
+    # The stream is said to be brought to its end by calls that may be
+    # given no room.
+    "progress-no-room": (
+        "RoomProgress",
+        "    Forall (fun room => 0 < room) rooms ->\n",
+        "    Forall (fun room => 0 <= room) rooms ->\n",
+        "drains", "Cannot find witness"),
+    # The stream is said to be ended one call sooner.
+    "progress-sooner": (
+        "RoomProgress",
+        "      n <= length final /\\\n",
+        "      n < length final /\\\n",
+        "room_comes_to_end", "Cannot find witness"),
+    # zlib's timing is said to read the head of a dynamic block that
+    # Milestone 2 reads if its code has a code for the byte 255, where
+    # what it needs is one for the end of the block.
+    "progress-any-code": (
+        "RoomProgress",
+        "  nth 256 litlen 0 <> 0 ->\n",
+        "  nth 255 litlen 0 <> 0 ->\n",
+        "read_dynamic_codes_ok_z", "Found no subterm matching"),
+    # The caller's loop: after a call that wants input, the caller gives
+    # none and drops the piece it should have given.
+    "pieces-dropped": (
+        "RoomPieces",
+        "                match loop rooms' s' held' next later' with\n",
+        "                match loop rooms' s' held' [] later' with\n",
+        "loop_ends", "Found no subterm matching"),
+    # The loop is said to end one call sooner.
+    "pieces-sooner": (
+        "RoomPieces",
+        "      n <= S (length later + (length final - length (written s))) /\\\n",
+        "      n <= length later + (length final - length (written s)) /\\\n",
+        "loop_ends", "Cannot find witness"),
+    # The start of a stream is said never to make a call wait for input,
+    # where what is so is that it is never refused.
+    "start-never-waits": (
+        "RoomPieces",
+        "        (held ++ bits_of_bytes (concat (map fst calls)) ++ future) final ->\n"
+        "      stop' <> RRefused /\\ passed_far s' = false.\n",
+        "        (held ++ bits_of_bytes (concat (map fst calls)) ++ future) final ->\n"
+        "      stop' <> RWants /\\ passed_far s' = false.\n",
+        "calls_on_way", "No primitive equality found"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

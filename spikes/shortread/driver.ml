@@ -9,6 +9,7 @@
      fast          that of Fast.v
      room          that of Room.v, which is given room for the output
      room-planted  the fourth, with a difference planted on purpose
+     room-fast     that of FastRoom.v: the fourth, made fast
      room-stops, room-takes, room-refuses
                    the fourth with one of its three switches off: it
                    stops as soon as the room is used up; it takes a byte
@@ -98,8 +99,8 @@ let rec take n l =
 
 let fail_usage () =
   prerr_endline
-    "usage: model plain|timed|planted|fast|room|room-planted|room-stops|\
-     room-takes|room-refuses";
+    "usage: model plain|timed|planted|fast|room|room-planted|room-fast|\
+     room-stops|room-takes|room-refuses";
   exit 2
 
 let variant =
@@ -109,7 +110,8 @@ let call =
   match variant with
   | "plain" -> Pieces.zlib_call
   | "timed" | "planted" | "fast" -> Pieces.zlib_call_z
-  | "room" | "room-planted" | "room-stops" | "room-takes" | "room-refuses" ->
+  | "room" | "room-planted" | "room-fast" | "room-stops" | "room-takes"
+  | "room-refuses" ->
       Pieces.zlib_call_z
   | _ -> fail_usage ()
 
@@ -131,13 +133,34 @@ let planted =
 let rec nat_of_int n =
   if n = 0 then Pieces.O else Pieces.S (nat_of_int (n - 1))
 
-(* The calls of a decoder with room.  `given` is the bytes of all the
-   pieces given so far, and `used` those the calls have used. *)
-let room_calls name out bytes sizes rooms =
+(* The data of the function of Room.v, and how much of it there is. *)
+let room_data = function
+  | Pieces.Pair (Pieces.Pair (Pieces.Pair (_, data), _), _) -> data
+
+let room_total state = length (room_data state)
+
+(* The same of the function of FastRoom.v.  It keeps its data newest
+   first, and the count of it beside. *)
+let rec turned acc = function
+  | Pieces.Nil -> acc
+  | Pieces.Cons (x, rest) -> turned (Pieces.Cons (x, acc)) rest
+
+let fast_room_data = function
+  | Pieces.Pair (Pieces.Pair (Pieces.Pair (_, Pieces.Pair (newest_first, _)),
+                              _), _) ->
+      turned Pieces.Nil newest_first
+
+let fast_room_total = function
+  | Pieces.Pair (Pieces.Pair (Pieces.Pair (_, Pieces.Pair (_, count)), _), _)
+    -> int_of_z count
+
+(* The calls of a decoder with room: `one_call` is a call of it, `first`
+   the state it starts from, `total_of` the bytes of data a state has
+   and `data_of` the data.  `given` is the bytes of all the pieces given
+   so far, and `used` those the calls have used. *)
+let room_calls one_call first total_of data_of name out bytes sizes rooms =
   let rooms = Array.of_list rooms in
   let turn = ref 0 in
-  let data_of = function
-    | Pieces.Pair (Pieces.Pair (Pieces.Pair (_, data), _), _) -> data in
   let rec piece state held bytes sizes given used total =
     match sizes with
     | [] -> data_of state
@@ -147,10 +170,11 @@ let room_calls name out bytes sizes rooms =
   and calls state held now bytes sizes given used total =
     let room = rooms.(!turn mod Array.length rooms) in
     incr turn;
-    match room_call state held now (nat_of_int room) with
-    | None -> fail name "the decoder ran out of rounds"
-    | Some (Pieces.Pair (Pieces.Pair (Pieces.Pair (how, state'), rest), _)) ->
-        let total' = length (data_of state') in
+    match one_call state held now (nat_of_int room) with
+    | Pieces.None -> fail name "the decoder ran out of rounds"
+    | Pieces.Some
+        (Pieces.Pair (Pieces.Pair (Pieces.Pair (how, state'), rest), _)) ->
+        let total' = total_of state' in
         let used' =
           match how with
           | Pieces.RWants -> given
@@ -176,14 +200,10 @@ let room_calls name out bytes sizes rooms =
                calls state' rest Pieces.Nil bytes sizes given used' total'
              else piece state' rest bytes sizes given used' total')
   in
-  piece Pieces.room_start Pieces.Nil bytes sizes 0 0 0
+  piece first Pieces.Nil bytes sizes 0 0 0
 
 (* The calls of the fast decoder.  It keeps its data newest first, and
    the count of it beside. *)
-let rec turned acc = function
-  | Pieces.Nil -> acc
-  | Pieces.Cons (x, rest) -> turned (Pieces.Cons (x, acc)) rest
-
 let fast_calls name out bytes sizes =
   let data_of = function
     | Pieces.Pair (_, Pieces.Pair (newest_first, count)) ->
@@ -263,7 +283,13 @@ let () =
           let rooms = List.map int_of_string (String.split_on_char ',' rooms) in
           let out = Buffer.create 256 in
           Buffer.add_string out name;
-          let data = room_calls name out bytes sizes rooms in
+          let data =
+            if variant = "room-fast" then
+              room_calls Pieces.zlib_room_call_f Pieces.room_start_f
+                fast_room_total fast_room_data name out bytes sizes rooms
+            else
+              room_calls room_call Pieces.room_start room_total room_data
+                name out bytes sizes rooms in
           Buffer.add_string out (" " ^ hex_of_bytes data);
           print_endline (Buffer.contents out)
       | _ -> fail line "not a name, bytes and cuts"

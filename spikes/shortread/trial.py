@@ -28,18 +28,22 @@ given room in a few ways: a byte or two to a call if the data is short,
 a fifth of the data, exactly the data, a byte more, 257 and 258 bytes,
 and three sizes drawn at random.  It requires:
 
-- The decoder with room, of Room.v, prints what zlib prints.
+- The decoder with room, of Room.v, prints what zlib prints.  So does
+  the fast one, of FastRoom.v.
 - With a difference planted on purpose, the comparison fails.
 - With any one of the three switches of Room.v turned off, the decoder
   differs from zlib.  So the trial has inputs that tell each of the
   three apart, and each is needed.
 
 Part three: every input that is not empty, the longest among them,
-each given whole in one call with room for all the output.  It requires:
+each given whole.  It requires:
 
-- The fast decoder, of Fast.v, prints what zlib prints.
-- The fast decoder takes at most LIMIT seconds for all of them.  That is
-  the limit the design of Milestone 4 sets for the function of step 4.
+- The fast decoder, of Fast.v, given room for all the output, prints
+  what zlib prints.
+- The fast function with room, of FastRoom.v, given room for ROOM bytes
+  at each call, prints what zlib prints.
+- Each takes at most LIMIT seconds for all of them.  That is the limit
+  the design of Milestone 4 sets for the function of step 4.
 
 With --share N only one input in N is used in parts one and two: the
 first, and every Nth after it.  The Makefile's `trial` does that, to
@@ -64,6 +68,7 @@ PLANTED = 300   # ways of cutting given to the planted difference
 LARGEST = 20000 # bytes of data: inputs with more are left out of part two
 SHORT = 400     # bytes of data: up to here a call may be given a byte or two
 LIMIT = 60      # seconds: the design's limit for the fixed inputs whole
+ROOM = 4096     # bytes: the room at each call, in part three
 TIMING = ("invalid bit length repeat",
           "invalid code -- missing end-of-block")
 # The decoder of Room.v with one switch off, and what it then does.
@@ -272,6 +277,7 @@ def main():
     rtext = "\n".join(rlines) + "\n"
     (args.out / "room-cases.txt").write_text(rtext)
     room = started(args.model, "room", rtext)
+    room_fast = started(args.model, "room-fast", rtext)
     room_planted = started(args.model, "room-planted",
                            "\n".join(rlines[:PLANTED]) + "\n")
     off = {name: started(args.model, name, rtext) for name in SWITCHES}
@@ -282,6 +288,8 @@ def main():
         return 1
     ranswers = {"room-zlib": zlib.stdout.splitlines(),
                 "room": finished(room, "the decoder of Room.v"),
+                "room-fast": finished(room_fast,
+                                      "the function of FastRoom.v"),
                 "room-planted": finished(room_planted,
                                          "the planted decoder with room")}
     for name in SWITCHES:
@@ -314,6 +322,13 @@ def main():
         print("trial: DIFFERS\n  zlib   ", z[:300], "\n  decoder", t[:300])
     print(f"trial: with room: {len(differ)} ways on which the decoder and "
           f"zlib differ")
+    failed |= bool(differ)
+    differ = [(z, t) for z, t in zip(ranswers["room-zlib"],
+                                     ranswers["room-fast"]) if z != t]
+    for z, t in differ[:10]:
+        print("trial: DIFFERS\n  zlib   ", z[:300], "\n  fast   ", t[:300])
+    print(f"trial: with room: the fast function: {len(differ)} ways on "
+          f"which it and zlib differ")
     failed |= bool(differ)
     caught = sum(z != p for z, p in zip(ranswers["room-zlib"],
                                         ranswers["room-planted"]))
@@ -366,6 +381,39 @@ def main():
           f"of them; the limit is {LIMIT}")
     if took > LIMIT:
         print("trial: ERROR the fast decoder is over the limit")
+        failed = True
+
+    # The same inputs whole, with room given call by call.
+    wrtext = "".join(f"{line} {ROOM}\n" for line in whole)
+    (args.out / "whole-room-cases.txt").write_text(wrtext)
+    began = time.monotonic()
+    got = finished(started(args.model, "room-fast", wrtext),
+                   "the fast function with room")
+    took = time.monotonic() - began
+    zlib = subprocess.run([str(args.zlib)], input=wrtext, text=True,
+                          capture_output=True)
+    if zlib.returncode != 0:
+        print("trial: ERROR zlib's program failed:", zlib.stderr[-2000:])
+        return 1
+    want = zlib.stdout.splitlines()
+    (args.out / "whole-room-zlib.txt").write_text("\n".join(want) + "\n")
+    (args.out / "whole-room-fast.txt").write_text("\n".join(got) + "\n")
+    if len(got) != len(whole) or len(want) != len(whole):
+        print(f"trial: ERROR whole with room: {len(got)} and {len(want)} "
+              f"lines for {len(whole)} inputs")
+        return 1
+    differ = [(z, t) for z, t in zip(want, got) if z != t]
+    for z, t in differ[:10]:
+        print("trial: DIFFERS\n  zlib   ", z[:200], "\n  fast   ", t[:200])
+    calls = sum(len(a.split()) - 2 for a in want)
+    print(f"trial: whole with room: the same inputs, {ROOM} bytes of room "
+          f"at each call, {calls} calls of zlib; {len(differ)} inputs on "
+          f"which the fast function with room and zlib differ")
+    failed |= bool(differ)
+    print(f"trial: whole with room: the fast function took {took:.1f} "
+          f"seconds for all of them; the limit is {LIMIT}")
+    if took > LIMIT:
+        print("trial: ERROR the fast function with room is over the limit")
         failed = True
 
     if failed:

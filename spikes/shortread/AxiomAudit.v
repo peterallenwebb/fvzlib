@@ -2,7 +2,8 @@
     compiles this file and requires each printed axiom to be in
     [audit/allowed-axioms.txt]. *)
 
-Require Resume Items Timing Examples Room RoomEnd Fast.
+Require Resume Items Timing Examples Room RoomEnd Fast RoomProgress
+  RoomPieces FastRoom.
 
 Print Assumptions Resume.run_one.
 Print Assumptions Resume.run_exists.
@@ -61,3 +62,28 @@ Print Assumptions Fast.copy_r_rev.
 Print Assumptions Fast.item_f_same.
 Print Assumptions Fast.go_f_same.
 Print Assumptions Fast.call_f_same.
+Print Assumptions RoomProgress.go_room_to_end.
+Print Assumptions RoomProgress.call_to_end.
+Print Assumptions RoomProgress.drains.
+Print Assumptions RoomProgress.room_comes_to_end.
+Print Assumptions RoomProgress.read_code_lengths_ok_z.
+Print Assumptions RoomProgress.read_dynamic_codes_ok_z.
+Print Assumptions RoomProgress.end_reads_256.
+Print Assumptions RoomProgress.reads_to_end_z.
+Print Assumptions RoomProgress.stream_comes_to_end.
+Print Assumptions RoomProgress.rfc_stream_comes_to_end.
+Print Assumptions RoomProgress.zlib_stream_comes_to_end.
+Print Assumptions RoomPieces.read_dynamic_codes_z_kept.
+Print Assumptions RoomPieces.item_z_kept.
+Print Assumptions RoomPieces.go_room_on_way.
+Print Assumptions RoomPieces.call_on_way.
+Print Assumptions RoomPieces.loop_ends.
+Print Assumptions RoomPieces.stream_in_pieces_comes_to_end.
+Print Assumptions RoomPieces.rfc_stream_in_pieces_comes_to_end.
+Print Assumptions RoomPieces.zlib_stream_in_pieces_comes_to_end.
+Print Assumptions RoomPieces.stream_start_not_refused.
+Print Assumptions RoomPieces.rfc_stream_start_not_refused.
+Print Assumptions RoomPieces.zlib_stream_start_not_refused.
+Print Assumptions FastRoom.far_back_f_same.
+Print Assumptions FastRoom.go_room_f_same.
+Print Assumptions FastRoom.room_call_f_same.

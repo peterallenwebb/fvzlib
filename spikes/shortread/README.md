@@ -48,16 +48,20 @@ that zlib does and the readers by themselves do not.**
    does on 1,091,778 calls, 47,556 ways of cutting and of giving
    room: the same answer, the same bytes used and the same bytes written
    at every call.
-6. **Two things are proven of that function:** when it says a stream
-   has ended, the data written is the stream's; and whatever it has
-   written of a stream, at any call, is the start of that stream's
-   data. That it does bring a stream to its end, and what each call
-   uses and answers, are on test only.
+6. **Four things are proven of that function.** When it says a stream
+   has ended, the data written is the stream's. Whatever it has written
+   of a stream, at any call, is the start of that stream's data. Given
+   a stream, whole or in pieces by a caller's loop that is written
+   down, with room for at least a byte at every call, it ends the
+   stream, within as many calls as there are pieces and bytes of data.
+   And it does not refuse the start of a stream. What each call uses,
+   and that input which is no stream is refused, are on test only.
 7. **Written out as a program, the decoder is too slow for the design's
    limit, and a variant of it is not.** The design allows the function
    of step 4 a minute on the fixed inputs. The decoder takes six
    minutes and forty-four seconds. A variant proven to compute the same
-   takes six seconds.
+   takes six seconds. So does the function with room, made fast the
+   same way and proven to compute the same.
 
 ## What was built
 
@@ -69,10 +73,13 @@ that zlib does and the readers by themselves do not.**
 | `Examples.v` | The decoder run on two streams and on input that is no stream, and a caller that forgets the bits held | Computed by Rocq's kernel |
 | `Room.v` | The same with room for the output, as a function | A definition and two computed examples |
 | `RoomEnd.v` | What that function writes is right: at the end of a stream, and before it | Proven. No axiom |
+| `RoomProgress.v` | That function brings a stream, given whole, to its end, within a number of calls | Proven. No axiom |
+| `RoomPieces.v` | The same for a stream given in pieces by a caller's loop; that the start of a stream is not refused; and that the reader with zlib's timing keeps its answers when more bytes come | Proven. No axiom |
 | `Fast.v` | A variant of the decoder that is fast enough to run, and that it computes what the decoder of `Timing.v` computes | Proven. No axiom |
-| `wrong.py` | Eleven wrong versions of `Resume.v`, `Items.v`, `Room.v` and `Fast.v` | All fail, each in the proof named |
+| `FastRoom.v` | The same for the function with room | Proven. No axiom |
+| `wrong.py` | Nineteen wrong versions of `Resume.v`, `Items.v`, `Room.v`, `RoomProgress.v`, `RoomPieces.v`, `Fast.v` and `FastRoom.v` | All fail, each in the proof named |
 | `Extract.v`, `driver.ml`, `pieces.c`, `trial.py` | The trial against pristine zlib | Passes, on every input and on the one in four that each build runs |
-| `AxiomAudit.v` | What 57 results rest on | No axiom |
+| `AxiomAudit.v` | What 82 results rest on | No axiom |
 
 ## Stopping and going on, for any decoder
 
@@ -176,10 +183,20 @@ and zlib differ in a call. Both are on input that is no stream.
   stream. The second is the fixed case `dynamic_no_end_of_block` of the
   differential test.
 - `item_z` is the item reader with those two changes.
-- **One thing is proven of it:** an item it reads, the reader of
-  `Items.v` reads the same way. So a stream that it decodes, that one
-  decodes to the same data (`done_z_done`). Where the two wait or
-  refuse is on test only.
+- **Three things are proven of it.**
+  - An item it reads, the reader of `Items.v` reads the same way. So a
+    stream that it decodes, that one decodes to the same data
+    (`done_z_done`).
+  - The other way about, for a stream: items that the reader of
+    `Items.v` reads to the end of a stream, it reads too
+    (`reads_to_end_z`, in `RoomProgress.v`). So the two decode the same
+    streams.
+  - It keeps its answer when more whole bytes come (`item_z_kept`, in
+    `RoomPieces.v`), as the readers of Milestone 2 do. That is what
+    `Resume.v` asks of a reader that is to stop at a short read and go
+    on. The theorems of `Resume.v` are not written out for it.
+- **Where the two wait or refuse, on input that is no stream, is on
+  test only.**
 
 ## Examples
 
@@ -201,12 +218,15 @@ and zlib differ in a call. Both are on input that is no stream.
 
 ## Wrong versions
 
-**Eleven, each one change to a file that is kept. All fail,** in every
+**Nineteen, each one change to a file that is kept. All fail,** in every
 build. `wrong.py` makes each in a directory of its own and requires it
 to fail inside the proof named, with the error named. A version that
 failed elsewhere would be reported. For the two of the function with
 room the change is to `Room.v`, which still compiles, and the proof
-that stops is in `RoomEnd.v`.
+that stops is in `RoomEnd.v`. The three named `progress-`, and
+`pieces-sooner` and `start-never-waits`, change what is claimed, not
+the function: each claims more than is so. `pieces-dropped` changes
+the caller's loop.
 
 | Version | The change | The proof it stops |
 |---|---|---|
@@ -221,6 +241,14 @@ that stops is in `RoomEnd.v`.
 | `fast-back` | The fast decoder takes the byte a distance back from one place too far | `back_rev` |
 | `fast-short` | The fast decoder's reader of a number says "short" when exactly the bits it needs are left | `read_number_f_same` |
 | `fast-count` | The fast decoder adds a byte of a stored block to the data and does not count it | `item_f_same` |
+| `fastroom-count` | The fast function with room does not count the bytes it writes | `go_room_f_same` |
+| `fastroom-added` | The fast function with room keeps the bytes an item added the wrong way round | `go_room_f_same` |
+| `progress-no-room` | The stream is said to be ended by calls that may be given no room | `drains` |
+| `progress-sooner` | The stream is said to be ended one call sooner | `room_comes_to_end`, at a stream with no data |
+| `progress-any-code` | zlib's timing is said to read the head of a dynamic block if its code has a code for the byte 255, where what it needs is one for the end of the block | `read_dynamic_codes_ok_z` |
+| `pieces-dropped` | The caller's loop, after a call that wants input, gives none and drops the piece it should have given | `loop_ends` |
+| `pieces-sooner` | The loop is said to end one call sooner | `loop_ends`, where the first call ends the stream |
+| `start-never-waits` | The start of a stream is said never to make a call wait for input, where what is so is that it is never refused | `calls_on_way` |
 
 ## The trial against zlib
 
@@ -301,6 +329,7 @@ more, 257 bytes, 258 bytes, and three sizes drawn at random.
 | Calls that refused | 6,152 |
 | Calls that could do nothing | 33,233 |
 | The decoder of `Room.v` differs from zlib | **0** |
+| The fast function of `FastRoom.v` differs from zlib | **0** |
 
 **Each of rules 2, 3 and 4 is a switch, and with any one off the
 decoder differs from zlib:**
@@ -349,10 +378,11 @@ the Milestone 2 decoder gives. A call that passed over a copy from too
 far back never says the stream has ended, nor does any call after it
 (`far_never_done`).
 
-**What it does not say.**
+**What those two do not say.**
 
 - **That a stream is ever brought to its end.** A function that always
-  answered "full" would meet it.
+  answered "full" would meet them. The next section proves it, for a
+  stream.
 - **That input which is no stream is refused,** or when.
 - **Anything of what is written from input that is the start of no
   stream.** The second theorem is about the start of a stream only.
@@ -360,8 +390,104 @@ far back never says the stream has ended, nor does any call after it
   answer when the stream has not ended.
 - **Anything about the caller's loop.** The calls are any calls.
 
-Those are what step 6 of the design asks of the function of step 4, and
-here they are on test only.
+### That the function with room comes to the end of a stream
+
+`RoomProgress.v` and `RoomPieces.v`. Three theorems, under both
+readings, and what they stand on.
+
+**`stream_comes_to_end`.** Take bytes that the Milestone 2 decoder
+decodes, to some data. Give all of them to the first call. Give every
+call room for at least one byte, and the calls after the first no
+input. Then:
+
+- within as many calls after the first as the data has bytes, a call
+  says the stream has ended;
+- the data written by then is exactly the stream's data, and none is
+  left to write.
+
+On the way it shows, of each call before that one: it answers; it does
+not wait for input and does not refuse; and it uses all its room. So
+each writes at least a byte, and that is where the count of calls
+comes from.
+
+**`stream_in_pieces_comes_to_end`.** The same for a stream given in
+pieces, by a caller's loop that `RoomPieces.v` writes down as a
+function, `loop`:
+
+- it calls the function with a piece of the input and some room;
+- after a call that used up its room, it calls again with new room and
+  no new input;
+- after a call that wants input, it gives the next piece;
+- it stops when a call says the stream has ended. It gives up if a
+  call refuses, if a call wants input and there is none, or if it runs
+  out of rooms.
+
+Take pieces that together are bytes the Milestone 2 decoder decodes,
+to some data. Give every call room for at least one byte. Then:
+
+- the loop ends with a call that says the stream has ended, and does
+  not give up;
+- it has made at most as many calls as there are pieces and bytes of
+  data;
+- the data written is exactly the stream's data, and none is left to
+  write.
+
+**So the end does not depend on how the input is cut or on the room
+given,** for a stream and this loop: it is the stream's data.
+
+**The bound is within the design's.** With no piece empty there are at
+most as many pieces as bytes of input. Obligation 14 of the design
+allows the bytes of input and of data and one.
+
+**`stream_start_not_refused`.** Any calls from the start, with any
+pieces and any room, a call with no room among them. If the bytes
+given, with some bytes after them, are bytes the Milestone 2 decoder
+decodes, then the last call did not refuse, and no call has passed
+over a copy from too far back. So when a call refuses, the bytes given
+so far are the start of no stream. This is the half of a refusal that
+the design calls its soundness. It says nothing of when a refusal
+comes.
+
+**All three hold with the three switches set any way.**
+
+**How.** In three parts.
+
+- **`room_comes_to_end`:** the same, of input that the decoder with
+  zlib's timing reads to the end of a stream. From a state on the way
+  to the end, the item to be read is read (`to_end_step`). So a call
+  can stop only at the end, or with its room used up
+  (`go_room_to_end`).
+- **`reads_to_end_z`:** items that the decoder of `Items.v` reads to
+  the end of a stream, the decoder with zlib's timing reads too.
+  `Timing.v` proved only the other way about. The two differ in two
+  places. Where a length repeats the previous one, they read the same
+  bits whenever there is a previous one. And a literal and length code
+  with no code for the end of the block is one whose block never ends
+  (`end_reads_256`), so no stream that ends has one.
+- **`on_way_step`, for pieces:** with only some of a stream's bits in
+  hand, the next item is read as it would be with all of them, or it
+  is short and there are bits to come. It is not refused. That is
+  `item_z_kept`: the reader with zlib's timing keeps an "ok" and a
+  "bad" when more whole bytes come.
+
+**What they do not say.**
+
+- **That a stream is ended by calls given no room.** In the two
+  theorems of the end, every call has room for a byte.
+- **That input which is no stream is refused,** or when. A refusal is
+  proven right, not certain. The second half of obligation 14, a bound
+  on the calls for any input, is not here.
+- **The bytes a call uses,** or what the calls answer on the way.
+- **Anything of another loop.** The design's loop keeps the input a
+  call did not use and gives it again. Here the function keeps the
+  bits it has not used, and the loop gives only what is new. A loop
+  that gives a new piece before the function wants it is not this one.
+- **Anything about zlib.** They are about the function of `Room.v`.
+  That zlib does the same is the trial's.
+
+So of what step 6 of the design asks of the function of step 4,
+streaming progress is proven here for a stream, by this loop. The rest
+is on test only.
 
 ### Part three: every input whole, and the time it takes
 
@@ -370,11 +496,21 @@ whole, in one call: all 1,858, the four longest among them. The trial
 requires that it prints what zlib prints, and that it takes no more
 than a minute for all of them.
 
-| | |
-|---|---|
-| Inputs | 1,858, the longest of 33,044 bytes |
-| The fast decoder differs from zlib | **0** |
-| Time, with the full check building beside it | 5.6 seconds |
+Then the fast function with room, of `FastRoom.v`, is given the same
+inputs whole, with room for 4,096 bytes at each call, and the same is
+required of it. Only the four longest have more data than that, so
+only they take more than one call.
+
+| | The fast decoder | The fast function with room |
+|---|---|---|
+| Inputs | 1,858, the longest of 33,044 bytes | The same |
+| Calls of zlib | 1,858 | 1,886 |
+| Differs from zlib | **0** | **0** |
+| Time, with the full check building beside it | 5 to 6 seconds | 5 to 6 seconds |
+
+Part two also runs the fast function with room, on every way of
+cutting and of giving room that it runs the function of `Room.v` on,
+and requires the same of it.
 
 ### Checks on the trial itself
 
@@ -451,8 +587,27 @@ The second is not kept as a file. It was a step on the way.
 - The bits are a list of bits, eight to a byte, and the numbers are
   Rocq's, written out with nothing mapped to the machine's.
 
-**There is no fast function with room.** `Room.v` is built on the
-decoder of `Timing.v` and keeps its data oldest first.
+### The function with room, made fast
+
+`FastRoom.v`. The function of `Room.v` is built on the decoder of
+`Timing.v` and keeps its data oldest first, so it is slow in the same
+two ways. `go_room_f` is that function, line for line, with the data
+written kept newest first with its count, and with the fast reader of
+an item. The data read and not yet written is kept as `Room.v` keeps
+it.
+
+**What is proven:** `room_call_f_same`. A call of the fast function,
+from what `Room.v` keeps between calls kept the fast way, gives exactly
+what a call of the function of `Room.v` gives, kept the fast way: the
+same answer, the same place, the same data written and still to write,
+the same bits left, the same room left. So what is proven and tried of
+that function holds of the fast one, the theorems above among them.
+
+**What is still slow in it.** At each call it counts the bits it holds,
+and joins the new bits after them. So many calls, each with much input
+still held, take time that grows as the product of the two. A caller
+that gives a long input whole and a byte of room at a time would show
+it. The trial has no such case among its long inputs.
 
 ## Limits
 
@@ -462,13 +617,14 @@ decoder of `Timing.v` and keeps its data oldest first.
 - **`Z_NO_FLUSH` only.** No `Z_FINISH`, `Z_BLOCK`, `Z_TREES` or
   `Z_SYNC_FLUSH`.
 - **Allocation is not in it.** Every allocation succeeds.
-- **Of the function with room two things are proven:** that it is
-  right when it says a stream has ended, and that what it writes of a
-  stream is that stream's data. Not proven: that it brings every
-  stream to its end, that it refuses what is no stream, and that the
-  room given changes nothing but the calls. Those are theorems of step
-  6 of the design, of the function of step 4. They are not attempted
-  here.
+- **Of the function with room four things are proven:** that it is
+  right when it says a stream has ended, that what it writes of a
+  stream is that stream's data, that it brings a stream to its end,
+  whole or in pieces, within a number of calls, and that it does not
+  refuse the start of a stream. Not proven: that it refuses what is no
+  stream, a bound on the calls for input that is no stream, and what a
+  call uses. Those are theorems of step 6 of the design, of the
+  function of step 4. They are not attempted here.
 - **The other proofs are about input cut in pieces with no limit on
   room.** What is on test is wider than what is proven.
 - **What zlib uses of an input it refuses is not compared.** The
@@ -496,14 +652,17 @@ decoder of `Timing.v` and keeps its data oldest first.
 - **Each build tries one input in four.** On that share: 118,970 calls
   in part one and 264,417 in part two, no difference from zlib, and
   each switch told apart.
-- **It adds to the full check:** five and a half minutes when it was
+- **It adds to the full check:** about six minutes when it was
   measured, with the full check building beside it. Nearly all of that
   is the trial.
-- **The design's limit for step 4 is met by the fast decoder only, and
-  only for input given whole with room for everything.** The function
-  with room is not fast, and its trial leaves out inputs with more than
-  20,000 bytes of data. The times are of one machine, measured once,
-  with other work beside.
+- **The design's limit for step 4 is met for input given whole,** with
+  room for everything or for 4,096 bytes at a call. It is not measured
+  for a long input with little room at each call, where the fast
+  function with room is still slow. Part two of the trial leaves out
+  inputs with more than 20,000 bytes of data. The times are of one
+  machine, measured once, with other work beside.
+- **A limit of time inside a check can fail on a slow machine** for no
+  fault of the text. The times here are a tenth of the limit.
 
 ## What was said beforehand
 
@@ -527,8 +686,15 @@ decoder of `Timing.v` and keeps its data oldest first.
   data.** That was said before it was measured, and it is the smaller
   part: the larger is the Milestone 2 reader of a number.
 - **The assistant expected a proof about room to be long.** The two
-  here are short, since a call only reads items and moves data from
-  "pending" to "written". The harder statements are not tried.
+  of `RoomEnd.v` are short, since a call only reads items and moves
+  data from "pending" to "written".
+- **The assistant expected the proof that a stream is brought to its
+  end to be the hard one.** It was written the same night and compiled
+  as first written, for a stream given whole and then for one given in
+  pieces, as did the fast function with room. It needed two facts that
+  were not written down before: a block whose code has no code for the
+  end of the block never ends, and the reader with zlib's timing keeps
+  its answers when more bytes come.
 
 ## What it means
 
@@ -549,9 +715,16 @@ decoder of `Timing.v` and keeps its data oldest first.
   readers that look only at the bits they need, with the data kept
   newest first, and proven to compute the same. Then the minute is met
   with room to spare.
-- **What is not met:** the rest of the proof about room; the zlib
-  wrapper and its check; smaller windows; the flush values; allocation;
-  and a state
+- **The first half of the design's obligation 14 is proven of a
+  function:** for a stream, a caller's loop ends with the stream's
+  data, within the obligation's bound. The loop is the one written in
+  `RoomPieces.v`. The second half, for any input, is not.
+- **A refusal is proven sound:** it comes only on input that is the
+  start of no stream of Milestone 2.
+- **What is not met:** the rest of the proof about room, which is
+  input that is no stream and what a call uses; the
+  zlib wrapper and its check; smaller windows; the flush values;
+  allocation; and a state
   that is zlib's C state, which [spikes/twocalls](../twocalls/README.md)
   has for five bytes of a stored block.
 - **No decision is made here.**
@@ -585,13 +758,16 @@ Questions for the owner:
 | `Timing.v` | The reader with zlib's timing in two places |
 | `Examples.v` | Computed examples, and the caller that forgets |
 | `Room.v` | The function with room, and its three switches |
-| `RoomEnd.v` | The two things proven of the function with room |
+| `RoomEnd.v` | Two things proven of the function with room: what it writes is right |
+| `RoomProgress.v` | A third: it brings a stream given whole to its end |
+| `RoomPieces.v` | The same for a stream in pieces, by a caller's loop; the start of a stream is not refused; zlib's timing keeps its answers |
 | `Fast.v` | The fast decoder, and that it computes the same |
+| `FastRoom.v` | The fast function with room, and that it computes the same |
 | `Extract.v` | Writes the decoders out as OCaml. Compiled in the build directory |
 | `driver.ml` | Runs the decoders call by call |
 | `pieces.c` | Runs pristine zlib call by call |
 | `trial.py` | Makes the cases, runs both, compares |
-| `wrong.py` | The eleven wrong versions |
+| `wrong.py` | The nineteen wrong versions |
 | `AxiomAudit.v` | Prints what the results rest on |
 | `Makefile` | Compiles the proofs; checks the wrong versions and the axioms; runs the trial |
 

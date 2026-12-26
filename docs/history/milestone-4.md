@@ -404,3 +404,58 @@ as `Fast.v`.
 - **No file of the specification changed.** `read_number` is as it was.
   Whether the Milestone 2 decoder itself should read a number another
   way is the owner's to say, and is not proposed here.
+
+**The function with room: that it comes to the end, and a fast form.**
+Added to [spikes/shortread](../../spikes/shortread/README.md) the same
+night, as `RoomProgress.v`, `RoomPieces.v` and `FastRoom.v`.
+
+- **Why.** Of the function with room, that it ever brings a stream to
+  its end was on test only: a function that always answered "full" met
+  what was proven. And the design's minute was met only by a decoder
+  that takes no room. By the owner's rule of 2026-12-19 those were the
+  next things to settle.
+- **What is proven of the end.** Bytes that the Milestone 2 decoder
+  decodes, given whole or in pieces by a caller's loop that is written
+  down as a function, with room for at least a byte at every call. The
+  loop ends with a call that says the stream has ended, within as many
+  calls as there are pieces and bytes of data, and the data written is
+  exactly the stream's. It holds with the three switches set any way.
+- **What is proven of a refusal.** Any calls from the start, with any
+  pieces and any room: if the bytes given are the start of a stream of
+  Milestone 2, no call refuses. So a refusal comes only on input that
+  is the start of no stream. When it comes is not proven.
+- **The loop:** after a call that used up its room it calls again with
+  new room and no new input; after a call that wants input it gives
+  the next piece. It is not the design's loop word for word: here the
+  function keeps the bits it has not used.
+- **Two facts were needed that were not written before.**
+  - Items that the Milestone 2 readers read to the end of a stream,
+    the reader with zlib's timing reads too. It rests on this: a block
+    whose literal and length code has no code for the end of the block
+    never ends.
+  - The reader with zlib's timing keeps its answer when more whole
+    bytes come, as the readers of Milestone 2 do.
+- **What is proven of the fast form.** A call of the fast function
+  with room gives exactly what a call of the function of `Room.v`
+  gives, kept the fast way.
+- **What is on test.** The fast function with room gives zlib's answer
+  on every way of cutting and of giving room of part two of the trial,
+  47,556 ways when run on every input, and on all 1,858 inputs given
+  whole with 4,096 bytes of room at a call, in about six seconds. Each
+  build runs that and fails if it takes more than a minute.
+- **The assistant had expected the proof of the end to be the hard
+  one.** All three files compiled as first written.
+- **Eight more wrong versions fail,** nineteen in all, and 82 results
+  are audited.
+- **Limits.**
+  - Not proven: that input which is no stream is refused, what a call
+    uses, and that a stream is ended by calls given no room.
+  - The loop is the one written there. A loop that gives a new piece
+    before the function wants it is another.
+  - The fast function with room counts the bits it holds at each call.
+    A long input given whole, with little room at a call, is still
+    slow, and is not timed.
+  - No one has read it.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**
