@@ -948,9 +948,14 @@ milestone-4-step-4 and let me know what you think". It is
 - **Not done:** the rule is not in the obligations. The review's file
   about `uncompress2` is not brought in. The full check was not run:
   no other spike reads this one.
-- **Nothing is merged or pushed.**
+- **Nothing was merged or pushed** while this was done.
 - **No file of the specification changed,** and no proof outside the
   spike.
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found,** in the trials or in the fuzzes. The fourth timing is a
   difference in the function, not a fault of zlib's.
+- **The owner had the changes committed on the branch, and then the
+  branch merged into `main`.** Asked "Shall I merge the branch
+  milestone-4-step-4 into local main, without pushing?", the owner
+  answered: "Yes, merge". There was nothing to reconcile: `main` had
+  not moved. It was not pushed: the owner's word was for the merge.

@@ -2585,11 +2585,12 @@ does with part of a stream and part of the room.
     changes before it merges:**
     [the review](docs/reviews/milestone-4-step-4-review.md), and
     [what was done with it](docs/reviews/milestone-4-step-4-review-response.md).
-    The changes are on the branch. A rule the review recommends for a
+    The changes were made. A rule the review recommends for a
     check value cut short is the owner's to decide, and is not in the
     obligations.
-  - **These five are on the branch `milestone-4-step-4`** until the
-    owner has seen them.
+  - **These were on the branch `milestone-4-step-4`,** which the owner
+    had merged into `main` the same day, after the review's changes.
+    The owner has not read the proofs' statements.
   - **The trial is now of a zlib built with the address and
     undefined-behaviour checkers.** Before the review it was not,
     though the spike said so.
