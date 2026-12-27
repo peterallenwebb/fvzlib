@@ -1,0 +1,128 @@
+/* Run scripts of calls of inflate and inflateSetDictionary on pristine
+   zlib, and print what each call gives.
+
+   One script to a line, five words: a name; `raw` or `zlib`, with the
+   window's bits after it if they are not 15 (`raw9`, `zlib12`; `zlib0`
+   takes the window from the header); the stream
+   in hexadecimal (`-` for none); which request for memory the allocator
+   refuses, counted from 1 with inflateInit2's first (0 for none); and
+   the calls, with commas between.
+     i:N:ROOM:F   inflate, offered N bytes from the first not yet used
+                  (fewer if fewer are left), room ROOM, flush n, s or f
+     d:HEX        inflateSetDictionary with those bytes (`-` for none)
+   For each call: i:RET:USED:WROTE:REQUESTS:TOTAL_IN:TOTAL_OUT:ADLER or
+   d:RET:REQUESTS:ADLER, where REQUESTS is how many requests for memory
+   the call made.  Then all the data written, in hexadecimal. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "zlib.h"
+
+static long requests, refuse_at;
+
+static voidpf alloc(voidpf opaque, uInt items, uInt size) {
+    (void)opaque;
+    requests++;
+    if (requests == refuse_at) return Z_NULL;
+    return malloc((size_t)items * size);
+}
+static void release(voidpf opaque, voidpf p) { (void)opaque; free(p); }
+
+static void die(const char *name, const char *what) {
+    fprintf(stderr, "dictcalls: %s: %s\n", name, what);
+    exit(1);
+}
+static int digit(const char *name, int c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    die(name, "not a hexadecimal digit");
+    return 0;
+}
+static unsigned char *bytes_of(const char *name, const char *hex, size_t *n) {
+    if (strcmp(hex, "-") == 0) hex = "";
+    size_t digits = strlen(hex);
+    if (digits % 2) die(name, "half a byte");
+    *n = digits / 2;
+    unsigned char *block = malloc(*n ? *n : 1);
+    if (!block) die(name, "no memory");
+    for (size_t i = 0; i < *n; i++)
+        block[i] = (unsigned char)(digit(name, hex[2 * i]) * 16 + digit(name, hex[2 * i + 1]));
+    return block;
+}
+
+int main(void) {
+    char *line = NULL;
+    size_t cap = 0;
+    while (getline(&line, &cap, stdin) > 0) {
+        char *save;
+        char *name = strtok_r(line, " \n", &save);
+        if (!name) continue;
+        char *kind = strtok_r(NULL, " \n", &save);
+        char *hex = strtok_r(NULL, " \n", &save);
+        char *refuse = strtok_r(NULL, " \n", &save);
+        char *calls = strtok_r(NULL, " \n", &save);
+        if (!kind || !hex || !refuse || !calls) die(name, "a script is five words");
+        size_t n;
+        unsigned char *stream = bytes_of(name, hex, &n);
+        refuse_at = strtol(refuse, NULL, 10);
+        requests = 0;
+        z_stream z;
+        memset(&z, 0, sizeof z);
+        z.zalloc = alloc;
+        z.zfree = release;
+        int raw = strncmp(kind, "raw", 3) == 0;
+        if (!raw && strncmp(kind, "zlib", 4) != 0) die(name, "a kind that is not raw or zlib");
+        const char *digits = kind + (raw ? 3 : 4);
+        int bits = *digits ? atoi(digits) : 15;
+        int ret = inflateInit2(&z, raw ? -bits : bits);
+        printf("%s init:%d", name, ret);
+        size_t pos = 0, data_cap = 1024, data_len = 0;
+        unsigned char *data = malloc(data_cap);
+        if (ret == Z_OK) {
+            char *csave;
+            for (char *c = strtok_r(calls, ",", &csave); c; c = strtok_r(NULL, ",", &csave)) {
+                long before = requests;
+                if (c[0] == 'd') {
+                    size_t dn;
+                    unsigned char *d = bytes_of(name, c + 2, &dn);
+                    /* a dictionary of no bytes is the end of a block of one */
+                    ret = inflateSetDictionary(&z, dn ? d : d + 1, (uInt)dn);
+                    printf(" d:%d:%ld:%08lx", ret, requests - before, (unsigned long)z.adler);
+                    free(d);
+                } else {
+                    long offered, room;
+                    char f;
+                    if (sscanf(c, "i:%ld:%ld:%c", &offered, &room, &f) != 3) die(name, "a call that is not i:N:ROOM:F");
+                    if ((size_t)offered > n - pos) offered = (long)(n - pos);
+                    unsigned char *in = malloc(offered ? (size_t)offered : 1);
+                    unsigned char *out = malloc(room ? (size_t)room : 1);
+                    if (!in || !out) die(name, "no memory");
+                    memcpy(in, stream + pos, (size_t)offered);
+                    z.next_in = offered ? in : in + 1;
+                    z.avail_in = (uInt)offered;
+                    z.next_out = room ? out : out + 1;
+                    z.avail_out = (uInt)room;
+                    ret = inflate(&z, f == 'n' ? Z_NO_FLUSH : f == 's' ? Z_SYNC_FLUSH : Z_FINISH);
+                    size_t used = (size_t)offered - z.avail_in, wrote = (size_t)room - z.avail_out;
+                    pos += used;
+                    while (data_len + wrote > data_cap) { data_cap *= 2; data = realloc(data, data_cap); }
+                    memcpy(data + data_len, out, wrote);
+                    data_len += wrote;
+                    printf(" i:%d:%zu:%zu:%ld:%lu:%lu:%08lx", ret, used, wrote, requests - before,
+                           (unsigned long)z.total_in, (unsigned long)z.total_out, (unsigned long)z.adler);
+                    free(in);
+                    free(out);
+                }
+            }
+            inflateEnd(&z);
+        }
+        printf(" ");
+        if (data_len == 0) printf("-");
+        for (size_t i = 0; i < data_len; i++) printf("%02x", data[i]);
+        printf("\n");
+        free(data);
+        free(stream);
+    }
+    free(line);
+    return 0;
+}

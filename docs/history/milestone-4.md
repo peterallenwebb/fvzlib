@@ -1469,3 +1469,136 @@ from what step 4 has proven, was not known.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**The same night, on a fourth branch: a dictionary.** The branch is
+`milestone-4-dictionary`, made from `milestone-4-whole-call`, so it
+holds the three branches' commits before it. Nothing is pushed and
+nothing is merged. Step 7 is `inflateSetDictionary`, and the design
+asks that each of its rules be tried against zlib before it is
+written. What the rules are, whether the function could carry them,
+and whether the trusted text can say what data such a stream gives,
+were not known.
+
+- **The rules, tried against zlib.** Read from the manual and from
+  `inflate.c`, and checked by a script that follows each run of calls:
+  5,132 scripts, 3,125,566 calls of the checker-built zlib, every rule
+  held, at every window from 256 bytes to 32K. Four rules made wrong
+  each break the check.
+  - A zlib stream takes a dictionary only when the last call asked for
+    one, and only if its Adler-32 is the identifier. Otherwise the
+    call is refused and nothing changes.
+  - Taking it makes the window. If that memory is refused the stream
+    is dead.
+  - After it the next call goes on, the data is what the stream gives
+    with the dictionary as the bytes before it, and the check value
+    and `adler` are of the data alone.
+  - A raw stream takes a dictionary at any time, as if it had been
+    written and not given to the caller.
+  - The history is the last bytes of the dictionaries taken, as many
+    as the window's size; and the window is the one `inflateInit2` was
+    asked for, not the one the header names.
+- **The function.** A new spike, `spikes/dictionary`. `DWhole.v` is the
+  whole call of `spikes/wholecall` written again over a state that can
+  hold a dictionary, with `inflateSetDictionary` beside `inflate`. The
+  zlib wrapper of `spikes/shortread` is used as it is.
+- **On test.** Against zlib, call by call: 7,633 scripts, 427,857
+  calls, none different; 840 scripts and 30,649 calls in the
+  spike's own build. 416 scripts of many calls on long data are
+  not run on the function, which as written out from Rocq is too slow
+  for them. Eleven wrong versions of the function are each told from
+  zlib. In 151 scripts the function answers nothing, as said
+  under the limits.
+- **Proven, on no axiom.**
+  - With no dictionary set the function is the whole call, call for
+    call: `dwhole_call_same`. So what the third branch proves of the
+    obligations and the bound holds of it: `no_dictionary_set_meets`.
+  - Each rule that holds by the function's text, said of it, in
+    `DRules.v`.
+  - **The data.** The trusted relation for a series of blocks takes
+    the data before them. `the_data_with_a_dictionary`: when the
+    function for the data, started with a dictionary before it, says
+    the stream has ended, the bytes taken in all are such a series
+    with the dictionary before it, and it gives the data the function
+    counts as written. For any calls.
+  - **A whole stream.** `a_run_with_its_dictionary`: calls of
+    `inflate` on a new stream until one returns `Z_NEED_DICT`;
+    `inflateSetDictionary` returns `Z_OK`; calls of `inflate` until
+    one returns `Z_STREAM_END`; every request for memory granted. Then
+    the bytes the answers say were used are a header that names a
+    dictionary, its identifier, the Deflate data with the dictionary
+    before it, and the Adler-32 of the data alone; and the data is
+    what the calls after the dictionary wrote.
+  - **A raw stream.** `a_raw_run_with_its_dictionary`: given a
+    dictionary before its first call, the bytes used to the end are a
+    series of Deflate blocks that, with the dictionary before it,
+    stands for the bytes written.
+  - 97 results audited. 18 wrong versions of the proofs
+    fail, each in the proof named.
+- **Two drafts of trusted text are in the spike.** `deflate_after` is
+  the trusted `deflate_as` with data before the blocks where that has
+  none. With nothing before, it is `deflate_as`. `zlib_stream_after`
+  is the trusted `zlib_stream_as` with the dictionary's identifier
+  after the header, as the trusted `names_dictionary` has it, and
+  `deflate_after` for `deflate_as`. The owner has read neither, and
+  neither is in `spec/`.
+- **Found, for the owner.**
+  - A dictionary can be given twice before `inflate` is called, and
+    both are then history. A stream written by hand decodes only so.
+  - For a raw stream a dictionary given in the middle of a copy
+    changes the rest of the copy; and a copy from too far back that
+    has not been refused yet is not refused if a dictionary then comes
+    that it reaches.
+  - For a raw stream that was refused memory, giving a dictionary can
+    succeed, and the stream is still dead.
+  - The identifier is checked against the whole dictionary, and only
+    its last 32,768 bytes are kept.
+- **Checked:** the spike's own build, which builds the three spikes it reads
+  first; its two trials on every script; and the mainline check. The
+  tree with the sources hashed the same before and after. The full
+  check was not run on this branch: it was run on the branch under
+  it, and no other spike reads this one. The quick checks pass on the tree with these
+  documents.
+- **What had been said that was not so.**
+  - The scripts first made could not tell "only the last dictionary
+    kept" from zlib, as a wrong function or as a wrong rule: a
+    compressor does not reach into the first of two copies of a
+    dictionary. Streams written by hand were added.
+  - The assistant wrote in a draft of the spike's README that the rule
+    for the data could not be proven without doing the proofs of
+    `spikes/shortread` again. Two of them written again with data
+    before the stream were enough.
+  - The assistant wrote two of the kept runs wrong before computing
+    them. zlib gives what the function computes on both.
+  - The assistant set the trial to run every script on the function.
+    It did not end in forty minutes, and was stopped: the function as
+    written out works the check value out again at each call. The
+    heaviest scripts are left out of its run, and counted.
+- **Limits.**
+  - That the function is zlib's is on test only.
+  - No obligation for a dictionary is written.
+  - The theorems about the data and the whole stream are of the end
+    only, and of one dictionary before the first byte of the data.
+    The one of the whole call's answers is with every request for
+    memory granted; the counters and `adler` are not in it.
+  - `deflate_after` and `zlib_stream_after` are drafts that nobody has
+    read.
+  - Two cases of a raw stream are left out of the function: a
+    dictionary given while a copy is cut by the room, or while a copy
+    from too far back waits.
+  - The data expected by the rules' check is that of the zlib in the
+    toolchain's Python, given the same history, but for the streams
+    written by hand.
+  - The function is of one window, 32K; the rules were tried at every
+    window. `inflateGetDictionary`, `inflateReset` and `inflateCopy`
+    are not tried.
+- **Done without asking:** the branch; the new spike and its place in
+  the list of spikes; the line that ignores its wrong versions'
+  directory; that it reads the three spikes under it; the shape of
+  what is kept; that the function is written beside `Whole.v` and not
+  in place of it; and the drafts `deflate_after` and
+  `zlib_stream_after`.
+- **Not done:** no review has seen it, and the owner has not read
+  `DWhole.v`.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**

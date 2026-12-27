@@ -68,6 +68,7 @@ is not yet the function of the milestone. Steps 5 to 8 are not begun.
 - [Taking up a short read, as a spike](../../spikes/shortread/README.md).
 - [The function with a smaller window, as a spike](../../spikes/windows/README.md), on a branch.
 - [The whole call, as a spike](../../spikes/wholecall/README.md), on a branch.
+- [A dictionary, as a spike](../../spikes/dictionary/README.md), on a branch.
 - [The record, day by day](../history/milestone-4.md).
 
 ## The rule it is written under
@@ -1160,6 +1161,34 @@ tried against zlib before it is written, as every rule is.
 - **Examples of its own that must pass,** as each stage before it has:
   a stream with a dictionary decoded whole and in pieces, a wrong
   dictionary, and memory refused.
+
+**Explored on 2026-12-27, on the branch `milestone-4-dictionary`:**
+[spikes/dictionary](../../spikes/dictionary/README.md). No review has
+seen it, and the owner has not read it. Nothing of it is an
+obligation yet.
+
+- **Each point above was tried against zlib as a rule,** and each
+  rule held: 5,132 scripts of calls, 3,125,566 calls. A dictionary is
+  taken only at a request, and only if its Adler-32 is the
+  identifier. A refused one changes nothing, and the right one can
+  follow. Memory refused then kills the stream. The check at the end
+  is of the data alone.
+- **Its part of the function is written,** beside the whole call, and
+  on test gives zlib's answer at each of 427,857 calls. With no
+  dictionary set it is the whole call: proven.
+- **Two theorems about the end of a stream.** The bytes the
+  function for the data took are a series of blocks with the
+  dictionary before them, by the trusted relation, giving the data.
+  And the bytes the whole call's answers say were used are a whole
+  stream with its dictionary, by a draft of what that is, with the
+  data what the calls after the dictionary wrote. Every request
+  for memory is granted there. Neither is of a refusal, the
+  counters or the obligations.
+- **Found, and for the owner:** a dictionary can be given twice, and
+  both are then history; for a raw stream a dictionary can be given
+  at any time, and in two cases what follows is not in the function;
+  and what the trusted text for a stream with a dictionary is. The
+  spike's README lists them.
 
 **8. Traceability, review and close.** An entry for every sentence of
 the manual's text for the functions covered. The collaborator checks the
