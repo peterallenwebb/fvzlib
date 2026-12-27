@@ -75,3 +75,6 @@ spikes/twocalls/wrong/
 
 # The wrong versions that wrong.py of spikes/shortread makes
 spikes/shortread/wrong/
+
+# The wrong versions that wrong.py of spikes/windows makes
+spikes/windows/wrong/

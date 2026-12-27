@@ -1227,3 +1227,77 @@ pushed and nothing is merged.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**The same night, on a second branch: smaller windows.** The branch is
+`milestone-4-windows`, made from `milestone-4-ob24-function`, so it
+holds that branch's commit as well. Nothing is pushed and nothing is
+merged. The design lists smaller windows as not done in step 4, and
+the standing rule is to take the unclear steps first: what zlib does
+at a smaller window had been seen only in the design's trials.
+
+- **What was found, from zlib's source and from runs of zlib.**
+  - With room, a copy may reach back over all that the present call
+    has written, and then into the window. The window holds the last
+    bytes written before the call, as many as its size.
+  - With no room left a copy is read and not looked at. The next call
+    looks.
+  - A copy that the room cut is looked at again by the next call that
+    has room, against the window alone.
+  - So the same stream at the same window comes to its end in one way
+    of calling and is refused in another. Of 4,842 inputs
+    each at a window, zlib does both with 954.
+  - A zlib header that names a larger window than was asked for is
+    refused with its two bytes used. Asked for nought, zlib takes the
+    header's window.
+- **What was built.** A new spike, `spikes/windows`: the function with
+  room of `spikes/shortread`, given a window from 256 bytes to 32K,
+  with the decided shape and the zlib stream around it, and a fast
+  form.
+- **Proven, on no axiom:** with 32K it is the function of
+  `spikes/shortread`, call for call; the fast form computes the same;
+  and with any window, what the calls have written is the start of the
+  stream's data. 31 results audited.
+- **On test.** Against the checker-built zlib, on inputs made for it,
+  at every window and the header's own: 61,446 cases,
+  321,593 calls, none different, on every input; and
+  2,667 cases, 13,239 calls in the spike's own
+  build. Wrong versions of the function are told from zlib. 9
+  wrong versions of the proofs fail, each in the proof named.
+- **Checked:** the spike's own build, which builds the obligations
+  spike and the short-read spike first; and, after it, the mainline
+  check and the spike's whole trial. The tree with the sources hashed
+  the same before and after each. The quick checks pass on the tree
+  with these documents. **The full check was not run:** no other spike
+  reads this one.
+- **What it means for the design.** "The same end however it is cut",
+  which step 6 asks at 32K, is false of zlib at a window smaller than
+  a distance in the stream, and the design does not ask it there. The
+  draft obligations are for 32K. What a caller may rely on at a smaller
+  window is not written.
+- **What had been said that was not so.**
+  - The assistant expected the window to be one comparison of a
+    distance against the window's size. zlib counts what the present
+    call has written apart from the window.
+  - The assistant wrote the function with two rules and then reasoned
+    that the first is not needed. The trial agrees. It was left in,
+    with a switch that shows it changes nothing alone.
+  - The trial's first run failed for a fault of the trial's own: it
+    gave more room than zlib's program holds.
+- **Limits.**
+  - That the function is zlib's is on test only, and the rule was
+    found by reading and by runs. A way of calling that the trial does
+    not have may show another. Four timings of the function with room
+    were found so.
+  - Of smaller windows one thing is proven. The bounds on the calls
+    and that a call refuses only where zlib does are proven for 32K
+    only.
+  - No dictionary, `Z_NO_FLUSH` only, and no allocation.
+  - The inputs are made at each build and are not kept as files, which
+    step 5 asks for.
+- **Done without asking:** the branch; the new spike and its place in
+  the list of spikes; the line that ignores its wrong versions'
+  directory; that it reads `spikes/shortread`.
+- **Not done:** no review has seen it, and the owner has not read it.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**

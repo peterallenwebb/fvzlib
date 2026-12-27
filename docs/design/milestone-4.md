@@ -66,6 +66,7 @@ is not yet the function of the milestone. Steps 5 to 8 are not begun.
 - [The obligations in Rocq, as a spike](../../spikes/streamobligations/README.md).
 - [The proof of two calls, as a spike](../../spikes/twocalls/README.md).
 - [Taking up a short read, as a spike](../../spikes/shortread/README.md).
+- [The function with a smaller window, as a spike](../../spikes/windows/README.md), on a branch.
 - [The record, day by day](../history/milestone-4.md).
 
 ## The rule it is written under
@@ -930,9 +931,40 @@ decoder, which answer "ok", "bad" or "short".
     when more whole bytes come, and to read every stream that the
     Milestone 2 readers read to its end. Where it refuses or waits on
     input that is no stream is still on test only.
-  - **Not done:** setting a dictionary, smaller windows, the flush
-    values, allocation, and the tie to zlib's C. The zlib wrapper is
-    done in a first form, as said above.
+  - **Not done:** setting a dictionary, the flush values, allocation,
+    and the tie to zlib's C. The zlib wrapper is done in a first
+    form, as said above.
+- **Smaller windows, explored in the night of 2026-12-26,** on the
+  branch `milestone-4-windows`:
+  [spikes/windows](../../spikes/windows/README.md). No review has
+  seen it.
+  - **What zlib does with a copy,** from its source and on test.
+    With room, a copy may reach back over all that the present call
+    has written, and then into the window, which holds the last
+    bytes written before the call. With no room left the copy is not
+    looked at: the next call looks. A copy that the room cut is
+    looked at again by the next call that has room, against the
+    window alone.
+  - **So "the same end however it is cut" is false of zlib at a
+    window smaller than a distance in the stream.** Given room for
+    everything the stream comes to its end; with the room cut before
+    the copy, or in it, the next call refuses. This is the condition
+    step 6 names for smaller windows, that enough history is kept,
+    seen from the caller's side.
+  - **The state carries the four windows apart,** as asked above: the
+    one asked for is an argument; the header's is read by the
+    wrapper; the history is the data written before the call; and
+    what the present call has written is counted from there. Two
+    numbers are kept more than the function with room keeps.
+  - **On test it is what zlib does, at each of 321,593 calls,** at
+    every window from 256 bytes to 32K and the header's own, raw
+    streams and zlib streams, on inputs made for it. With 32K it is
+    proven to be the function above. With any window, what it has
+    written is proven to be the start of the stream's data.
+  - **Not done of windows:** a dictionary, which fills the window
+    before any data; `Z_FINISH`; the window's allocation; and inputs
+    kept as files, which step 5 asks for. The spike makes its inputs
+    at each build, the same each time.
 
 **5. The test, call by call.** A new runner. It gives zlib and the
 function the same calls and compares each: input used, output, return

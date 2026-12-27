@@ -1603,7 +1603,9 @@ first byte of the data said to be the one settled.
   and check value around the function in the decided shape. No
   dictionary is set.
 - **One window: 32K.** Smaller windows change which distances are
-  refused, and the design's trials show it. Not tried here.
+  refused, and the design's trials show it. Not tried here. They
+  were tried afterwards in [`../windows`](../windows/README.md), on
+  the branch `milestone-4-windows`.
 - **`Z_NO_FLUSH` only.** No `Z_FINISH`, `Z_BLOCK`, `Z_TREES` or
   `Z_SYNC_FLUSH`.
 - **Allocation is not in it.** Every allocation succeeds.
