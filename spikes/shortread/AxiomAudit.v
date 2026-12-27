@@ -5,7 +5,7 @@
 Require Resume Items Timing Examples Room RoomEnd Fast RoomProgress
   RoomPieces FastRoom Schedules Call CallEnd ZCall
   ZCallOne Needs CallTook CallRefuse CallEnds CallGives CallAny
-  OneCaller TotalCalls.
+  OneCaller TotalCalls Settles.
 
 Print Assumptions Resume.run_one.
 Print Assumptions Resume.run_exists.
@@ -246,3 +246,12 @@ Print Assumptions TotalCalls.body_total.
 Print Assumptions TotalCalls.wrap_total.
 Print Assumptions TotalCalls.reachable_fine.
 Print Assumptions TotalCalls.reachable_calls_always_answer.
+Print Assumptions Settles.starts_with.
+Print Assumptions Settles.aa_start_is_settled.
+Print Assumptions Settles.aa_no_room_meets_text.
+Print Assumptions Settles.aa_no_room_lives_text.
+Print Assumptions Settles.first_is_each.
+Print Assumptions Settles.first_is_byte.
+Print Assumptions Settles.stored_start_is_settled.
+Print Assumptions Settles.stored_no_room_meets_text.
+Print Assumptions Settles.stored_no_room_lives_text.

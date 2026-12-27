@@ -25,7 +25,8 @@
 # streams, and every header of two bytes.  `make full` runs that
 # before the spikes.  Called by itself, run `make differential` at the
 # top first.  It reads the built files of spec/format and spec/api, and
-# no other spike.
+# of one other spike: ../streamobligations, for Settles.v, which proves
+# two facts that two runs of zlib there stand on.
 #
 # zlib is built here, from that source unchanged, with the address and
 # undefined-behaviour checkers, and the build is refused if zlib's own
@@ -49,7 +50,8 @@ ZLIB_GIVENS := $(sort $(wildcard $(WORK)/given/*.zlib_cases.plain.txt))
 ZLIB_GIVEN := $(firstword $(ZLIB_GIVENS))
 HEADERS    := $(word 2,$(ZLIB_GIVENS))
 CFLAGS := $(CHECKERS) -Wall -Wextra -Werror -I $(CHECKED)
-FLAGS := -Q . "" -Q $(ROOT)/spec/format fvzlib.format \
+FLAGS := -Q . "" -Q ../streamobligations "" \
+         -Q $(ROOT)/spec/format fvzlib.format \
          -Q $(ROOT)/spec/api fvzlib.api
 # The same, for a file compiled in another directory.
 HERE  := $(CURDIR)
@@ -58,7 +60,7 @@ AWAY  := -Q $(HERE) "" -Q $(HERE)/$(ROOT)/spec/format fvzlib.format \
 FILES := Resume Items Timing Examples Room RoomEnd Fast RoomProgress \
          RoomPieces FastRoom Schedules Call CallEnd ZCall \
          ZCallOne Needs CallTook CallRefuse CallEnds CallGives \
-         CallAny OneCaller TotalCalls
+         CallAny OneCaller TotalCalls Settles
 
 # One input in this many is used by `make trial`, and one zlib stream in
 # this many.
@@ -69,6 +71,7 @@ ZSHARE := 8
 all:
 ifndef DEPS_BUILT
 	$(MAKE) -C $(ROOT)
+	$(MAKE) -C ../streamobligations DEPS_BUILT=1
 endif
 	python3 -B $(ROOT)/tools/compile_each.py --flags '$(FLAGS)' $(FILES)
 	$(MAKE) wrong

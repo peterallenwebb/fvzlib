@@ -3,8 +3,11 @@
     A DRAFT.  Not read by the owner, and not accepted.  Step 2 of the
     design of Milestone 4, [docs/design/milestone-4.md].  Revised on
     2026-12-25 on the collaborator's review of the first text, which
-    proved that the first text let wrong decoders through.  It is to be
-    reviewed again before it goes to [spec/api].
+    proved that the first text let wrong decoders through.  Obligations
+    20 to 23 were added on 2026-12-26, on two more reviews, and the
+    owner took them as written that day.  Obligation 24 was added the
+    same day, to be tried here: the owner's decision on a third review.
+    All of it is to be reviewed again before it goes to [spec/api].
 
     Source: the zlib manual, [zlib.h], release 1.4, the entries for
     [inflateInit], [inflateInit2], [inflate] and [inflateEnd].  Where the
@@ -147,6 +150,27 @@ Definition final (z : Z) : Prop :=
 Definition counted (h : list event) : list event :=
   filter (fun e => negb (ret (snd e) =? Z_MEM_ERROR)%Z) h.
 
+(** ** The next byte of the data is settled
+
+    [next_settled k I O]: with [I] used and [O] written, the next byte of
+    the data is known, in one of two ways.  Each is said of every stream
+    that begins with [I], and so of no stream if none does.
+
+    - It is one byte, the same in every such stream.  So it is with a
+      literal or a copy from earlier data that has been read and not yet
+      written.
+    - Or, in every such stream, there is a byte after [I], and that byte
+      is the next byte of the data.  So it is in a stored block, whose
+      bytes are the data.
+
+    Which of the two holds is said once, and not stream by stream. *)
+Definition next_settled (k : kind) (I O : list Z) : Prop :=
+  (exists b, forall more data, whole k (I ++ more) data ->
+     nth_error data (length O) = Some b) \/
+  (forall more data, whole k (I ++ more) data ->
+     exists b, hd_error more = Some b /\
+               nth_error data (length O) = Some b).
+
 (** ** What is never done
 
     [never_done k h e]: the call [e], made after the calls [h], does none
@@ -247,7 +271,18 @@ Definition never_done (k : kind) (h : list event) (e : event) : Prop :=
       output buffer becomes full".  A call that returns [Z_OK] or
       [Z_BUF_ERROR] has used all it was given or filled all the room. *)
   (ret a = Z_OK \/ ret a = Z_BUF_ERROR ->
-     used a = length (given c) \/ length (written a) = room c).
+     used a = length (given c) \/ length (written a) = room c) /\
+  (** 24. What a call leaves unread.  A call that returns [Z_OK] or
+      [Z_BUF_ERROR] and has not used all it was given has read as far as
+      a byte that it must write: the next byte of the data is settled by
+      what has been used.  What it left unread plays no part: the caller
+      may give other bytes next.  Source: zlib's code as read.  With no
+      room, zlib reads on until it has a byte to write: a literal, a
+      copy from earlier data, or a byte of a stored block.  The owner
+      decided on 2026-12-26 that this is tried here, on the
+      collaborator's review.  The collaborator worded it. *)
+  (ret a = Z_OK \/ ret a = Z_BUF_ERROR -> used a < length (given c) ->
+     next_settled k I O).
 
 (** ** Part of a header
 

@@ -48,7 +48,7 @@ Definition steps (k : kind) (t : list event) : Prop :=
 
 Ltac obl H :=
   destruct H as (O0 & O1u & O1w & O1b & O2 & O3 & O4 & O5 & O6 & O7 & O7r &
-                 O7a & O7w & O8 & O9 & O10i & O10o & O10a & O15 & O17).
+                 O7a & O7w & O8 & O9 & O10i & O10o & O10a & O15 & O17 & O24).
 
 (** ** Small facts about lists and histories *)
 

@@ -403,6 +403,20 @@ VERSIONS = {
         "  length bits < fuel -> good (p, []) ->\n",
         "  length bits <= fuel -> good (p, []) ->\n",
         "room_has_fuel", "Cannot find witness"),
+    # The two bytes after the header of the stream of aa are said to
+    # settle another letter than the function reads from them.
+    "another-letter-settled": (
+        "Settles",
+        "      apply (starts_with [75; 76]%Z 0 [97%Z] t data); [|exact Hd].\n",
+        "      apply (starts_with [75; 76]%Z 0 [98%Z] t data); [|exact Hd].\n",
+        "aa_start_is_settled", "Unable to unify"),
+    # The byte after the lengths of a stored block is said to be other
+    # than the byte the function gives out.
+    "stored-byte-changed": (
+        "Settles",
+        "  | Some (x :: _) => (x =? b)%Z\n",
+        "  | Some (x :: _) => (x =? b + 1)%Z\n",
+        "first_is_each", "Unable to unify"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

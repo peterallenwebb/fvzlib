@@ -16,7 +16,9 @@ and that shape is added here, over the function with room:
 **The zlib stream is put around that,** the header and the check
 value, in the same shape:
 [the zlib stream around it](#the-zlib-stream-around-it). The owner has
-read neither.
+read neither. **Two facts were added in the night of 2026-12-26,** for
+obligation 24 of the draft obligations:
+[two facts for obligation 24](#two-facts-for-obligation-24).
 
 ## The question
 
@@ -169,10 +171,11 @@ found them, each on an input the trial did not have.
 | `CallAny.v` | For any input: a call that goes on takes a byte or writes one, so the design's caller makes at most as many calls as the bytes taken, and the bytes written, and one | Proven. No axiom |
 | `OneCaller.v` | The first half of obligation 14 of the design's caller, so that both halves are of one caller. The collaborator's proof | Proven. No axiom |
 | `TotalCalls.v` | A call always answers: the count the function runs down does not run out at any state the calls reach. The collaborator's proof | Proven. No axiom |
-| `wrong.py` | Fifty-one wrong versions of `Resume.v`, `Items.v`, `Timing.v`, `Room.v`, `RoomProgress.v`, `RoomPieces.v`, `Fast.v`, `FastRoom.v`, `Call.v`, `CallEnd.v`, `ZCall.v`, `ZCallOne.v`, `Needs.v`, `CallTook.v`, `CallRefuse.v`, `CallEnds.v`, `CallGives.v`, `CallAny.v`, `OneCaller.v` and `TotalCalls.v` | All fail, each in the proof named |
+| `Settles.v` | Two facts about every stream that begins with given bytes, which two runs of zlib in `spikes/streamobligations` stand on for obligation 24. After a header and the two bytes that hold the first letter of the stream of `aa`, the first byte of the data is `a`. After a header and the lengths of a stored block of one byte, the next byte of input is the first byte of the data | Proven. No axiom |
+| `wrong.py` | Fifty-three wrong versions of `Resume.v`, `Items.v`, `Timing.v`, `Room.v`, `RoomProgress.v`, `RoomPieces.v`, `Fast.v`, `FastRoom.v`, `Call.v`, `CallEnd.v`, `ZCall.v`, `ZCallOne.v`, `Needs.v`, `CallTook.v`, `CallRefuse.v`, `CallEnds.v`, `CallGives.v`, `CallAny.v`, `OneCaller.v`, `TotalCalls.v` and `Settles.v` | All fail, each in the proof named |
 | `ztrial.py` | The trial of the zlib stream around the function, against pristine zlib | Passes, on every input and on the one in eight that each build runs |
 | `Extract.v`, `driver.ml`, `pieces.c`, `trial.py` | The trial against pristine zlib | Passes, on every input and on the one in four that each build runs |
-| `AxiomAudit.v` | What 239 results rest on | No axiom |
+| `AxiomAudit.v` | What 248 results rest on | No axiom |
 
 ## Stopping and going on, for any decoder
 
@@ -411,7 +414,7 @@ build.
 
 ## Wrong versions
 
-**Fifty-one, each one change to a file that is kept. All fail,** in every
+**Fifty-three, each one change to a file that is kept. All fail,** in every
 build. `wrong.py` makes each in a directory of its own and requires it
 to fail inside the proof named, with the error named. A version that
 failed elsewhere would be reported. For the two of the function with
@@ -474,6 +477,8 @@ the caller's loop.
 | `distance-refused-with-no-bit` | The fourth timing, turned off: a distance where no distance has a code is refused with no bit of it given | `no_distance_code_waits` |
 | `one-caller-one-call-under` | The design's caller is said to end a stream in one call fewer than the bound | `decoded_ok` |
 | `a-count-of-only-the-bits` | The function with room is said to answer with a count of only as many as the bits, where it needs one more | `room_has_fuel` |
+| `another-letter-settled` | The header and two bytes of the stream of `aa` are said to settle the letter `b` | `aa_start_is_settled` |
+| `stored-byte-changed` | The byte after the lengths of a stored block is said to be other than the byte the function gives out | `first_is_each`, which runs the function on each of the 256 bytes |
 
 ## The trial against zlib
 
@@ -1482,6 +1487,41 @@ far, and the lines are compared.
 - **The spike's build takes about 13 minutes with it,** and with
   the proofs of a stream in pieces, of a refusal and of the end.
 
+## Two facts for obligation 24
+
+Added in the night of 2026-12-26. `Settles.v`, 96 lines that are
+not comment.
+
+**Why they are here.** Obligation 24 of the draft obligations, in
+[spikes/streamobligations](../streamobligations/README.md), speaks of
+every stream that begins with the bytes a call has used. To prove that
+a run of zlib meets it takes a fact of that kind, and the obligations
+spike has no decoder to get one from. This spike has: the function
+with room is proven to write only the start of the data of any stream
+that begins with what it was given, `zlib_room_written_is_right` of
+`RoomEnd.v`. So the function is run in Rocq's kernel on the bytes, and
+what it writes is the start of every such stream's data.
+
+- `aa_start_is_settled`: every zlib stream that begins `78 9c 4b 4c`
+  has `a` as its first byte of data.
+- `stored_start_is_settled`: in every zlib stream that begins
+  `78 9c 01 01 00 fe ff`, a byte follows, and it is the first byte of
+  the data. The function is run on each of the 256 bytes that may
+  follow.
+- `aa_no_room_meets_text` and `stored_no_room_meets_text`: with those,
+  the two runs of zlib that leave input unread meet the obligations,
+  with no premise. And the lives of their streams.
+
+**So this spike reads the built files of the obligations spike.** That
+is new: no spike read another's drafts of text to be trusted before.
+The obligations spike reads nothing of this one.
+
+**Limits.** Two starts of a stream, and no more. That every call of
+the function meets obligation 24 is not proven: it is step 6's. The
+function stops with input left in three places, a byte that waits for
+room, a copy that waits, and a stored block, and each would have to be
+shown to settle the next byte.
+
 ## Limits
 
 - **Raw Deflate only, but for `ZCall.v`,** which puts the zlib header
@@ -1739,11 +1779,12 @@ stand.
 | `CallAny.v` | For any input, a bound on the calls, for the design's caller |
 | `OneCaller.v` | A stream comes to its end for the design's caller too |
 | `TotalCalls.v` | A call always answers |
+| `Settles.v` | Two facts about every stream that begins with given bytes, for two runs of zlib in the obligations spike |
 | `Extract.v` | Writes the decoders out as OCaml. Compiled in the build directory |
 | `driver.ml` | Runs the decoders call by call |
 | `pieces.c` | Runs pristine zlib call by call |
 | `trial.py` | Makes the cases, runs both, compares |
-| `wrong.py` | The fifty-one wrong versions |
+| `wrong.py` | The fifty-three wrong versions |
 | `AxiomAudit.v` | Prints what the results rest on |
 | `Makefile` | Compiles the proofs; checks the wrong versions and the axioms; runs the trial |
 
@@ -1751,7 +1792,8 @@ stand.
 
 `make check` and `make differential` at the top of the repository
 first, for the specification's built files, for pristine zlib and for
-the inputs. Then, in the toolchain container:
+the inputs. The build makes `spikes/streamobligations` first, since
+`Settles.v` reads its built files. Then, in the toolchain container:
 
 ```bash
 tools/in-container.sh make -C spikes/shortread

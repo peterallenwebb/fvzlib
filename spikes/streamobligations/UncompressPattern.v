@@ -14,8 +14,11 @@
 
 From Stdlib Require Import ZArith List Bool Lia.
 From fvzlib.format Require Import Bytes Adler32 Deflate DeflateZlib ZlibStream.
+From fvzlib.format Require Import DeflateDecode DeflateZlibFacts ZlibDecode
+  ZlibDecodeFacts.
 From fvzlib.api Require Uncompress UncompressFacts.
-Require Import InflateStream InflateLoop Uncompress2 Uncompress2Calls.
+Require Import InflateStream InflateLoop CaseFacts Uncompress2
+  Uncompress2Calls.
 Import ListNotations.
 
 (** ** Small facts *)
@@ -76,10 +79,18 @@ Qed.
 
     The first call has all the source in hand, so obligations 18 and 19
     settle it, and the loop makes no other call. *)
+Definition two_headers (source : list Z) (result : Z)
+    (dest_len source_len : nat) : Prop :=
+  (forall id, names_dictionary (firstn 6 source) id ->
+     result = Uncompress.Z_DATA_ERROR /\ source_len = 6 /\ dest_len = 0) /\
+  (forall cmf flg rest, source = cmf :: flg :: rest ->
+     (forall fdict, ~ zlib_header cmf flg fdict) ->
+     result = Uncompress.Z_DATA_ERROR /\ source_len = 2 /\ dest_len = 0).
+
 Theorem pattern_own (source : list Z) (room0 : nat) (t : list event) (z : Z) :
   all_bytes source -> meets Zlib_wrapped t -> pattern source room0 t ->
   t <> [] -> (forall h e, t = h ++ [e] -> z = ret (snd e)) ->
-  own_results source (result_of source t z)
+  two_headers source (result_of source t z)
     (length (all_written t)) (length (all_used t)).
 Proof.
   intros Hb Hm Hp Hne Hz. assert (Hs := pattern_steps _ _ _ _ Hb Hp Hm).
@@ -593,6 +604,91 @@ Qed.
 
 End Run.
 
+(** ** A source that is short
+
+    No more than two bytes, or part of a header that names a dictionary.
+    The loop answers "bad data" with all the source used and nothing
+    written, whatever the room and whatever the allocator answered
+    after the stream was set up.  The collaborator's proof, of
+    2026-12-26.  It rests on obligations 2, 19, 20 and 23, and on none
+    that came after them. *)
+Lemma header_can_end_empty (cmf flg : Z) : zlib_header cmf flg false ->
+  whole Zlib_wrapped ([cmf; flg] ++ [3; 0; 0; 0; 0; 1]%Z) [].
+Proof.
+  intro H. exists cmf, flg, [3; 0]%Z, [0; 0; 0; 1]%Z.
+  split; [reflexivity|]. split; [assumption|].
+  split; [apply (decoded_is_whole Raw);
+          [repeat (apply Forall_cons; [unfold is_byte; lia|]); apply Forall_nil
+          | vm_compute; reflexivity]|].
+  split; [repeat (apply Forall_cons; [unfold is_byte; lia|]); apply Forall_nil|].
+  split; reflexivity.
+Qed.
+
+Theorem short_result source cap l result dest dl sl :
+  all_bytes source -> (length source <= 2 \/ part_of_header source) ->
+  lives Zlib_wrapped l -> state_granted l = true ->
+  uncompress2_calls source cap l result dest dl sl ->
+  result = Uncompress.Z_DATA_ERROR /\ sl = length source /\ dl = 0.
+Proof.
+  intros Hb Hshort Hl Hstate Hc.
+  unfold lives in Hl. unfold uncompress2_calls in Hc.
+  rewrite Hstate in Hl, Hc.
+  destruct Hl as (_ & Hm & _).
+  destruct Hc as (h & e & E & Hp & Stop & -> & -> & -> & _).
+  rewrite E in *.
+  assert (A : all_used h ++ given (fst e) = source).
+  { destruct (pattern_beginning _ _ _ (pattern_front _ _ _ _ Hp)) as [r Er].
+    rewrite (proj1 (Hp h e [] eq_refl)).
+    rewrite Er, skipn_app, skipn_all, Nat.sub_diag. reflexivity. }
+  pose proof (run_never source cap h e Hb Hm Hp) as N.
+  destruct (run_always source cap h e Hb Hm Hp
+      (run_not_final_before _ _ _ _ Hp)) as (_ & H19 & H20 & _).
+  destruct (H20 eq_refl) as [P T]. rewrite A in P, T, H19.
+  assert (Part : part_of_header source ->
+    length (all_used (h ++ [e])) = length source /\ all_written (h ++ [e]) = []).
+  { intro H. destruct (P H) as [U [O _]]. split; [|assumption].
+    rewrite all_used_snoc. unfold taken. now rewrite U, firstn_all, A. }
+  assert (Q : length (all_used (h ++ [e])) = length source /\
+              all_written (h ++ [e]) = []).
+  { destruct Hshort as [Hlen | H]; [|exact (Part H)].
+    destruct source as [|c [|f [|d r]]].
+    - apply Part. left. simpl. lia.
+    - apply Part. left. simpl. lia.
+    - assert (L : length (all_used (h ++ [e])) = length [c;f]).
+      { pose proof (run_I_length _ _ _ _ Hb Hp). specialize (T (le_n 2)).
+        change (length [c;f]) with 2 in *. lia. }
+      split; [exact L|].
+      inversion Hb as [|? ? C F]; subst. inversion F as [|? ? D _]; subst.
+      assert (Hiff := fun b => header_ok_iff c f b C D).
+      destruct (header_ok c f) eqn:Ok.
+      + destruct (fdict_set f) eqn:Flag.
+        * refine (proj2 (Part _)). right. split; [simpl; lia|].
+          exists c, f, []. split; [reflexivity|].
+          apply Hiff. auto.
+        * assert (HH : zlib_header c f false) by (apply Hiff; auto).
+          pose proof (run_I_first _ _ _ _ Hp) as Ieq.
+          rewrite L, firstn_all in Ieq. obl N. rewrite <- Ieq in O2.
+          destruct (O2 _ _ (header_can_end_empty _ _ HH)) as [r Hr].
+          symmetry in Hr. now apply app_eq_nil in Hr as [-> _].
+      + assert (Hbad : forall b, ~ zlib_header c f b).
+        { intros b H. apply Hiff in H. intuition discriminate. }
+        exact (proj1 (proj2 (proj2 (H19 eq_refl c f [] eq_refl Hbad)))).
+    - simpl in Hlen. lia. }
+  destruct Q as [L O]. split; [|split; [assumption | now rewrite O]].
+  destruct (run_cases source cap h e Hb Hm Hp Stop) as
+    [[R _] | [[_ R] | [[_ [_ R]] | [[_ [D _]] | [R _]]]]]; try exact R.
+  - destruct (run_end _ _ _ _ Hb Hm Hp R) as
+        [_ (c & f & comp & tr & Eq & _ & _ & _ & Len & _)].
+    rewrite L, firstn_all in Eq.
+    apply (f_equal (@length Z)) in Eq. rewrite !length_app, Len in Eq.
+    change (length [c;f]) with 2 in Eq.
+    destruct Hshort as [? | [? | [? _]]]; lia.
+  - contradiction.
+  - pose proof (run_mem _ _ _ _ Hb Hm Hp R) as Href.
+    pose proof (run_refused_wrote _ _ _ _ Hb Hm Hp Stop _ (le_n _) Href) as W.
+    rewrite O in W. inversion W.
+Qed.
+
 (** ** The call of uncompress2
 
     Whatever is [uncompress2_calls] of a stream that [lives] meets the
@@ -604,8 +700,15 @@ Theorem calls_strong (source : list Z) (room : nat) (l : life)
   uncompress2_strong source room (memory_of l) result dest dest_len
     source_len.
 Proof.
-  intros Hl Hc Hb. unfold lives in Hl. unfold uncompress2_calls in Hc.
+  intros Hl Hc Hb.
+  assert (Hshort : state_granted l = true ->
+            length source <= 2 \/ part_of_header source ->
+            result = Uncompress.Z_DATA_ERROR /\ source_len = length source /\
+            dest_len = 0).
+  { intros Hst Hs0. exact (short_result _ _ _ _ _ _ _ Hb Hs0 Hl Hst Hc). }
+  unfold lives in Hl. unfold uncompress2_calls in Hc.
   unfold memory_of. destruct (state_granted l); [|exact Hc].
+  specialize (Hshort eq_refl).
   destruct Hl as (_ & Hm & _).
   destruct Hc as (h & e & Ht & Hp & Hstop & -> & -> & -> & Hdest).
   rewrite Ht in *.
@@ -615,9 +718,16 @@ Proof.
   assert (Hown : own_results source (result_of source (h ++ [e]) (ret (snd e)))
                    (length (all_written (h ++ [e])))
                    (length (all_used (h ++ [e])))).
-  { apply (pattern_own source room); try assumption.
-    - intro H. symmetry in H. now apply app_cons_not_nil in H.
-    - intros h' e' H. apply app_inj_tail in H as (_ & ->). reflexivity. }
+  { assert (Htwo : two_headers source
+                     (result_of source (h ++ [e]) (ret (snd e)))
+                     (length (all_written (h ++ [e])))
+                     (length (all_used (h ++ [e])))).
+    { apply (pattern_own source room); try assumption.
+      - intro H. symmetry in H. now apply app_cons_not_nil in H.
+      - intros h' e' H. apply app_inj_tail in H as (_ & ->). reflexivity. }
+    destruct Htwo as [H6 H2]. split; [exact H6|]. split; [exact H2|].
+    intros [Hlen | Hpart]; apply Hshort; [left; exact Hlen|].
+    right. right. exact Hpart. }
   assert (Hs := pattern_steps _ _ _ _ Hb Hp Hm).
   destruct (existsb refused (h ++ [e])) eqn:Hex.
   - (* a call was refused: it is the last *)

@@ -1054,3 +1054,112 @@ and whether the design is fixed.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.** Each gap is in the draft text, not in zlib.
+
+**The night: the collaborator's review of the owner's decisions, and
+obligation 24.** The owner gave the collaborator's answers to the four
+things that were open: "Here are some responses from our
+collaborator:". [The review](../reviews/milestone-4-decisions-review.md),
+and [what was done with it](../reviews/milestone-4-decisions-review-response.md).
+The assistant ran the review's script, which came out as it says, and
+asked: "Do you adopt the collaborator's four recommendations as your
+decisions?" The owner answered: "Yes, adopt them".
+
+- **The four decisions.**
+  - The design is fixed, and step 4 goes on. "The same place" of step
+    5 is said more exactly.
+  - A rule stronger than the one the assistant had tried goes into the
+    obligations, to be tried in the spike first: 24.
+  - The second relation, taken apart from the calls, has a clause for
+    a short source.
+  - Obligations 20 to 23 are accepted as written, within their stated
+    scope. The text as a whole stays a draft, exit criterion 1 stays
+    open, and 2 stays met.
+- **What the review found.** The assistant's wider rule let two more
+  wrong runs by, both with room for nothing: a stop at the header of
+  the whole stream of `aa`, and a stop in the middle of the lengths of
+  a stored block. It judged a call by all it was offered, and the
+  caller may change what a call did not use.
+- **Obligation 24.** A call that returns `Z_OK` or `Z_BUF_ERROR` with
+  input left has settled the next byte of the data: one byte is next in
+  every stream that begins with the bytes used, or in every such stream
+  the byte that follows them is next. It is in `never_done`, beside 17,
+  as the review worded it.
+- **Proven with it.**
+  - The three early stops are runs that fail.
+  - Four runs of zlib that leave input unread, or come close to it, are
+    written out from zlib and proven to meet the text. Every run kept
+    before still does: none goes on with input left.
+  - The simpler rule, and what it gives of `uncompress2`: with "buffer
+    error", every stream that begins with the bytes used has more data
+    than the room. The review's proofs, restated.
+- **Two of those runs need a fact about every stream that begins with
+  given bytes.** The obligations spike has no decoder. The short-read
+  spike's function is proven to write only the start of the data of
+  such a stream, so the two facts are proven there, in `Settles.v`, by
+  running the function in Rocq's kernel. **The short-read spike now
+  reads the obligations spike,** which is new.
+- **The clause for a short source.** A source of two bytes or fewer,
+  or of fewer than six that begin with a header that names a
+  dictionary, is "bad data" with all of it used and nothing written.
+  The review's proof that the loop of `uncompr.c` gives it is in the
+  spike. The answer of a header alone that the relation took before is
+  now refused.
+- **The review's pair, kept as two runs with proofs.** Nine bytes of
+  the stream of `aa` with `Z_NO_FLUSH` and with `Z_FINISH`, and then
+  the last byte. The same bytes used and written, and `inflateEnd`
+  gives back two pieces in one and one in the other.
+- **Tried against zlib.**
+  - A short source, through `uncompress2`: 275,715 checks.
+  - 24 cannot be run as it is written. A stand-in was: at each call
+    that went on with input left, 105,291 on zlib streams and
+    78,308 on raw ones, there was no room left, and zlib had a
+    byte in hand, or no stream began there, or the next byte of input
+    came out as it was given. The byte in hand was the next byte of
+    the data all 77,417 and 60,953 times.
+  - Two wrong versions of that check, in scratch, both break.
+- **The design is brought into step:** its head, the obligations, the
+  second relation, steps 2, 5 and 6, exit criteria 1 and 5, the
+  decisions and the open points.
+- **Checks on the work.** The obligations spike: 123 results audited,
+  each on no axiom; twenty-three wrong runs fail; 9,675,821 checks
+  against zlib built with the checkers, none broken. The short-read
+  spike, which builds the other first: 248 results audited, each
+  on no axiom, and fifty-three wrong versions fail. The mainline
+  check passes on the tree as changed.
+- **What the assistant had said that was not so.**
+  - That the wider rule would close the gaps of 22 and 23 as well as
+    the one then known: it let two more by.
+  - That its scratch test was of every call that stopped with input
+    left: the review counted more.
+  - That proving a run of zlib meets 24 would be the hard part: it
+    took one short file, with the short-read spike's theorem.
+  - In the main README, the short-read spike's counts of wrong
+    versions and audited results were those of before the review of
+    the branch with step 4.
+- **Done without asking:** the dependency of one spike on the other;
+  two runs proven from a premise; laws J and K of the trial, which
+  draw from a random sequence of their own so that the laws before
+  them count as before, 9,078,137; `StillAdmitted.v` rewritten; the
+  wording of the design's edits.
+- **Not done.**
+  - That every call of the function of step 4 meets 24. It is step
+    6's, and how hard it is is not known.
+  - A clause of the relation that stands alone for a byte of a block
+    with no room: it still takes "buffer error" with two bytes used of
+    `78 9c 03`. The assistant recommends one, and nobody has asked for
+    it.
+  - No review has seen 24 or the clause for a short source as they
+    stand in the text.
+  - The full check, and the twelve slow wrong versions of the two-call
+    contract.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.** Each gap is in the draft text, not in zlib.
+- **Committed to `main`, and not pushed.** While the work was being
+  done the owner wrote: "When you are done, merge to main if everything
+  is ready. I will be away until 8:00AM. Proceed independently until
+  then, furthering the work on fvzlib. Work in a branch if there are
+  pending issues that need my decisions." The builds of the two spikes
+  and the mainline check passed on the tree with the sources, which
+  hashed the same before and after. What follows that night is on a
+  branch.

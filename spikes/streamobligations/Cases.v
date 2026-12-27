@@ -41,6 +41,13 @@ Ltac not_final :=
 
 Ltac easy_ob :=
   match goal with
+  | |- (_ \/ _) -> (_ < _) -> _ =>
+      (* obligation 24, where the call used all it was given *)
+      first
+      [ solve [let H := fresh in intros [H | H]; vm_compute in H; discriminate H]
+      | solve [let L := fresh in
+               intros _ L; exfalso; apply Nat.ltb_lt in L; vm_compute in L;
+               discriminate L] ]
   | |- (_ \/ _) -> (_ \/ _) =>
       first
       [ solve [let H := fresh in intros [H | H]; vm_compute in H; discriminate H]
@@ -862,3 +869,272 @@ Proof. alive aa_cut_check_meets. Qed.
 
 Theorem no_state_lives : lives Zlib_wrapped no_state_life.
 Proof. repeat split. Qed.
+
+(** ** Runs that leave input unread: obligation 24
+
+    Each run here has a call that went on and did not use all it was
+    given.  Obligation 24 then asks that the next byte of the data is
+    settled by what was used. *)
+
+(** The next byte is one byte, by the fact [F] about streams. *)
+Ltac settled_by F :=
+  let more := fresh "more" in let data := fresh "data" in
+  let W := fresh "W" in
+  intros _ _; left; eexists; intros more data W; exact (F more data W).
+
+(** The next byte is the next byte of input, by the fact [F]. *)
+Ltac next_input_by F :=
+  let more := fresh "more" in let data := fresh "data" in
+  let W := fresh "W" in
+  intros _ _; right; intros more data W; exact (F more data W).
+
+(** The raw stream of the letter A and a copy, and a byte after it.
+    All four bytes of the stream are used and one letter is written:
+    the stream is whole, so its second letter is settled. *)
+Lemma pending_copy_settled (more data : list Z) :
+  whole Raw ([115; 196; 6; 0]%Z ++ more) data -> nth_error data 1 = Some 65%Z.
+Proof.
+  intro W. destruct (stream_then_all _ _ _ _ _ raw_stream W) as [-> _].
+  reflexivity.
+Qed.
+
+(** zlib is given the stream and a byte after it, and room for one
+    letter.  It uses the stream, writes the letter, and leaves the byte.
+    The second call writes the rest and ends the stream. *)
+Theorem pending_copy_and_more_meets : meets Raw pending_copy_and_more.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_of raw_stream.
+    + within.
+    + settled_by pending_copy_settled.
+  - always. raw_headers. intros Hg.
+    split; [end_not_in_hand (@nil Z) [115; 196; 6; 0; 255]%Z | split; [check21 | no_data_yet]].
+  - never.
+    + wrote_of raw_stream.
+    + intros _. exact raw_stream.
+    + within.
+  - always. raw_headers. intros Hg. split; [ends | split; [check21 | wrote_some]].
+Qed.
+
+(** A stored block of four bytes without the four bytes, and no room.
+    zlib reads both lengths and uses all seven bytes. *)
+Theorem stored_length_no_room_meets : meets Zlib_wrapped stored_length_no_room.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + no_data_in.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg.
+    split; [end_not_in_hand (@nil Z) [120; 156; 1; 4; 0; 251; 255]%Z
+           | split; [check21 | no_data_yet]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + no_data_in.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg. split; [|split; [check21|]].
+    + end_not_in_hand [120; 156; 1; 4; 0; 251; 255]%Z (@nil Z).
+    + intros d H N Hr. inversion Hr.
+Qed.
+
+(** *** Two runs that stand on a fact about every stream
+
+    In the two runs below the bytes used are the start of a stream and
+    not all of it.  That the next byte is settled is then a fact about
+    every stream that begins with those bytes.  This spike has no means
+    to prove such a fact: it has no decoder that reads a stream a piece
+    at a time.  So each fact is a premise here, and it is proven in
+    [spikes/shortread], whose readers do read in pieces. *)
+
+(** Every stream that begins with the header and [4b 4c] has the letter
+    [a] first in its data. *)
+Definition aa_start_settled : Prop :=
+  forall more data,
+    whole Zlib_wrapped ([120; 156; 75; 76]%Z ++ more) data ->
+    nth_error data 0 = Some 97%Z.
+
+(** Every stream that begins with the header and the lengths of a stored
+    block of one byte has a byte after them, and that byte is first in
+    its data. *)
+Definition stored_start_settled : Prop :=
+  forall more data,
+    whole Zlib_wrapped ([120; 156; 1; 1; 0; 254; 255]%Z ++ more) data ->
+    exists b, hd_error more = Some b /\ nth_error data 0 = Some b.
+
+(** The stream of [aa], whole, and no room.  zlib uses four bytes: it
+    reads on to the first letter, which it cannot write.  The second
+    call, given the rest, does nothing. *)
+Theorem aa_no_room_meets : aa_start_settled -> meets Zlib_wrapped aa_no_room.
+Proof.
+  intro F. apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + no_data_in.
+    + settled_by F.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg.
+    split; [end_not_in_hand (@nil Z) [120; 156; 75; 76; 4; 0; 1; 37; 0; 195]%Z
+           | split; [check21 | no_data_yet]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + no_data_in.
+    + settled_by F.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg. split; [|split; [check21|]].
+    + end_not_in_hand [120; 156; 75; 76]%Z [4; 0; 1; 37; 0; 195]%Z.
+    + intros d H N Hr. inversion Hr.
+Qed.
+
+(** A stored block of the letter [a], whole, and no room.  zlib uses the
+    header and the lengths, and leaves the letter: a byte of a stored
+    block stays in the input until there is room for it. *)
+Theorem stored_no_room_meets :
+  stored_start_settled -> meets Zlib_wrapped stored_no_room.
+Proof.
+  intro F. apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + no_data_in.
+    + next_input_by F.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg.
+    split; [end_not_in_hand (@nil Z)
+              [120; 156; 1; 1; 0; 254; 255; 97; 0; 98; 0; 98]%Z
+           | split; [check21 | no_data_yet]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + no_data_in.
+    + next_input_by F.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg. split; [|split; [check21|]].
+    + end_not_in_hand [120; 156; 1; 1; 0; 254; 255]%Z [97; 0; 98; 0; 98]%Z.
+    + intros d H N Hr. inversion Hr.
+Qed.
+
+(** ** A pair with the same bytes used and written, and another cleanup
+
+    The collaborator's pair, from the review of 2026-12-26 of the
+    owner's decisions.  Nine of the ten bytes of the stream of [aa],
+    room for the two letters, and every request granted.  With
+    [Z_NO_FLUSH] zlib asks for the window; with [Z_FINISH] it does not.
+    Both runs have then used the same nine bytes and written the same
+    two, and both end at the same last byte.  [inflateEnd] gives back
+    two pieces in the first and one in the second.  So the same bytes
+    used and written do not make the same pieces to give back. *)
+
+(** Obligation 13, where all the data is already written. *)
+Ltac all_written_already :=
+  let data := fresh "data" in let H := fresh "H" in let N := fresh "N" in
+  let after := fresh "after" in let m := fresh "m" in let Hm := fresh "Hm" in
+  intros data H N _; exfalso; apply N;
+  destruct H as (after & H);
+  match type of H with
+  | data_in ?A _ _ =>
+      let A' := eval vm_compute in A in change (data_in A' data after) in H
+  end;
+  destruct (fun Hb => data_in_hand _ data after Hb H) as (m & Hm & _);
+  [ bytes | vm_compute in Hm; injection Hm as <- _; reflexivity ].
+
+Theorem aa_nine_window_meets : meets Zlib_wrapped aa_nine_window.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_of_part [1; 37; 0]%Z.
+    + within.
+    + data_and_check [1; 37; 0]%Z.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg.
+    split; [end_not_in_hand (@nil Z) [120; 156; 75; 76; 4; 0; 1; 37; 0]%Z
+           | split; [check21 | no_data_yet]].
+  - never.
+    + wrote_of aa_stream.
+    + intros _. exact aa_stream.
+    + within.
+    + data_and_check [1; 37; 0; 195]%Z.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg. split; [ends | split; [check21 | all_written_already]].
+Qed.
+
+Theorem aa_nine_no_window_meets : meets Zlib_wrapped aa_nine_no_window.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_of_part [1; 37; 0]%Z.
+    + within.
+    + data_and_check [1; 37; 0]%Z.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg.
+    split; [end_not_in_hand (@nil Z) [120; 156; 75; 76; 4; 0; 1; 37; 0]%Z
+           | split; [check21 | exact I]].
+  - never.
+    + wrote_of aa_stream.
+    + intros _. exact aa_stream.
+    + within.
+    + data_and_check [1; 37; 0; 195]%Z.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg. split; [ends | split; [check21 | all_written_already]].
+Qed.
+
+Theorem aa_nine_window_lives : lives Zlib_wrapped aa_nine_window_life.
+Proof. alive aa_nine_window_meets. Qed.
+
+Theorem aa_nine_no_window_lives : lives Zlib_wrapped aa_nine_no_window_life.
+Proof. alive aa_nine_no_window_meets. Qed.
+
+(** The two runs used the same bytes and wrote the same bytes, and
+    [inflateEnd] did not give back the same pieces. *)
+Theorem same_bytes_another_cleanup :
+  all_used aa_nine_window = all_used aa_nine_no_window /\
+  all_written aa_nine_window = all_written aa_nine_no_window /\
+  ended aa_nine_window_life <> ended aa_nine_no_window_life.
+Proof. repeat split. discriminate. Qed.
+
+(** *** The lives of their streams *)
+
+Theorem pending_copy_and_more_lives : lives Raw pending_copy_and_more_life.
+Proof. alive pending_copy_and_more_meets. Qed.
+
+Theorem stored_length_no_room_lives :
+  lives Zlib_wrapped stored_length_no_room_life.
+Proof. alive stored_length_no_room_meets. Qed.
+
+Theorem aa_no_room_lives :
+  aa_start_settled -> lives Zlib_wrapped aa_no_room_life.
+Proof. intro F. alive (aa_no_room_meets F). Qed.
+
+Theorem stored_no_room_lives :
+  stored_start_settled -> lives Zlib_wrapped stored_no_room_life.
+Proof. intro F. alive (stored_no_room_meets F). Qed.

@@ -30,7 +30,21 @@
  *   H  23: the two bytes of a header are used by the call that has them
  *      in hand, at every cutting and at a refusal of the window; and
  *      each of the 32 headers that name no dictionary, alone, with no
- *      room and with room, and through uncompress2.
+ *      room and with room, and through uncompress2;
+ *   J  the second relation's clause for a short source: every source of
+ *      no more than two bytes, and each header that names a dictionary
+ *      with one to three bytes after it, through uncompress2;
+ *   K  24, by a stand-in.  The obligation speaks of every stream that
+ *      begins with the bytes used, and no test can run through those.
+ *      What is tried: at each call that goes on with input left, the
+ *      stream is copied with inflateCopy, and the copy is given room for
+ *      one byte and no input.  If a byte comes out, zlib had it in hand:
+ *      it is checked against the reference.  If the copy answers
+ *      Z_DATA_ERROR, no stream begins with what was used, and the
+ *      obligation asks nothing.  Otherwise fresh copies are given one
+ *      byte of input, of five values, and each must come out as it is:
+ *      so it is in a stored block, and so the caller may give other
+ *      bytes than those it gave before.
  *
  * Two laws are marked "zlib".  They record what zlib does where the text
  * says less, so that a change shows.
@@ -48,17 +62,22 @@
 
 #define OUTMAX (1u << 23)
 #define INMAX (1u << 20)
-#define NLAW 52
+#define NLAW 55
 #define LIMIT 3
 
 static unsigned long long rng = 88172645463325252ull;
 static unsigned rnd(void) { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17; return (unsigned)(rng >> 16); }
+/* a second sequence, for laws J and K, so that adding them leaves the
+   cuttings of the laws before them as they were */
+static unsigned long long rng2 = 0x9e3779b97f4a7c15ULL;
+static unsigned rnd2(void) { rng2 ^= rng2 << 13; rng2 ^= rng2 >> 7; rng2 ^= rng2 << 17; return (unsigned)(rng2 >> 16); }
 
 static const char *law_name[NLAW];
 static unsigned long tried[NLAW], broke[NLAW];
 static const char *cur;
 static int wbits;
 static unsigned long info_pending, info_wrote_at_refusal, info_pattern_wrong_for_raw;
+static unsigned long info_ready, info_next_input, info_no_stream;
 
 static void say(int law, int ok, const char *fmt, long a, long b, long c) {
     tried[law]++;
@@ -100,6 +119,39 @@ static void reference(void) {
     inflateEnd(&z);
 }
 
+/* K: obligation 24 by a stand-in, at a call that went on with input left.
+   [wrote] is all that has been written.  The counters of the allocator are
+   put back, since inflateCopy asks it for memory. */
+static void unread(z_stream *z, unsigned long wrote) {
+    int s_asks = asks, s_frees = frees, s_sf = state_frees, s_wf = window_frees, s_fail = fail_at;
+    z_stream c; unsigned char o1[1], v[5], one; int r, i, ok = 1; unsigned w;
+    fail_at = 0;
+    if (inflateCopy(&c, z) != Z_OK) { printf("inflateCopy failed\n"); exit(2); }
+    c.next_in = z->next_in; c.avail_in = 0; c.next_out = o1; c.avail_out = 1;
+    r = inflate(&c, Z_NO_FLUSH); w = 1 - c.avail_out;
+    inflateEnd(&c);
+    if (w == 1) {
+        info_ready++;
+        say(53, z->avail_out == 0, "input left, a byte in hand, and %ld of the room left", (long)z->avail_out, 0, 0);
+        if (wrote < reflen) say(54, o1[0] == refout[wrote], "the byte in hand is %ld and the data has %ld", o1[0], refout[wrote], 0);
+    } else if (r == Z_DATA_ERROR) {
+        info_no_stream++;
+        say(53, z->avail_out == 0, "input left, no stream begins, and %ld of the room left", (long)z->avail_out, 0, 0);
+    } else {
+        info_next_input++;
+        v[0] = z->next_in[0]; v[1] = (unsigned char)~v[0]; v[2] = 0; v[3] = 0xff; v[4] = (unsigned char)rnd2();
+        for (i = 0; i < 5; i++) {
+            if (inflateCopy(&c, z) != Z_OK) { printf("inflateCopy failed\n"); exit(2); }
+            one = v[i]; c.next_in = &one; c.avail_in = 1; c.next_out = o1; c.avail_out = 1;
+            r = inflate(&c, Z_NO_FLUSH);
+            if (!(c.avail_out == 0 && c.avail_in == 0 && o1[0] == v[i] && (r == Z_OK || r == Z_STREAM_END))) ok = 0;
+            inflateEnd(&c);
+        }
+        say(53, ok && z->avail_out == 0, "input left, no byte in hand, and the next byte of input does not come out as it is (returned %ld)", r, 0, 0);
+    }
+    asks = s_asks; frees = s_frees; state_frees = s_sf; window_frees = s_wf; fail_at = s_fail;
+}
+
 static unsigned piece(void) {
     static const unsigned sizes[] = {0, 1, 1, 2, 3, 5, 8, 257, 258, 259, 300};
     unsigned r = rnd() % 14;
@@ -128,6 +180,7 @@ static void cutting(int flush_kind) {
         if (data_in && wrote < reflen && b > 0 && flush != Z_FINISH)
             say(31, b - z.avail_out > 0, "data pending and room, and nothing written (returned %ld)", ret, 0, 0);
         pos += a - z.avail_in; wrote += b - z.avail_out;
+        if ((ret == Z_OK || ret == Z_BUF_ERROR) && z.avail_in > 0) unread(&z, wrote);
         have_end = term == Z_STREAM_END && tin_b + a >= termin && tout_b + b >= reflen;
         if (have_end) say(0, ret == Z_STREAM_END, "returned %ld with the rest of the stream and room in hand (flush %ld)", ret, flush, 0);
         if (term == Z_STREAM_END && z.total_in == termin) {
@@ -273,6 +326,7 @@ static void spoiled_cutting(size_t body_end, int flush_kind, int whole_check, in
         if (pos >= body_end && wrote < reflen && b > 0 && flush != Z_FINISH)
             say(31, w > 0, "data pending and room, and nothing written (returned %ld)", ret, 0, 0);
         pos += used; wrote += w;
+        if ((ret == Z_OK || ret == Z_BUF_ERROR) && z.avail_in > 0) unread(&z, wrote);
         say(32, wrote <= reflen && memcmp(out, refout, wrote) == 0, "what was written is not the beginning of the data", 0, 0, 0);
         if (pos > body_end) say(33, wrote == reflen, "a byte of the check used with %ld of %ld written", (long)wrote, (long)reflen, 0);
         say(34, pos <= body_end + 4, "%ld bytes used after the data", (long)(pos - body_end), 0, 0);
@@ -382,6 +436,35 @@ static void plain_uncompress(const unsigned char *b) {
     }
 }
 
+/* J: a short source, through uncompress2, with room of 0, 1 and 64. */
+static void short_source(const unsigned char *b, int len) {
+    static const unsigned long caps[3] = {0, 1, 64};
+    unsigned char o[64], src[8]; int i;
+    memcpy(src, b, (size_t)len);
+    for (i = 0; i < 3; i++) {
+        uLong m = caps[i], used = (uLong)len; int r = uncompress2(o, &m, src, &used);
+        say(52, r == Z_DATA_ERROR && used == (uLong)len && m == 0, "uncompress2 of a short source: returned %ld, %ld used, %ld written", r, (long)used, (long)m);
+    }
+}
+
+static void short_sources(void) {
+    unsigned char b[6]; int cmf, flg, k, x;
+    cur = "short sources";
+    short_source(b, 0);
+    for (cmf = 0; cmf < 256; cmf++) {
+        b[0] = (unsigned char)cmf; short_source(b, 1);
+        for (flg = 0; flg < 256; flg++) {
+            b[1] = (unsigned char)flg; short_source(b, 2);
+            if ((cmf & 15) == 8 && (cmf >> 4) <= 7 && (cmf * 256 + flg) % 31 == 0 && ((flg >> 5) & 1))
+                /* a header that names a dictionary, and one to three bytes of the identifier */
+                for (k = 1; k <= 3; k++) for (x = 0; x < 256; x++) {
+                    b[2] = (unsigned char)(k == 1 ? (unsigned)x : rnd2()); b[3] = (unsigned char)(k == 2 ? (unsigned)x : rnd2()); b[4] = (unsigned char)x;
+                    short_source(b, 2 + k);
+                }
+        }
+    }
+}
+
 static void headers(void) {
     /* the last has pieces of no bytes: a call given nothing, with part of a header in hand */
     static const int cuts[6][8] = {{7, 7, 7, 7, 7, 7, 7, 7}, {1, 1, 1, 1, 1, 1, 1, 1}, {0, 1, 0, 1, 0, 7, 7, 7}, {2, 4, 1, 1, 1, 1, 1, 1}, {5, 1, 1, 1, 1, 1, 1, 1}, {1, 6, 1, 1, 1, 1, 1, 1}};
@@ -467,13 +550,16 @@ int main(int argc, char **argv) {
     law_name[49] = "F a check cut short in hand, the data in hand, room: all given used, all the data written; Z_BUF_ERROR with Z_FINISH or no progress, else Z_OK";
     law_name[50] = "H two bytes or more in hand: the first two are used when the call returns";
     law_name[51] = "H a plain header alone: both bytes used, nothing written, then nothing done; uncompress2 says Z_DATA_ERROR, two used";
+    law_name[52] = "J a short source: uncompress2 says Z_DATA_ERROR, all of it used, nothing written";
+    law_name[53] = "K input left at a call that goes on: no room left; a byte in hand, or no stream, or the next byte of input comes out as it is";
+    law_name[54] = "K the byte in hand is the next byte of the data";
     law_name[47] = "F a whole wrong check in hand, with room for the data: Z_DATA_ERROR, all the data written, the check used and no more";
     law_name[46] = "  every cutting and every loop ends within its bound";
     tried[46] = 1;
     { z_stream z; int r; memset(&z, 0, sizeof z); asks = 0; frees = 0; fail_at = 1; z.zalloc = za; z.zfree = zf;
       r = inflateInit2(&z, wbits); cur = "init";
       say(26, r == Z_MEM_ERROR && asks == 1 && frees == 0 && z.state == Z_NULL, "inflateInit2 returned %ld, asked %ld, freed %ld", r, asks, frees); }
-    if (wbits > 0) headers();
+    if (wbits > 0) { headers(); short_sources(); }
     in = malloc(INMAX); refout = malloc(OUTMAX + 64); out = malloc(OUTMAX + 64);
     while (fgets(line, sizeof line, stdin)) {
         char *p = line; int k = 0;
@@ -493,11 +579,13 @@ int main(int argc, char **argv) {
         printf("%s %-72s tried %8lu\n", broke[i] ? "BROKE" : "holds", law_name[i], tried[i]), (void)(broke[i] && printf("      broke %lu times\n", broke[i]));
     printf("for information: raw stream whole and output pending %lu times; bytes written at a refusal %lu times; the pattern says data error of a valid raw stream %lu times\n",
            info_pending, info_wrote_at_refusal, info_pattern_wrong_for_raw);
+    printf("for information: input left at a call that went on: a byte in hand %lu times; the next byte of input to be written %lu times; no stream %lu times\n",
+           info_ready, info_next_input, info_no_stream);
     for (i = 0; i < NLAW; i++) if (broke[i]) return 1;
     {
         /* A law that was never tried shows nothing.  These are of zlib
            streams alone and are not tried on raw ones. */
-        static const int zlib_only[] = {1, 10, 15, 16, 17, 18, 20, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 47, 48, 49, 50, 51};
+        static const int zlib_only[] = {1, 10, 15, 16, 17, 18, 20, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 47, 48, 49, 50, 51, 52};
         int j, untried = 0;
         for (i = 0; i < NLAW; i++) {
             int skip = 0;

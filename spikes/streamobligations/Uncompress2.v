@@ -15,8 +15,9 @@
     - both lengths bounded, and equal to what was used and written, once
       the stream is set up;
     - [Z_BUF_ERROR] only with a full destination and input left;
-    - a header that names a dictionary, and a header that is no header,
-      each with its own result;
+    - a header that names a dictionary, a header that is no header, and
+      a source too short to hold a header and more, each with its own
+      result;
     - [Z_MEM_ERROR] only where an allocation was refused;
     - and, of a stream whose check is wrong or missing, that what is
       written is still its data.
@@ -121,7 +122,7 @@ Definition with_memory (source : list Z) (room : nat)
      result = Z_DATA_ERROR /\ source_len = length source /\
      dest_len = length data /\ firstn dest_len dest = data).
 
-(** The two headers with a result of their own, whatever the room. *)
+(** The sources with a result of their own, whatever the room. *)
 Definition own_results (source : list Z) (result : Z)
     (dest_len source_len : nat) : Prop :=
   (** A header that names a dictionary: bad data, six bytes used. *)
@@ -130,7 +131,17 @@ Definition own_results (source : list Z) (result : Z)
   (** Two bytes that are no header: bad data, two bytes used. *)
   (forall cmf flg rest, source = cmf :: flg :: rest ->
      (forall fdict, ~ zlib_header cmf flg fdict) ->
-     result = Z_DATA_ERROR /\ source_len = 2 /\ dest_len = 0).
+     result = Z_DATA_ERROR /\ source_len = 2 /\ dest_len = 0) /\
+  (** A source that is short: no more than two bytes; or fewer than six
+      that begin with a header that names a dictionary.  Bad data, all
+      the source used, nothing written.  A header that names no
+      dictionary, with nothing after it, is among these.  The owner
+      decided this on 2026-12-26, on the collaborator's review. *)
+  (length source <= 2 \/
+   (length source < 6 /\
+    exists cmf flg rest, source = cmf :: flg :: rest /\
+      zlib_header cmf flg true) ->
+     result = Z_DATA_ERROR /\ source_len = length source /\ dest_len = 0).
 
 Definition uncompress2_strong (source : list Z) (room : nat) (m : memory)
     (result : Z) (dest : list Z) (dest_len source_len : nat) : Prop :=

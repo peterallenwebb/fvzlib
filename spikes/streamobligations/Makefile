@@ -19,7 +19,8 @@
 # differential test as it gave them.  `make full` runs that before the
 # spikes.  Called by itself, run `make differential` at the top first.
 # It reads the built files of spec/format and spec/api, and no other
-# spike.
+# spike.  One other spike reads this one: ../shortread, whose Settles.v
+# proves two facts that two runs of Cases.v stand on.
 #
 # zlib is built here, from that source unchanged, with the address and
 # undefined-behaviour checkers, and the build is refused if zlib's own
@@ -45,7 +46,7 @@ FLAGS := -Q . "" -Q $(ROOT)/spec/format fvzlib.format \
          -Q $(ROOT)/spec/api fvzlib.api
 FILES := InflateStream InflateLoop Headers CaseRuns CaseFacts Cases \
          Uncompress2 Uncompress2Calls UncompressPattern ShortRoom \
-         NoExpansion HeaderAlone StillAdmitted
+         NoExpansion HeaderAlone Unread StillAdmitted
 
 .PHONY: all needs zlib runs wrong trials clean
 all:

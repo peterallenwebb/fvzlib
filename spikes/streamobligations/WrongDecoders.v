@@ -9,7 +9,9 @@
     The first part holds the runs of the first text.  The second holds
     the runs the collaborator's review found that the first text let
     through: each was proven to meet that text, and each fails this
-    one. *)
+    one.  The third holds the runs of the review of the owner's
+    decisions: each stops with input left where zlib reads on, and each
+    fails obligation 24. *)
 
 From Stdlib Require Import ZArith List Bool Lia.
 From fvzlib.format Require Import Bytes Adler32 Deflate DeflateDecode.
@@ -17,7 +19,7 @@ From fvzlib.format Require Import DeflateZlib DeflateZlibFacts ZlibStream.
 From fvzlib.format Require Import ZlibDecode ZlibDecodeFacts ZlibTests.
 Require Import InflateStream InflateLoop CaseFacts CaseRuns Cases.
 From fvzlib.api Require Uncompress.
-Require Import Uncompress2 Uncompress2Calls.
+Require Import Uncompress2 Uncompress2Calls UncompressPattern.
 Import ListNotations.
 
 Definition call_of (g : list Z) (r : nat) : call :=
@@ -615,4 +617,104 @@ Proof.
   destruct Ha as (_ & _ & H20 & _); [intros e' []|].
   assert (P := proj2 (H20 eq_refl) ltac:(vm_compute; lia)).
   vm_compute in P. lia.
+Qed.
+
+(** * The runs of the review of the owner's decisions
+
+    The collaborator's, from the review of 2026-12-26, and one that the
+    assistant found the same day.  Each stops with input left and
+    nothing that has to be written, where zlib reads on.  Each met the
+    text as it stood, and each fails obligation 24. *)
+
+Definition takes (g : list Z) (n : nat) : event :=
+  (call_of g 0,
+   {| ret := Z_OK; used := n; written := []; asked := false;
+      total_in := n; total_out := 0; adler := adler32 [] |}).
+Definition idles (g : list Z) (n : nat) : event :=
+  (call_of g 0,
+   {| ret := Z_BUF_ERROR; used := 0; written := []; asked := false;
+      total_in := n; total_out := 0; adler := adler32 [] |}).
+
+(** ** It stops at the header, with a byte of a block in hand
+
+    The source is [78 9c 03] and there is no room.  zlib uses all three
+    bytes.  The run takes the header and stops.  The header alone
+    begins a stream with no data, so no byte is settled. *)
+Definition stalls_at_block_byte : list event :=
+  [takes [120; 156; 3]%Z 2; idles [3]%Z 2].
+
+Theorem stalls_at_block_byte_fails : ~ meets Zlib_wrapped stalls_at_block_byte.
+Proof.
+  intro H. first_call H. obl Hn.
+  assert (W := header_can_end_empty _ _ header_default).
+  destruct (O24 ltac:(left; reflexivity) ltac:(vm_compute; lia))
+    as [[b S] | S].
+  - pose proof (S _ _ W) as F. vm_compute in F. discriminate F.
+  - destruct (S _ _ W) as [b [_ F]]. vm_compute in F. discriminate F.
+Qed.
+
+(** ** It stops at the header of a whole stream
+
+    The stream of [aa], whole, and no room.  zlib uses four bytes: it
+    reads on to the first letter, which it cannot write.  The run takes
+    the header and stops.  A rule that judged the call by all it was
+    offered would let this by, since the offer is a stream with data.
+    Obligation 24 judges it by what was used. *)
+Definition stalls_at_header_of_aa : list event :=
+  [takes [120; 156; 75; 76; 4; 0; 1; 37; 0; 195]%Z 2;
+   idles [75; 76; 4; 0; 1; 37; 0; 195]%Z 2].
+
+Theorem stalls_at_header_of_aa_fails :
+  ~ meets Zlib_wrapped stalls_at_header_of_aa.
+Proof.
+  intro H. first_call H. obl Hn.
+  assert (W := header_can_end_empty _ _ header_default).
+  destruct (O24 ltac:(left; reflexivity) ltac:(vm_compute; lia))
+    as [[b S] | S].
+  - pose proof (S _ _ W) as F. vm_compute in F. discriminate F.
+  - destruct (S _ _ W) as [b [_ F]]. vm_compute in F. discriminate F.
+Qed.
+
+(** ** It stops inside the length of a stored block
+
+    The source is [78 9c 01 04 00 fb ff]: a stored block of four bytes,
+    without the four bytes.  There is no room.  zlib reads both lengths
+    and uses all seven bytes, and [uncompress2] answers "bad data".
+    The run stops after four bytes, and [uncompress2] would answer
+    "buffer error".  After those four bytes every stream has data, but
+    its first byte is not settled: two streams go on with the same byte
+    and begin their data with different bytes. *)
+Definition stalls_in_stored_length : list event :=
+  [takes [120; 156; 1; 4; 0; 251; 255]%Z 4; idles [0; 251; 255]%Z 4].
+
+Theorem stalls_in_stored_length_fails :
+  ~ meets Zlib_wrapped stalls_in_stored_length.
+Proof.
+  intro H. first_call H. obl Hn.
+  assert (V0 : whole Zlib_wrapped
+    ([120; 156; 1; 4]%Z ++ [0; 251; 255; 0; 0; 0; 0; 0; 4; 0; 1]%Z)
+    [0; 0; 0; 0]%Z)
+    by (apply decoded_is_whole; [bytes | vm_compute; reflexivity]).
+  assert (V1 : whole Zlib_wrapped
+    ([120; 156; 1; 4]%Z ++ [0; 251; 255; 1; 0; 0; 0; 0; 8; 0; 2]%Z)
+    [1; 0; 0; 0]%Z)
+    by (apply decoded_is_whole; [bytes | vm_compute; reflexivity]).
+  destruct (O24 ltac:(left; reflexivity) ltac:(vm_compute; lia))
+    as [[b S] | S].
+  - pose proof (S _ _ V0) as F. pose proof (S _ _ V1) as G.
+    vm_compute in F, G. congruence.
+  - destruct (S _ _ V1) as [b [F G]]. vm_compute in F, G. congruence.
+Qed.
+
+(** ** A header alone, by the second relation
+
+    A header that names no dictionary, alone, and no room.  "Buffer
+    error" with nothing used was taken by the second relation by itself
+    until 2026-12-26.  The clause for a short source refuses it. *)
+Theorem header_alone_not_uncompress2 :
+  ~ uncompress2_strong [120; 156]%Z 0 Granted Uncompress.Z_BUF_ERROR [] 0 0.
+Proof.
+  intro H. destruct (H ltac:(bytes)) as (_ & _ & _ & _ & Hs).
+  destruct (Hs ltac:(left; simpl; lia)) as (Hr & _).
+  vm_compute in Hr. discriminate Hr.
 Qed.

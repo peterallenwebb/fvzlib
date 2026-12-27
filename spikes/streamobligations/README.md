@@ -12,42 +12,58 @@ found one more gap.** The owner took its answers as the owner's own.
 There are two more obligations: 22, of a check that is cut short, and
 23, of a header that is in hand. See
 [the third review](#the-third-review-of-2026-12-26).
+**A fourth review, that night, was of the owner's decisions.** It found
+two more runs that the text took and zlib does not make, both with room
+for nothing, and gave a rule for them. The owner took its
+recommendations as the owner's own. There is one more obligation, 24,
+of a call that stops with input left: it is here to be tried. And the
+second relation has a clause for a source too short to hold a header
+and more. See [the fourth review](#the-fourth-review-of-2026-12-26).
 
 **Three files here are drafts of text to be trusted. None is accepted.**
 The owner has not read them. The collaborator has reviewed the text
-three times, and found 20 and 21 ready for the owner's reading as
-written. **Obligations 22 and 23 are the third review's rules, put into
-Rocq by the assistant, and the collaborator has not seen them as
-Rocq.** They go to `spec/api` only after the owner's reading.
+four times. **The fourth review read 20 to 23 as Rocq and found no
+change needed, and the owner took them as written, within their stated
+scope.** **Obligation 24 and the clause for a short source are the
+fourth review's, put into this text by the assistant, and the
+collaborator has not seen them as they stand here.** The text goes to
+`spec/api` only after the owner's reading.
 
 - [The collaborator's review of the first text](../../docs/reviews/milestone-4-obligations-review.md).
 - [The collaborator's review of the branch](../../docs/reviews/milestone-4-branch-review.md), which is the second review of this text, and [what was done with it](../../docs/reviews/milestone-4-branch-review-response.md).
 - [The collaborator's review of the open questions](../../docs/reviews/milestone-4-open-questions-review.md), which is the third, and [what was done with it](../../docs/reviews/milestone-4-open-questions-review-response.md).
+- [The collaborator's review of the owner's decisions](../../docs/reviews/milestone-4-decisions-review.md), which is the fourth, and [what was done with it](../../docs/reviews/milestone-4-decisions-review-response.md).
 - [The record of the day](../../docs/history/milestone-4.md).
 
 ## What is here
 
 | File | What it is | Size |
 |---|---|---|
-| `InflateStream.v` | **Draft, to be trusted.** What a caller of `inflate` may rely on, call by call, and over the life of a stream | 156 lines that are not comment, definitions only |
-| `Uncompress2.v` | **Draft, to be trusted.** The second, stronger relation for `uncompress2` | 62 lines that are not comment, definitions only |
+| `InflateStream.v` | **Draft, to be trusted.** What a caller of `inflate` may rely on, call by call, and over the life of a stream | 164 lines that are not comment, definitions only |
+| `Uncompress2.v` | **Draft, to be trusted.** The second, stronger relation for `uncompress2` | 67 lines that are not comment, definitions only |
 | `Uncompress2Calls.v` | **Draft, to be trusted.** `uncompress2` as calls of `inflate`: what its two lengths are | 36 lines that are not comment, definitions only |
 | `InflateLoop.v` | Proofs: a caller's loop ends, and ends right | 26 theorems and lemmas |
 | `Headers.v` | Proof: a header that names a dictionary, given in any pieces, is answered `Z_NEED_DICT` at its sixth byte | 5 |
-| `UncompressPattern.v` | Proofs: the loop of `uncompr.c` meets the second relation | 37 |
+| `UncompressPattern.v` | Proofs: the loop of `uncompr.c` meets the second relation. With the collaborator's proof of what it answers of a short source | 39 |
 | `ShortRoom.v` | The collaborator's proof: what `uncompress2` answers with less room than the data | 3 |
 | `NoExpansion.v` | The collaborator's proof: nothing is written from nothing, without the bound on what is written | 3 |
-| `HeaderAlone.v` | The collaborator's proof, changed to read obligation 23 from the text: what `uncompress2` answers of a plain header and nothing more | 1 |
-| `StillAdmitted.v` | Three runs that the text still lets by, and zlib does not make: a byte of a block left unread when there is no room; a header alone, by the second relation taken by itself; and a window asked for at a wrong check | 5 |
-| `cases.c` | Runs pristine zlib and writes `CaseRuns.v`, which is not kept in the repository | 21 runs |
-| `Cases.v`, `CaseFacts.v` | Twenty of those runs, and the lives of their streams, each proven to meet the obligations | 46 and 23 |
-| `WrongDecoders.v` | Twenty runs that are wrong on purpose, each proven to fail | 31 |
-| `trials.c` | Every rule that is not the manual's own words, run as a check against pristine zlib | 51 laws |
-| `AxiomAudit.v` | The 99 results this file rests on, each printed with what it depends on | |
+| `HeaderAlone.v` | The collaborator's proof, changed to read obligation 23 from the text: what `uncompress2` answers of a plain header and nothing more. It now follows from the proof for a short source as well, and is kept as it was | 1 |
+| `Unread.v` | What follows from obligation 24: a call that goes on with input left has not written all the data of any stream that begins with the bytes used; and when the loop of `uncompr.c` says "buffer error", every such stream has more data than the room | 4 |
+| `StillAdmitted.v` | Two runs that the text still lets by, and zlib does not make: a byte of a block left unread when there is no room, by the second relation taken by itself, with a proof that the calls do not give it; and a window asked for at a wrong check | 4 |
+| `cases.c` | Runs pristine zlib and writes `CaseRuns.v`, which is not kept in the repository | 27 runs |
+| `Cases.v`, `CaseFacts.v` | Twenty-six of those runs, and the lives of their streams, each proven to meet the obligations. Two of them from a premise each, which `spikes/shortread/Settles.v` proves | 60 and 23 |
+| `WrongDecoders.v` | Twenty-three runs that are wrong on purpose, each proven to fail | 35 |
+| `trials.c` | Every rule that is not the manual's own words, run as a check against pristine zlib | 54 laws |
+| `AxiomAudit.v` | The 123 results this file rests on, each printed with what it depends on | |
 
-`make` builds all of it in under a minute. Nothing is admitted. The
-99 results are each closed: they rest on no axiom. Nothing here uses
+`make` builds all of it in about a minute. Nothing is admitted. The
+123 results are each closed: they rest on no axiom. Nothing here uses
 VST, and nothing here is about zlib's C.
+
+**One other spike reads this one.** Two of the runs of zlib are proven
+here from a premise each, a fact about every stream that begins with
+given bytes. `spikes/shortread/Settles.v` proves the two facts, with
+the function of step 4, and so states the two runs without a premise.
 
 ## The obligations as they now stand
 
@@ -77,6 +93,7 @@ it were given bytes.
 | 10 | `total_in` and `total_out` are the lengths of what was used and written by the calls that did not return `Z_MEM_ERROR`. For a zlib stream `adler` is the Adler-32 of that output, but at `Z_NEED_DICT`. Of a raw stream's `adler` nothing is said | Manual, and code |
 | 15 | For a zlib stream. If `I` begins a header and the Deflate data of a stream, `O` begins that data, whatever stands where the check goes. If all the Deflate data is in `I`: no byte of the check is used before all the data is written, and no more than the four bytes of the check are used | Code |
 | 17 | A call that returns `Z_OK` or `Z_BUF_ERROR` used all it was given or filled all the room | Manual |
+| 24 | A call that returns `Z_OK` or `Z_BUF_ERROR` with input left has the next byte of the data settled by what has been used (`next_settled`). Either one byte is the next byte of the data of every stream that begins with `I`; or in every such stream a byte follows `I`, and that byte is the next byte of the data. Where no stream begins with `I` this says nothing. **New on 2026-12-26, to be tried here, by the owner's decision. Not reviewed as it stands here** | Code |
 
 **What is always done** (`always_done`), by a call made before the end,
 an error or "needs a dictionary":
@@ -137,6 +154,25 @@ would then answer "buffer error" with nothing used, where zlib answers
 rule. **It asks for the pair and no more.** What is used after the pair
 is for the other rules, and one gap there is known: see the limits.
 
+**Why 24.** Without it a decoder with no room could stop before bytes
+that zlib reads. 17 lets a call stop when its room is full, and room
+for nothing is full at once. Three such runs are known: a stop after
+the header with a byte of a block unread, a stop at the header of the
+whole stream of `aa`, and a stop in the middle of the lengths of a
+stored block. The fourth review gave the last two, and showed that the
+wider rule the assistant had tried let them by. zlib reads on in each,
+until a byte of data is in hand that it has no room for, or until the
+next byte of input is itself data. **The rule says what the bytes used
+settle, and names no place in zlib.** A literal or a copy that waits is
+its first case, and a stored block is its second. Which case holds is
+chosen once, for all the streams that begin with `I`. **It is of the
+bytes used and not of the bytes offered,** since the caller may change
+the bytes a call did not use. **It does not say at which byte a call
+stops:** a decoder that reads further than zlib meets it, and exact
+timing is the function's. What a client can use follows from it: such
+a call has not written all the data of any stream that begins with the
+bytes used, `not_all_written` of `Unread.v`.
+
 There are no obligations 11, 12 or 14 in the text. 11 is
 `expands_within`. 12, "no refusal with something to work on", now
 follows from 9 and 17: `buf_error_nothing_to_do`. 14 in the design is
@@ -154,6 +190,13 @@ request granted.
 - **The two headers with a result of their own hold whenever the stream
   is set up:** bad data, with six bytes used for a header that names a
   dictionary and two for bytes that are no header.
+- **A short source has a result of its own, whenever the stream is set
+  up:** a source of two bytes or fewer, or of fewer than six that begin
+  with a header that names a dictionary, is bad data, with all of it
+  used and nothing written, whatever the room. **New on 2026-12-26, by
+  the owner's decision,** as the fourth review worded it. It needs no
+  new obligation: `short_result` of `UncompressPattern.v`, which is
+  the collaborator's proof.
 - **"No memory" for the window only with something written.**
 - With every request granted: `Z_OK` only for a stream with exactly its
   data; `Z_BUF_ERROR` only with a full destination and input left;
@@ -177,13 +220,15 @@ lengths are the number of bytes the calls used and the number they
 wrote, the refused call among them. A claim about the C is to show this
 relation, for the life of a stream that `lives`.
 
-**The relation that stands alone says too little of a header alone.**
-Of the two bytes `78 9c` and a destination of no bytes it takes "buffer
-error" with nothing used: `header_alone_by_itself` of
+**The relation that stands alone now says what a header alone gives.**
+The answer that showed the gap, "buffer error" with nothing used of
+`78 9c` and no room, is refused: `header_alone_not_uncompress2` of
+`WrongDecoders.v`. **It still says too little of a byte of a block
+with no room.** Of `78 9c 03` and a destination of no bytes it takes
+"buffer error" with two used: `block_byte_by_itself` of
 `StillAdmitted.v`. The calls of a stream that `lives` cannot give that
-answer, by obligation 23: `plain_header_result` of `HeaderAlone.v`.
-Whether the relation that stands alone is to say it as well is the
-owner's to decide.
+answer, by obligation 24: `block_byte_calls`. A clause that would say
+so of the relation alone is in the limits.
 
 ## What the review found, and what was changed for it
 
@@ -261,13 +306,39 @@ zlib's is among the findings.
 | **The head comment of `trials.c` still said the end of the data is found by a raw decoding** | Corrected. It is four bytes before the end of the stream as zlib decoded it unspoiled |
 | **The sweep of headers only counted the 32 plain ones** | Each is now run alone: whole and a byte at a time, with room for nothing and for a byte, over the three flush values, and through `uncompress2` with three rooms |
 
-**What the assistant found after it, and is not shut out.** With 22 and
-23 in the text a decoder may still take the header and then stop at the
-next byte when there is no room. Of `78 9c 03` and a destination of no
-bytes zlib uses all three bytes, and `uncompress2` answers "bad data".
-The text also takes "buffer error" with two used:
-`a_byte_of_a_block_accepted` of `StillAdmitted.v`. A wider rule was
-tried in scratch and holds of zlib: see the limits.
+**What the assistant found after it.** With 22 and 23 in the text a
+decoder could still take the header and then stop at the next byte when
+there was no room. Of `78 9c 03` and a destination of no bytes zlib
+uses all three bytes, and `uncompress2` answers "bad data". The text
+also took "buffer error" with two used. **Obligation 24 now refuses
+that run:** `stalls_at_block_byte` of `WrongDecoders.v`.
+
+## The fourth review, of 2026-12-26
+
+After the third review the assistant put four things to the owner: the
+design's revision, a wider rule that the assistant had tried in
+scratch, a clause of the second relation for a header alone, and the
+reading of the Rocq. The collaborator answered them:
+[the review](../../docs/reviews/milestone-4-decisions-review.md), with
+proofs in Rocq and runs of zlib. The assistant ran the review's script
+here: its twelve results are closed, and its runs of zlib came out as
+it says. The owner took the answers as the owner's own: "Yes, adopt
+them". No fault of zlib's is among the findings.
+
+| What the review said | What was done |
+|---|---|
+| **The assistant's wider rule let two more wrong runs by,** both with room for nothing: a stop at the header of the whole stream of `aa`, and a stop in the middle of the lengths of a stored block. That rule judged a call by all it was offered, and the caller may change what a call did not use | The assistant's rule is not in the text. The review's rule is: obligation 24. The two runs, and the one the assistant had found, are `stalls_at_header_of_aa`, `stalls_in_stored_length` and `stalls_at_block_byte`, and each fails 24 |
+| **Try the stronger rule in the spike, beside 17,** and keep the simpler one as a lemma for clients | `next_settled`, and the last clause of `never_done`. `not_all_written` of `Unread.v` is the simpler rule. `calls_buffer_error_needs_more` is what it gives of `uncompress2` |
+| **Keep the runs of zlib as examples that pass** | Four new runs of zlib, each proven to meet the text. Two rest on a fact about every stream that begins with given bytes, proven in `spikes/shortread/Settles.v` |
+| **Check the rule on the runs already kept,** and with unread input replaced, with a copy that waits and nothing after the stream, and with a stored block | None of the runs kept before goes on with input left, so 24 says nothing of them, and each still meets the text. The new runs are those cases. The trial replaces the unread byte: see what was tried |
+| **A clause for a short source in the relation that stands alone:** two bytes or fewer, and part of a dictionary's identifier | The third part of `own_results`. `short_result`, the review's proof, shows the loop of `uncompr.c` gives it, and `calls_strong` uses it |
+| **20 to 23 are accepted as written,** within their stated scope | None is changed |
+| **Two runs to keep, with the same bytes used and written and another cleanup:** nine bytes of the stream of `aa`, with `Z_NO_FLUSH` and with `Z_FINISH`, and then the last byte | `aa_nine_window` and `aa_nine_no_window`, each proven to meet the text and to live. `same_bytes_another_cleanup` says that `inflateEnd` gives back different pieces in the two |
+
+**What is not done of it.** That every call of the function of step 4
+meets 24 is not proven. The review says the same, and it is step 6's.
+The rule is checked against that function at two starts of a stream
+and no more.
 
 ## What is proven from the obligations, with no decoder in hand
 
@@ -321,6 +392,14 @@ and lengths that fit an `unsigned`.
 - `run_wrong_check` and `run_short_check`: a whole wrong check, by 21,
   and a check that is cut short, by 22. Each gives "bad data" with all
   the data.
+- `short_result`: a short source gives "bad data", with all of it used
+  and nothing written. The collaborator's proof. It uses the
+  obligations as they were before 24.
+- `calls_buffer_error_needs_more` of `Unread.v`: when the answer is
+  "buffer error", every stream that begins with the bytes used has more
+  data than the room. From 24, at the last call alone. The converse
+  does not hold: a source that is cut short may be all used with data
+  waiting.
 - **`calls_strong`: whatever is `uncompress2_calls` of a stream that
   `lives` meets the second relation.**
 - `strong_is_stronger`: whatever meets the second relation meets
@@ -351,6 +430,11 @@ The runs are not written by hand.
 | `header_no_room` | A plain header and room for nothing: `Z_OK` with both bytes used. Then a call given nothing: `Z_BUF_ERROR`. It is the third review's run, as zlib does it |
 | `block_byte_no_room` | The same with one byte of a block after the header: `Z_OK` with all three used, and then `Z_BUF_ERROR` |
 | `aa_cut_check` | The stream of `aa` less the last byte of its check, with room for exactly the two letters: `Z_OK` with all nine bytes used and both letters written. Then a call given nothing: `Z_BUF_ERROR` |
+| `aa_no_room` | The whole stream of `aa` and room for nothing: `Z_OK` with four bytes used, the header and the two that hold the first letter. Then the other six again: `Z_BUF_ERROR`, nothing used. The first letter is in hand, which is 24's first case. **Proven from a premise:** that every stream that begins with those four bytes has `a` as its first byte of data. `spikes/shortread/Settles.v` proves it |
+| `stored_length_no_room` | A header and the lengths of a stored block of four bytes, with no byte of the block, and room for nothing: `Z_OK` with all seven used, and then `Z_BUF_ERROR`. The fourth review's bytes, as zlib does them |
+| `stored_no_room` | A stored block of one byte with more after it, and room for nothing: `Z_OK` with seven bytes used, to the end of the lengths. Then `Z_BUF_ERROR` with nothing used, and the byte of the block still the caller's. It is 24's second case: the next byte of input is the next byte of the data. **Proven from a premise** of the same kind, proven in the same place |
+| `pending_copy_and_more` | The raw stream of 21 letters with a byte after it, and room for one: all four bytes of the stream used, one letter written, `Z_OK`, and the byte after the stream left. The next letter is settled, since the whole stream is in what was used. Then the other 20 letters and the end, with that byte still left |
+| `aa_nine_window`, `aa_nine_no_window` | The fourth review's pair. Nine of the ten bytes of the stream of `aa`, room for the two letters, and every request granted, with `Z_NO_FLUSH` and with `Z_FINISH`; then the last byte. Both use the same bytes and write the same letters. `inflateEnd` gives back the window and the state in the first, and the state alone in the second: `same_bytes_another_cleanup` |
 | `no_state` | `inflateInit2` refused: `Z_MEM_ERROR`, nothing to free |
 
 **`aa_bytewise` is written out and not proven.** It is a zlib stream
@@ -385,16 +469,23 @@ None was done by zlib. Each is proven not to meet the obligations.
 | `stops_at_check`: writes both letters, stops before a wrong check, and then does nothing | 21, at its first call. And `stops_at_check_not_uncompress2` |
 | `stops_at_cut_check`: writes both letters, stops before a check that is cut short, and then does nothing | 22, at its first call. And `stops_at_cut_check_not_uncompress2`. Before 22 this run met the text |
 | `idles_on_header`: a plain header in hand, room for nothing, and neither byte used | 23 |
+| `stalls_at_block_byte`: a plain header taken, a byte of a block left, room for nothing, and then nothing done | 24. The assistant found it after the third review, and it met the text then |
+| `stalls_at_header_of_aa`: the whole stream of `aa` given, room for nothing, and the header alone taken | 24. The fourth review's run |
+| `stalls_in_stored_length`: a stop in the middle of the lengths of a stored block, with room for nothing | 24. The fourth review's run |
 
-**Three runs are wrong and do not fail.** They are in
-`StillAdmitted.v`, each with a proof that it meets the text.
+**One answer of `uncompress2` is refused as well, with no run:**
+"buffer error" with nothing used, of a plain header alone and a
+destination of no bytes. The second relation took it before it had the
+clause for a short source: `header_alone_not_uncompress2`.
 
-- `a_byte_of_a_block_accepted`: `78 9c 03` and room for nothing. The
-  run takes the header and then does nothing, and `uncompress2` answers
-  "buffer error" with two bytes used. zlib uses all three and answers
-  "bad data".
-- `header_alone_by_itself`: the second relation, taken apart from the
-  calls, takes "buffer error" with nothing used of `78 9c` and no room.
+**Two runs are wrong and do not fail.** They are in `StillAdmitted.v`,
+each with a proof that the text takes it.
+
+- `block_byte_by_itself`: `78 9c 03` and room for nothing. The second
+  relation, taken apart from the calls, takes "buffer error" with two
+  bytes used. zlib uses all three and answers "bad data". The calls of
+  a stream that `lives` cannot give that answer, by 24:
+  `block_byte_calls`.
 - `asks_on_bad_accepted`: the stream of `aa` with a wrong check and
   room for both letters. The run asks for a window, is refused, and
   answers "no memory". zlib asks for nothing there and answers "bad
@@ -405,8 +496,8 @@ None was done by zlib. Each is proven not to meet the obligations.
 `trials.c`, on the inputs of the differential test as it gave them on
 2026-12-25: 1,129 zlib streams and 1,859 raw streams, each cut at
 random 16 times, refused the window 8 times, and run through the loop
-of `uncompr.c` with six sizes of room. 8,355,285 checks on the zlib
-streams and 722,852 on the raw ones. Nothing broke. The numbers are of
+of `uncompr.c` with six sizes of room. 8,813,708 checks on the zlib
+streams and 862,113 on the raw ones. Nothing broke. The numbers are of
 2026-12-26, with zlib itself built with the checkers.
 
 - **Every rule new in this text was tried before it was written down,**
@@ -476,16 +567,43 @@ data,** zlib uses all the input and the loop answers `Z_DATA_ERROR`:
 that was zlib's alone, and is now obligation 22 and the last clause of
 the second relation.
 
-**A wider rule was tried, in scratch only, and holds of zlib.** A call
-that returns `Z_OK` or `Z_BUF_ERROR` with input left has not written
-all the data of a stream that begins with what it has in hand. It would
-shut out `a_byte_of_a_block_accepted`, and the runs that 22 and 23 were
-each written for. It says nothing of a wrong check, which begins no
-stream, so 21 would stay. On the inputs that zlib decodes to an end, cut
-and refused as above, and with the check spoiled or cut short, it held
-at every call that stopped with input left: 49,238 on zlib streams and
-27,996 on raw ones. **It is the assistant's, it is not in the text or in
-the trial here, and nobody has reviewed it.**
+**A short source,** as the new clause of the second relation has it.
+Every source of none, one or two bytes; and each header that names a
+dictionary with one, two or three bytes of its identifier, one of them
+taking every value. Each through `uncompress2` with three rooms:
+`Z_DATA_ERROR`, all of it used, nothing written. 275,715 checks.
+
+**24 cannot be run against zlib as it is written,** since it speaks of
+every stream that begins with the bytes used. **What was run stands in
+for it.** At each call that went on with input left, in the cuttings,
+the refusals and the spoiled checks, the trial asks what zlib holds:
+
+- there was no room left, every time;
+- a copy of the stream, made with `inflateCopy` and given room for a
+  byte and no input, wrote a byte: 77,417 times on zlib streams and
+  60,953 on raw ones. **Where the data to that place is known, the
+  byte was the next byte of the data,** all 77,417 and 60,953
+  times;
+- or the copy said "bad data", so no stream begins with what was used:
+  15 and 27 times;
+- or else the next byte of input is itself to be written. Copies were
+  given one byte of input in its place, of five values, and each wrote
+  that byte as it was: 27,859 and 17,328 times.
+
+105,291 such calls on zlib streams and 78,308 on raw ones. **This
+shows what zlib holds, and not the rule.** That a byte in hand is the
+next byte of every stream that begins with the bytes used rests on
+obligation 2, for streams that were not tried. The stored case was
+tried with five values of the byte and not all 256.
+
+**Two wrong versions of that check were made, in scratch, and both
+break:** one that compares the byte in hand with the byte after the
+next, and one that expects the old byte of input when another is
+given. So the check can fail, and the byte that comes out is the one
+the caller gives.
+
+**The wider rule the assistant tried before is not in the text.** The
+fourth review showed that it let two wrong runs by.
 
 **One guess of the assistant's was wrong.** It expected that loop to
 answer `Z_BUF_ERROR` whenever the room was short. Where the check is cut
@@ -501,21 +619,31 @@ each flush value, and every pair of first bytes through `uncompress2`.
 - **Nothing here is about zlib's C.** The proofs are about any calls
   that meet the obligations. That zlib's calls do is on test, and is
   the work of steps 4 to 6.
-- **Obligations 22 and 23 have not been reviewed as Rocq.** The
-  collaborator worded both in plain words and proved what follows from
-  them as premises. The Rocq here is the assistant's.
-- **Three reviews have each found a wrong decoder that met every
+- **Obligation 24 and the clause for a short source have not been
+  reviewed as they stand here.** The collaborator worded both and
+  proved what follows from them in files of their own. The text here
+  is the assistant's. The fourth review read 20 to 23 as Rocq.
+- **Four reviews have each found a wrong decoder that met every
   obligation,** and the assistant found another after the third. There
-  is no reason to think it was the last. Each was closed by a rule for
-  that one place, which is why the assistant tried a wider rule.
-- **A decoder may still stop after the header when there is no room.**
-  Of `78 9c 03` and a destination of no bytes the text takes "buffer
-  error" with two bytes used, where zlib uses three and answers "bad
-  data": `a_byte_of_a_block_accepted`. 23 asks for the pair and no
-  more. The wider rule said above would close it, and is not in the
-  text.
-- **The second relation, taken apart from the calls, says nothing of a
-  header alone:** `header_alone_by_itself`.
+  is no reason to think the fourth review's were the last.
+- **24 does not say where a call stops.** A decoder that reads further
+  than zlib before it stops meets it. So does one that stops where no
+  stream begins with what was used. By the owner's decision of
+  2026-12-26 exact timing stays with the function of step 4 and the
+  comparison call by call.
+- **24 is on test by a stand-in only,** as said above. **And the
+  function of step 4 is not proven to meet it.** Two facts are proven
+  of that function, each of one start of a stream:
+  `spikes/shortread/Settles.v`. The proof for every call is step 6's.
+- **Two runs of zlib rest on a premise here.** They are whole only
+  with the short-read spike, which reads this one.
+- **The second relation, taken apart from the calls, still takes a
+  wrong answer of a byte of a block with no room:**
+  `block_byte_by_itself`. The calls do not, by 24. A clause shaped
+  like `calls_buffer_error_needs_more` would refuse it of the relation
+  alone: with "buffer error", every stream that begins with the bytes
+  used has more data than the room. **Nobody has asked for that clause
+  or decided it.**
 - **21 and 22 are asked only of a call that was not refused memory,
   and the text lets a decoder ask there.** zlib asks for no memory at a
   whole wrong check: the trial's law that a call which returns
@@ -567,9 +695,10 @@ each flush value, and every pair of first bytes through `uncompress2`.
 Not yet. The order the owner's decision of 2026-12-25 gives is: the
 collaborator reviews this text, it is revised, and then the owner reads
 `InflateStream.v`, `Uncompress2.v` and `Uncompress2Calls.v`, which are
-254 lines that are not comment. **The third review found 20 and 21
-ready for that reading,** and the owner's decision of 2026-12-26 lets
-the Rocq stay a draft until the owner has read it.
+267 lines that are not comment. **The fourth review read 20 to 23 as
+Rocq and found no change needed,** and the owner took them as written
+on 2026-12-26. By the owner's decisions of that day the Rocq stays a
+draft until the owner has read it, and 24 is in it to be tried.
 
 **The question that was here is answered.** What `uncompress2` promises
 for a wrong check when the room is less than the data follows from the
@@ -586,30 +715,28 @@ collaborator's answer, the rule with its return value. It is obligation
 22 and the last clause of `with_memory`. With it the owner took a rule
 for a header that is in hand, which is 23.
 
-Two things are for the owner whenever they are taken up.
+**The two things that were here are decided.** On 2026-12-26 the owner
+took the fourth review's answers. A rule stronger than the assistant's
+goes into the text to be tried: it is obligation 24. And the relation
+that stands alone has a clause for a short source.
 
-1. **Whether a wider rule goes into the text.** A call that returns `Z_OK` or `Z_BUF_ERROR` with input
-   left has not written all the data of a stream that begins with what
-   it has in hand. It holds of zlib wherever it was tried. It would
-   close the gap that is still known, and 22's and 23's as well. The
-   assistant recommends putting
-   it to the collaborator first: it is stronger than anything a review
-   has asked for, and it has been tried only on inputs that zlib
-   decodes to an end.
-2. **Whether the second relation, taken apart from the calls, is to
-   say what `uncompress2` answers of a header alone.** The calls
-   already settle it. The assistant recommends a clause, for the same
-   reason the other two headers have one.
+One thing is for the owner whenever it is taken up.
+
+1. **Whether the relation that stands alone is to refuse "buffer
+   error" where a stream that begins with the bytes used could have no
+   more data than the room.** The calls already refuse it, by 24. The
+   assistant recommends the clause, once 24 has been reviewed as it
+   stands here.
 
 ## For the collaborator: what to check
 
 1. Each row of the tables above against `never_done` and `always_done`.
-2. A decoder that is wrong and meets every obligation. The twenty here
-   are ten chosen by the author of the obligations, five found by the
-   first review, three by the second, one by the third, and one that
-   was known after the second and is shut out by 22. One more is known
-   and not shut out, and two limits are kept on purpose:
-   `StillAdmitted.v`.
+2. A decoder that is wrong and meets every obligation. The
+   twenty-three here are ten chosen by the author of the obligations,
+   five found by the first review, three by the second, one by the
+   third, one that was known after the second and is shut out by 22,
+   two found by the fourth, and one the assistant found after the
+   third. Two limits are kept on purpose: `StillAdmitted.v`.
 3. 18 and 19: are they true of zlib for every flush value and any room,
    and at a call that follows calls which used part of the header?
 4. 15: is "no more than four bytes after the Deflate data" true where
@@ -620,3 +747,6 @@ Two things are for the owner whenever they are taken up.
    lengths, and the call that was refused.
 7. `lives`: does it say what the owner's decision asks, with the state
    and the window told apart?
+8. 24, `next_settled`: is it the fourth review's rule as given? And is
+   it true of zlib with `Z_FINISH`, after a window was refused, and
+   where a copy waits whose distance is too far back?
