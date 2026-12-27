@@ -109,15 +109,25 @@ TIMING = ("invalid bit length repeat",
 # in it: zlib waits for a bit for each code length declared, 287 bits in
 # the first two and 289 in the third, and then refuses.  So zlib waits
 # on four bytes, refuses the second on its 36th byte and the third on
-# its 37th.  The last two are of callers: the letter A, and a stored
-# block of the letters AB.
+# its 37th.  The next two are of callers: the letter A, and a stored
+# block of the letters AB.  The last three are of zlib's fourth timing,
+# from the review of the branch at 766f394.  A last block with codes of
+# its own, in which no distance has a code, and whose last bit is a
+# length's: zlib waits on the twelve bytes for a bit to look for the
+# distance with, and refuses on the thirteenth.  With the last bit the
+# other way the block ends.
 EMPTY = "kept-empty-code"
+NODIST = "kept-no-distance-code"
+NODIST_BLOCK = "0dc1810800000000207febaf"
 KEPT = [
     (EMPTY + "-4", "05000000"),
     (EMPTY + "-36", "05" + "00" * 35),
     (EMPTY + "-37", "15" + "00" * 36),
     ("kept-letter-A", "730400"),
     ("kept-stored-AB", "010200fdff4142"),
+    (NODIST + "-12", NODIST_BLOCK),
+    (NODIST + "-13", NODIST_BLOCK + "00"),
+    (NODIST + "-ends", NODIST_BLOCK[:-2] + "2f"),
 ]
 # Kept cases with room: a name, the bytes, the pieces and the room.  In
 # the first a call wants input and has used up its room at once: the
@@ -128,13 +138,15 @@ KEPT_ROOM = [
     ("kept-stored-AB", "010200fdff4142", "7", "1"),
     (EMPTY + "-4", "05000000", "4", "1"),
     (EMPTY + "-36", "05" + "00" * 35, "35,1", "1"),
+    (NODIST + "-13", NODIST_BLOCK + "00", "12,1", "1"),
 ]
-# What zlib answers on those four, as the README and Schedules.v say.
+# What zlib answers on those five, as the README and Schedules.v say.
 KEPT_SHOWN = [
     ("kept-letter-A#r0", "ok:2:1 buf:0:1 end:1:1 41"),
     ("kept-stored-AB#r1", "ok:6:1 end:1:2 4142"),
     (EMPTY + "-4#r2", "ok:4:0 -"),
     (EMPTY + "-36#r3", "ok:35:0 bad:?:0 -"),
+    (NODIST + "-13#r4", "ok:12:0 bad:?:0 -"),
 ]
 # The decoder of Room.v with one switch off, and what it then does.
 SWITCHES = {
@@ -379,12 +391,19 @@ def kept(args):
                      "the decoder of Items.v")
     told = sum(z != p for z, p in zip(want, plain)
                if z.startswith(EMPTY))
+    told4 = sum(z != p for z, p in zip(want, plain)
+                if z.startswith(NODIST))
     other = [(z, p) for z, p in zip(want, plain)
-             if z != p and not z.startswith(EMPTY)]
+             if z != p and not z.startswith((EMPTY, NODIST))]
     print(f"trial: kept: without the third timing, {told} ways of cutting "
           f"differ where the code for the code lengths has no code in it")
+    print(f"trial: kept: without the fourth timing, {told4} ways of cutting "
+          f"differ where no distance has a code")
     if told == 0:
         print("trial: ERROR no kept case tells the third timing apart")
+        failed = True
+    if told4 == 0:
+        print("trial: ERROR no kept case tells the fourth timing apart")
         failed = True
     for z, p in other[:10]:
         print("trial: DIFFERS, and not in timing\n  zlib   ", z[:200],

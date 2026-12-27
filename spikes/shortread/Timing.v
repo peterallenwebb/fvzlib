@@ -1,10 +1,10 @@
-(** * The same decoder, with zlib's timing in three places
+(** * The same decoder, with zlib's timing in four places
 
-    There are three places where the readers of Milestone 2 and zlib
+    There are four places where the readers of Milestone 2 and zlib
     differ in a call.  All are about input that is no stream, and all
     are about when it is refused.  The trial against zlib, [trial.py],
-    found the first two.  The collaborator's review of the branch found
-    the third, which no input of the trial then had.
+    found the first two.  The collaborator's reviews found the third
+    and the fourth, each on an input that the trial did not then have.
 
     - A repeat of the previous code length, where there is none.  The
       reader of Milestone 2 refuses it when the symbol is read.  zlib
@@ -19,8 +19,13 @@
       block declares and takes each to be the length nought, and only
       then refuses the block, for want of a code for its end.  So until
       that many bits are given, it waits.
+    - A distance, in a block whose code for distances has no symbol in
+      it.  The reader of Milestone 2 refuses it with no bit given.
+      zlib builds a table for that code all the same, of two entries
+      that are no code, and needs one bit to look in it.  So with no
+      bit after the length, it waits; with a bit, it refuses.
 
-    [item_z] is [item] with those three changes.  The trial runs both.
+    [item_z] is [item] with those four changes.  The trial runs both.
 
     What is proven of [item_z] here is one thing only: an item it reads,
     the reader of [Items.v] reads the same way.  So a stream that this
@@ -104,6 +109,18 @@ Definition read_dynamic_codes_z (how : checks) (bits : list bool)
       if length bits4 <? hlit + hdist + 258 then Short else Bad
     else Bad.
 
+(** The symbol of a distance, read as zlib reads it.  [read_symbol]
+    refuses with no bits at all when the code has no symbol in it.
+    zlib looks in a table and needs a bit to look with, so with no bit
+    it waits.  With a bit, both refuse.  Whatever [read_symbol] reads,
+    this reads the same. *)
+Definition distance_z (table : list (nat * option (list bool)))
+    (bits : list bool) : result (nat * list bool) :=
+  match bits with
+  | [] => match read_symbol table [] with Bad => Short | r => r end
+  | _ => read_symbol table bits
+  end.
+
 Definition item_z (how : checks) (s : state) (bits : list bool)
   : result (state * list bool) :=
   match s with
@@ -111,6 +128,19 @@ Definition item_z (how : checks) (s : state) (bits : list bool)
       let* (codes, middle) := read_dynamic_codes_z how bits in
       Ok ((Symbols last (code_table (fst codes)) (code_table (snd codes)),
            out), middle)
+  | (Symbols last litlen dist, out) =>
+      let* (s, bits1) := read_symbol litlen bits in
+      if s <? 256
+      then Ok ((Symbols last litlen dist, out ++ [Z.of_nat s]), bits1)
+      else if s =? 256 then Ok ((after last, out), bits1)
+      else
+        let* (len, bits2) := read_table (length_rows how) s bits1 in
+        let* (d, bits3) := distance_z dist bits2 in
+        let* (distance, bits4) := read_table distance_table d bits3 in
+        if (distance <=? Z.of_nat (length out))%Z
+        then Ok ((Symbols last litlen dist,
+                  copy out (Z.to_nat distance) (Z.to_nat len)), bits4)
+        else Bad
   | _ => item how s bits
   end.
 
@@ -173,16 +203,82 @@ Proof.
   exact (fun H => H).
 Qed.
 
+Lemma distance_z_ok table bits x :
+  distance_z table bits = Ok x <-> read_symbol table bits = Ok x.
+Proof.
+  destruct bits; [|reflexivity].
+  unfold distance_z. destruct (read_symbol table []); split; congruence.
+Qed.
+
+(** Where the two differ, this one waits and the other refuses. *)
+Lemma distance_z_or table bits :
+  distance_z table bits = read_symbol table bits \/
+  (distance_z table bits = Short /\ read_symbol table bits = Bad /\ bits = []).
+Proof.
+  destruct bits; [|now left].
+  unfold distance_z. destruct (read_symbol table []); auto.
+Qed.
+
 Theorem item_z_ok how s bits x :
   item_z how s bits = Ok x -> item how s bits = Ok x.
 Proof.
   destruct s as [p out].
   destruct p as [|last|last todo|last|last litlen dist|];
     try exact (fun H => H).
+  - cbn [item_z item].
+    destruct (read_dynamic_codes_z how bits) as [[codes middle]| |] eqn:E;
+      cbn [bind]; [|discriminate|discriminate].
+    rewrite (read_dynamic_codes_z_ok _ _ _ E). exact (fun H => H).
+  - cbn [item_z item].
+    destruct (read_symbol litlen bits) as [[sym bits1]| |]; cbn [bind];
+      [|discriminate|discriminate].
+    destruct (sym <? 256); [exact (fun H => H)|].
+    destruct (sym =? 256); [exact (fun H => H)|].
+    destruct (read_table (length_rows how) sym bits1) as [[len bits2]| |];
+      cbn [bind]; [|discriminate|discriminate].
+    destruct (distance_z dist bits2) as [[d bits3]| |] eqn:E; cbn [bind];
+      [|discriminate|discriminate].
+    apply distance_z_ok in E. rewrite E. exact (fun H => H).
+Qed.
+
+(** But for the head of a dynamic block, what the other reads, it reads
+    the same way. *)
+Theorem item_ok_z how s bits x :
+  (forall last, fst s <> Tables last) ->
+  item how s bits = Ok x -> item_z how s bits = Ok x.
+Proof.
+  destruct s as [p out]. cbn [fst].
+  destruct p as [|last|last todo|last|last litlen dist|]; intro NT;
+    try exact (fun H => H); [now destruct (NT last)|].
   cbn [item_z item].
-  destruct (read_dynamic_codes_z how bits) as [[codes middle]| |] eqn:E;
-    cbn [bind]; [|discriminate|discriminate].
-  rewrite (read_dynamic_codes_z_ok _ _ _ E). exact (fun H => H).
+  destruct (read_symbol litlen bits) as [[sym bits1]| |]; cbn [bind];
+    try exact (fun H => H).
+  destruct (sym <? 256); [exact (fun H => H)|].
+  destruct (sym =? 256); [exact (fun H => H)|].
+  destruct (read_table (length_rows how) sym bits1) as [[len bits2]| |];
+    cbn [bind]; try exact (fun H => H).
+  destruct (read_symbol dist bits2) as [[d bits3]| |] eqn:E; cbn [bind];
+    [|discriminate|discriminate].
+  apply distance_z_ok in E. rewrite E. exact (fun H => H).
+Qed.
+
+(** What it refuses, the other refuses. *)
+Theorem item_z_bad how s bits :
+  (forall last, fst s <> Tables last) ->
+  item_z how s bits = Bad -> item how s bits = Bad.
+Proof.
+  destruct s as [p out]. cbn [fst].
+  destruct p as [|last|last todo|last|last litlen dist|]; intro NT;
+    try exact (fun H => H); [now destruct (NT last)|].
+  cbn [item_z item].
+  destruct (read_symbol litlen bits) as [[sym bits1]| |]; cbn [bind];
+    try exact (fun H => H).
+  destruct (sym <? 256); [exact (fun H => H)|].
+  destruct (sym =? 256); [exact (fun H => H)|].
+  destruct (read_table (length_rows how) sym bits1) as [[len bits2]| |];
+    cbn [bind]; try exact (fun H => H).
+  destruct (distance_z_or dist bits2) as [-> | [-> _]];
+    [exact (fun H => H) | discriminate].
 Qed.
 
 (** Items read with zlib's timing are items read. *)
@@ -202,6 +298,18 @@ Theorem done_z_done how s bits s' rest :
 Proof.
   intros [R St]. split; [exact (reads_z_reads _ _ _ _ _ R) | exact St].
 Qed.
+
+(** ** The fourth timing, computed
+
+    A code with no symbol in it: the lengths of two symbols, both
+    nought.  With no bit the reader waits, and with either bit it
+    refuses. *)
+Example no_distance_code_waits :
+  let t := code_table [0; 0] in
+  (distance_z t [], distance_z t [false], distance_z t [true],
+   read_symbol t [])
+  = (Short, Bad, Bad, Bad).
+Proof. vm_compute. reflexivity. Qed.
 
 (** ** The third timing, computed
 

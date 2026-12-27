@@ -381,6 +381,28 @@ VERSIONS = {
         "    n + length U2 + length (wdata w) <= length U"
         " + length (wdata w2).\n",
         "ok_calls_within_taken_and_written", "Cannot find witness"),
+    # The symbol of a distance is refused with no bit given, where the
+    # code has no symbol in it: zlib waits for a bit.  The fourth
+    # timing, turned off.
+    "distance-refused-with-no-bit": (
+        "Timing",
+        "  | [] => match read_symbol table [] with Bad => Short | r => r end\n",
+        "  | [] => read_symbol table []\n",
+        "no_distance_code_waits", "Unable to unify"),
+    # The design's caller is said to end a stream a call sooner than
+    # the bound.
+    "one-caller-one-call-under": (
+        "OneCaller",
+        "    n <= used + length data + 1 /\\ data_f c' = data.\n",
+        "    n <= used + length data /\\ data_f c' = data.\n",
+        "decoded_ok", "Cannot find witness"),
+    # A call is said to answer with a count that is only as many as the
+    # bits, where it needs one more.
+    "a-count-of-only-the-bits": (
+        "TotalCalls",
+        "  length bits < fuel -> good (p, []) ->\n",
+        "  length bits <= fuel -> good (p, []) ->\n",
+        "room_has_fuel", "Cannot find witness"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

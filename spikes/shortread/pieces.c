@@ -33,7 +33,11 @@
 
    Given the argument `zlib`, the input is taken as a zlib stream, with
    the 32K window, and not as raw Deflate.  A call that asks for a
-   dictionary is printed as `dict`, and is the last. */
+   dictionary is printed as `dict`, with the identifier asked for after
+   the bytes used and the data so far, and is the last.
+
+   A list of rooms that are all nought is refused: the calls are made
+   again while the room is filled, and with no room that has no end. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -79,6 +83,12 @@ int main(int argc, char **argv) {
                 if (*r == ',') r++;
             }
             if (*r || nrooms == 0) die(name, "too many rooms, or none");
+            {
+                size_t most = 0, i;
+                for (i = 0; i < nrooms; i++)
+                    if (room[i] > most) most = room[i];
+                if (most == 0) die(name, "no room at any call");
+            }
         }
         memset(&z, 0, sizeof z);
         if (inflateInit2(&z, bits) != Z_OK) die(name, "inflateInit2");
@@ -123,11 +133,13 @@ int main(int argc, char **argv) {
                     fprintf(stderr, "%s used %lu of %lu: %s\n", name,
                             (unsigned long)used, (unsigned long)left,
                             z.msg ? z.msg : "");
+                } else if (ret == Z_NEED_DICT) {
+                    printf(" dict:%lu:%lu:%08lx", (unsigned long)used, total,
+                           (unsigned long)z.adler);
                 } else {
                     printf(" %s:%lu:%lu",
                            ret == Z_OK ? "ok" : ret == Z_STREAM_END ? "end"
-                           : ret == Z_BUF_ERROR ? "buf"
-                           : ret == Z_NEED_DICT ? "dict" : "other",
+                           : ret == Z_BUF_ERROR ? "buf" : "other",
                            (unsigned long)used, total);
                 }
                 free(piece_block);

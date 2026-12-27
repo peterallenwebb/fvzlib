@@ -347,7 +347,8 @@ Proof.
   induction 1 as [|s bits sa ba s1 bits1 E I R IH]; intro En; [constructor|].
   eapply reads_one; [exact E | | exact (IH En)].
   destruct s as [p out].
-  destruct p as [|last|last todo|last|last litlen dist|]; try exact I.
+  destruct p as [|last|last todo|last|last litlen dist|]; try exact I;
+    [|apply item_ok_z; [intros l; cbn [fst]; discriminate | exact I]].
   cbn [item_z item] in *.
   destruct (read_dynamic_codes how bits) as [[[litlen dist] middle]| |] eqn:D;
     cbn [bind] in I; [|discriminate|discriminate].

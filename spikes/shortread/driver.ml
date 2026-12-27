@@ -354,7 +354,12 @@ let wrapped_calls name out bytes sizes rooms =
              Buffer.add_string out (Printf.sprintf " bad:%d:%d" taken total');
              data state'
          | Pieces.ZDict ->
-             Buffer.add_string out (Printf.sprintf " dict:%d:%d" taken total');
+             (match state' with
+              | Pieces.Pair (Pieces.ZAsked id, _) ->
+                  Buffer.add_string out
+                    (Printf.sprintf " dict:%d:%d:%08x" taken total'
+                       (int_of_z id))
+              | _ -> fail name "a dictionary asked for with no identifier");
              data state'
          | Pieces.ZWants | Pieces.ZFull ->
              if how = Pieces.ZWants && left' <> [] then
@@ -419,6 +424,8 @@ let () =
             match rooms with
             | [] -> []
             | r :: _ -> List.map int_of_string (String.split_on_char ',' r) in
+          if rooms <> [] && List.for_all (fun r -> r = 0) rooms then
+            fail name "no room at any call";
           let out = Buffer.create 256 in
           Buffer.add_string out name;
           let data =
@@ -471,6 +478,8 @@ let () =
           let bytes = ints_of_hex name hex in
           let sizes = List.map int_of_string (String.split_on_char ',' cuts) in
           let rooms = List.map int_of_string (String.split_on_char ',' rooms) in
+          if List.for_all (fun r -> r = 0) rooms then
+            fail name "no room at any call";
           let out = Buffer.create 256 in
           Buffer.add_string out name;
           let data =

@@ -103,6 +103,21 @@ Proof.
       reflexivity.
 Qed.
 
+(** The symbol of a distance, read as zlib reads it, keeps its answer
+    when more bits come.  From the collaborator's review. *)
+Lemma distance_z_kept max lens bits more :
+  fits max lens ->
+  kept more (distance_z (code_table lens) bits)
+            (distance_z (code_table lens) (bits ++ more)).
+Proof.
+  intros F. pose proof (read_symbol_kept max lens bits more F) as K.
+  destruct bits as [|b bs]; [|exact K].
+  cbn [app] in *. unfold distance_z.
+  destruct (read_symbol (code_table lens) []) as [[s rest]| |] eqn:R;
+    [|exact I|exact I].
+  cbn [kept] in *. destruct more; [now rewrite R in K|exact K].
+Qed.
+
 (** The reader of an item with zlib's timing keeps its answer when more
     whole bytes come. *)
 Theorem item_z_kept how s bits more :
@@ -112,8 +127,22 @@ Proof.
   destruct s as [p out]. intros G W.
   destruct p as [|last|last todo|last|last litlen dist|];
     try exact (item_kept how (_, out) bits more G W).
-  cbn [item_z]. apply kept_bind; [apply read_dynamic_codes_z_kept|].
-  intros [litlen dist] middle _. reflexivity.
+  - cbn [item_z]. apply kept_bind; [apply read_dynamic_codes_z_kept|].
+    intros [litlen dist] middle _. reflexivity.
+  - cbn [item_z].
+    change (a_table litlen /\ a_table dist) in G.
+    destruct G as [[ll [Hl ->]] [dl [Hd ->]]].
+    apply kept_bind; [now apply read_symbol_kept with (max := 15)|].
+    intros s bits1 _. cbv beta iota.
+    destruct (s <? 256); [reflexivity|].
+    destruct (s =? 256); [reflexivity|].
+    apply kept_bind; [apply read_table_kept|].
+    intros len bits2 _. cbv beta iota.
+    apply kept_bind; [now apply distance_z_kept with (max := 15)|].
+    intros d bits3 _. cbv beta iota.
+    apply kept_bind; [apply read_table_kept|].
+    intros distance bits4 _. cbv beta iota.
+    destruct (distance <=? Z.of_nat (length out))%Z; reflexivity.
 Qed.
 
 Section Pieces.

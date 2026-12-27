@@ -4,7 +4,8 @@
 
 Require Resume Items Timing Examples Room RoomEnd Fast RoomProgress
   RoomPieces FastRoom Schedules Call CallEnd ZCall
-  ZCallOne Needs CallTook CallRefuse CallEnds CallGives CallAny.
+  ZCallOne Needs CallTook CallRefuse CallEnds CallGives CallAny
+  OneCaller TotalCalls.
 
 Print Assumptions Resume.run_one.
 Print Assumptions Resume.run_exists.
@@ -25,8 +26,13 @@ Print Assumptions Items.zlib_pieces_agree.
 Print Assumptions Items.deflate_taken_up.
 Print Assumptions Items.deflate_same_end.
 Print Assumptions Timing.item_z_ok.
+Print Assumptions Timing.distance_z_ok.
+Print Assumptions Timing.distance_z_or.
+Print Assumptions Timing.item_ok_z.
+Print Assumptions Timing.item_z_bad.
 Print Assumptions Timing.done_z_done.
 Print Assumptions Timing.empty_code_refused_on_time.
+Print Assumptions Timing.no_distance_code_waits.
 Print Assumptions Schedules.wants_with_full_room.
 Print Assumptions Schedules.loop_takes_two_calls.
 Print Assumptions Schedules.waits_on_empty_code_length_code.
@@ -223,3 +229,20 @@ Print Assumptions CallAny.ok_calls_within_taken_and_written.
 Print Assumptions CallAny.zok_same.
 Print Assumptions CallAny.zlib_ok_calls_within_taken_and_written_f.
 Print Assumptions CallAny.a_stream_cut_short_in_six_calls.
+Print Assumptions RoomPieces.distance_z_kept.
+Print Assumptions Call.no_distance_code_on_time.
+Print Assumptions Call.a_byte_left_is_the_callers.
+Print Assumptions ZCall.wrong_check_cut_short.
+Print Assumptions ZCall.no_distance_code_in_a_zlib_stream.
+Print Assumptions CallAny.a_schedule_that_ran_out_looks_the_same.
+Print Assumptions OneCaller.still_input.
+Print Assumptions OneCaller.ok_feed.
+Print Assumptions OneCaller.decoded_ok.
+Print Assumptions OneCaller.valid_stream_ok.
+Print Assumptions TotalCalls.room_has_fuel.
+Print Assumptions TotalCalls.raw_total.
+Print Assumptions TotalCalls.raw_fine.
+Print Assumptions TotalCalls.body_total.
+Print Assumptions TotalCalls.wrap_total.
+Print Assumptions TotalCalls.reachable_fine.
+Print Assumptions TotalCalls.reachable_calls_always_answer.

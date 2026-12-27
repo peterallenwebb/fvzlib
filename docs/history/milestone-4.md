@@ -875,3 +875,82 @@ spike.
   spike.
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**The evening: the collaborator's review of the branch with step 4.**
+The owner gave it with the words "Take a look at this review of the
+milestone-4-step-4 and let me know what you think". It is
+[kept](../reviews/milestone-4-step-4-review.md), with
+[what was done](../reviews/milestone-4-step-4-review-response.md).
+
+- **What it found.** It recommends changes before the branch merges.
+  - **The function refuses a byte and a call before zlib** on a block
+    in which no distance has a code. zlib needs one bit of the
+    distance first. Twelve bytes show it, and the trial had nothing
+    like them.
+  - **The trial of the wrapper said more than it did.** Of its 1,127
+    inputs zlib ends 202. A changed last byte is a wrong check value
+    on at most 112. Each build tried none of the 32 headers that zlib
+    takes.
+  - **The check of a stream's end was slow when written out.**
+  - **The two halves of obligation 14 were of two callers,** with the
+    collaborator's proof of the first half for the design's caller,
+    and a proof that a call always answers.
+  - **A rule for a check value cut short,** for the owner.
+- **The assistant ran the review's scripts** against the zlib built
+  with the checkers. Each finding came out as the review says, and its
+  five files of proofs compile on no axiom. It told the owner so, and
+  asked: "Shall I make the review's changes on the branch
+  milestone-4-step-4, without merging or pushing?" The owner answered:
+  "Yes, make them".
+- **The fourth timing is put in.** `distance_z`, in `Timing.v`, used
+  by the reader with zlib's timing and by the fast one. Six proofs
+  after it were re-done. Runs by Rocq's kernel show the function now
+  waits at twelve bytes and refuses at thirteen, and the same behind a
+  header at fourteen and fifteen. The cases are kept in both trials.
+- **Every place where zlib reads was gone through, once,** against the
+  reader: a table in the spike. Two fuzzes were run in scratch against
+  the mended function: 60,000 streams made by zlib and spoiled,
+  4,205,365 calls, and 35,000 blocks written bit by bit with
+  codes of every shape, 6,618,576 calls. No difference from zlib.
+  The second finds the fourth timing in the function as it was. **That
+  is reading and test, and does not show there is no fifth.**
+- **The trial of the wrapper is mended.** The check value is changed
+  and cut where zlib finds the end of a stream, on every such input in
+  every build. Every header of two bytes is tried in every build, with
+  a body and bare. What zlib answers is counted and required. The
+  identifier of a dictionary is compared. On every input:
+  1,766,482 calls, 313,569 of them refusing, and no difference.
+- **The check of the end is made fast,** and every input is given
+  whole and timed in every build: 3.7 seconds for 1,128, where
+  the design allows 60.
+- **The collaborator's two proofs are in the spike,** `OneCaller.v`
+  and `TotalCalls.v`. Both halves of obligation 14 are now of the
+  design's caller. A bound is not that a loop ends, and a run kept in
+  `CallAny.v` shows two lists of calls that the caller does not tell
+  apart.
+- **The rule for a check value cut short was tried, in scratch, and
+  holds of zlib** at 19,336 calls. It is not put into the obligations
+  or into the tree's trial: that is the owner's to decide.
+- **Checks on the work.** 51 wrong versions fail. 239 results
+  are audited, each on no axiom. The spike's own build and the mainline
+  check pass on the tree as changed.
+- **What the assistant had said that was not so.**
+  - That a refusing call takes "what zlib does": it was so on the
+    trial's inputs.
+  - That the trial's inputs are "the 1,127 zlib streams", and that a
+    changed last byte is "a wrong check value".
+  - That a reader that says "short" needs more bits, without the
+    premise that it reads an item when more come.
+  - That the wrapper and its check were not met, in a stale list.
+- **Done without asking:** the table of zlib's reads and the two
+  fuzzes; trying the rule in scratch; every header in every build, not
+  only the 66 the review asked for.
+- **Not done:** the rule is not in the obligations. The review's file
+  about `uncompress2` is not brought in. The full check was not run:
+  no other spike reads this one.
+- **Nothing is merged or pushed.**
+- **No file of the specification changed,** and no proof outside the
+  spike.
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found,** in the trials or in the fuzzes. The fourth timing is a
+  difference in the function, not a fault of zlib's.

@@ -604,3 +604,17 @@ Example a_stream_cut_short_in_six_calls :
           wrapped_start_f (firstn 5 of_21_a))
   = (6, ZBody, [], 1).
 Proof. vm_compute. reflexivity. Qed.
+
+(** **What the loop answers does not say why it stopped.**  Of the same
+    five bytes: the first schedule runs out after a call that did
+    something, and in the second the last call can do nothing.  The
+    answers are the same.  So the bound above is a bound on the calls
+    of any schedule, and not by itself that the caller comes to a
+    stop.  From the collaborator's review. *)
+Example a_schedule_that_ran_out_looks_the_same :
+  let run gives :=
+    seen (zok (call_fast zlib_checks as_zlib true) data_f gives
+            wrapped_start_f (firstn 5 of_21_a)) in
+  (run [(2, 1); (3, 1)], run [(5, 1); (1, 1)])
+  = ((2, ZBody, [], 1), (2, ZBody, [], 1)).
+Proof. vm_compute. reflexivity. Qed.

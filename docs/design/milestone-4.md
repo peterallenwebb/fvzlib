@@ -32,6 +32,7 @@ the decisions and the open points below say what stands after that.
 - [The review of the plan](../reviews/milestone-4-plan-review.md).
 - [The review of the first text of the obligations](../reviews/milestone-4-obligations-review.md).
 - [The review of the branch](../reviews/milestone-4-branch-review.md), and [what was done with it](../reviews/milestone-4-branch-review-response.md).
+- [The review of the branch with step 4](../reviews/milestone-4-step-4-review.md), and [what was done with it](../reviews/milestone-4-step-4-review-response.md).
 - [The obligations in Rocq, as a spike](../../spikes/streamobligations/README.md).
 - [The proof of two calls, as a spike](../../spikes/twocalls/README.md).
 - [Taking up a short read, as a spike](../../spikes/shortread/README.md).
@@ -605,8 +606,9 @@ decoder, which answer "ok", "bad" or "short".
   - **A shape for the state:** a place, the bits not used, and for
     room the data read and not yet written.
   - **What zlib was found to do call by call, on test,** beyond the
-    readers: three timings of a refusal in the head of a dynamic block,
-    of which the review of 2026-12-26 found the third, on an input the
+    readers: four timings of a refusal, three in the head of a dynamic
+    block and one where a distance is read and no distance has a code.
+    Two reviews found the third and the fourth, each on an input the
     trial did not have;
     output that is pending is written before anything is read; with no
     room a call reads on while nothing has to be written, but takes no
@@ -631,11 +633,21 @@ decoder, which answer "ok", "bad" or "short".
       item is refused. The last is the rule that zlib reads a byte only
       when it needs one. After a refusal every call refuses and takes
       nothing.
-    - **On test it is what zlib does, at every call:** 1,535,995 calls
-      on the inputs of the trial, 12,202 of them refusing, in pieces
+    - **On test it is what zlib does, at every call:** 1,536,316 calls
+      on the inputs of the trial, 12,228 of them refusing, in pieces
       and with room, and no difference in the answer, the bytes
       written or the bytes taken. A version whose refusing call takes
       too little is told apart.
+    - **On an input the trial did not have it was not what zlib does.**
+      The review of the branch with step 4 gave twelve bytes: a block
+      in which no distance has a code, ending in a length to copy. zlib
+      waits for one bit of the distance and then refuses. The function
+      refused at once, a byte and a call sooner. It is the fourth
+      timing, and it is put in. **For the function of step 4:** every
+      place where `inflate.c` reads is listed in the spike against the
+      reader, by reading, and two fuzzes in scratch found no fifth.
+      That is not proof, and the tie to zlib's C is where it is to be
+      settled.
     - **Proven:** where a call does not refuse, the bits it keeps, with
       the bits of the bytes it left, are the bits the function with
       room kept. So a caller who gives the bytes left again goes on as
@@ -650,11 +662,20 @@ decoder, which answer "ok", "bad" or "short".
     day: `ZCall.v` and `ZCallOne.v` of the spike. The header, a
     dictionary's identifier, the data and the check value. A call takes
     the bytes of a header or of a check value as it gets them.
-    - **On test it is what zlib does, at every call:** 1,555,519 calls
-      on the 1,127 zlib streams of the differential test, whole
-      and spoiled in five ways, in pieces and with room, and on every
-      header of two bytes. No difference in the answer, the bytes
-      taken or the data.
+    - **On test it is what zlib does, at every call:** 1,766,482 calls.
+      On the 1,127 inputs of the differential test for a zlib stream,
+      as given and spoiled in five ways, in pieces and with room; at
+      the check value where zlib ends a stream; and on every header of
+      two bytes, with a body and bare. No difference in the answer,
+      the bytes taken or the data.
+    - **What this said before was more than was tried.** The 1,127
+      were called zlib streams, and zlib ends 202 of them. A changed
+      last byte was called a wrong check value, and is one on at most
+      112. Each build tried one header in eight, and none of the 32
+      that zlib takes. The review of the branch with step 4 found all
+      three. Now the check value is changed where zlib finds the end,
+      on every such input in every build, and every header is tried in
+      every build.
     - **Proven, for a stream given whole:** if the first call says the
       stream has ended, the bytes it took and the data written are in
       `zlib_1_4_stream` of the trusted text. That is how `uncompress`
@@ -663,7 +684,8 @@ decoder, which answer "ok", "bad" or "short".
       and room the caller gives at each call: `Needs.v` and
       `CallTook.v` of the spike. It took one fact that Milestone 2
       does not state, and that is proven there: a reader that says
-      "short" needs more bits than it was given. It is what makes the
+      "short", and reads an item when more bits come, needs more bits
+      than it was given. It is what makes the
       bytes taken exact from call to call. **That fact belongs with
       the Milestone 2 facts when step 4 is built in the main line.**
     - **A refusal is proven sound,** for any calls: when a call
@@ -697,6 +719,17 @@ decoder, which answer "ok", "bad" or "short".
       [obligation 9](#the-obligations). Given a byte and room for a
       byte, no call that goes on does nothing: so that caller stops
       for nothing done only when it has nothing left to give.
+    - **Both halves are of that one caller,** since the review of the
+      branch with step 4: the collaborator's proof of the first half
+      for it is in the spike, `OneCaller.v`. **And a call always
+      answers,** `TotalCalls.v`: the count the function runs down does
+      not run out at any state the calls reach.
+    - **A bound on calls is not that a loop ends.** The caller is a
+      function over a list of what is given at each call. A list that
+      ran out and a caller that stopped give the same answer, and a
+      run that shows it is kept. **For step 6:** the function for the
+      caller's loop is to tell apart a real stop, a list that ran out
+      and a failure inside.
     - **When the calls refuse is not proven:** that input which is no
       stream is refused, or at which call.
   - **Three callers are in this work, and they differ:** the loop that
@@ -920,6 +953,19 @@ What was done with the review's smaller points is in
      used every byte of the check it was given. It is a law of the
      trial, marked as tried only. It is not in the text, which is the
      owner's to decide.
+   - **The review of the branch with step 4 recommends the rule with
+     a return value as well,** and the assistant agrees: a call that
+     has the rest of the data in hand and room for it, with fewer than
+     four bytes of the check given so far, uses all it was given,
+     writes all the data, and returns `Z_OK` or `Z_BUF_ERROR` as
+     obligation 9 chooses. Without the return value a decoder could
+     answer "bad data" on a check that is cut short and already wrong,
+     where zlib waits. **Tried against zlib on 2026-12-26, in a scratch
+     copy of the trial, and it holds:** 19,336 calls, over the three
+     flush values, and a version that asks for `Z_OK` always breaks.
+     It is not in the tree's trial or in the text. The review's proof
+     of what follows for `uncompress2`, under the rule as an added
+     premise, is not brought in either.
 2. **Whether this revision is fixed** as the design of the milestone.
 3. **The reading of the obligations in Rocq,** after the collaborator
    has looked at the revised text.

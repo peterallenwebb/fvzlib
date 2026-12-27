@@ -43,9 +43,10 @@
       bytes follow them.  **This one is under three conditions on the
       function for the data,** which say that it is right about the
       bytes of a Deflate stream: [took_start], [took_kept] and
-      [took_end] below.  They are not proven of the function of
-      [Call.v].  That is what is left.  [ZCallOne.v] proves the end
-      with no condition where the first call ends the stream.
+      [took_end] below.  They are proven of the function of [Call.v]
+      in [CallTook.v], which gives the end with no condition, for a
+      stream in any pieces.  [ZCallOne.v] proves it where the first
+      call ends the stream.
 
     Nothing here is about zlib's C.  That zlib does call by call what
     this function says is on test: the trial of this spike.  Raw
@@ -521,10 +522,13 @@ End Wrapped.
 
 (** ** Over the function of [Call.v], fast *)
 
-(** The data the fast function with room has written, oldest first. *)
+(** The data the fast function with room has written, oldest first.
+    [rev_append] and not [rev]: as a program [rev] takes time as the
+    square of the length, and the check value is computed of all the
+    data.  The collaborator's review found it. *)
 Definition data_f (c : shaped (K := fkept)) : list Z :=
   let '(k, _, _) := c in
-  let '(_, (newest_first, _), _, _) := k in rev newest_first.
+  let '(_, (newest_first, _), _, _) := k in rev_append newest_first [].
 
 Definition zlib_wrapped_call_f (exact : bool) :=
   wrapped_call (call_fast zlib_checks as_zlib exact) data_f.
@@ -591,6 +595,21 @@ Proof. vm_compute. reflexivity. Qed.
     written. *)
 Example check_cut_short :
   answer (from [120; 156; 75; 4; 0; 0; 98; 0]%Z 10) = Some (ZWants, 8, [97]%Z).
+Proof. vm_compute. reflexivity. Qed.
+
+(** A check value cut short whose first byte is already wrong: the call
+    still wants more.  zlib compares the check value when it has all
+    four bytes.  From the collaborator's review. *)
+Example wrong_check_cut_short :
+  answer (from [120; 156; 75; 4; 0; 0; 99]%Z 10) = Some (ZWants, 7, [97]%Z).
+Proof. vm_compute. reflexivity. Qed.
+
+(** The input of [no_distance_code_on_time] of [Call.v], after a header:
+    the call waits on fourteen bytes and refuses on fifteen. *)
+Example no_distance_code_in_a_zlib_stream :
+  (answer (from ([120; 156]%Z ++ no_distance_code) 1),
+   answer (from ([120; 156]%Z ++ no_distance_code ++ [0]%Z) 1))
+  = (Some (ZWants, 14, []), Some (ZRefused, 15, [])).
 Proof. vm_compute. reflexivity. Qed.
 
 (** One byte of a header, and a header that is refused. *)

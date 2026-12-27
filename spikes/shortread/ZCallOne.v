@@ -244,7 +244,7 @@ End Same.
 Lemma data_f_same c : data_f (shaped_fast c) = data_s c.
 Proof.
   destruct c as [[k held] failed]. destruct k as [[[p out] pend] far].
-  cbn. apply rev_involutive.
+  cbn. rewrite rev_append_rev, app_nil_r. apply rev_involutive.
 Qed.
 
 (** **The function that the trial runs, given a zlib stream whole.**

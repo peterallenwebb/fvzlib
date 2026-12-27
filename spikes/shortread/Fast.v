@@ -107,7 +107,7 @@ Definition item_f (how : checks) (s : fstate) (bits : list bool)
       else if s =? 256 then Ok ((after last, (rout, n)), bits1)
       else
         let* (len, bits2) := read_table_f (length_rows how) s bits1 in
-        let* (d, bits3) := read_symbol dist bits2 in
+        let* (d, bits3) := distance_z dist bits2 in
         let* (distance, bits4) := read_table_f distance_table d bits3 in
         if (distance <=? n)%Z
         then Ok ((Symbols last litlen dist,
@@ -218,7 +218,7 @@ Proof.
     rewrite read_table_f_same.
     destruct (read_table (length_rows how) s bits1) as [[len bits2]| |];
       cbn [bind]; [|reflexivity|reflexivity].
-    destruct (read_symbol dist bits2) as [[d bits3]| |]; cbn [bind];
+    destruct (distance_z dist bits2) as [[d bits3]| |]; cbn [bind];
       [|reflexivity|reflexivity].
     rewrite read_table_f_same.
     destruct (read_table distance_table d bits3) as [[distance bits4]| |];

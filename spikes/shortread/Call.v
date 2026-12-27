@@ -25,10 +25,14 @@
       takes the bytes of which some bit was used.  The whole bytes after
       them are left.  Fewer than eight bits are kept.
     - A call that refuses takes the bytes before the refused item, and
-      of the bytes after them the fewest on which the item is refused.
-      That is what zlib does, which reads a byte only when it needs one.
-      [Room.v] did not say it: the trial did not compare what a refusing
-      call used.  Here it is said, and the trial compares it.
+      of the bytes after them the fewest on which the reader of the
+      item, [item_z], refuses.  zlib reads a byte only when it needs
+      one, so this is what zlib takes **where that reader refuses on
+      the same bits as zlib.**  That it does is on test, not proven:
+      the collaborator's review found an input where it did not, and
+      [Timing.v] has the reader changed for it.  [Room.v] did not say
+      what a refusing call takes: the trial did not compare it.  Here
+      it is said, and the trial compares it.
     - After a refusal every call refuses, takes nothing and writes
       nothing.
 
@@ -386,6 +390,22 @@ Example refusals_take :
      Some (RWants, 35)).
 Proof. vm_compute. reflexivity. Qed.
 
+(** The input of the review of this branch.  A last block with codes of
+    its own, in which the end of the block and a length have a code of
+    one bit each, and no distance has a code.  The last bit given is
+    the length's.  zlib waits for a bit to look for the distance with,
+    and refuses when a thirteenth byte comes.  With the last bit the
+    other way, the block ends, and the stream. *)
+Definition no_distance_code : list Z :=
+  [13; 193; 129; 8; 0; 0; 0; 0; 32; 127; 235; 175]%Z.
+
+Example no_distance_code_on_time :
+  (taken_of no_distance_code,
+   taken_of (no_distance_code ++ [0]%Z),
+   taken_of [13; 193; 129; 8; 0; 0; 0; 0; 32; 127; 235; 47]%Z)
+  = (Some (RWants, 12), Some (RRefused, 13), Some (RDone, 12)).
+Proof. vm_compute. reflexivity. Qed.
+
 (** The stream of the review of the plan, the letter A and a copy of
     twenty more, given whole with room for one byte.  The first call
     takes all four bytes and keeps seven bits.  The second is given
@@ -420,4 +440,21 @@ Example stored_leaves_a_byte :
       end
   | None => None
   end = Some (RFull, 6, [], RDone, 1, [65; 66]%Z).
+Proof. vm_compute. reflexivity. Qed.
+
+(** The same, but the caller gives another byte in place of the one
+    that was left: the letter C.  The stream ends with A and C.  The
+    byte left was never taken, so it is the caller's to change.  From
+    the collaborator's review. *)
+Example a_byte_left_is_the_callers :
+  match call_slow zlib_checks as_zlib true shaped_start
+          [1; 2; 0; 253; 255; 65; 66]%Z 1 with
+  | Some (stop1, c1, taken1, _) =>
+      match call_slow zlib_checks as_zlib true c1 [67]%Z 1 with
+      | Some (stop2, (k2, _, _), taken2, _) =>
+          Some (stop1, taken1, stop2, taken2, snd (fst (fst k2)))
+      | None => None
+      end
+  | None => None
+  end = Some (RFull, 6, RDone, 1, [65; 67]%Z).
 Proof. vm_compute. reflexivity. Qed.

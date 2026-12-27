@@ -355,12 +355,16 @@ Section Item.
     destruct s as [p out].
     destruct p as [|last|last todo|last|last litlen dist|];
       try (cbn [item_z]; intros H N; rewrite H in N; discriminate).
-    cbn [item_z item].
-    destruct (read_dynamic_codes how bits) as [[codes middle]| |] eqn:E;
-      cbn [bind]; [|discriminate|discriminate].
-    intros _ H. apply (read_dynamic_codes_z_not_short _ _ E).
-    destruct (read_dynamic_codes_z how bits) as [[codes' middle']| |];
-      cbn [bind] in H; [discriminate | reflexivity | discriminate].
+    - cbn [item_z item].
+      destruct (read_dynamic_codes how bits) as [[codes middle]| |] eqn:E;
+        cbn [bind]; [|discriminate|discriminate].
+      intros _ H. apply (read_dynamic_codes_z_not_short _ _ E).
+      destruct (read_dynamic_codes_z how bits) as [[codes' middle']| |];
+        cbn [bind] in H; [discriminate | reflexivity | discriminate].
+    - intros H N.
+      rewrite (item_ok_z how (Symbols last litlen dist, out) bits x
+                 ltac:(intros l; cbn [fst]; discriminate) H) in N.
+      discriminate.
   Qed.
 
   (** **The item with zlib's timing.** *)

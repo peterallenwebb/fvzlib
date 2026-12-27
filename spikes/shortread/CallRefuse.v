@@ -201,7 +201,8 @@ Proof.
   apply Nat.ltb_ge in Sy.
   destruct (sym <? 256) eqn:S6; [apply Nat.ltb_lt in S6; lia|].
   destruct (sym =? 256) eqn:S7; [apply Nat.eqb_eq in S7; lia|].
-  rewrite R2. cbn [bind]. rewrite R3. cbn [bind]. rewrite R4. cbn [bind].
+  rewrite R2. cbn [bind]. rewrite (proj2 (distance_z_ok _ _ _) R3).
+  cbn [bind]. rewrite R4. cbn [bind].
   now rewrite Dz.
 Qed.
 

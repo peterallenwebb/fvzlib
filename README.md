@@ -2508,11 +2508,15 @@ does with part of a stream and part of the room.
     input whole. Nothing is asked of a short read but that the item is
     read again.
   - **On test against pristine zlib, call by call:** with room for all
-    the output it differs from zlib in three places, all about which
+    the output it differs from zlib in four places, all about which
     call refuses input that is no stream. **The trial found two. The
-    review of 2026-12-26 found the third,** on four bytes that the
-    trial's inputs have nothing like; it is put in, and such inputs are
-    now kept in the trial. With room given call by call, four more
+    review of 2026-12-26 found the third,** on four bytes, **and the
+    review of the branch `milestone-4-step-4` the fourth,** on twelve:
+    inputs that the trial had nothing like. Both are put in, and such
+    inputs are now kept in the trial. After the fourth, every place
+    where zlib reads was gone through by reading, and two fuzzes in
+    scratch found no fifth: reading and test, not proof. With room
+    given call by call, four more
     things are said of zlib, and a function that says them agrees with
     zlib on 1,091,778 calls: the answer and the bytes written at every
     call, and the bytes used at every call that does not refuse.
@@ -2532,19 +2536,27 @@ does with part of a stream and part of the room.
     state keeps only bits of bytes already taken, a call says how many
     bytes it took, and the caller keeps the rest. It is proven to lose
     nothing where a call does not refuse. On test it agrees with zlib
-    at each of 1,535,995 calls, 12,202 of them refusing, in the bytes
+    at each of 1,536,316 calls, 12,228 of them refusing, in the bytes
     each took: what a refusing call takes had not been compared before.
+    **That is of the trial's inputs.** On a block with no distance code
+    the function took a byte fewer than zlib: the fourth place above.
     The tie from what it keeps to zlib's C state is not written.
   - **The zlib stream is put around that, in the same shape:** the
     header, a dictionary's identifier, the data and the check value. On
-    test it agrees with zlib at each of 1,555,519 calls, on zlib streams
-    whole and spoiled and on every header of two bytes. **Proven, for a
+    test it agrees with zlib at each of 1,766,482 calls: on the
+    inputs of the differential test for a zlib stream as given and
+    spoiled, at the check value where zlib ends a stream, and on every
+    header of two bytes. **Of those 1,127 inputs zlib ends 202,** and
+    the spike had called them all zlib streams and a changed last byte
+    a wrong check value: the review of the branch found that, and the
+    trial now changes the check value where zlib finds it. **Proven, for a
     stream given whole:** if the first call says the stream has ended,
     the bytes it took and the data written are in `zlib_1_4_stream` of
     the trusted text. **And for a stream in pieces,** whatever bytes
     and room the caller gives at each call. That took one fact which
     Milestone 2 does not state, and which is proven in the spike: a
-    reader that says "short" needs more bits than it was given.
+    reader that says "short", and reads an item when more bits come,
+    needs more bits than it was given.
   - **A refusal is proven sound,** for any calls: when a call refuses,
     no zlib stream starts with the bytes taken in all. When the calls
     refuse is not proven. **And a request for a dictionary names
@@ -2564,6 +2576,18 @@ does with part of a stream and part of the room.
     and one. That is the obligation's second half, of a function, for
     the obligation's caller written down. It stops for a call that
     could do nothing only when it has nothing left to give.
+  - **Both halves are now of that one caller,** by the collaborator's
+    proof, and a call always answers: the count the function runs down
+    does not run out. **A bound on the calls of a list is not that a
+    loop ends,** and the caller as written does not tell a caller that
+    stopped from a list that ran out.
+  - **The collaborator reviewed the branch on 2026-12-26 and asked for
+    changes before it merges:**
+    [the review](docs/reviews/milestone-4-step-4-review.md), and
+    [what was done with it](docs/reviews/milestone-4-step-4-review-response.md).
+    The changes are on the branch. A rule the review recommends for a
+    check value cut short is the owner's to decide, and is not in the
+    obligations.
   - **These five are on the branch `milestone-4-step-4`** until the
     owner has seen them.
   - **The trial is now of a zlib built with the address and
