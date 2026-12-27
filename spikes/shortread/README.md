@@ -18,7 +18,11 @@ value, in the same shape:
 [the zlib stream around it](#the-zlib-stream-around-it). The owner has
 read neither. **Two facts were added in the night of 2026-12-26,** for
 obligation 24 of the draft obligations:
-[two facts for obligation 24](#two-facts-for-obligation-24).
+[two facts for obligation 24](#two-facts-for-obligation-24). **And
+the function is proven to meet obligation 24 at every call,** on the
+branch `milestone-4-ob24-function`:
+[obligation 24, of the function](#obligation-24-of-the-function). No
+review has seen that proof.
 
 ## The question
 
@@ -172,10 +176,11 @@ found them, each on an input the trial did not have.
 | `OneCaller.v` | The first half of obligation 14 of the design's caller, so that both halves are of one caller. The collaborator's proof | Proven. No axiom |
 | `TotalCalls.v` | A call always answers: the count the function runs down does not run out at any state the calls reach. The collaborator's proof | Proven. No axiom |
 | `Settles.v` | Two facts about every stream that begins with given bytes, which two runs of zlib in `spikes/streamobligations` stand on for obligation 24. After a header and the two bytes that hold the first letter of the stream of `aa`, the first byte of the data is `a`. After a header and the lengths of a stored block of one byte, the next byte of input is the first byte of the data | Proven. No axiom |
-| `wrong.py` | Fifty-three wrong versions of `Resume.v`, `Items.v`, `Timing.v`, `Room.v`, `RoomProgress.v`, `RoomPieces.v`, `Fast.v`, `FastRoom.v`, `Call.v`, `CallEnd.v`, `ZCall.v`, `ZCallOne.v`, `Needs.v`, `CallTook.v`, `CallRefuse.v`, `CallEnds.v`, `CallGives.v`, `CallAny.v`, `OneCaller.v`, `TotalCalls.v` and `Settles.v` | All fail, each in the proof named |
+| `CallSettles.v` | Obligation 24, of the function: a call that goes on with input left has settled the next byte of the data. The function with room stops for want of room in three places with zlib's rules, and each settles it. Carried through the decided shape and the zlib stream around it, to the words of the obligations spike | Proven. No axiom. On the branch `milestone-4-ob24-function`, unread |
+| `wrong.py` | Fifty-seven wrong versions of `Resume.v`, `Items.v`, `Timing.v`, `Room.v`, `RoomProgress.v`, `RoomPieces.v`, `Fast.v`, `FastRoom.v`, `Call.v`, `CallEnd.v`, `ZCall.v`, `ZCallOne.v`, `Needs.v`, `CallTook.v`, `CallRefuse.v`, `CallEnds.v`, `CallGives.v`, `CallAny.v`, `OneCaller.v`, `TotalCalls.v`, `Settles.v` and `CallSettles.v` | All fail, each in the proof named |
 | `ztrial.py` | The trial of the zlib stream around the function, against pristine zlib | Passes, on every input and on the one in eight that each build runs |
 | `Extract.v`, `driver.ml`, `pieces.c`, `trial.py` | The trial against pristine zlib | Passes, on every input and on the one in four that each build runs |
-| `AxiomAudit.v` | What 248 results rest on | No axiom |
+| `AxiomAudit.v` | What 264 results rest on | No axiom |
 
 ## Stopping and going on, for any decoder
 
@@ -414,7 +419,7 @@ build.
 
 ## Wrong versions
 
-**Fifty-three, each one change to a file that is kept. All fail,** in every
+**Fifty-seven, each one change to a file that is kept. All fail,** in every
 build. `wrong.py` makes each in a directory of its own and requires it
 to fail inside the proof named, with the error named. A version that
 failed elsewhere would be reported. For the two of the function with
@@ -479,6 +484,10 @@ the caller's loop.
 | `a-count-of-only-the-bits` | The function with room is said to answer with a count of only as many as the bits, where it needs one more | `room_has_fuel` |
 | `another-letter-settled` | The header and two bytes of the stream of `aa` are said to settle the letter `b` | `aa_start_is_settled` |
 | `stored-byte-changed` | The byte after the lengths of a stored block is said to be other than the byte the function gives out | `first_is_each`, which runs the function on each of the 256 bytes |
+| `settles-with-another-rule` | The stops for want of room are counted for a function whose far copy is refused at once, not passed over | `go_room_full` |
+| `settles-the-byte-after` | Data that waits is said to settle the byte after the next one | `state_settles` |
+| `settles-at-any-place` | A stop at any place, not only in a stored block, is said to make the next byte of input the next byte of data | `state_settles` |
+| `settles-the-first-byte` | The byte settled is said to be the first of the data, not the next after what is written | `state_settles` |
 
 ## The trial against zlib
 
@@ -1516,11 +1525,77 @@ what it writes is the start of every such stream's data.
 is new: no spike read another's drafts of text to be trusted before.
 The obligations spike reads nothing of this one.
 
-**Limits.** Two starts of a stream, and no more. That every call of
-the function meets obligation 24 is not proven: it is step 6's. The
-function stops with input left in three places, a byte that waits for
-room, a copy that waits, and a stored block, and each would have to be
-shown to settle the next byte.
+**Limits.** Two starts of a stream, and no more. When this was
+written, that every call of the function meets obligation 24 was not
+proven, and it was said to be step 6's. It was proven the same night:
+the next section.
+
+## Obligation 24, of the function
+
+Added in the night of 2026-12-26, on the branch
+`milestone-4-ob24-function`. `CallSettles.v`, 504 lines that are not
+comment. **No review has seen it, and the owner has not read it.**
+
+**What is proven.** Obligation 24 says that a call that goes on with
+input left has settled the next byte of the data: in every stream that
+begins with the bytes used, either one byte is next, or the next byte
+of input is. **Every call of the function meets it,** when the calls
+began at the start:
+
+- `full_call_settles_next`: a call of the function for a zlib stream,
+  the fast one that the trial runs, that stops for want of room. The
+  bytes all the calls have taken, and the data written, are settled in
+  the words of the obligations spike, `next_settled`.
+- `going_on_with_input_left_settles_next`: the same of any call that
+  goes on and has not taken all it was given, be its answer "full" or
+  "wants input". A call that wants input has taken everything, so only
+  "full" is left.
+- `raw_full_call_settles_next`: the same of raw Deflate, for one call
+  from any state the calls can have reached.
+
+**How.** With zlib's rules the function with room stops for want of
+room in three places and no others, `go_room_full`:
+
+| Where it stopped | Why the next byte is settled |
+|---|---|
+| Data waits to be written | The function writes only the start of the data of any stream that begins with what it took, `room_written_is_right`. What waits is part of that start, so its first byte is next in every such stream |
+| A copy from too far back was passed over | No stream begins with the bytes taken, so there is nothing to show. A call of the decided shape refuses here, so this stop is never seen from outside |
+| In a stored block, with nothing waiting and no room | The bits left of a stored block are whole bytes, `reads_aligned`, and each is a byte of data, `byte_read`. So in every stream that begins with the bytes taken there is a next byte of input, and it is the next byte of data |
+
+`state_settles` is the three together, of a state. `full_settles`
+carries it through a call of the decided shape, and
+`wrapped_full_settles` through the zlib stream around it, where the
+header's two bytes come before.
+
+**Run in Rocq's kernel,** three calls that stop so: the stream of `aa`
+with no room, a stored block with no room, and a stored block of four
+bytes with room for two. Of the last, `stored_room_for_two_settled`:
+the nine bytes taken settle the third byte of the data.
+
+**Four wrong versions,** each failing in the proof named: the function
+with another rule for a far copy; the byte after the next one said to
+be settled; a stop at any place said to settle the next byte; and the
+first byte of the data said to be the one settled.
+
+**Limits.**
+
+- **zlib's rules only,** `as_zlib`. The other settings of `Room.v`
+  stop elsewhere.
+- **That the function's stop for want of room is zlib's `Z_OK` or
+  `Z_BUF_ERROR` with input left is on test, not proven.** Nothing here
+  is about zlib's C.
+- **A function that reads further than zlib meets 24 too.** 24 does
+  not fix where a call stops.
+- **The statement for any call that goes on asks that the place kept
+  is one the calls keep,** `well_placed`. It is so at the start and
+  after every call, `calls_keep_place`, and the statement does not say
+  so in itself.
+- **The raw statement is of one call,** from a state the calls can
+  have reached. There is no relation of raw calls from the start to
+  state it with.
+- **The copy passed over holds for no stream at all,** so that row
+  proves nothing of zlib. It is there because the function with room,
+  taken alone, can stop so.
 
 ## Limits
 
@@ -1620,6 +1695,12 @@ shown to settle the next byte.
 - **The assistant expected a proof about room to be long.** The two
   of `RoomEnd.v` are short, since a call only reads items and moves
   data from "pending" to "written".
+- **The assistant said that the proof that every call meets obligation
+  24 was step 6's, and that how hard it would be was not known.** It
+  was written the same night, in one file. The three places the
+  function stops were already known, and what it is proven to write
+  of a stream did most of the work. What was new was small: the bits
+  left of a stored block are whole bytes.
 - **The assistant expected the proof that a stream is brought to its
   end to be the hard one.** It was written the same night and compiled
   as first written, for a stream given whole and then for one given in
@@ -1780,11 +1861,12 @@ stand.
 | `OneCaller.v` | A stream comes to its end for the design's caller too |
 | `TotalCalls.v` | A call always answers |
 | `Settles.v` | Two facts about every stream that begins with given bytes, for two runs of zlib in the obligations spike |
+| `CallSettles.v` | Every call of the function meets obligation 24. On a branch, unread |
 | `Extract.v` | Writes the decoders out as OCaml. Compiled in the build directory |
 | `driver.ml` | Runs the decoders call by call |
 | `pieces.c` | Runs pristine zlib call by call |
 | `trial.py` | Makes the cases, runs both, compares |
-| `wrong.py` | The fifty-three wrong versions |
+| `wrong.py` | The fifty-seven wrong versions |
 | `AxiomAudit.v` | Prints what the results rest on |
 | `Makefile` | Compiles the proofs; checks the wrong versions and the axioms; runs the trial |
 
@@ -1793,7 +1875,8 @@ stand.
 `make check` and `make differential` at the top of the repository
 first, for the specification's built files, for pristine zlib and for
 the inputs. The build makes `spikes/streamobligations` first, since
-`Settles.v` reads its built files. Then, in the toolchain container:
+`Settles.v` and `CallSettles.v` read its built files. Then, in the
+toolchain container:
 
 ```bash
 tools/in-container.sh make -C spikes/shortread

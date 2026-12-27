@@ -25,7 +25,8 @@
 # streams, and every header of two bytes.  `make full` runs that
 # before the spikes.  Called by itself, run `make differential` at the
 # top first.  It reads the built files of spec/format and spec/api, and
-# of one other spike: ../streamobligations, for Settles.v, which proves
+# of one other spike: ../streamobligations, for Settles.v and
+# CallSettles.v, the first of which proves
 # two facts that two runs of zlib there stand on.
 #
 # zlib is built here, from that source unchanged, with the address and
@@ -60,7 +61,7 @@ AWAY  := -Q $(HERE) "" -Q $(HERE)/$(ROOT)/spec/format fvzlib.format \
 FILES := Resume Items Timing Examples Room RoomEnd Fast RoomProgress \
          RoomPieces FastRoom Schedules Call CallEnd ZCall \
          ZCallOne Needs CallTook CallRefuse CallEnds CallGives \
-         CallAny OneCaller TotalCalls Settles
+         CallAny OneCaller TotalCalls Settles CallSettles
 
 # One input in this many is used by `make trial`, and one zlib stream in
 # this many.

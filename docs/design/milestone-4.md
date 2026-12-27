@@ -1000,15 +1000,18 @@ Estimate: four days.
 **6. The theorems.**
 
 - The function meets every obligation of the text as agreed: now 0 to
-  10, 13, and 15 to 24. **24 is new, and how hard it is for the
-  function is not known.** A call of the function stops with input
-  left in three places: a byte that waits for room, a copy that waits,
-  and a stored block with no room. Each has to be shown to settle the
-  next byte, for every stream that begins with the bytes taken. What
-  the function is proven to write of such a stream is the place to
-  start: it gave the two facts that are in the spike now. Bytes taken
-  and bits read are not the same thing, and that is where the work is
-  expected.
+  10, 13, and 15 to 24. **24 is new. A proof that the function
+  meets it at every call is on the branch `milestone-4-ob24-function`,**
+  in `spikes/shortread/CallSettles.v`, written in the night of
+  2026-12-26 and seen by no review. Before that this item said that
+  how hard it would be was not known, and that the work was expected
+  where bytes taken and bits read are not the same thing. A call of
+  the function stops with input left in three places: data that waits
+  for room, a copy from too far back that was passed over, and a
+  stored block with no room. Each is shown to settle the next byte,
+  for every stream that begins with the bytes taken. What the function
+  was already proven to write of such a stream did most of it. The one
+  new fact is that the bits left of a stored block are whole bytes.
 - The lives of the function's streams meet the obligations on the life
   of a stream: what is asked for, and which pieces are given back.
 - Obligation 11, the bound of 1,032, for every call of the function.
@@ -1225,7 +1228,11 @@ What was done with the review's smaller points is in
 1. **The reading of the obligations in Rocq.** The fourth review read
    20 to 23 as Rocq, and the owner took them as written. 24 and the
    clause for a short source were put into the text by the assistant,
-   and no review has seen that text.
+   and no review has seen that text. **The proof that the function
+   meets 24 is on a branch,** `milestone-4-ob24-function`, and no
+   review has seen it either. Of the three things exit criterion 1
+   waits for, the new cases are in, the proof is a draft, and the
+   owner's reading is not done.
 2. **The reading of step 3:** the state between calls, the contract of
    `inflate` for a piece, the two callers and their contracts. The
    spike's README says where they are, under "For the owner to read".

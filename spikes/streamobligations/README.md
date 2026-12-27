@@ -335,10 +335,11 @@ them". No fault of zlib's is among the findings.
 | **20 to 23 are accepted as written,** within their stated scope | None is changed |
 | **Two runs to keep, with the same bytes used and written and another cleanup:** nine bytes of the stream of `aa`, with `Z_NO_FLUSH` and with `Z_FINISH`, and then the last byte | `aa_nine_window` and `aa_nine_no_window`, each proven to meet the text and to live. `same_bytes_another_cleanup` says that `inflateEnd` gives back different pieces in the two |
 
-**What is not done of it.** That every call of the function of step 4
-meets 24 is not proven. The review says the same, and it is step 6's.
-The rule is checked against that function at two starts of a stream
-and no more.
+**What is not done of it.** When the rule was put in, that every call
+of the function of step 4 meets 24 was not proven, and the review and
+the assistant both gave it to step 6. **A proof was written the same
+night,** `spikes/shortread/CallSettles.v`, on the branch
+`milestone-4-ob24-function`. No review has seen it.
 
 ## What is proven from the obligations, with no decoder in hand
 
@@ -631,10 +632,11 @@ each flush value, and every pair of first bytes through `uncompress2`.
   stream begins with what was used. By the owner's decision of
   2026-12-26 exact timing stays with the function of step 4 and the
   comparison call by call.
-- **24 is on test by a stand-in only,** as said above. **And the
-  function of step 4 is not proven to meet it.** Two facts are proven
-  of that function, each of one start of a stream:
-  `spikes/shortread/Settles.v`. The proof for every call is step 6's.
+- **24 is on test by a stand-in only,** as said above. **That the
+  function of step 4 meets it at every call is proven on a branch,**
+  `milestone-4-ob24-function`, in `spikes/shortread/CallSettles.v`,
+  which no review has seen. That the function's stop is zlib's is
+  still on test only.
 - **Two runs of zlib rest on a premise here.** They are whole only
   with the short-read spike, which reads this one.
 - **The second relation, taken apart from the calls, still takes a

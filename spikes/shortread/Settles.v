@@ -18,7 +18,7 @@
 
     These are two facts about two prefixes.  That every call of the
     step 4 function which leaves input unread has settled the next
-    byte is not proven: it is for step 6. *)
+    byte is proven apart, in [CallSettles.v]. *)
 
 From Stdlib Require Import ZArith List PeanoNat Bool Lia.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode DeflateZlib

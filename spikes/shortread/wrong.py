@@ -417,6 +417,48 @@ VERSIONS = {
         "  | Some (x :: _) => (x =? b)%Z\n",
         "  | Some (x :: _) => (x =? b + 1)%Z\n",
         "first_is_each", "Unable to unify"),
+    # The function is said to settle the next byte with a rule that is
+    # not zlib's: one that stops as soon as the room is used up.
+    "settles-with-another-rule": (
+        "CallSettles",
+        "  go_room how as_zlib fuel p out pend far bits room\n"
+        "  = Some (RFull, k', bits', room') ->\n",
+        "  go_room how {| reads_on := false; stored_waits := true;"
+        " far_waits := true |}\n"
+        "    fuel p out pend far bits room\n"
+        "  = Some (RFull, k', bits', room') ->\n",
+        "go_room_full", "No primitive equality found"),
+    # The next byte of input is said to be the byte after the next byte
+    # of the data.
+    "settles-the-byte-after": (
+        "CallSettles",
+        "     exists b, hd_error more = Some b /\\ nth_error d (length O) = Some b).\n"
+        "\nSection Settles.",
+        "     exists b, hd_error more = Some b /\\"
+        " nth_error d (S (length O)) = Some b).\n"
+        "\nSection Settles.",
+        "state_settles", "Found no subterm matching"),
+    # A state at any place, with nothing waiting, is said to settle the
+    # next byte.
+    "settles-at-any-place": (
+        "CallSettles",
+        "    pending k <> [] \\/ passed_far k = true \\/"
+        " is_data (place_of k) = true ->\n"
+        "    settled how T (written k).",
+        "    pending k <> [] \\/ passed_far k = true \\/ True ->\n"
+        "    settled how T (written k).",
+        "state_settles", "cannot unify"),
+    # The byte that waits is said to be the first byte of the data, not
+    # the next.
+    "settles-the-first-byte": (
+        "CallSettles",
+        "  (exists b, forall more d u,\n"
+        "     inflate_as how (T ++ more) = Decoded d u ->\n"
+        "     nth_error d (length O) = Some b) \\/",
+        "  (exists b, forall more d u,\n"
+        "     inflate_as how (T ++ more) = Decoded d u ->\n"
+        "     nth_error d 0 = Some b) \\/",
+        "state_settles", "Cannot find witness"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

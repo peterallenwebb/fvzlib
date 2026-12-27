@@ -2,8 +2,8 @@
 
 Milestone 4 is the streaming model: what `inflate` does when it is
 called piece by piece. Its design is
-[docs/design/milestone-4.md](../design/milestone-4.md), which is a draft
-and not fixed.
+[docs/design/milestone-4.md](../design/milestone-4.md), which the owner
+fixed on 2026-12-26.
 
 Each entry is written on the day it describes. Read it as a record of what
 was known on that day. For the present state see the
@@ -1163,3 +1163,67 @@ decisions?" The owner answered: "Yes, adopt them".
   and the mainline check passed on the tree with the sources, which
   hashed the same before and after. What follows that night is on a
   branch.
+
+## 2026-12-27
+
+**After midnight, on a branch: obligation 24, of the function.** The
+owner was away until 8:00, and had written: "Work in a branch if there
+are pending issues that need my decisions." The branch is
+`milestone-4-ob24-function`, made from `main` at `d3053e4`. Nothing is
+pushed and nothing is merged.
+
+- **What was proven.** Every call of the function of step 4 meets
+  obligation 24: a call that goes on with input left has settled the
+  next byte of the data. `spikes/shortread/CallSettles.v`, 504 lines
+  that are not comment, with no axiom.
+  - With zlib's rules the function with room stops for want of room in
+    three places and no others: data waits to be written; a copy from
+    too far back was passed over; or the place is in a stored block
+    with nothing waiting and no room.
+  - Data that waits is the start of what any stream that begins with
+    the bytes taken goes on to give: the function is already proven to
+    write only that. A copy passed over means that no stream begins
+    with the bytes. In a stored block the bits left are whole bytes,
+    and each is a byte of data, so the next byte of input is the next
+    byte of data.
+  - It is carried through the decided shape and the zlib stream around
+    it, to `next_settled`, the words of the obligations spike, for the
+    fast function that the trial runs.
+  - Three calls that stop so are run in Rocq's kernel.
+- **Checked:** the spike's own build, which builds the obligations
+  spike first, on the tree with the sources, which hashed the same
+  before and after. 264 results audited, none on an axiom. 57 wrong
+  versions fail, four of them new, each in the proof named. The trials
+  against the checker-built zlib pass. The quick checks pass on the
+  tree with these documents. **The mainline check and the full check
+  were not run for this commit:** the change is to one spike, and no
+  other spike reads it.
+- **The first build failed, and not for the proof.** A lemma was named
+  `body_settled`, and the audit takes any lemma whose name begins
+  `body_` for the proof of a C function's contract, which must be
+  printed. It was renamed `settled_past_header`.
+- **What had been said that was not so.** The assistant wrote, in the
+  design, in two READMEs and in the entry before this one, that this
+  proof was step 6's and that how hard it would be was not known, and
+  told the owner it expected it to be the hard part. It was written the
+  same night in one file. Those passages are changed to say what was
+  said and what was then found. The head of this record still called
+  the design a draft, a day after the owner fixed it. It is changed.
+- **Limits.**
+  - zlib's rules only.
+  - That the function's stop for want of room is zlib's `Z_OK` or
+    `Z_BUF_ERROR` with input left is on test, not proven. Nothing is
+    about zlib's C.
+  - 24 does not fix where a call stops: a function that reads further
+    than zlib meets it too.
+  - The statement for any call that goes on asks that the place kept
+    is one the calls keep, which they do.
+  - The statement for raw Deflate is of one call from a state the
+    calls can have reached.
+- **Done without asking:** the branch; the new file; four wrong
+  versions; the corrections above.
+- **Not done:** no review has seen the proof, and the owner has not
+  read it. Exit criterion 1 stays open on the owner's reading.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**
