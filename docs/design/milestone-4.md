@@ -67,6 +67,7 @@ is not yet the function of the milestone. Steps 5 to 8 are not begun.
 - [The proof of two calls, as a spike](../../spikes/twocalls/README.md).
 - [Taking up a short read, as a spike](../../spikes/shortread/README.md).
 - [The function with a smaller window, as a spike](../../spikes/windows/README.md), on a branch.
+- [The whole call, as a spike](../../spikes/wholecall/README.md), on a branch.
 - [The record, day by day](../history/milestone-4.md).
 
 ## The rule it is written under
@@ -931,9 +932,10 @@ decoder, which answer "ok", "bad" or "short".
     when more whole bytes come, and to read every stream that the
     Milestone 2 readers read to its end. Where it refuses or waits on
     input that is no stream is still on test only.
-  - **Not done:** setting a dictionary, the flush values, allocation,
-    and the tie to zlib's C. The zlib wrapper is done in a first
-    form, as said above.
+  - **Not done:** setting a dictionary, and the tie to zlib's C. The
+    flush values and the window's allocation are explored on a
+    branch, as said below. The zlib wrapper is done in a first form,
+    as said above.
 - **Smaller windows, explored in the night of 2026-12-26,** on the
   branch `milestone-4-windows`:
   [spikes/windows](../../spikes/windows/README.md). No review has
@@ -965,6 +967,25 @@ decoder, which answer "ok", "bad" or "short".
     before any data; `Z_FINISH`; the window's allocation; and inputs
     kept as files, which step 5 asks for. The spike makes its inputs
     at each build, the same each time.
+- **The whole call, explored on 2026-12-27,** on the branch
+  `milestone-4-whole-call`:
+  [spikes/wholecall](../../spikes/wholecall/README.md). No review
+  has seen it, and the owner has not read the function.
+  - **What is added to the function:** the return value by flush
+    value; whether the window is asked for, and that every call
+    after a refusal returns `Z_MEM_ERROR`; the two counters; and
+    `adler`. Each rule is zlib's code as read. It answers in the
+    record of the obligations.
+  - **What is kept between calls more than before:** whether the
+    window is not yet asked for, made, or refused; and the two
+    counters, which stay behind what was used when a call is
+    refused memory.
+  - **On test it is what zlib does, at each of 3,567,000 calls,**
+    with `Z_NO_FLUSH`, `Z_SYNC_FLUSH`, `Z_FINISH` and a mix, with the
+    window granted and refused, raw streams and zlib streams.
+  - **Not done of the whole call:** `Z_BLOCK` and `Z_TREES`; smaller
+    windows, which are on another branch; a dictionary set; and what
+    `inflateInit2` and `inflateEnd` ask and free.
 
 **5. The test, call by call.** A new runner. It gives zlib and the
 function the same calls and compares each: input used, output, return
@@ -1044,6 +1065,54 @@ Estimate: four days.
   for every stream that begins with the bytes taken. What the function
   was already proven to write of such a stream did most of it. The one
   new fact is that the bits left of a stored block are whole bytes.
+- **The function with the whole call's answer meets every one of
+  these obligations, for a zlib stream and for a raw Deflate stream.
+  That is proven on the branch `milestone-4-whole-call`,** in
+  `spikes/wholecall`, written on 2026-12-27 and seen by no review.
+  `every_run_meets` and `every_raw_run_meets_and_expands`: whatever
+  calls are made, the function answers each, and the run is such as
+  the obligations' own `meets` asks: 0 to 10, 15, 17 and 24 of "what
+  is never done", and 13, 16 and 18 to 23 of "what is always
+  done".
+  - **Most of it follows from the theorems of step 4** and one
+    invariant over the calls. 13, 16, 21 and 22 needed one new
+    lemma: a call with the rest of the data in hand, and room for
+    it, finishes the data from wherever the calls before left the
+    stream. 4 and 15 needed a statement of what holds after a
+    refusal.
+  - **For a raw stream** the clauses of a header, a check value
+    and a dictionary say nothing, and the rest follow from step 4's
+    lemmas about the function for the data. One fact was new: after
+    the end of a stream, a call given bytes ends it again and takes
+    and writes nothing.
+  - **If a clause of the text changes, its proof there is done
+    again.** The text is a draft.
+- **The other items of this step each have a proof on that branch,**
+  in the same spike and seen by no review. Each is of a zlib stream
+  and of a raw Deflate stream alike, but `uncompress2`, which is of
+  a zlib stream as zlib's is.
+  - **The life of a stream:** `life_lives`. `inflateEnd` is a
+    function of what the function keeps: it gives back the state,
+    and the window if it was made.
+  - **Obligation 11:** `run_expands`, and `raw_run_expands` for a
+    raw stream. An item adds at most 129
+    bytes for each bit it uses, a pair of 258 bytes using two bits
+    at least. So this item's other ways round are not needed.
+  - **The caller's loop, as a program:** `caller` in
+    `WholeLoop.v`. Its answer is that it stopped, that its count of
+    calls ran out, or that a call answered nothing. The last never
+    happens; it stops within `1033 × n + 1` calls on any input of
+    `n` bytes; and on input that begins with a stream it stops with
+    `Z_STREAM_END`, the data and the stream.
+  - **The same end however it is cut:** `same_end_however_cut`,
+    of two such callers.
+  - **`uncompress2`:** `uncompress2_fn_meets`. The function run in
+    the pattern of `uncompr.c` returns, whatever the source, the
+    room and the allocator; and meets `uncompress2_calls`, the
+    second relation, and Milestone 2's relation. On test it gives
+    what zlib's `uncompress2` gives.
+  - **What these are not:** proofs about zlib's C; or proofs
+    against texts the owner has read.
 - The lives of the function's streams meet the obligations on the life
   of a stream: what is asked for, and which pieces are given back.
 - Obligation 11, the bound of 1,032, for every call of the function.

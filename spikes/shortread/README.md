@@ -1609,6 +1609,9 @@ first byte of the data said to be the one settled.
 - **`Z_NO_FLUSH` only.** No `Z_FINISH`, `Z_BLOCK`, `Z_TREES` or
   `Z_SYNC_FLUSH`.
 - **Allocation is not in it.** Every allocation succeeds.
+  `Z_FINISH`, `Z_SYNC_FLUSH` and the window's allocation were tried
+  afterwards in [`../wholecall`](../wholecall/README.md), on the
+  branch `milestone-4-whole-call`.
 - **Of the function with room four things are proven:** that it is
   right when it says a stream has ended, that what it writes of a
   stream is that stream's data, that it brings a stream to its end,

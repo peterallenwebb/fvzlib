@@ -1301,3 +1301,171 @@ at a smaller window had been seen only in the design's trials.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**The same night, on a third branch: the whole call.** The branch is
+`milestone-4-whole-call`, made from `milestone-4-windows`, so it holds
+the two branches' commits before it. Nothing is pushed and nothing is
+merged. Step 6 asks that the function meets every obligation, and the
+obligations are written of more than the function of step 4 gives: the
+return value by flush value, the window's memory, the counters and
+`adler`. Whether those could be added so that the function is still
+zlib's at every call, and whether the obligations would then follow
+from what step 4 has proven, was not known.
+
+- **What was built.** A new spike, `spikes/wholecall`. `Whole.v` adds
+  to the function of `spikes/shortread`:
+  - the return value: `Z_BUF_ERROR` from a call that goes on with
+    `Z_FINISH`, or that did nothing; `Z_OK` otherwise;
+  - the window: asked for once, by a call that wrote something, with
+    exceptions at the end of a stream and at the check value with
+    `Z_FINISH`; and after a refusal every call returns `Z_MEM_ERROR`;
+  - the counters, which a call refused memory does not move, though
+    what it used and wrote is reported;
+  - `adler`: the Adler-32 of the data counted, the identifier at a
+    request for a dictionary, and nought for a raw stream.
+  Each rule is zlib's code as read. The function answers in the record
+  of `spikes/streamobligations`.
+- **On test.** Against the checker-built zlib, call by call, each
+  answer whole: 436,976 cases on 2,988 inputs,
+  3,567,000 calls, none different, on every input; and
+  55,696 cases, 455,720 calls in the spike's own build.
+  9 wrong versions of the function are each told from zlib.
+- **Proven, on no axiom: every run of the function on a zlib stream
+  meets the draft obligations.** `every_run_meets` in `WholeMeets.v`:
+  whatever calls are made, the function answers each, and the events
+  are such as `meets` of `spikes/streamobligations` asks, with that
+  text unchanged.
+  - That is all of "what is never done", 0 to 10, 15, 17 and 24, and
+    all of "what is always done", 13, 16 and 18 to 23, of every call
+    that was given bytes, as were the calls before it.
+  - 121 results audited. 30 wrong versions of the proofs
+    fail, each in the proof named.
+- **How it went.** By the first evening sixteen clauses were proven,
+  from the theorems of step 4 and one invariant over the calls. The
+  assistant took the other six for the hard part. They followed the
+  same night:
+  - 13, 16, 21 and 22 from one lemma, that a call with the rest of the
+    Deflate data in hand and room for it finishes the data, from
+    wherever the calls before left the stream. Step 4's lemmas about a
+    call on the way to the end gave it.
+  - 4 and 15 from a statement of what holds after a refusal, and step
+    4's lemma that a state takes no byte past the end of a stream.
+  - That what is written is bytes, from the readers' text.
+- **Then the rest of step 6,** each on no axiom, written first for a
+  zlib stream:
+  - **The bound of 1,032,** which the draft marks "to be established":
+    `run_expands`. Every item the function reads adds at most 129
+    bytes for each bit it uses: one byte for a bit at least, or a pair
+    of at most 258 bytes for two bits at least. What is kept from call
+    to call counts the bits taken and not yet read.
+  - **The caller's loop as a program,** `WholeLoop.v`. Its answer
+    tells a stop from a count of calls that ran out and from a call
+    that answered nothing. No call answers nothing. On any input of
+    `n` bytes it stops within `1033 × n + 1` calls. On input that
+    begins with a stream it stops with `Z_STREAM_END`, exactly the
+    data and exactly the stream, so two callers that cut differently
+    end the same. The bounds are the obligations spike's; the program
+    and the bound of 1,032 are what was missing.
+  - **The life of a stream,** `life_lives`: with `inflateEnd` giving
+    back the state, and the window if it was made.
+  - **`uncompress2` as a program,** `uncompress2_fn_meets`: it
+    returns, whatever the source, the room and the allocator; it meets
+    the draft's `uncompress2_calls`, and so the second relation and
+    Milestone 2's `uncompress2_spec`.
+  - **That program against zlib's `uncompress2`,** on test: the
+    result, both lengths and every byte of the destination are the
+    same in each of 136,192 cases on 2,988 inputs, with
+    sources whole, cut short, changed and with a byte after, and rooms
+    from none to more than enough. Four wrong versions of the program
+    are each told from zlib. One change is not told: `Z_FINISH` at
+    every call in place of `Z_NO_FLUSH` gave the same in every case of
+    a run in scratch, with memory always granted.
+- **And for a raw Deflate stream, on no axiom:** whatever calls are
+  made, the function answers each, the run meets the draft
+  obligations, and no more than 1,032 bytes are written for each byte
+  used. `every_raw_run_meets_and_expands` in `WholeRaw.v`;
+  `every_run_of_either_kind` says it of both kinds at once.
+  - The clauses of a header, a check value, a dictionary and `adler`
+    say nothing of a raw stream. The others each follow from one of
+    step 4's lemmas about the function for the data.
+  - What is kept from call to call: the state's bytes are the bytes
+    taken, or it has refused and no stream begins with them.
+  - One fact was new. A zlib stream's function keeps its place, and a
+    settled place answers the same for good by its text. The function
+    for the data has none. So it is shown that after the end a call
+    given bytes ends the stream again and takes and writes nothing.
+  - Four wrong versions of what its lemmas say each stop a proof. No
+    wrong version of the function is tried against this proof: the
+    script builds one changed file against the others as built.
+- **Then the loop and the life of a stream, for a raw stream too.**
+  Their proofs name what a call is proven to do, not the kind of
+  stream. With four statements of either kind at the end of
+  `WholeRaw.v`, the theorems of `WholeLoop.v` and `life_lives` are
+  stated of a kind that is not named, and their proofs did not
+  change. Two runs of the loop on a raw stream are kept: a byte at a
+  time takes twenty-three calls, of which the last nineteen are given
+  nothing and write what is still to be copied.
+  - `uncompress2` is of a zlib stream, as zlib's is.
+- **What it means for step 6,** in the assistant's judgment. Every
+  item of step 6 now has a proof, for a zlib stream and for a raw
+  one, if the draft texts stay as they are. It also shows that the draft obligations
+  can be met together, by a function that answered as zlib did at
+  every call tried.
+- **Checked:** the spike's own build, which builds the obligations
+  spike and the short-read spike first; the spike's whole trial; and
+  the full check, which builds every spike, this one and the two
+  branches' under it among them. The tree with the sources hashed the
+  same before and after. The quick checks pass on the tree with these
+  documents. Two earlier rounds of these checks were stopped: one when
+  the bound, the loop and `uncompress2` were added, and one when the
+  trial on every input failed its own check, as said below. The checks
+  named are of the tree committed.
+- **What had been said that was not so.**
+  - The trial's first run on a share of the inputs failed its own
+    check: the share held no stream that asks for a dictionary. Six
+    inputs were added that every run has.
+  - The assistant expected obligation 2 to need the readers taken
+    apart. Two lemmas already there gave it.
+  - The assistant took 13, 16, 21, 22, 4 and 15 for the hard part of
+    step 6, and wrote so in drafts of these documents. They followed
+    in the same night from lemmas step 4 already had.
+  - The assistant proved again a lemma that step 4 already had, that a
+    state takes no byte past the end of a stream, before finding it in
+    `spikes/shortread/CallGives.v`. The copy was removed.
+  - The assistant judged the proof for a raw stream a second proof of
+    some 700 lines, not to be started that night, and wrote in these
+    documents that nothing is proven of a raw stream. It was written
+    the same night.
+  - The trial on every input failed its own check once. The wrong
+    versions were run on every 72nd case, and most inputs have 144
+    cases: the same two of each input, neither with `Z_FINISH` at the
+    check value, so one wrong version went untold. The function and
+    zlib differed in no case. The sample is now taken by a fixed
+    seed.
+- **Limits.**
+  - That the function is zlib's is on test only.
+  - The obligations are a draft. The owner has not read them in Rocq,
+    and 22, 23, 24 and the clause for a short source have had no review
+    as Rocq. A clause that changes has its proof to do again.
+  - Meeting the obligations does not show they are enough.
+  - `uncompress2` there is a program in Rocq written from `uncompr.c`
+    as read. That it gives what zlib's gives is on test only, with
+    memory always granted, and nothing ties it to the C.
+  - One window, 32K. No dictionary is set. `Z_BLOCK` and `Z_TREES` are
+    not carried.
+  - A raw stream's `adler` is modelled as nought, which is what zlib
+    gives a caller who zeroed the stream.
+  - The allocator is one answer for a call, and one for the state.
+    `inflateInit2` and `inflateEnd` are no more than what the draft's
+    life of a stream says of them.
+- **Done without asking:** the branch; the new spike and its place in
+  the list of spikes; the line that ignores its wrong versions'
+  directory; that it reads `spikes/shortread` and
+  `spikes/streamobligations`; the shape of what is kept between calls;
+  the shape of the caller's loop and of `uncompress2` as programs; and
+  `inflateEnd` as a function of what is kept.
+- **Not done:** no review has seen it, and the owner has not read
+  `Whole.v`.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**
