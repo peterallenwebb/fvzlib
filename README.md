@@ -2495,12 +2495,14 @@ does with part of a stream and part of the room.
     collaborator's proof that the loop of `uncompr.c` gives it.
   - **Not accepted.** The owner has read none of the text. The fourth
     review read 20 to 23 as Rocq and found no change needed, and the
-    owner took them as written. Obligation 24 and the clause for a
-    short source have not been reviewed as they stand in the text.
+    owner took them as written. The review of 2026-12-27 read
+    obligation 24 and the clause for a short source as they stand in
+    the text, and kept both.
     Each of four reviews found a wrong decoder that met every
     obligation. 24 is on test by a stand-in only. That the function of
-    step 4 meets it at every call is proven on the branch
-    `milestone-4-ob24-function`, which no review has seen. One bound the text names, 1,032
+    step 4 meets it at every call is proven in
+    `spikes/shortread/CallSettles.v`, and the review of 2026-12-27
+    accepted the proof. One bound the text names, 1,032
     bytes written for each byte used, is not established.
 - **The trials that the design reports from before step 2** were run by
   programs that are not in the repository.
