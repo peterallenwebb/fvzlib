@@ -98,15 +98,28 @@ Definition with_memory (source : list Z) (room : nat)
       Deflate stream, and four bytes that are not the check of its data,
       and there is room for the data: the result is [Z_DATA_ERROR], all
       the data was written, and the source was used to the end of those
-      four bytes and no further.  Of a check that is cut short this says
-      nothing. *)
+      four bytes and no further.  A check that is cut short is the
+      next. *)
   (forall cmf flg compressed after rest data,
      source = [cmf; flg] ++ compressed ++ after ++ rest ->
      zlib_header cmf flg false -> zlib_deflate compressed data ->
      length after = 4 -> msb_first after <> adler32 data ->
      length data <= room ->
      result = Z_DATA_ERROR /\ firstn dest_len dest = data /\
-     source_len = 2 + length compressed + 4).
+     source_len = 2 + length compressed + 4) /\
+  (** A check that is cut short, with room for the data, is bad data.
+      If the source is a header that names no dictionary, a whole
+      Deflate stream, and fewer than four bytes after it and no more,
+      and there is room for the data: the result is [Z_DATA_ERROR], all
+      the data was written and no more, and all the source was used.
+      It is so whatever the bytes of the check that are there.  The
+      owner decided this on 2026-12-26, on the collaborator's review. *)
+  (forall cmf flg compressed after data,
+     source = [cmf; flg] ++ compressed ++ after ->
+     zlib_header cmf flg false -> zlib_deflate compressed data ->
+     length after < 4 -> length data <= room ->
+     result = Z_DATA_ERROR /\ source_len = length source /\
+     dest_len = length data /\ firstn dest_len dest = data).
 
 (** The two headers with a result of their own, whatever the room. *)
 Definition own_results (source : list Z) (result : Z)

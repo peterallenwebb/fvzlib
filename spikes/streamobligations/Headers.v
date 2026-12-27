@@ -68,7 +68,7 @@ Proof.
       as (Hu & Hnf).
     destruct (Hs h x rest Ht) as (_ & Ha).
     destruct (Ha Hnf) as (_ & _ & H20 & _).
-    destruct (H20 eq_refl) as (Hused & _ & _ & Hret).
+    destruct (proj1 (H20 eq_refl)) as (Hused & _ & _ & Hret).
     { rewrite Hu. apply (front_is_part full _ more id Hd);
         [now rewrite <- app_assoc | rewrite length_app; lia]. }
     split.

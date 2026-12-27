@@ -19,8 +19,7 @@ says below of what is done, exit criterion 2 and the open points say
 so. The owner has not seen it.
 
 **The risk that step 4 names was explored the same night.** Step 4
-below says what was found. Step 4 is not begun: no function is written
-that the milestone's theorems are to be about.
+below says what was found. At that time step 4 was not begun.
 
 **The collaborator reviewed that night's work on 2026-12-26,** and the
 three spikes were changed on the review. **The owner took the review's
@@ -29,10 +28,27 @@ obligations, 20 and 21. One narrower gap in the obligations is known and
 left open. Steps 2, 3 and 4, the obligations, exit criteria 1, 2 and 5,
 the decisions and the open points below say what stands after that.
 
+**The collaborator answered the four points then open, later on
+2026-12-26,** and the owner took the answers as the owner's own. There
+are two more obligations, 22 and 23, and the gap that was left open is
+closed. The review asked for five edits to this file before it is
+fixed: the loop's assumptions, exit criteria that can be checked,
+evidence that a loop ends, the scope of windows and dictionaries, and
+history kept apart from what now stands. **This text has those edits.
+The owner has not read them.**
+
+**Where the steps stand, on 2026-12-26.** Step 1 was tried before the
+plan. Step 2 is written and reviewed three times, and the owner has not
+read it. Step 3 is done for its slice, and exit criterion 2 is met.
+Step 4 has a function that runs and agrees with zlib call by call, for
+raw streams and zlib streams with the 32K window and `Z_NO_FLUSH`: it
+is not yet the function of the milestone. Steps 5 to 8 are not begun.
+
 - [The review of the plan](../reviews/milestone-4-plan-review.md).
 - [The review of the first text of the obligations](../reviews/milestone-4-obligations-review.md).
 - [The review of the branch](../reviews/milestone-4-branch-review.md), and [what was done with it](../reviews/milestone-4-branch-review-response.md).
 - [The review of the branch with step 4](../reviews/milestone-4-step-4-review.md), and [what was done with it](../reviews/milestone-4-step-4-review-response.md).
+- [The review of the open questions](../reviews/milestone-4-open-questions-review.md), and [what was done with it](../reviews/milestone-4-open-questions-review-response.md).
 - [The obligations in Rocq, as a spike](../../spikes/streamobligations/README.md).
 - [The proof of two calls, as a spike](../../spikes/twocalls/README.md).
 - [Taking up a short read, as a spike](../../spikes/shortread/README.md).
@@ -126,7 +142,10 @@ the assistant's laws was mended (finding 3). Each law was tried between
 - **`Z_SYNC_FLUSH` is as `Z_NO_FLUSH`.**
 - **`Z_FINISH`:** the end of the stream gives `Z_STREAM_END`. Anything
   short of it gives `Z_BUF_ERROR`, even when progress was made, and the
-  caller can go on with `Z_NO_FLUSH` to the same end.
+  caller can go on with `Z_NO_FLUSH` to the same end. **That is of the
+  streams this trial ran.** A call with `Z_FINISH` can also return an
+  error, "needs a dictionary" or "no memory": the obligations say
+  when.
 
 **What this shows and what it does not.** The review asked that two
 propositions be told apart.
@@ -257,7 +276,7 @@ each came out as it states.
 This section takes the place of the first draft's five rules. It is in
 plain words. The Rocq text is
 [spikes/streamobligations](../../spikes/streamobligations/README.md),
-revised on two reviews. It is a draft of trusted text, it is not
+revised on three reviews. It is a draft of trusted text, it is not
 accepted, and it goes to the owner before anything is proven against it
 in the tree.
 
@@ -353,6 +372,17 @@ Before the end, an error or "needs a dictionary":
     `Z_NEED_DICT` however the header was cut, which is proven in the
     spike. It was tried against zlib on every pair of first bytes
     before it was written.
+23. **A header is taken when it is in hand.** For a zlib stream, when
+    two bytes or more are in hand, the first two have been used when
+    the call returns. For every flush value, any room, and whatever
+    the allocator answers. **Added on 2026-12-26, by the owner's
+    decision.** The third review showed that without it a decoder with
+    no room could leave a plain header unread, and the loop of
+    `uncompr.c` would then answer "buffer error" with nothing used,
+    where zlib answers "bad data" with two used. It asks for the pair
+    and no more. It was tried against zlib before it was written: it
+    held at each of the 40,848 calls it was tried at, and on each of the
+    32 plain headers given alone.
 
 And by a call that was not refused memory:
 
@@ -371,8 +401,22 @@ And by a call that was not refused memory:
     answer "buffer error" where there was room for the data. It was
     tried against zlib before it was written: it held at each of the
     4,872 calls it speaks of, with room in pieces, room for exactly the
-    data and a byte more, and the three flush values. It says nothing
-    of a check that is cut short.
+    data and a byte more, and the three flush values. A check that is
+    cut short is 22's.
+22. **A check that is cut short is waited for.** For a zlib stream:
+    when all that is in hand is a plain header, the whole Deflate data
+    and fewer than four bytes after it, and there is room for the rest
+    of the data, the call uses all it was given, all the data is then
+    written, and it returns `Z_OK` or `Z_BUF_ERROR`, as obligation 9
+    chooses. For the three flush values. **Added on 2026-12-26, by the
+    owner's decision,** as the third review worded it. Without it a
+    decoder could stop before the bytes of the check and answer that
+    it could do nothing; and without its return value a decoder could
+    answer "bad data" before the fourth byte, where zlib waits. It was
+    tried against zlib before it was written: it held at each of the
+    19,336 calls it speaks of. **Its scope is narrow on purpose:** the
+    32K window, a plain header, and not `Z_BLOCK` or `Z_TREES`. The
+    review ran zlib outside each, and there zlib does otherwise.
 13. **Draining.** With `Z_NO_FLUSH` or `Z_SYNC_FLUSH`: if all the data
     was in what had been used before the call, some of it is not yet
     written, and the call is given room, it writes something. Without
@@ -408,12 +452,23 @@ which bytes to Layer 3.
     but `Z_OK`. A caller that waits for more input to arrive, or uses
     `Z_FINISH`, needs another rule.
 
+    **Every request for memory is granted.** The Rocq assumes it, and
+    an earlier text here did not say so. With a stream of ten bytes,
+    nine of them given first and the window refused, the loop stops at
+    `Z_MEM_ERROR`.
+
     - **For input that begins with a stream of `N` bytes with `M` bytes
       of data:** the loop makes at most `N + M + 1` calls, and when it
-      stops it is with `Z_STREAM_END` and exactly the data.
+      stops it is with `Z_STREAM_END` and exactly the data. For a zlib
+      stream `adler` is then the Adler-32 of the data. Of a raw
+      stream's `adler` nothing is said.
     - **For any input:** the calls are at most the bytes used plus the
-      bytes written plus one. With obligation 11 that is bounded by the
-      length of the input.
+      bytes written plus one. With obligation 11 that is at most
+      `1033 × n + 1` calls for an input of `n` bytes. **Obligation 11
+      is asked of the two histories at every call:** all the bytes
+      written so far against all the bytes used so far. It cannot be
+      asked of one call alone, which may write output that was pending
+      and use nothing.
 
     The first two are proven from the obligations in the spike, with no
     decoder in hand. The bound is the collaborator's. On the fixed set
@@ -427,8 +482,8 @@ which bytes to Layer 3.
 
 With the window of 32K and every allocation succeeding, two loops of
 that kind over the same input, where that input begins with a stream,
-come to the same data, the same extent of the stream, the same checksum
-and the same return value. What they asked of the allocator may differ.
+come to the same data, the same extent of the stream, the same return
+value and, for a zlib stream, the same checksum. What they asked of the allocator may differ.
 This is proven from the obligations in the spike. **It says nothing of
 input that is bad or cut short,** where how the calls are cut can change
 what is written before the error. That is for the function to say.
@@ -466,6 +521,15 @@ up. Proven there from the obligations: whatever the second says of a
 stream whose life meets them meets the first, and whatever meets the
 first meets the relation of Milestone 2.
 
+**Since the third review it has a clause for a check that is cut
+short,** with obligation 22: with room for the data the answer is "bad
+data", with all the data written and all the source used. **And one
+thing it does not say:** taken apart from the calls, it takes "buffer
+error" with nothing used of a plain header alone and a destination of
+no bytes. The calls of a stream that meets the obligations cannot give
+that answer, by 23, which is proven in the spike. It is an open point
+below.
+
 ## The function
 
 **What one call does, exactly.** A function of a state, the input, the
@@ -498,15 +562,16 @@ does not, with the 32K window. That the place alone decides what
 follows is a hypothesis.
 
 **2. The obligations, as text to be agreed.** Written, reviewed and
-revised on 2026-12-25. Reviewed again on 2026-12-26, and revised. Not
-agreed.
+revised on 2026-12-25. Reviewed again on 2026-12-26, and revised.
+Reviewed a third time that day, on the open questions, and two rules
+added on the owner's decision. Not read by the owner.
 
 - **What is there:**
   [spikes/streamobligations](../../spikes/streamobligations/README.md).
-  The obligations and the life of a stream, 149 lines that are not
-  comment; the second relation for `uncompress2`, in two files of 56
+  The obligations and the life of a stream, 156 lines that are not
+  comment; the second relation for `uncompress2`, in two files of 62
   and 36; the caller's loop and the loop of `uncompr.c`, proven from
-  the obligations; seventeen runs of zlib proven to meet them; eighteen
+  the obligations; twenty runs of zlib proven to meet them; twenty
   runs that are wrong on purpose proven to fail; and a trial of every
   rule against zlib.
 - **The second review found two more gaps.** A header that names a
@@ -516,37 +581,50 @@ agreed.
   closed by obligation 21 and a new clause of the second relation, on
   the owner's decision of 2026-12-26. The review's two runs now fail,
   and the loop of `uncompr.c` is proven to give the new clause.
-- **One narrower gap is known and kept.** The same run with the check
-  cut short, and room for exactly the data, still meets the text, where
-  zlib uses all the input and answers "bad data". The review said to
-  treat it apart. It is the first open point below.
+- **The third review closed the narrower gap that was kept, and found
+  one more.** A check that is cut short, with room for the data, is
+  waited for: obligation 22, with a clause of the second relation. A
+  plain header is taken even when there is no room: obligation 23.
+  Both are on the owner's decision of 2026-12-26, and both were tried
+  against zlib first.
+- **One gap is known and kept, and two limits.** A decoder may take a
+  plain header and stop at the next byte when there is no room. The
+  second relation, apart from the calls, says nothing of a header
+  alone. And a decoder may ask for a window at a wrong check and be
+  refused, which the review said to keep, since when memory is asked
+  for is the function's. Each is a run with a proof in the spike. The
+  first two are open points below.
 - **The review settled one open point.** With less room than the data,
   what `uncompress2` answers follows from the text. The collaborator
   proved it, and the proof is kept in the spike.
-- **Each review has found a wrong decoder that met every obligation.**
-  Obligations 20 and 21 have not been reviewed.
+- **Each of three reviews has found a wrong decoder that met every
+  obligation,** and the assistant found one more after the third. The
+  third review found 20 and 21 ready for the owner's reading. 22 and
+  23 are its rules in plain words, and it has not seen them as Rocq.
 - **What the first review found:** five kinds of wrong decoder that the
   first text let through. Each is now a run that fails.
-- **What is left of the step:** the collaborator looks at the revised
-  text, it is revised again if need be, and the owner reads it. Then
-  the definitions that are agreed, and the lemmas a client can use, go
-  to `spec/api`.
+- **What is left of the step:** the owner reads the text. Then the
+  definitions that are agreed, and the lemmas a client can use, go to
+  `spec/api`. By the owner's decision of 2026-12-26 the Rocq stays a
+  draft until then, and step 4 goes on meanwhile.
 - **Not done:** reading notes for the manual's entries for
   `inflateInit`, `inflateInit2`, `inflate` and `inflateEnd`. The source
   of each obligation is said beside it, and that is a start.
 - **By the owner's decision the two-call proof of step 3 does not wait
   for this.**
 
-**3. Can the state between two calls be tied to zlib's C state?** No
-proof has yet gone through a call that leaves mid-stream and a second
-call that takes it up. It is the risk the design of Milestone 3
-recorded.
+**3. Can the state between two calls be tied to zlib's C state?**
+**Yes, for one slice. Done on 2026-12-26,** as a spike in the tree:
+[spikes/twocalls](../../spikes/twocalls/README.md). When the step was
+planned, no proof had gone through a call that leaves mid-stream and a
+second call that takes it up. It was the risk the design of Milestone 3
+recorded. The plan as it was comes first below, and then what was done.
 
-- **What exists.** `spikes/needbits` proves one call that reads a byte
+- **What existed.** `spikes/needbits` proves one call that reads a byte
   and returns for lack of input. `spikes/initclient` and
   `spikes/storedblocks` prove one call over whole streams of stored
   blocks.
-- **What is done.** One proof in scratch, of two calls of `inflate` on
+- **What was planned.** One proof in scratch, of two calls of `inflate` on
   a stored block whose header is cut partway through its length or the
   length's complement.
 - **What counts as success.** The postcondition of the first call gives
@@ -565,8 +643,9 @@ recorded.
   [spikes/twocalls](../../spikes/twocalls/README.md).
   - **Wider than the slice above in two ways.** The header byte is in
     it as well, so the five bytes may be cut anywhere. And there is one
-    contract for every call, with a caller that makes any number of
-    calls, a byte to each, beside the caller that makes two.
+    contract for every call, with a caller that makes a call for each
+    byte, beside the caller that makes two. **That is at most five
+    calls:** no call may be given a byte past the five.
   - **Three of the four things counted as success held as written.
     The second, that the second call has buffers of its own, held of
     the input only:** both calls had the same room for output. The
@@ -583,6 +662,21 @@ recorded.
     that without asking, so that the full check builds it.
   - **Read by the collaborator, not by the owner.** The predicate and
     the contract are the assistant's.
+  - **The third review accepted the contract for this slice,** and the
+    owner took that on 2026-12-26: exit criterion 2 stays met. It
+    asked for three things to be said wherever the result is quoted,
+    and the spike's README now says them.
+    - **Which fields are tied to the bytes read.** Those the predicate
+      names, for a fixed stream, state, allocator and `wrap`. That the
+      window's size is nought does not say its pointer is null.
+    - **What comes back of the room for output.** The room, with
+      nothing promised of its bytes. The counters are machine numbers,
+      taken not to wrap.
+    - **What kind of proof it is.** Of functions, with their jumps
+      removed and their copies split, for a block that starts on a
+      byte with no bits held and no window. The callers use
+      `Z_NO_FLUSH`. There is no whole program, and nothing about a
+      loop ending.
 
 **4. The function, in Rocq.** Built from the readers of the Milestone 2
 decoder, which answer "ok", "bad" or "short".
@@ -732,10 +826,13 @@ decoder, which answer "ok", "bad" or "short".
       and a failure inside.
     - **When the calls refuse is not proven:** that input which is no
       stream is refused, or at which call.
-  - **Three callers are in this work, and they differ:** the loop that
-    is proven about, the caller the trial runs, and the caller of
-    obligation 14. The spike names them and keeps a run that tells two
-    apart.
+  - **Three callers are in this work, and they differ:** the loop the
+    first proofs were about, the caller the trial runs, and the caller
+    of obligation 14. The spike names them and keeps a run that tells
+    two apart. **Both halves of obligation 14 are now proven of its own
+    caller,** for the function in the decided shape: `OneCaller.v`.
+    The caller the trial runs is still another. It calls again with
+    what is left of a piece.
   - **The limit of a minute is not met by that decoder as written:**
     over six minutes on the fixed inputs given whole, nearly all on the
     four longest. Two things make it slow. The Milestone 2 reader of a
@@ -787,24 +884,58 @@ value, counters, and what was asked of the allocator.
   calls.
 - **Checks on itself,** as Milestone 2's test has: a planted difference
   must be caught.
+- **The set is fixed and numbered,** and kept in the repository: the
+  inputs, the ways each is cut, the fields compared, the windows, the
+  allocator's answers call by call, and the differences planted. A
+  change to any of them is a new number. Exit criteria 3 and 4 are of
+  a set by its number.
+- **Also in the set:** calls with room for nothing; calls made after an
+  end, an error or "needs a dictionary"; and a caller that changes the
+  bytes a call did not use before it gives them again.
+- **Which window a zlib stream has.** The one asked for; or, with
+  nought asked for, the one its header names. Of a header that names a
+  larger window than was asked for, the manual says only that
+  `inflate` "may return with a Z_DATA_ERROR": what zlib does there is
+  for this test to find and for the function to say. A raw stream has
+  only the window asked for.
+- **"The same place",** for the hypothesis above, is: the same bytes
+  used and the same bytes written since `inflateInit2`, the same
+  window asked for, and every request for memory so far granted in
+  both runs. What each run asked of the allocator may differ, and is
+  recorded.
+- **The limit of a minute** is of the extracted function given each of
+  the fixed inputs whole, in one call with room for all its data, on
+  the machine the checks run on. The spike of step 4 times that in
+  every build.
 
 Estimate: four days.
 
 **6. The theorems.**
 
 - The function meets every obligation of the text as agreed: now 0 to
-  10, 13, and 15 to 21.
+  10, 13, and 15 to 23.
 - The lives of the function's streams meet the obligations on the life
   of a stream: what is asked for, and which pieces are given back.
 - Obligation 11, the bound of 1,032, for every call of the function.
+  **If it stays open, another argument that the loop ends on any finite
+  input will do:** a measure that goes down at every call, or a finite
+  bound proven apart from 1,032. A bound in terms of what has already
+  been written does not by itself show that a loop stops.
 - The caller's loop, as a program over the function: it can take its
   next step after each `Z_OK`, and so reaches a stop within the bound,
-  for a stream and for any other finite input.
+  for a stream and for any other finite input. **Its answer tells
+  apart a real stop, a list of calls that ran out, and a failure
+  inside.**
 - The same end however it is cut, with the 32K window and allocations
-  succeeding; and with a smaller window, under a condition that enough
-  history is kept.
+  succeeding. **For a smaller window it is not asked.** The function
+  carries smaller windows and the test runs them. A theorem for them,
+  under a condition that enough history is kept, is done only if there
+  is time.
 - `uncompress2`, as the function run in the pattern of `uncompr.c`,
   with its lengths those of the calls, meets the second relation.
+  **For lengths that fit an `unsigned`,** as the text of the calls has
+  it. Larger ones, which the C gives in parts, are not in this
+  milestone.
 
 Estimate: six to ten days. This is the largest step and the one whose
 size is known least.
@@ -814,6 +945,23 @@ its obligations, its part of the function, its cases in the test, and
 its theorems. Until it is done the model returns "needs a dictionary"
 with the identifier and stops there. Estimate: three days.
 
+What the stage has to say, and this text does not yet. Each is to be
+tried against zlib before it is written, as every rule is.
+
+- **When "needs a dictionary" stops being final.** Obligation 8 makes
+  it final for calls of `inflate`. After a dictionary is taken, the
+  next call goes on.
+- **A dictionary that is taken:** against which identifier it is
+  checked, and how its bytes stand as history for what is decoded
+  next.
+- **A dictionary that is refused:** what is returned, and what the
+  stream is good for afterwards.
+- **Memory refused** while the dictionary is taken in.
+- **Going on:** what the check at the end of the stream is a check of.
+- **Examples of its own that must pass,** as each stage before it has:
+  a stream with a dictionary decoded whole and in pieces, a wrong
+  dictionary, and memory refused.
+
 **8. Traceability, review and close.** An entry for every sentence of
 the manual's text for the functions covered. The collaborator checks the
 trusted text against the Rocq. The retrospective.
@@ -821,9 +969,14 @@ trusted text against the Rocq. The retrospective.
 ## Exit criteria
 
 1. The obligations, the life of a stream and the second relation for
-   `uncompress` are written in Rocq, the collaborator has found no
-   wrong decoder that meets them, the owner has read them, and each
-   decoder that is wrong on purpose fails one.
+   `uncompress` are written in Rocq, and the owner has read them.
+   **Each way a decoder is known to break a promise the text is meant
+   to make has a run that the text refuses,** proven in the spike.
+   **What the text lets by on purpose is listed apart,** each with a
+   run and the reason it is kept. The collaborator's last review of
+   the text has found no wrong decoder that meets it and is not on
+   that list. **Open:** one such decoder is known, and the owner has
+   not read the text.
 2. The two-call proof of step 3 is done, or what stood in its way is
    recorded. **Done on 2026-12-26 for the slice of step 3,** and after
    the review with a second room for output as well as a second input
@@ -831,20 +984,31 @@ trusted text against the Rocq. The retrospective.
    accepted the result as one about input, and saw no reason to hold
    the model for a larger slice.
 3. The function is written, extracted, and agrees with zlib on every
-   call of the fixed set, in every configuration of step 5.
-4. The test catches planted differences.
+   call of the numbered set of step 5: its inputs, its cuttings, its
+   fields, its windows and its allocator's answers. Given each fixed
+   input whole, the extracted function takes less than a minute for
+   all of them.
+4. The test catches each difference planted in that set, and reports
+   what was planted and nothing else.
 5. The function is proven to meet every obligation of the agreed
-   text, 0 to 10, 13 and 15 to 21 as it now stands, and those on the
+   text, 0 to 10, 13 and 15 to 23 as it now stands, and those on the
    life of a stream.
 6. **Streaming progress:** the caller's loop, as a program over the
    function, is proven to reach a stop, with its bound, for a stream
-   and for any other finite input. Obligation 11 is proven, or the
-   bound for other input is stated without it.
+   and for any other finite input. Its answer tells a real stop from
+   a list of calls that ran out and from a failure inside. **For
+   other input the proof rests on obligation 11, proven; or on
+   another measure that goes down at every call; or on a finite bound
+   proven apart from 1,032.** A bound in terms of what was written,
+   with 1,032 left open, does not meet this.
 7. The same end however it is cut is proven, for the 32K window.
+   Smaller windows are in the function and in the test. A theorem for
+   them is not asked.
 8. `uncompress2` in the pattern of `uncompr.c` is proven to meet the
-   second relation, with the two lengths those of the calls.
+   second relation, with the two lengths those of the calls, for
+   lengths that fit an `unsigned`.
 9. `inflateSetDictionary` has its obligations, its tests and its
-   theorems.
+   theorems, and the examples that step 7 names pass.
 10. Every sentence of the manual's text for the functions covered has
     an entry, and the axiom audit passes.
 
@@ -922,56 +1086,62 @@ The owner answered: "Yes, adopt them".
 What was done with the review's smaller points is in
 [the response](../reviews/milestone-4-branch-review-response.md).
 
+Later on 2026-12-26 the assistant put the four points then open to the
+collaborator in a short guide:
+[the review](../reviews/milestone-4-open-questions-review.md). The
+assistant ran its proofs and its runs of zlib, which came out as it
+says, and asked: "Do you adopt the collaborator's four recommendations
+as your decisions?" The owner answered: "Yes. Adopt the collaborator's
+opinions as my own."
+
+| | Question | As decided |
+|---|---|---|
+| 1 | A check that is cut short | The rule goes into the obligations with its return value: 22. What follows for `uncompress2` goes into the second relation. For zlib streams, the 32K window and the three flush values |
+| 2 | Obligations 20 and 21 | Both stand as written. A rule is added that a header in hand is taken: 23 |
+| 3 | The two-call contract | Accepted for its slice. Exit criterion 2 stays met. Three things are said wherever the result is quoted |
+| 4 | Fixing the design | After a short revision of five edits: the loop's assumptions, exit criteria that can be checked, evidence that a loop ends, the scope of windows and dictionaries, and history kept apart from what stands. Steps 4, 5 and 6 keep their order, and step 4 goes on meanwhile |
+| | When memory is asked for | It stays with the function. That a decoder may ask for a window at a wrong check, and be refused, is a limit kept on purpose |
+
+What was done with the review's smaller points is in
+[the response](../reviews/milestone-4-open-questions-review-response.md).
+
 ## Open, for the owner
 
-1. **What is promised for a check that is cut short, when the room is
-   exactly the data.** The point here before was a whole wrong check.
-   The review of 2026-12-26 changed it, and the owner's decision of
-   that day settled most of it.
-   - **With less room than the data it is settled by the text:** no
-     byte after the Deflate data is used, and the answer is "buffer
-     error" while any of the source is left. Proven by the
-     collaborator, and kept in the spike.
-   - **A whole wrong check with room for the data is bad data,** by
-     obligation 21.
-   - **With more room than the data, a check that is cut short is bad
-     data too:** "buffer error" needs a full destination.
-   - **With room for exactly the data, a check that is cut short is
-     not settled.** zlib uses all the input, and `uncompress2` answers
-     "bad data". The text also allows a decoder that stops before the
-     bytes of the check and answers "buffer error". A run that shows it
-     is kept in the spike. The assistant recommends requiring what zlib
-     does there as well: a call that has the rest of the data in hand,
-     and room for it, writes all the data and uses whatever bytes of
-     the check it is given.
-   - **That rule was tried on 2026-12-26, and holds of zlib.** Each
-     stream of the trial that ends is given a wrong check, or its check
-     cut short at none to three bytes, and cut 12 times, with room in
-     pieces, room for exactly the data and a byte more, over the three
-     flush values. At each of the 24,208 calls that had the rest of
-     the data in hand and room for it, zlib wrote all the data and
-     used every byte of the check it was given. It is a law of the
-     trial, marked as tried only. It is not in the text, which is the
-     owner's to decide.
-   - **The review of the branch with step 4 recommends the rule with
-     a return value as well,** and the assistant agrees: a call that
-     has the rest of the data in hand and room for it, with fewer than
-     four bytes of the check given so far, uses all it was given,
-     writes all the data, and returns `Z_OK` or `Z_BUF_ERROR` as
-     obligation 9 chooses. Without the return value a decoder could
-     answer "bad data" on a check that is cut short and already wrong,
-     where zlib waits. **Tried against zlib on 2026-12-26, in a scratch
-     copy of the trial, and it holds:** 19,336 calls, over the three
-     flush values, and a version that asks for `Z_OK` always breaks.
-     It is not in the tree's trial or in the text. The review's proof
-     of what follows for `uncompress2`, under the rule as an added
-     premise, is not brought in either.
-2. **Whether this revision is fixed** as the design of the milestone.
-3. **The reading of the obligations in Rocq,** after the collaborator
-   has looked at the revised text.
-4. **The reading of step 3:** the state between calls, the contract of
+1. **Whether this revision is the one the decision of 2026-12-26 asks
+   for,** so that the design is fixed. The five edits are the
+   assistant's, and nobody has read them.
+2. **Whether a wider rule goes into the obligations.** With 22 and 23
+   a decoder may still take a plain header and stop at the next byte
+   when there is no room. Of `78 9c 03` and a destination of no bytes
+   the text takes "buffer error" with two bytes used, where zlib uses
+   three and answers "bad data". A run that shows it is kept in the
+   spike.
+   - **Each gap so far was closed by a rule for one place.** The
+     assistant tried one rule for the places like these: a call that
+     returns `Z_OK` or `Z_BUF_ERROR` with input left has not written
+     all the data of a stream that begins with what it has in hand.
+   - **It holds of zlib where it was tried,** in scratch: at each of
+     the 49,238 calls on zlib streams and 27,996 on raw streams that
+     stopped with input left, on the inputs that zlib decodes to an
+     end, cut and refused as the trial does, and with the check
+     spoiled or cut short.
+   - **It is not in the text or in the tree's trial,** and no review
+     has seen it. It is stronger than anything a review has asked for.
+     The assistant recommends putting it to the collaborator before it
+     is decided.
+3. **Whether the second relation, taken apart from the calls, is to
+   say what `uncompress2` answers of a plain header alone.** The calls
+   settle it, by 23. The relation alone takes "buffer error" with
+   nothing used. The assistant recommends a clause, as the other two
+   kinds of header have.
+4. **The reading of the obligations in Rocq.** The third review found
+   20 and 21 ready for it. 22 and 23 were put into Rocq by the
+   assistant, and no review has seen that text.
+5. **The reading of step 3:** the state between calls, the contract of
    `inflate` for a piece, the two callers and their contracts. The
    spike's README says where they are, under "For the owner to read".
-5. **The reading of obligation 21 and of the new clause of the second
-   relation,** with the rest of the obligations. Neither has been
-   reviewed.
+   The third review accepted the contract for its slice.
+
+**Closed since this section was last written:** what is promised for a
+check that is cut short. It is obligation 22, and a clause of the
+second relation, by the owner's decision of 2026-12-26.

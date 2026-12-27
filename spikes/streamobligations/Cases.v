@@ -142,42 +142,58 @@ Ltac short19 :=
   let Heq := fresh in
   intros _ ? ? ? Heq _; vm_compute in Heq; discriminate Heq.
 
+(** Obligation 23.  Fewer than two bytes are in hand, or the call
+    returned with two bytes or more used. *)
+Ltac pair23 :=
+  let H := fresh in
+  intro H;
+  first [ apply Nat.leb_le; vm_compute; reflexivity
+        | exfalso; apply Nat.leb_le in H; vm_compute in H; discriminate H ].
+
 (** Obligation 20, where the header in hand is whole and names no
     dictionary.  [Hh] says that its two bytes are such a header. *)
 Ltac whole20 Hh :=
   let P := fresh "P" in let Heq := fresh "Heq" in let Hd := fresh "Hd" in
-  intros _ P; exfalso;
-  destruct P as [P | (P & ? & ? & ? & Heq & Hd)];
-  [ vm_compute in P; lia
-  | vm_compute in Heq; injection Heq as <- <- _;
-    exact (header_one_flag _ _ Hd Hh) ].
+  intros _; split;
+  [ intros P; exfalso;
+    destruct P as [P | (P & ? & ? & ? & Heq & Hd)];
+    [ vm_compute in P; lia
+    | vm_compute in Heq; injection Heq as <- <- _;
+      exact (header_one_flag _ _ Hd Hh) ]
+  | pair23 ].
 
 (** Obligation 20, where six bytes or more are in hand. *)
 Ltac six20 :=
   let P := fresh "P" in
-  intros _ P; exfalso; destruct P as [P | (P & _)]; vm_compute in P; lia.
+  intros _; split;
+  [ intros P; exfalso; destruct P as [P | (P & _)]; vm_compute in P; lia
+  | pair23 ].
 
 (** Obligation 20, where the two bytes in hand are no header. *)
 Ltac no_header20 :=
   let P := fresh "P" in let Heq := fresh "Heq" in let Hd := fresh "Hd" in
-  intros _ P; exfalso;
-  destruct P as [P | (P & ? & ? & ? & Heq & Hd)];
-  [ vm_compute in P; lia
-  | vm_compute in Heq; injection Heq as <- <- _;
-    match type of Hd with
-    | zlib_header ?c ?f _ =>
-        let N := fresh in
-        assert (N : forall fdict, ~ zlib_header c f fdict) by not_a_header;
-        exact (N _ Hd)
-    end ].
+  intros _; split;
+  [ intros P; exfalso;
+    destruct P as [P | (P & ? & ? & ? & Heq & Hd)];
+    [ vm_compute in P; lia
+    | vm_compute in Heq; injection Heq as <- <- _;
+      match type of Hd with
+      | zlib_header ?c ?f _ =>
+          let N := fresh in
+          assert (N : forall fdict, ~ zlib_header c f fdict) by not_a_header;
+          exact (N _ Hd)
+      end ]
+  | pair23 ].
 
 (** Obligation 20, where part of a header is in hand: the call used all
     it was given, wrote nothing, and went on. *)
 Ltac part20 :=
-  intros _ _;
-  split; [vm_compute; reflexivity|];
-  split; [vm_compute; reflexivity|];
-  split; [vm_compute; reflexivity | code].
+  intros _; split;
+  [ intros _;
+    split; [vm_compute; reflexivity|];
+    split; [vm_compute; reflexivity|];
+    split; [vm_compute; reflexivity | code]
+  | pair23 ].
 
 (** Obligation 16, where the call returned the end. *)
 Ltac ends := intros; reflexivity.
@@ -193,22 +209,46 @@ Ltac end_not_in_hand Ih G :=
   vm_compute in Hm;
   first [discriminate Hm | inversion Hm; subst; simpl in Hlen; lia].
 
+(** Obligation 22.  Where the bytes in hand hold no Deflate data that
+    is whole, or four bytes or more follow it, or the room is too
+    little, there is nothing to show.  Where fewer than four follow it
+    and there is room, the call used all it was given, all the data is
+    written, and it returned [Z_OK] or [Z_BUF_ERROR]. *)
+Ltac short22 :=
+  let data := fresh "data" in let after := fresh "after" in
+  let Hd := fresh "Hd" in let Hlt := fresh "Hlt" in
+  let Hroom := fresh "Hroom" in let m := fresh "m" in
+  let Hm := fresh "Hm" in let Ha := fresh "Ha" in
+  intros data after Hd Hlt Hroom;
+  match type of Hd with
+  | data_in ?A _ _ =>
+      let A' := eval vm_compute in A in
+      destruct (data_in_hand A' data after ltac:(bytes) Hd) as (m & Hm & Ha)
+  end;
+  vm_compute in Hm;
+  first
+  [ discriminate Hm
+  | injection Hm as <- <-; vm_compute in Ha; subst after;
+    first
+    [ exfalso; vm_compute in Hlt; lia
+    | exfalso; vm_compute in Hroom; lia
+    | split; [vm_compute; reflexivity|];
+      split; [vm_compute; reflexivity | code] ] ].
+
 (** Obligation 21.  Of a raw stream it asks nothing.  Where the bytes
     in hand hold no wrong check with room for the data there is nothing
     to show: the decoder finds no Deflate data in them, or fewer than
     four bytes follow it, or the four are the check, or the room is too
     little.  Where they hold one, the call returned [Z_DATA_ERROR] with
     all the data written and the four bytes used. *)
-Ltac check21 :=
-  first
-  [ not_wrapped
-  | let n := fresh "n" in let data := fresh "data" in
+Ltac wrong21 :=
+    let n := fresh "n" in let data := fresh "data" in
     let after := fresh "after" in let Hd := fresh "Hd" in
     let H4 := fresh "H4" in let Hne := fresh "Hne" in
     let Hroom := fresh "Hroom" in let m := fresh "m" in
     let Hm := fresh "Hm" in let Ha := fresh "Ha" in
     let Hall := fresh "Hall" in
-    intros _ n data after Hd H4 Hne Hroom;
+    intros n data after Hd H4 Hne Hroom;
     match type of Hd with
     | data_in (?A ++ firstn _ ?B) _ _ =>
         let A' := eval vm_compute in A in
@@ -226,7 +266,10 @@ Ltac check21 :=
       | exfalso; vm_compute in Hroom; lia
       | split; [reflexivity|];
         split; [vm_compute; reflexivity|];
-        refine (eq_trans _ (eq_sym Hall)); vm_compute; reflexivity ] ] ].
+        refine (eq_trans _ (eq_sym Hall)); vm_compute; reflexivity ] ].
+
+Ltac check21 :=
+  first [ not_wrapped | intros _; split; [ wrong21 | short22 ] ].
 
 (** The streams of the cases. *)
 Definition As : list Z := repeat 65%Z 21.
@@ -664,6 +707,95 @@ Qed.
 
     What [inflateInit2] returned, the calls, and what [inflateEnd]
     returned and gave back, as the program saw them. *)
+(** ** The runs for obligations 22 and 23
+
+    After the collaborator's review of 2026-12-26 of the open questions. *)
+
+(** A header that names no dictionary, alone, and no room.  zlib uses
+    both bytes and returns [Z_OK]; given nothing more, it returns
+    [Z_BUF_ERROR]. *)
+Theorem header_no_room_meets : meets Zlib_wrapped header_no_room.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + no_data_in.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg.
+    split; [end_not_in_hand (@nil Z) [120; 156]%Z | split; [check21 | no_data_yet]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + no_data_in.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg. split; [|split; [check21|]].
+    + end_not_in_hand [120; 156]%Z (@nil Z).
+    + intros d H N Hr. inversion Hr.
+Qed.
+
+(** The same header and one byte of a block, and no room.  zlib uses all
+    three bytes: it reads on while nothing has to be written. *)
+Theorem block_byte_no_room_meets : meets Zlib_wrapped block_byte_no_room.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + no_data_in.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg.
+    split; [end_not_in_hand (@nil Z) [120; 156; 3]%Z | split; [check21 | no_data_yet]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + no_data_in.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg. split; [|split; [check21|]].
+    + end_not_in_hand [120; 156; 3]%Z (@nil Z).
+    + intros d H N Hr. inversion Hr.
+Qed.
+
+(** The stream of [aa] less the last byte of its check, and room for
+    exactly the two letters.  zlib uses all nine bytes, writes both
+    letters and returns [Z_OK]; given nothing more, it returns
+    [Z_BUF_ERROR]. *)
+Theorem aa_cut_check_meets : meets Zlib_wrapped aa_cut_check.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_of_part [1; 37; 0]%Z.
+    + within.
+    + data_and_check [1; 37; 0]%Z.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg.
+    split; [end_not_in_hand (@nil Z) [120; 156; 75; 76; 4; 0; 1; 37; 0]%Z
+           | split; [check21 | no_data_yet]].
+  - never.
+    + wrote_of_part [1; 37; 0]%Z.
+    + within.
+    + data_and_check [1; 37; 0]%Z.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros Hg. split; [|split; [check21|]].
+    + end_not_in_hand [120; 156; 75; 76; 4; 0; 1; 37; 0]%Z (@nil Z).
+    + intros d H N Hr. inversion Hr.
+Qed.
+
 Theorem pending_copy_lives : lives Raw pending_copy_life.
 Proof. alive pending_copy_meets. Qed.
 
@@ -718,5 +850,15 @@ Theorem aa_header_split_lives : lives Zlib_wrapped aa_header_split_life.
 Proof. alive aa_header_split_meets. Qed.
 
 (** The stream that was not set up. *)
+Theorem header_no_room_lives : lives Zlib_wrapped header_no_room_life.
+Proof. alive header_no_room_meets. Qed.
+
+Theorem block_byte_no_room_lives :
+  lives Zlib_wrapped block_byte_no_room_life.
+Proof. alive block_byte_no_room_meets. Qed.
+
+Theorem aa_cut_check_lives : lives Zlib_wrapped aa_cut_check_life.
+Proof. alive aa_cut_check_meets. Qed.
+
 Theorem no_state_lives : lives Zlib_wrapped no_state_life.
 Proof. repeat split. Qed.

@@ -1475,8 +1475,10 @@ far, and the lines are compared.
   compared.**
 - **Allocation is not in it,** nor the gzip wrapper.
 - **A check value cut short is on test only.** That the function
-  waits there, as zlib does, is not a theorem, and the rule for it is
-  not in the obligations.
+  waits there, as zlib does, is not a theorem. **The rule for it is
+  now in the obligations,** as 22, by the owner's decision of
+  2026-12-26: see
+  [spikes/streamobligations](../streamobligations/README.md).
 - **The spike's build takes about 13 minutes with it,** and with
   the proofs of a stream in pieces, of a refusal and of the end.
 
@@ -1691,7 +1693,7 @@ stand.
 | The trial of the zlib stream said more than it did. Its inputs were called zlib streams, and 202 of the 1,127 are streams that zlib ends. Changing the last byte was called a wrong check value. The headers each build tried had none of the 32 that zlib takes | A part at the end that zlib finds, on every input in every build. Every header in every build, bare too. What zlib answers is counted and required. The claims are corrected |
 | The check of a stream's end turned the data round in a way that is slow when written out | `data_f` turns it round in one pass, proven the same. Every input, the longest too, is given whole and timed: 3.7 seconds, where the design allows 60 |
 | The two halves of obligation 14 were of two callers | The collaborator's proof of the first half for the design's caller is in the spike, `OneCaller.v`. And `TotalCalls.v`: a call always answers. A bound is still not that a loop ends, and a run that shows it is kept |
-| A rule for a check value cut short, with a return value | The owner's to decide. It is not in the obligations. It was tried against zlib first, in scratch, and holds: see the response |
+| A rule for a check value cut short, with a return value | It was the owner's to decide, and was tried against zlib first, in scratch: see the response. **Decided on 2026-12-26:** it is obligation 22 |
 | Smaller points: a stale comment, a stale line of this file, a summary that dropped a premise, and two programs that would not end on a list of rooms that are all nought | Corrected. Both programs refuse such a list |
 
 **What the assistant had said that was not so:**

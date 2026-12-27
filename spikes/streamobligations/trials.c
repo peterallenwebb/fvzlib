@@ -20,15 +20,20 @@
  *      or filled all the room;
  *   W  7: at most one request in a call, and only by a call that wrote;
  *   P  13: data pending and room, and something is written;
- *   F  15, for a zlib stream whose check is spoiled or cut short: the end
- *      of its Deflate data is found by a raw decoding, apart from the
- *      calls under test;
- *   G  18 and 19: every pair of first bytes, sorted into header, header
- *      with a dictionary and no header by arithmetic here, apart from
- *      zlib.
+ *   F  15, 21 and 22, for a zlib stream whose check is spoiled or cut
+ *      short.  Where its Deflate data ends is taken from the reference:
+ *      four bytes before the end of the stream as zlib decoded it
+ *      unspoiled.  It is not found apart from zlib;
+ *   G  18, 19 and 20: every pair of first bytes, sorted into header,
+ *      header with a dictionary and no header by arithmetic here, apart
+ *      from zlib;
+ *   H  23: the two bytes of a header are used by the call that has them
+ *      in hand, at every cutting and at a refusal of the window; and
+ *      each of the 32 headers that name no dictionary, alone, with no
+ *      room and with room, and through uncompress2.
  *
- * Three laws are marked "zlib; not in the text".  They record what zlib
- * does where the text says nothing, so that a change shows.
+ * Two laws are marked "zlib".  They record what zlib does where the text
+ * says less, so that a change shows.
  *
  * Input on stdin: a name and the bytes in hexadecimal, one stream to a
  * line.  argv[1] is windowBits.  The reference is one call of zlib with
@@ -43,7 +48,7 @@
 
 #define OUTMAX (1u << 23)
 #define INMAX (1u << 20)
-#define NLAW 50
+#define NLAW 52
 #define LIMIT 3
 
 static unsigned long long rng = 88172645463325252ull;
@@ -113,6 +118,10 @@ static void cutting(int flush_kind) {
         flush = flush_kind == 0 ? Z_NO_FLUSH : flush_kind == 1 ? Z_SYNC_FLUSH : (rnd() % 3 == 0 ? Z_FINISH : Z_NO_FLUSH);
         z.next_in = in + pos; z.avail_in = a; z.next_out = out + wrote; z.avail_out = b;
         ret = inflate(&z, flush);
+        /* obligation 23: with two bytes or more in hand, the first two are used */
+        if (wbits > 0 && pos < 2 && pos + a >= 2)
+            say(50, pos + a - z.avail_in >= 2, "a header in hand: %ld used before, %ld used now of %ld given",
+                (long)pos, (long)(a - z.avail_in), (long)a);
         every_call(ret, a, a - z.avail_in, b, b - z.avail_out, asks - before);
         /* draining: all the Deflate data has been used, some is not yet written, and there is room */
         data_in = term == Z_STREAM_END && (wbits > 0 ? pos + 4 >= termin : pos == termin);
@@ -148,6 +157,10 @@ static void refusal(void) {
         if (b > OUTMAX - wrote) b = (unsigned)(OUTMAX - wrote);
         z.next_in = in + pos; z.avail_in = a; z.next_out = out + wrote; z.avail_out = b;
         ret = inflate(&z, Z_NO_FLUSH);
+        /* obligation 23: with two bytes or more in hand, the first two are used */
+        if (wbits > 0 && pos < 2 && pos + a >= 2)
+            say(50, pos + a - z.avail_in >= 2, "a header in hand: %ld used before, %ld used now of %ld given",
+                (long)pos, (long)(a - z.avail_in), (long)a);
         used = a - z.avail_in; w = b - z.avail_out; pos += used; wrote += w;
         every_call(ret, a, used, b, w, asks - before);
         if (asks > before) {
@@ -238,14 +251,25 @@ static void spoiled_cutting(size_t body_end, int flush_kind, int whole_check, in
         flush = flush_kind == 0 ? Z_NO_FLUSH : flush_kind == 1 ? Z_SYNC_FLUSH : (rnd() % 3 == 0 ? Z_FINISH : Z_NO_FLUSH);
         /* obligation 21: the whole wrong check in hand, and room for what is left of the data */
         in_hand = whole_check && pos + a >= body_end + 4 && wrote + b >= reflen;
-        /* tried, not in the text: the rest of the data in hand, and room for it */
+        /* obligations 21 and 22 together: the rest of the data in hand, and room for it */
         data_hand = pos + a >= body_end && wrote + b >= reflen;
         reach = pos + a < body_end + 4 ? pos + a : body_end + 4;
         z.next_in = in + pos; z.avail_in = a; z.next_out = out + wrote; z.avail_out = b;
         ret = inflate(&z, flush);
+        /* obligation 23: with two bytes or more in hand, the first two are used */
+        if (wbits > 0 && pos < 2 && pos + a >= 2)
+            say(50, pos + a - z.avail_in >= 2, "a header in hand: %ld used before, %ld used now of %ld given",
+                (long)pos, (long)(a - z.avail_in), (long)a);
         used = a - z.avail_in; w = b - z.avail_out;
         every_call(ret, a, used, b, w, asks - before);
         if (data_hand) say(48, wrote + w == reflen && pos + used == reach, "the rest of the data in hand, with room: %ld written of %ld, %ld short of the check bytes given", (long)(wrote + w), (long)reflen, (long)reach - (long)(pos + used));
+        /* obligation 22: the data in hand and room for it, and fewer than four
+           bytes after it in all that has been used and is given.  All given is
+           used, all the data is written, and the return is the one that
+           obligation 9 names. */
+        if (data_hand && pos + a < body_end + 4)
+            say(49, ret == (flush == Z_FINISH || (used == 0 && w == 0) ? Z_BUF_ERROR : Z_OK) && wrote + w == reflen && used == a,
+                "fewer than four bytes of check in hand, data in hand, room: returned %ld, %ld used of %ld given", ret, (long)used, (long)a);
         if (pos >= body_end && wrote < reflen && b > 0 && flush != Z_FINISH)
             say(31, w > 0, "data pending and room, and nothing written (returned %ld)", ret, 0, 0);
         pos += used; wrote += w;
@@ -320,6 +344,44 @@ static void header_run(const unsigned char *bytes, int len, int need, int expect
     inflateEnd(&z);
 }
 
+/* H: a header that names no dictionary, alone.  Both bytes are used by
+ * the call that has them in hand, whatever the room and the flush value,
+ * and nothing is written; a call given nothing more does nothing; and
+ * uncompress2 answers Z_DATA_ERROR with two bytes used and none written,
+ * whatever the room.  With no room this is the run the collaborator's
+ * review of 2026-12-26 gave. */
+static void plain_run(const unsigned char *b, int first, int room, int flush) {
+    z_stream z; unsigned char o[4]; int pos = 0, ret, before, used, w, a;
+    start(&z, 0);
+    if (first) {
+        before = asks; z.next_in = (Bytef *)b; z.avail_in = 1; z.next_out = o; z.avail_out = (uInt)room;
+        ret = inflate(&z, flush); used = 1 - (int)z.avail_in; w = room - (int)z.avail_out;
+        every_call(ret, 1, (unsigned)used, (unsigned)room, (unsigned)w, asks - before);
+        say(43, ret == (flush == Z_FINISH ? Z_BUF_ERROR : Z_OK) && used == 1 && w == 0 && asks == before, "part of a header: returned %ld, %ld of %ld used", ret, used, 1);
+        pos += used;
+    }
+    a = 2 - pos; before = asks;
+    z.next_in = (Bytef *)b + pos; z.avail_in = (uInt)a; z.next_out = o; z.avail_out = (uInt)room;
+    ret = inflate(&z, flush); used = a - (int)z.avail_in; w = room - (int)z.avail_out;
+    every_call(ret, (unsigned)a, (unsigned)used, (unsigned)room, (unsigned)w, asks - before);
+    say(50, pos + used >= 2, "a header in hand: %ld used before, %ld used now of %ld given", pos, used, a);
+    say(51, ret == (flush == Z_FINISH ? Z_BUF_ERROR : Z_OK) && pos + used == 2 && w == 0 && asks == before, "a plain header alone: returned %ld, %ld used in all, %ld written", ret, pos + used, w);
+    before = asks; z.avail_in = 0; z.next_out = o; z.avail_out = (uInt)room;
+    ret = inflate(&z, flush); w = room - (int)z.avail_out;
+    every_call(ret, 0, 0, (unsigned)room, (unsigned)w, asks - before);
+    say(51, ret == Z_BUF_ERROR && z.avail_in == 0 && w == 0 && asks == before, "a plain header alone, then nothing given: returned %ld, %ld written", ret, w, 0);
+    inflateEnd(&z);
+}
+
+static void plain_uncompress(const unsigned char *b) {
+    static const unsigned long caps[3] = {0, 1, 64};
+    unsigned char o[64]; int i;
+    for (i = 0; i < 3; i++) {
+        uLong m = caps[i], used = 2; int r = uncompress2(o, &m, b, &used);
+        say(51, r == Z_DATA_ERROR && used == 2 && m == 0, "uncompress2 of a plain header alone: returned %ld, %ld used, %ld written", r, (long)used, (long)m);
+    }
+}
+
 static void headers(void) {
     /* the last has pieces of no bytes: a call given nothing, with part of a header in hand */
     static const int cuts[6][8] = {{7, 7, 7, 7, 7, 7, 7, 7}, {1, 1, 1, 1, 1, 1, 1, 1}, {0, 1, 0, 1, 0, 7, 7, 7}, {2, 4, 1, 1, 1, 1, 1, 1}, {5, 1, 1, 1, 1, 1, 1, 1}, {1, 6, 1, 1, 1, 1, 1, 1}};
@@ -343,7 +405,12 @@ static void headers(void) {
                 for (c = 0; c < 6; c++) for (f = 0; f < 3; f++) for (room = 0; room < 2; room++)
                     header_run(b, 7, 6, Z_NEED_DICT, ids[d], cuts[c], room, flushes[f]);
             }
-        } else plain++;
+        } else {
+            plain++;
+            for (c = 0; c < 2; c++) for (f = 0; f < 3; f++) for (room = 0; room < 2; room++)
+                plain_run(b, c, room, flushes[f]);
+            plain_uncompress(b);
+        }
     }
     say(44, none == 65470 && dict == 34 && plain == 32, "pairs: %ld no header, %ld with a dictionary, %ld plain", (long)none, (long)dict, (long)plain);
 }
@@ -390,13 +457,16 @@ int main(int argc, char **argv) {
     law_name[36] = "F spoiled check: Z_DATA_ERROR only with the whole check used and all the data written";
     law_name[37] = "F spoiled check: the wrong check all used gives Z_DATA_ERROR";
     law_name[38] = "F the pattern on a spoiled check: lengths and data as the text has them";
-    law_name[39] = "F the pattern on a spoiled check: Z_DATA_ERROR with room or no input left, else Z_BUF_ERROR (zlib; the text has it of a whole wrong check with room, and of too little room)";
-    law_name[40] = "F the pattern on a spoiled check, with room: all the data, and the source to the end of the check and no further (zlib; the text has it of a whole wrong check)";
+    law_name[39] = "F the pattern on a spoiled check: Z_DATA_ERROR with room or no input left, else Z_BUF_ERROR (zlib; the text has it with room, of a whole wrong check and of one cut short, and of too little room)";
+    law_name[40] = "F the pattern on a spoiled check, with room: all the data, and the source to the end of the check and no further (zlib; the text has it of a whole wrong check and of one cut short)";
     law_name[41] = "G a dictionary header in hand: Z_NEED_DICT, six used, nothing written, the identifier";
     law_name[42] = "G two bytes that are no header in hand: Z_DATA_ERROR, two used, nothing written";
     law_name[43] = "G part of a header: all of it used, nothing written; Z_OK, or Z_BUF_ERROR with Z_FINISH or nothing given";
     law_name[44] = "G the pairs counted: 65,470 no header, 34 with a dictionary, 32 plain";
-    law_name[48] = "F tried only: the rest of the data in hand, with room for it: all the data written, and every byte of the check that was given used";
+    law_name[48] = "F the rest of the data in hand, with room for it: all the data written, and every byte of the check that was given used";
+    law_name[49] = "F a check cut short in hand, the data in hand, room: all given used, all the data written; Z_BUF_ERROR with Z_FINISH or no progress, else Z_OK";
+    law_name[50] = "H two bytes or more in hand: the first two are used when the call returns";
+    law_name[51] = "H a plain header alone: both bytes used, nothing written, then nothing done; uncompress2 says Z_DATA_ERROR, two used";
     law_name[47] = "F a whole wrong check in hand, with room for the data: Z_DATA_ERROR, all the data written, the check used and no more";
     law_name[46] = "  every cutting and every loop ends within its bound";
     tried[46] = 1;
@@ -427,7 +497,7 @@ int main(int argc, char **argv) {
     {
         /* A law that was never tried shows nothing.  These are of zlib
            streams alone and are not tried on raw ones. */
-        static const int zlib_only[] = {1, 10, 15, 16, 17, 18, 20, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 47, 48};
+        static const int zlib_only[] = {1, 10, 15, 16, 17, 18, 20, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 47, 48, 49, 50, 51};
         int j, untried = 0;
         for (i = 0; i < NLAW; i++) {
             int skip = 0;

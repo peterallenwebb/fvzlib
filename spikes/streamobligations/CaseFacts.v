@@ -361,3 +361,28 @@ Proof.
     rewrite firstn_app, firstn_all, Nat.sub_diag. simpl.
     now rewrite app_nil_r.
 Qed.
+
+(** ** What settles obligation 22 *)
+
+(** If the Deflate data of a zlib stream is among the bytes in hand, the
+    decoder finds the data in them, and what follows it is known. *)
+Lemma data_in_hand (A data after : list Z) :
+  all_bytes A -> data_in A data after ->
+  exists m, zlib_inflate (skipn 2 A) = Decoded data m /\
+            after = skipn (2 + m) A.
+Proof.
+  intros Hb (cmf & flg & comp & Heq & _ & Hd). subst A.
+  exists (length comp).
+  change (skipn 2 ([cmf; flg] ++ comp ++ after)) with (comp ++ after).
+  change (skipn (2 + length comp) ([cmf; flg] ++ comp ++ after))
+    with (skipn (length comp) (comp ++ after)).
+  assert (Hb2 : all_bytes (comp ++ after)).
+  { change (all_bytes (cmf :: flg :: comp ++ after)) in Hb.
+    inversion Hb as [|? ? _ Hb']. now inversion Hb'. }
+  split.
+  - apply zlib_inflate_exactly; [exact Hb2|]. split.
+    + rewrite length_app. lia.
+    + rewrite firstn_app, firstn_all, Nat.sub_diag. simpl.
+      now rewrite app_nil_r.
+  - now rewrite skipn_app, skipn_all, Nat.sub_diag.
+Qed.

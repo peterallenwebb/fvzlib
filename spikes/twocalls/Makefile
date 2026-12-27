@@ -8,11 +8,11 @@
 #               left them; translate client.c, which is inflate.c with
 #               two callers after it; compute that its inflate is
 #               zlib's; prove the caller of two calls and the caller of
-#               a call a byte against that one contract; check that four
+#               a call a byte against that one contract; check that five
 #               wrong callers fail; check the axioms; and compare what
 #               pristine zlib holds between calls with what the contract
 #               says
-#   make wrong  the four wrong callers alone
+#   make wrong  the five wrong callers alone
 #   make wrong-piece
 #               twelve wrong versions of the contract and of the state
 #               between calls.  Each takes up to eleven minutes to

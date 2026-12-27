@@ -439,7 +439,7 @@ Theorem refuses_part_of_header_fails :
 Proof.
   intro H. first_call H. open_always Ha.
   destruct Ha as (_ & _ & H20 & _); [intros e' []|].
-  destruct (H20 eq_refl) as (_ & _ & _ & [Hr | Hr]);
+  destruct (proj1 (H20 eq_refl)) as (_ & _ & _ & [Hr | Hr]);
     [|discriminate Hr|discriminate Hr].
   right. split; [simpl; lia|]. exists 120%Z, 187%Z, (@nil Z).
   split; [reflexivity | exact header_dictionary].
@@ -473,7 +473,7 @@ Proof.
   intro H. first_call H. open_always Ha.
   destruct Ha as (_ & _ & _ & Hrest); [intros e' []|].
   destruct (Hrest ltac:(intro; reflexivity)) as (_ & H21 & _).
-  destruct (H21 eq_refl 8 [] [0; 0; 0; 0]%Z) as (Hret & _).
+  destruct (proj1 (H21 eq_refl) 8 [] [0; 0; 0; 0]%Z) as (Hret & _).
   - exists 120%Z, 156%Z, [3; 0]%Z.
     split; [reflexivity | split; [exact header_default | exact empty_deflate]].
   - reflexivity.
@@ -488,7 +488,7 @@ Theorem stalled_not_uncompress2 :
 Proof.
   intro H.
   destruct (H ltac:(unfold corrupt; bytes))
-    as (_ & (_ & _ & _ & _ & _ & Hw) & _).
+    as (_ & (_ & _ & _ & _ & _ & Hw & _) & _).
   destruct (Hw 120%Z 156%Z [3; 0]%Z [0; 0; 0; 0]%Z [] []) as (Hr & _).
   - reflexivity.
   - exact header_default.
@@ -517,7 +517,7 @@ Proof.
   intro H. first_call H. open_always Ha.
   destruct Ha as (_ & _ & _ & Hrest); [intros e' []|].
   destruct (Hrest ltac:(intro; reflexivity)) as (_ & H21 & _).
-  destruct (H21 eq_refl 10 [97; 97]%Z [1; 37; 0; 196]%Z) as (Hret & _).
+  destruct (proj1 (H21 eq_refl) 10 [97; 97]%Z [1; 37; 0; 196]%Z) as (Hret & _).
   - exists 120%Z, 156%Z, [75; 76; 4; 0]%Z.
     split; [reflexivity | split; [exact header_default | exact aa_deflate]].
   - reflexivity.
@@ -534,7 +534,7 @@ Theorem stops_at_check_not_uncompress2 :
 Proof.
   intro H.
   destruct (H ltac:(unfold bad_aa; bytes))
-    as (_ & (_ & _ & _ & _ & _ & Hw) & _).
+    as (_ & (_ & _ & _ & _ & _ & Hw & _) & _).
   destruct (Hw 120%Z 156%Z [75; 76; 4; 0]%Z [1; 37; 0; 196]%Z []
               [97; 97]%Z) as (Hr & _).
   - reflexivity.
@@ -544,4 +544,75 @@ Proof.
   - intro E. vm_compute in E. discriminate E.
   - simpl. lia.
   - vm_compute in Hr. discriminate Hr.
+Qed.
+
+(** * The runs of the review of the open questions
+
+    From the collaborator's review of 2026-12-26 of the questions left
+    open, which the owner adopted.  Before obligations 22 and 23 each
+    of these met every obligation, lived, stayed within the bound on
+    what is written, and was taken by both relations for [uncompress2]. *)
+
+(** The stream of [aa] less the last byte of its check, and room for
+    exactly the two letters.  The first call writes both letters and
+    stops before the three bytes of the check.  The second, with no room
+    left, does nothing.  zlib uses all nine bytes at its first call.
+    The assistant kept this run after the review of the branch. *)
+Definition cut_aa : list Z := [120; 156; 75; 76; 4; 0; 1; 37; 0]%Z.
+Definition stops_at_cut_check : list event :=
+  [(call_of cut_aa 2,
+    {| ret := Z_OK; used := 6; written := [97; 97]%Z; asked := true;
+       total_in := 6; total_out := 2; adler := adler32 [97; 97]%Z |});
+   (call_of [1; 37; 0]%Z 0,
+    {| ret := Z_BUF_ERROR; used := 0; written := []; asked := false;
+       total_in := 6; total_out := 2; adler := adler32 [97; 97]%Z |})].
+
+(** It fails obligation 22, at its first call. *)
+Theorem stops_at_cut_check_fails : ~ meets Zlib_wrapped stops_at_cut_check.
+Proof.
+  intro H. first_call H. open_always Ha.
+  destruct Ha as (_ & _ & _ & Hrest); [intros e' []|].
+  destruct (Hrest ltac:(intro; reflexivity)) as (_ & H21 & _).
+  destruct (proj2 (H21 eq_refl) [97; 97]%Z [1; 37; 0]%Z) as (HI & _).
+  - exists 120%Z, 156%Z, [75; 76; 4; 0]%Z.
+    split; [reflexivity | split; [exact header_default | exact aa_deflate]].
+  - vm_compute. lia.
+  - vm_compute. lia.
+  - vm_compute in HI. discriminate HI.
+Qed.
+
+(** And [uncompress2] may not answer "buffer error" of that source, with
+    the lengths of that run. *)
+Theorem stops_at_cut_check_not_uncompress2 :
+  ~ uncompress2_strong cut_aa 2 Granted Uncompress.Z_BUF_ERROR
+      [97; 97]%Z 2 6.
+Proof.
+  intro H.
+  destruct (H ltac:(unfold cut_aa; bytes))
+    as (_ & (_ & _ & _ & _ & _ & _ & Hs) & _).
+  destruct (Hs 120%Z 156%Z [75; 76; 4; 0]%Z [1; 37; 0]%Z [97; 97]%Z)
+    as (Hr & _).
+  - reflexivity.
+  - exact header_default.
+  - exact aa_deflate.
+  - simpl. lia.
+  - simpl. lia.
+  - vm_compute in Hr. discriminate Hr.
+Qed.
+
+(** A header that names no dictionary, alone, and no room.  The call
+    uses nothing and answers that it could do nothing.  zlib uses both
+    bytes and returns [Z_OK]. *)
+Definition idles_on_header : list event :=
+  [(call_of [120; 156]%Z 0,
+    {| ret := Z_BUF_ERROR; used := 0; written := []; asked := false;
+       total_in := 0; total_out := 0; adler := 1 |})].
+
+(** It fails obligation 23. *)
+Theorem idles_on_header_fails : ~ meets Zlib_wrapped idles_on_header.
+Proof.
+  intro H. first_call H. open_always Ha.
+  destruct Ha as (_ & _ & H20 & _); [intros e' []|].
+  assert (P := proj2 (H20 eq_refl) ltac:(vm_compute; lia)).
+  vm_compute in P. lia.
 Qed.

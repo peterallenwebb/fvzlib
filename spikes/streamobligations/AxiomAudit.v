@@ -16,7 +16,7 @@
 
 Require InflateStream InflateLoop Headers CaseRuns CaseFacts Cases
   Uncompress2 Uncompress2Calls UncompressPattern ShortRoom NoExpansion
-  StillAdmitted WrongDecoders.
+  HeaderAlone StillAdmitted WrongDecoders.
 
 (** A caller's loop, over any calls that meet the obligations. *)
 Print Assumptions InflateLoop.buf_error_nothing_to_do.
@@ -40,6 +40,7 @@ Print Assumptions UncompressPattern.run_set_up.
 Print Assumptions UncompressPattern.run_refused.
 Print Assumptions UncompressPattern.run_refused_wrote.
 Print Assumptions UncompressPattern.run_wrong_check.
+Print Assumptions UncompressPattern.run_short_check.
 Print Assumptions UncompressPattern.run_with_memory.
 Print Assumptions UncompressPattern.calls_strong.
 Print Assumptions UncompressPattern.strong_is_stronger.
@@ -51,10 +52,18 @@ Print Assumptions ShortRoom.too_little_room.
 Print Assumptions NoExpansion.empty_input_history.
 Print Assumptions NoExpansion.no_output_from_nothing_for_lives.
 
-(** A run that the text still lets by, and zlib does not make: a check
-    that is cut short, with room for exactly the data.  It is a result
-    about the text, kept so that the gap is not lost. *)
-Print Assumptions StillAdmitted.cut_check_accepted.
+(** The collaborator's, from the review of 2026-12-26 of the open
+    questions: what [uncompress2] answers of a header alone, with
+    obligation 23 in the text. *)
+Print Assumptions HeaderAlone.plain_header_result.
+
+(** Runs that the text still lets by, and zlib does not make: a byte of
+    a block with no room; a header alone, of the second relation by
+    itself; and a window asked for at a wrong check.  They are results
+    about the text, kept so that the gaps are not lost. *)
+Print Assumptions StillAdmitted.a_byte_of_a_block_accepted.
+Print Assumptions StillAdmitted.header_alone_by_itself.
+Print Assumptions StillAdmitted.asks_on_bad_accepted.
 
 (** Runs of zlib meet the obligations, and the lives of their streams. *)
 Print Assumptions Cases.pending_copy_meets.
@@ -74,6 +83,9 @@ Print Assumptions Cases.no_header_meets.
 Print Assumptions Cases.dictionary_split_meets.
 Print Assumptions Cases.dictionary_split_finish_meets.
 Print Assumptions Cases.aa_header_split_meets.
+Print Assumptions Cases.header_no_room_meets.
+Print Assumptions Cases.block_byte_no_room_meets.
+Print Assumptions Cases.aa_cut_check_meets.
 Print Assumptions Cases.pending_copy_lives.
 Print Assumptions Cases.raw_sync_lives.
 Print Assumptions Cases.finish_no_room_lives.
@@ -91,6 +103,9 @@ Print Assumptions Cases.no_header_lives.
 Print Assumptions Cases.dictionary_split_lives.
 Print Assumptions Cases.dictionary_split_finish_lives.
 Print Assumptions Cases.aa_header_split_lives.
+Print Assumptions Cases.header_no_room_lives.
+Print Assumptions Cases.block_byte_no_room_lives.
+Print Assumptions Cases.aa_cut_check_lives.
 Print Assumptions Cases.no_state_lives.
 
 (** Runs that are wrong on purpose do not. *)
@@ -121,3 +136,6 @@ Print Assumptions WrongDecoders.stalled_fails.
 Print Assumptions WrongDecoders.stalled_not_uncompress2.
 Print Assumptions WrongDecoders.stops_at_check_fails.
 Print Assumptions WrongDecoders.stops_at_check_not_uncompress2.
+Print Assumptions WrongDecoders.stops_at_cut_check_fails.
+Print Assumptions WrongDecoders.stops_at_cut_check_not_uncompress2.
+Print Assumptions WrongDecoders.idles_on_header_fails.

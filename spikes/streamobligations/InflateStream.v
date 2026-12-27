@@ -306,9 +306,24 @@ Definition always_done (k : kind) (h : list event) (e : event) : Prop :=
       header that names a dictionary, since no stream that this text
       takes begins with them, and obligation 18 would never be reached.
       The collaborator's review of 2026-12-26 found that. *)
-  (k = Zlib_wrapped -> part_of_header (all_used h ++ given c) ->
-     used a = length (given c) /\ O = [] /\ asked a = false /\
-     (ret a = Z_OK \/ ret a = Z_BUF_ERROR)) /\
+  (k = Zlib_wrapped ->
+     (part_of_header (all_used h ++ given c) ->
+        used a = length (given c) /\ O = [] /\ asked a = false /\
+        (ret a = Z_OK \/ ret a = Z_BUF_ERROR)) /\
+     (** 23. A header is taken when it is in hand.  When what has been
+         used and what is given hold two bytes or more, the first two
+         have been used when the call returns.  For every flush value,
+         any room, and whether or not memory is granted.  Source: zlib's
+         code as read.
+
+         Without this a decoder given a whole header that names no
+         dictionary, and no room, could use nothing and answer that it
+         could do nothing; and the loop of [uncompress], with input
+         left, would answer "buffer error" where zlib answers "bad
+         data" with the two bytes used.  The collaborator's review of
+         2026-12-26 found that.  Of the bytes after the header this
+         says nothing. *)
+     (2 <= length (all_used h ++ given c) -> 2 <= length I)) /\
   (** The rest is asked only of a call that was not refused memory. *)
   ((asked a = true -> granted c = true) ->
    (** 16. The end is reached when it can be.  A call that has the rest of
@@ -334,14 +349,41 @@ Definition always_done (k : kind) (h : list event) (e : event) : Prop :=
        [uncompress] would answer "buffer error" where there was room for
        the data.  The collaborator's review of 2026-12-26 found that,
        and the owner decided the same day that the text requires what
-       zlib does.  Of a check that is cut short this says nothing. *)
+       zlib does.  A check that is cut short is 22's. *)
    (k = Zlib_wrapped ->
-    forall n data after,
-      data_in (all_used h ++ firstn n (given c)) data after ->
-      length after = 4 -> msb_first after <> adler32 data ->
-      length data <= length (all_written h) + room c ->
-      ret a = Z_DATA_ERROR /\ O = data /\
-      I = all_used h ++ firstn n (given c)) /\
+    (forall n data after,
+       data_in (all_used h ++ firstn n (given c)) data after ->
+       length after = 4 -> msb_first after <> adler32 data ->
+       length data <= length (all_written h) + room c ->
+       ret a = Z_DATA_ERROR /\ O = data /\
+       I = all_used h ++ firstn n (given c)) /\
+    (** 22. A check that is cut short is waited for.  A call that has in
+        hand the rest of the Deflate data of a zlib stream, with fewer
+        than four bytes after it in all that it was given, and room for
+        the rest of the data, uses all it was given and leaves all the
+        data written, and returns [Z_OK] or [Z_BUF_ERROR]: it does not
+        refuse, whatever the bytes of the check that are there, and it
+        does not end the stream.  Which of the two it returns is
+        settled by obligation 9.  For the three flush values of this
+        text, and the window of 32K.  Source: zlib's code as read: it
+        waits for all four bytes before it compares.
+
+        "In hand" counts what the calls before used and all that this
+        call is given.  It does not count bytes that were given before
+        and not used, since the caller gives those again.
+
+        Without this a decoder could write all the data, stop before a
+        check that is cut short, and answer that it could do nothing;
+        and the loop of [uncompress] would answer "buffer error" where
+        zlib answers "bad data" with all the source used.  The
+        assistant kept that run after the review of 2026-12-26, and the
+        owner decided on the collaborator's second review the same day
+        that the text requires what zlib does. *)
+    (forall data after,
+       data_in (all_used h ++ given c) data after -> length after < 4 ->
+       length data <= length (all_written h) + room c ->
+       I = all_used h ++ given c /\ O = data /\
+       (ret a = Z_OK \/ ret a = Z_BUF_ERROR))) /\
    match how c with
    | No_flush | Sync_flush =>
        (** 13. Draining.  If all the data is in what has been used, and

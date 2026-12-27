@@ -370,7 +370,7 @@ Proof.
                    = [cmf; flg] ++ compressed ++ after).
   { rewrite <- HL, Hr, firstn_app, (firstn_all2 (all_used h)) by exact HhL.
     reflexivity. }
-  destruct (H21 eq_refl (L - length (all_used h)) data after)
+  destruct (proj1 (H21 eq_refl) (L - length (all_used h)) data after)
     as (Hret & HO & HI).
   - exists cmf, flg, compressed. rewrite Hg.
     split; [exact Hfront | split; [exact Hh | exact Hd]].
@@ -379,6 +379,35 @@ Proof.
   - rewrite Hroom. lia.
   - split; [exact Hret | split; [exact HO|]].
     unfold I. rewrite HI, Hg, Hfront, !length_app, H4. simpl. lia.
+Qed.
+
+(** A check that is cut short, with room for the data: obligation 22 at
+    the last call.  The loop gives each call all that is left of the
+    source and of the room, so the call has all the source in hand.  It
+    does not return [Z_OK], being the last, so it returns "no progress"
+    with no input left, and the loop answers "bad data". *)
+Lemma run_short_check (cmf flg : Z) (compressed after data : list Z) :
+  source = [cmf; flg] ++ compressed ++ after ->
+  zlib_header cmf flg false -> zlib_deflate compressed data ->
+  length after < 4 -> length data <= room0 ->
+  result = Uncompress.Z_DATA_ERROR /\ O = data /\ I = source.
+Proof.
+  intros Hsrc Hh Hd H4 Hfits.
+  destruct (run_always run_not_final_before) as (_ & _ & _ & Hrest).
+  destruct (Hrest Hgranted) as (_ & H21 & _).
+  destruct (Hpattern h e [] eq_refl) as (Hgiven & Hroom & _).
+  destruct (pattern_beginning _ _ _ (pattern_front _ _ _ _ Hpattern))
+    as (r & Hr).
+  assert (Hg : all_used h ++ given (fst e) = source).
+  { rewrite Hgiven, Hr, skipn_app, skipn_all, Nat.sub_diag. reflexivity. }
+  destruct (proj2 (H21 eq_refl) data after) as (HI & HO & Hret).
+  - rewrite Hg. exists cmf, flg, compressed.
+    split; [exact Hsrc | split; [exact Hh | exact Hd]].
+  - exact H4.
+  - rewrite Hroom. lia.
+  - rewrite Hg in HI. split; [|split; [exact HO | exact HI]].
+    destruct Hret as [Hok | Hbuf]; [contradiction (Hstop Hok)|].
+    unfold result, result_of. rewrite Hbuf, HI, Nat.eqb_refl. reflexivity.
 Qed.
 
 (** No progress, and input left: the destination is full. *)
@@ -521,7 +550,7 @@ Proof.
       + destruct (O6 Hret) as (_ & _ & Hd).
         exact (dictionary_begins_no_stream _ _ Hd).
     - exact (run_buf_incomplete Hgranted Hret Hall). }
-  split; [|split; [|split; [|split; [exact Hdata | split]]]].
+  split; [|split; [|split; [|split; [exact Hdata | split; [|split]]]]].
   - destruct run_cases as [(_ & H) | [(_ & H) | [(_ & _ & H) |
                           [(_ & _ & H) | (Hret & _)]]]]; auto.
     exfalso. exact (Hnot (run_mem Hret)).
@@ -554,6 +583,12 @@ Proof.
                 Hsrc Hh Hd H4 Hne Hfits) as (Hret & HO & HI).
     split; [|split; [rewrite Hdest; exact HO | exact HI]].
     unfold result, result_of. rewrite Hret. reflexivity.
+  - intros cmf flg compressed after data Hsrc Hh Hd H4 Hfits.
+    destruct (run_short_check Hgranted cmf flg compressed after data
+                Hsrc Hh Hd H4 Hfits) as (Hret & HO & HI).
+    split; [exact Hret|]. fold I. fold O. rewrite HI, HO.
+    split; [reflexivity | split; [reflexivity|]].
+    rewrite <- HO. exact Hdest.
 Qed.
 
 End Run.

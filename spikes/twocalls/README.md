@@ -318,6 +318,19 @@ are the same is by reading.
   said before the fifth byte. That the window size is nought does not
   say the window pointer is null. Fields `between` does not name are
   not in the contract at all.
+- **"A function of the bytes read" is of the fields `between` names,**
+  for a fixed stream, state, pair of functions for memory, shares,
+  `wrap` and `total`. `held.c` looks at some fields of zlib's state,
+  and not at all of them.
+- **The room for output comes back as room.** The caller can use it
+  again. Nothing is promised of the bytes in it, before or after.
+- **The counters are machine numbers.** `total_in` is said as the
+  count before plus the bytes given, cut to 64 bits. To read it as
+  that number, take it that the sum does not wrap.
+- **The caller of a byte to each call makes at most five calls,**
+  since no call may be given a byte past the five.
+- **`flush` may be any value that fits an `int` but 4 and 6.** The two
+  callers use `Z_NO_FLUSH`.
 - **The window and its allocation are not reached,** since nothing is
   written. Those stay after the model, as the design says.
 - **Before the header no bits are held.** That is so at the first
@@ -418,6 +431,8 @@ Questions for the owner:
    milestone,** "the two-call proof of step 3 is done"? The assistant
    recommends yes. The next pauses worth a proof are those the model
    needs first, and they are not known until the function is written.
+   **Answered on 2026-12-26:** the owner took the collaborator's
+   answer, that it is, for this slice of input.
 2. **Should the spike be read by the collaborator before it is
    merged?** The collaborator has, on 2026-12-26: see below.
 
@@ -439,6 +454,35 @@ It read `between`, the contract, both callers and their contracts, and
 
 The review did not run the twelve wrong versions of the state and the
 contract.
+
+## What the review of the open questions said
+
+Later on 2026-12-26 the collaborator read `between`, the contract and
+both callers again, to answer whether the contract is ready for the
+owner's reading:
+[docs/reviews/milestone-4-open-questions-review.md](../../docs/reviews/milestone-4-open-questions-review.md).
+The owner took its answers as the owner's own.
+
+- **The contract is accepted for this slice,** and the second exit
+  criterion of the milestone stays met. The review found no state
+  missing that the next call needs.
+- **"The first postcondition gives the second precondition" has a
+  qualification.** The caller gives the next buffers, sets the pointer
+  and the count again, and gives the facts about the next piece. The
+  state is what is carried.
+- **Three things are to be said wherever the result is quoted,** and
+  the limits above now say each: which fields are tied to the bytes
+  read; that the room comes back as room and the counters are machine
+  numbers; and that "a call for each byte" is at most five calls, in
+  proofs of functions with no whole program and nothing about a loop
+  ending.
+- **The head of the `Makefile` said four wrong callers.** There are
+  five. Corrected.
+
+The review compiled the two proofs of the callers against the built
+proof of the contract, and ran the comparison with pristine zlib. It
+did not build the proof of the contract again, or run the twelve wrong
+versions.
 
 ## Files
 

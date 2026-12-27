@@ -49,6 +49,9 @@ static struct run runs[] = {
     {"dictionary_split", 15, 0, 6, {0x78, 0xbb, 0x01, 0x02, 0x03, 0x04}, 2, {{2, 1, NO}, {4, 1, NO}}},
     {"dictionary_split_finish", 15, 0, 6, {0x78, 0xbb, 0x01, 0x02, 0x03, 0x04}, 3, {{1, 0, FIN}, {0, 0, FIN}, {5, 0, FIN}}},
     {"aa_header_split", 15, 0, 10, {0x78, 0x9c, 0x4b, 0x4c, 0x04, 0x00, 0x01, 0x25, 0x00, 0xc3}, 2, {{1, 64, NO}, {9, 64, NO}}},
+    {"header_no_room", 15, 0, 2, {0x78, 0x9c}, 2, {{2, 0, NO}, {0, 0, NO}}},
+    {"block_byte_no_room", 15, 0, 3, {0x78, 0x9c, 0x03}, 2, {{3, 0, NO}, {0, 0, NO}}},
+    {"aa_cut_check", 15, 0, 9, {0x78, 0x9c, 0x4b, 0x4c, 0x04, 0x00, 0x01, 0x25, 0x00}, 2, {{9, 2, NO}, {0, 0, NO}}},
     {"aa_bytewise", 15, 0, 10, {0x78, 0x9c, 0x4b, 0x4c, 0x04, 0x00, 0x01, 0x25, 0x00, 0xc3}, 10,
      {{1, 64, NO}, {1, 64, NO}, {1, 64, NO}, {1, 64, NO}, {1, 64, NO}, {1, 64, NO}, {1, 64, NO}, {1, 64, NO}, {1, 64, NO}, {1, 64, NO}}},
 };

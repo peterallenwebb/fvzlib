@@ -959,3 +959,98 @@ milestone-4-step-4 and let me know what you think". It is
   milestone-4-step-4 into local main, without pushing?", the owner
   answered: "Yes, merge". There was nothing to reconcile: `main` had
   not moved. It was not pushed: the owner's word was for the merge.
+
+**The owner had `main` pushed.** Asked "Shall I commit the two edits
+that record the merge on local main, and push main to the remote?", the
+owner answered: "Yes, commit and push". The mainline check on the
+remote passed.
+
+**Later that evening: the four open points, put to the collaborator.**
+The owner asked: "Write a quick guide so that I can have our
+collaborator comment on the open questions you just mentioned." The
+assistant wrote one in scratch. It asked whether the rule for a check
+that is cut short goes into the obligations, whether obligations 20
+and 21 and the two-call contract are ready for the owner's reading,
+and whether the design is fixed.
+
+- **The review came the same evening.** The owner's words: "Here's the
+  response. Let me know what you think." It is
+  [kept](../reviews/milestone-4-open-questions-review.md), with
+  [what was done](../reviews/milestone-4-open-questions-review-response.md).
+- **The assistant ran the review's script here.** Its six results in
+  Rocq are closed, and its runs against zlib built with the checkers
+  came out as it says.
+- **The review found one more gap in the obligations.** A plain
+  header, with room for nothing, could be left unread by a decoder
+  that met every obligation. `uncompress2` would then answer "buffer
+  error" with nothing used, where zlib answers "bad data" with two
+  used.
+- **The owner's decision.** Asked "Do you adopt the collaborator's
+  four recommendations as your decisions?", the owner answered: "Yes.
+  Adopt the collaborator's opinions as my own."
+  - The rule for a check that is cut short goes into the obligations,
+    with its return value, and what follows from it into the second
+    relation.
+  - Obligations 20 and 21 stand as written, and a rule is added that a
+    header in hand is taken.
+  - The two-call contract is accepted for its slice. Exit criterion 2
+    stays met.
+  - The design is fixed after a short revision of five edits. Step 4
+    goes on meanwhile.
+  - When memory is asked for stays with the function.
+- **Obligation 22, a check that is cut short is waited for,** and
+  **obligation 23, a header is taken when it is in hand,** are in the
+  spike's text, with a new clause of the second relation. Each was
+  tried against zlib before it was written: 19,336 calls for 22, and
+  40,848 for 23 with each of the 32 plain headers given alone.
+- **Proven from them:** the loop of `uncompr.c` gives "bad data", all
+  the data and all the source used, for a check that is cut short with
+  room for the data; and "bad data" with two bytes used for a plain
+  header alone. The second is the collaborator's proof.
+- **The run that was kept as let by now fails,** and so does the
+  review's. Three more runs of zlib are proven to meet the text.
+- **The assistant found one more gap after the review, and it is
+  kept.** A decoder may take the header and stop at the next byte when
+  there is no room: `78 9c 03` and a destination of no bytes. A run
+  with a proof that the text takes it is in the spike.
+- **A wider rule was tried, in scratch only, and holds of zlib:** a
+  call that returns `Z_OK` or `Z_BUF_ERROR` with input left has not
+  written all the data of a stream that begins with what it has in
+  hand. 49,238 calls on zlib streams and 27,996 on raw ones. It is not in
+  the text. Whether it goes there is the owner's to decide.
+- **The design has the review's five edits.** The loop's assumptions;
+  exit criteria that can be checked; evidence that a loop ends; the
+  scope of windows and dictionaries; history apart from what stands.
+  The assistant does not call the design fixed: nobody has read the
+  edits.
+- **The two-call spike's README says the review's three
+  qualifications,** and the head of its `Makefile` says five wrong
+  callers, where it said four.
+- **Checks on the work.** The obligations spike builds in under a minute:
+  99 results audited, each on no axiom, twenty wrong runs fail, and
+  9,078,137 checks against zlib built with the checkers, none broken. The
+  two-call spike's own build and the mainline check pass on the tree
+  as changed.
+- **What the assistant had said that was not so.**
+  - That the rule for a check cut short had been tried with the return
+    value obligation 9 chooses: the scratch test was looser.
+  - That the end of the data in the trial is found by a raw decoding,
+    in the head of `trials.c`.
+  - That three laws of the trial were zlib's alone: two.
+  - That the two-call spike checks four wrong callers.
+  - That `Uncompress2.v` had 49 lines that are not comment: 56.
+  - That no proof had gone through two calls, and that step 4 was not
+    begun, in passages of the design left from before.
+  - That the remote check on the last push was running long: it had
+    passed.
+- **Done without asking:** a new file for the review's theorem; where
+  22 and 23 stand in the text; three more runs of zlib and two more
+  wrong runs; the wider rule tried in scratch; the wording of the five
+  edits.
+- **Not done:** the wider rule is not in the text. The second
+  relation, taken apart from the calls, has no clause for a header
+  alone. The twelve slow wrong versions of the two-call contract and
+  the full check were not run.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.** Each gap is in the draft text, not in zlib.
