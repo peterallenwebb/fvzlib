@@ -63,6 +63,7 @@ is not yet the function of the milestone. Steps 5 to 8 are not begun.
 - [The review of the branch with step 4](../reviews/milestone-4-step-4-review.md), and [what was done with it](../reviews/milestone-4-step-4-review-response.md).
 - [The review of the open questions](../reviews/milestone-4-open-questions-review.md), and [what was done with it](../reviews/milestone-4-open-questions-review-response.md).
 - [The review of the owner's decisions](../reviews/milestone-4-decisions-review.md), and [what was done with it](../reviews/milestone-4-decisions-review-response.md).
+- [The review of the four branches of 2026-12-27](../reviews/milestone-4-night-branches-review.md).
 - [The obligations in Rocq, as a spike](../../spikes/streamobligations/README.md).
 - [The proof of two calls, as a spike](../../spikes/twocalls/README.md).
 - [Taking up a short read, as a spike](../../spikes/shortread/README.md).
@@ -1259,12 +1260,13 @@ What was done with the review's smaller points is in
 
 1. **The reading of the obligations in Rocq.** The fourth review read
    20 to 23 as Rocq, and the owner took them as written. 24 and the
-   clause for a short source were put into the text by the assistant,
-   and no review has seen that text. **The proof that the function
-   meets 24 is on a branch,** `milestone-4-ob24-function`, and no
-   review has seen it either. Of the three things exit criterion 1
-   waits for, the new cases are in, the proof is a draft, and the
-   owner's reading is not done.
+   clause for a short source were put into the text by the assistant.
+   The review of 2026-12-27 read both as they stand and kept them.
+   **The proof that the function meets 24** is
+   `spikes/shortread/CallSettles.v`, and that review accepted it. Of
+   the three things exit criterion 1 waits for, the new cases are in,
+   the proof is done and reviewed, and the owner's reading is not
+   done.
 2. **The reading of step 3:** the state between calls, the contract of
    `inflate` for a piece, the two callers and their contracts. The
    spike's README says where they are, under "For the owner to read".

@@ -617,7 +617,7 @@ Definition seen (given : list Z) (room : nat)
 
 Definition of_aa : list Z := [120; 156; 75; 76; 4; 0; 1; 37; 0; 195]%Z.
 Definition of_stored : list Z :=
-  [120; 156; 1; 4; 0; 251; 255; 119; 120; 121; 122; 4; 0; 1; 2]%Z.
+  [120; 156; 1; 4; 0; 251; 255; 119; 120; 121; 122; 4; 180; 1; 227]%Z.
 
 Example aa_no_room_stops : seen of_aa 0 = Some (ZFull, 4, []).
 Proof. vm_compute. reflexivity. Qed.

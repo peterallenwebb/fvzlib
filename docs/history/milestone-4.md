@@ -1301,3 +1301,44 @@ at a smaller window had been seen only in the design's trials.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**Midday: the collaborator's review of the night's four branches, and
+the owner's decisions.** The owner gave the review with the words
+"Here are the review notes from our collaborator. Unless you have any
+serious objections, accept the decisions as my own:".
+[The review](../reviews/milestone-4-night-branches-review.md). It is of
+`d3053e4`, then local `main`, and of four branches stacked above it:
+`milestone-4-ob24-function`, `milestone-4-windows`,
+`milestone-4-whole-call` and `milestone-4-dictionary`.
+
+- **The assistant had no serious objection.** It ran the review's
+  script against this checkout and zlib built with the checkers. Every
+  finding it could run came out as the review says, and the review's
+  two Rocq files are closed here.
+- **The decisions, which are the owner's by those words:**
+  - `d3053e4`: ready to push. It was pushed that hour.
+  - `milestone-4-ob24-function`: accept the proof, and correct two
+    things.
+  - `milestone-4-windows`: accept the exploration, with corrections to
+    its README and its trial.
+  - `milestone-4-whole-call`: hold, for the order in which memory is
+    given back and a test of it.
+  - `milestone-4-dictionary`: hold, for its two test drivers, what the
+    function leaves out, and how much the trial covered.
+  - Obligation 24 and the clause for a short source are kept.
+- **Corrected on `milestone-4-ob24-function`,** which this entry is
+  written on:
+  - The README's table said that a copy from too far back which was
+    passed over is "never seen from outside". It is seen: the call
+    returns `Z_OK`, and the next call that has room refuses. The
+    review's run of raw `00 03 00 fc ff 61 62 63 03 92 00`, with room
+    for three and then one, came out so here, of zlib and of the
+    function. The proof is unchanged: no stream begins with the bytes
+    taken there.
+  - The stored example of `CallSettles.v` ended in a check value that
+    was not the Adler-32 of its data. It is corrected. The examples
+    stop before the check value and are unchanged.
+- **Checked:** the spike's own build, and the quick checks.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found,** by the review or in what the assistant ran of it.
