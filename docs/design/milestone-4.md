@@ -937,8 +937,9 @@ decoder, which answer "ok", "bad" or "short".
     form, as said above.
 - **Smaller windows, explored in the night of 2026-12-26,** on the
   branch `milestone-4-windows`:
-  [spikes/windows](../../spikes/windows/README.md). No review has
-  seen it.
+  [spikes/windows](../../spikes/windows/README.md). The collaborator
+  reviewed it on 2026-12-27 and took it as an exploration; its trial
+  and its account of the first switch were corrected on that review.
   - **What zlib does with a copy,** from its source and on test.
     With room, a copy may reach back over all that the present call
     has written, and then into the window, which holds the last
@@ -957,7 +958,7 @@ decoder, which answer "ok", "bad" or "short".
     wrapper; the history is the data written before the call; and
     what the present call has written is counted from there. Two
     numbers are kept more than the function with room keeps.
-  - **On test it is what zlib does, at each of 321,593 calls,** at
+  - **On test it is what zlib does, at each of 324,464 calls,** at
     every window from 256 bytes to 32K and the header's own, raw
     streams and zlib streams, on inputs made for it. With 32K it is
     proven to be the function above. With any window, what it has

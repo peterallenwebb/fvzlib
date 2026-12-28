@@ -8,7 +8,9 @@ An exploration for step 4 of
 [the design of Milestone 4](../../docs/design/milestone-4.md), done
 while the owner was away, on the branch `milestone-4-windows`.
 **Nothing here is text to be trusted, and nothing is about zlib's C.**
-It uses no VST. **No review has seen it, and the owner has read none of
+It uses no VST. **The collaborator's review of 2026-12-27 read it and
+accepted it as exploratory work, with corrections that are made: see
+"What the review of 2026-12-27 found". The owner has read none of
 it.** It is built over the function of
 [spikes/shortread](../shortread/README.md), and changes no file there.
 
@@ -30,7 +32,7 @@ written down, and the function could not say it.
 ## The answer
 
 **zlib's rule is found, the function says it, and the two agree at
-every call of the trial: 321,593 calls, in 61,446
+every call of the trial: 324,464 calls, in 61,446
 cases, at every window from 256 bytes to 32K.**
 
 1. **What zlib does with a copy,** from reading `inflate.c` and
@@ -143,29 +145,42 @@ zlib writes and when it refuses. zlib's own buffer of the window, and
 when it is asked for and given back, are for the allocation model,
 which is not here.
 
-## The first switch changes nothing alone
+## The first switch, off alone, is not told by the trial
 
 The first switch is what zlib's source does: with no room left a copy
 is not looked at until the next call. Turned off, the copy is looked at
 where it is read, against what can be reached then.
 
 **Turned off alone, the function differs from zlib in none of the
-39,809 cases it was run on.** That is as
-reasoned, and it is reasoning, not proof:
+39,809 cases it was run on.** That is a fact of the trial and no
+more. Nothing is proven of it.
 
-- A copy that the next call would refuse, and that can be reached
-  where it is read, is taken to wait instead. The next call that has
-  room looks at it again, by the second switch, and refuses it there.
-  Both ways the call that reads it stops for want of room having taken
-  the same bytes, and the next call with room refuses.
-- A copy that cannot be reached where it is read reaches further back
-  than all the data, and the reader refuses that with or without a
-  window.
+**The assistant reasoned that the switch changes nothing, and one step
+of that was wrong.** It said that a copy that cannot be reached where
+it is read reaches further back than all the data. That overlooks data
+that has passed out of the window. With a window of 256 bytes, 257
+bytes written by earlier calls and none by this one, a distance of 257
+is within all the data and beyond `reach`. The review of 2026-12-27
+found this.
 
-**With both off the trial tells,** in
-3,468 cases, and with the second off alone in
-1,700. So the first switch could be left
-out of the function. It is kept because it is what the source does.
+**What the two settings do apart.** A copy is read with no room left,
+at a distance within all the data written:
+
+| The distance | First switch on | First switch off |
+|---|---|---|
+| Within the window | The copy waits | The copy waits |
+| Beyond the window, within `reach` | A refusal is kept for the next call with room | The copy waits. The next call with room looks at it again, by the second switch, and refuses it |
+| Beyond `reach` | Too far | Too far |
+
+In the middle row the two keep different states between the calls. The
+answers may still be the same. **That they are the same over every way
+of calling on, calls with no room repeated among them, is not
+proven.**
+
+**Both switches are kept.** With both off the trial tells, in
+3,713 cases, and with the second off alone in
+1,851. The first is not to be taken out of the function
+unless equal answers are proven first.
 
 ## The kept runs
 
@@ -231,7 +246,8 @@ far back, so most are made here:
 the size under, the size, and the size over. For zlib's own streams the
 smallest and the largest as well, and for the differential test's
 inputs 256 bytes, 4K and 32K. Each zlib stream is also run with nought
-asked for, which is the header's window.
+asked for, which is the header's window, and there the room is cut
+about the header's window.
 
 **The ways of calling.** The input whole, or in three or four pieces.
 Room for everything; for a window's worth; for random amounts; for one
@@ -245,8 +261,8 @@ room between.
 | | Count |
 |---|---|
 | Cases | 61,446 |
-| Calls | 321,593 |
-| Cases zlib refuses | 23,011 |
+| Calls | 324,464 |
+| Cases zlib refuses | 23,349 |
 | Cases where the function differs from zlib | 0 |
 | Inputs at a window that zlib ends one way and refuses another | 954 of 4,842 |
 
@@ -255,16 +271,16 @@ room between.
 
 | Version | Cases that differ from zlib |
 |---|---|
-| `planted`: one added to the count of data of a call that goes on | 25,932 |
-| `waiting-off`: a copy once begun is finished | 1,700 |
-| `both-off`: both switches off | 3,468 |
+| `planted`: one added to the count of data of a call that goes on | 26,603 |
+| `waiting-off`: a copy once begun is finished | 1,851 |
+| `both-off`: both switches off | 3,713 |
 | `larger`: the window twice the one asked for, raw streams | 3,610 |
 | `next-off`: the first switch off alone | 0 |
 
 The trial fails if any of the first four is not told from zlib.
 
 **Each build runs one input in twenty-four:** 2,667 cases
-and 13,239 calls, none different, and the four wrong versions
+and 13,363 calls, none different, and the four wrong versions
 told.
 
 ## Limits
@@ -272,7 +288,12 @@ told.
 - **No theorem says that the function is zlib's `inflate`.** That it
   agrees with zlib is on test. Nothing here is about zlib's C.
 - **Of smaller windows one thing is proven:** that what is written is
-  the start of the stream's data. That a call refuses only where zlib
+  the start of the stream's data. `window_written_is_right` is of
+  calls that pass the bits left over from one to the next, and of
+  pieces that, joined, have a continuation that decodes. It does not
+  say when a call refuses. It does not say what happens when a caller
+  offers other bytes in place of those a call left untaken, which the
+  exported interface allows. That a call refuses only where zlib
   does, that a stream given room for everything comes to its end, and
   the bounds on the calls, are proven for 32K only, by way of
   `spikes/shortread`. The design asks no theorem for smaller windows.
@@ -307,7 +328,9 @@ told.
   call has written apart from the window, and looks again at a copy
   that the room cut.
 - **The assistant wrote the function with two rules and then reasoned
-  that the first is not needed.** The trial agrees. It was left in.
+  that the first is not needed.** One step of the reasoning was wrong,
+  as the review of 2026-12-27 found. The trial does not tell the first
+  switch off from zlib, and nothing is proven. It stays in.
 - **The assistant expected the proof for any window to be long.** It
   is the proof of `RoomEnd.v` with one more case, and needed no new
   idea.
@@ -329,10 +352,29 @@ told.
   window, and the design does not ask it there. A theorem for smaller
   windows would need the condition the design names: that enough
   history is kept. Here that is: no copy reaches further back than the
-  window.
+  window. That is enough, and more than is needed: a copy that reaches
+  further can still be written from what the present call has written.
+  Such a theorem would also need a header that zlib takes, where there
+  is one, and the usual conditions on the caller and on memory.
 - **The draft obligations are for the window of 32K.** What a caller
   may rely on at a smaller window is not written, and this is what it
-  would have to take into account.
+  would have to take into account. The review of 2026-12-27 keeps the
+  general obligations at 32K through step 6.
+
+## What the review of 2026-12-27 found
+
+The collaborator's
+[review of the night's four branches](../../docs/reviews/milestone-4-night-branches-review.md)
+accepted this spike as exploratory work. The owner took its decisions
+as their own. What it found here, and what was done:
+
+| Found | Done |
+|---|---|
+| The reasoning for the first switch overlooked data that has passed out of the window | The section is written again. It says what the two settings do apart, and that equal answers are not proven. Both switches are kept |
+| `window_written_is_right` does not settle when a call refuses, nor bytes offered in place of those left untaken | Said under "Limits" |
+| The general obligations stay at 32K through step 6. No distance beyond the window is enough for a later theorem, and not needed | Said under "What it means" |
+| The trial cut the room at 32K for a zlib stream run with nought asked for, though its header names a smaller window | `trial.py` takes the window from the header there |
+| The trial paired the two programs' rows without seeing that each answered every case | `trial.py` fails unless each program gives one row to each case, in order, by name. The wrong versions' rows are held to the same |
 
 ## For the owner to read
 

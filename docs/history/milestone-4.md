@@ -1342,3 +1342,40 @@ serious objections, accept the decisions as my own:".
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found,** by the review or in what the assistant ran of it.
+
+**Midday: the corrections on `milestone-4-windows`,** which this entry
+is written on, after the corrections above were merged into it.
+
+- **The trial cut its rooms by 32K where the window is the header's.**
+  The review found it. The trial now reads the window from the header
+  where none is asked for.
+- **The trial checks each program's lines against the cases it
+  asked:** how many, and their names, for zlib, the function and each
+  wrong version.
+- **The trial's numbers, given again:** 61,446 cases and
+  324,464 calls, none different from zlib; zlib refuses
+  23,349 of the cases. Of 4,842 inputs each at a window,
+  zlib brings 954 to the end at a window it does not end at
+  otherwise.
+- **The first switch.** The README argued that the first of the
+  function's two switches changes nothing. The review showed that the
+  argument missed history that has gone out of the window: a copy read
+  with no room, from within all the data and beyond the window. The
+  README now says what each setting does there, that the trial does
+  not tell the first switch off alone from zlib (0 cases), that the
+  second off alone differs in 1,851 cases and both off
+  in 3,713, and that nothing is proven. Both switches are
+  kept.
+- **`window_written_is_right` is said to be what it is:** of calls
+  that pass their bits on, with a continuation that decodes. It says
+  nothing of when a call refuses, nor of a caller that replaces the
+  input a call did not take.
+- **General obligations stay at 32K through step 6,** by the review.
+- **Checked:** the spike's own build, with the spikes it reads; its
+  trial on every input; and the quick checks. The machine powered off
+  during the trial on every input, and that trial was run again from
+  the start. The tree hashed the same before the build and after the
+  second trial.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**

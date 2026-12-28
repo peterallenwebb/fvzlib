@@ -48,6 +48,28 @@ VARIANTS = {"planted": True, "waiting-off": True, "both-off": True,
             "larger": True, "next-off": False}
 
 
+def header_window(digits):
+    """The bits of the window that a zlib stream's header names; 15 if
+    the header is not one zlib takes."""
+    if len(digits) >= 4:
+        cmf, flg = int(digits[0:2], 16), int(digits[2:4], 16)
+        if cmf & 15 == 8 and cmf >> 4 <= 7 and (cmf * 256 + flg) % 31 == 0:
+            return 8 + (cmf >> 4)
+    return 15
+
+
+def rows_wrong(lines, rows, who):
+    """None if the program gave one row to each case, in the cases'
+    order and with their names; or what is wrong."""
+    if len(rows) != len(lines):
+        return f"{who} gave {len(rows)} rows for {len(lines)} cases"
+    for line, row in zip(lines, rows):
+        name = line.split()[0]
+        if not row.split() or row.split()[0] != name:
+            return f"{who} gave the row {row[:60]!r} for the case {name}"
+    return None
+
+
 def cuts(n, rng, k):
     if n < 2:
         return [n]
@@ -123,15 +145,24 @@ def one(args, kind, bits, lines):
     small = [i for i, line in enumerate(lines)
              if len(line.split()[1]) <= 2 * VARIANT_MOST]
     wrong = {}
-    if small:
-        text = "\n".join(lines[i] for i in small) + "\n"
+    # each program has to answer every case it was given, by name: rows
+    # are not paired off until that is seen
+    problems = [w for w in (rows_wrong(lines, zout, "zlib"),
+                            rows_wrong(lines, mout, "the function")) if w]
+    if small and not problems:
+        few = [lines[i] for i in small]
+        text = "\n".join(few) + "\n"
         for v in VARIANTS:
             if v == "larger" and (kind != "raw" or bits == 15):
                 continue
             _, vout, _ = run(args.model, kind, bits, text, (v,))
-            wrong[v] = sum(1 for i, got in zip(small, vout)
-                           if i < len(zout) and got != zout[i])
-    return kind, bits, zc, zout, zerr, mc, mout, merr, len(small), wrong
+            w = rows_wrong(few, vout, f"the wrong version {v}")
+            if w:
+                problems.append(w)
+                continue
+            wrong[v] = sum(1 for i, got in zip(small, vout) if got != zout[i])
+    return (kind, bits, zc, zout, zerr, mc, mout, merr, len(small), wrong,
+            problems)
 
 
 def main():
@@ -172,7 +203,8 @@ def main():
             if kind == "zlib":
                 asked = sorted(set(asked) | {0})
             for bits in asked:
-                W = 1 << (bits if bits else 15)
+                # nought asked for is the window the header names
+                W = 1 << (bits if bits else header_window(digits))
                 rng = random.Random(f"{name}/{kind}/{bits}")
                 for i, (sizes, rooms) in enumerate(ways(name, n, W, rng)):
                     jobs.setdefault((kind, bits), []).append(
@@ -189,13 +221,14 @@ def main():
                 futures.append(pool.submit(one, args, kind, bits,
                                            lines[at:at + step]))
         for f in futures:
-            kind, bits, zc, zout, zerr, mc, mout, merr, small, wrong = \
-                f.result()
+            (kind, bits, zc, zout, zerr, mc, mout, merr, small, wrong,
+             problems) = f.result()
             r = results.setdefault((kind, bits),
                                    dict(z=[], m=[], bad=[], small=0, wrong={}))
             if zc != 0 or mc != 0:
                 r["bad"].append(f"zlib exit {zc}, model exit {mc}: "
                                 + (zerr + merr).strip()[-300:])
+            r["bad"] += problems
             r["z"] += zout
             r["m"] += mout
             r["small"] += small
