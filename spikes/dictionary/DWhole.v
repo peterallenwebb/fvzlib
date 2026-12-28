@@ -62,8 +62,13 @@ Definition seed (c : shaped (K := fkept)) (dict : list Z)
     pend, far), held, refused).
 
 (** Whether a raw stream stands where a dictionary can be taken as
-    written: no copy cut by the room, and no copy from too far back
-    waiting to be refused. *)
+    written: no data waits for room, be it a literal or the rest of a
+    copy, and no copy from too far back waits to be refused.
+
+    Where data waits, the function cannot say what zlib does next.  It
+    keeps the bytes that wait, and not whether they are a literal or a
+    copy, nor a copy's length and distance.  zlib writes the rest of a
+    copy from the window as it is then, the new dictionary in it. *)
 Definition can_seed (c : shaped (K := fkept)) : bool :=
   let '(k, _, _) := c in
   let '(_, _, pend, far) := k in
@@ -195,7 +200,13 @@ Definition dwhole_call (s : dwhole) (c : InflateStream.call) : option (InflateSt
 (** ** One call of [inflateSetDictionary]
 
     The return value, whether it asked for memory, and what is kept.
-    [granted]: what the allocator answers if it is asked. *)
+    [granted]: what the allocator answers if it is asked.
+
+    For a raw stream it answers nothing where [can_seed] is false and
+    the stream is live.  A raw stream that has failed for good, by bad
+    data or by memory refused, takes a dictionary wherever it stands:
+    nothing more is written, so what waits does not matter.  The
+    window is made if it is not, and the stream stays as it failed. *)
 Definition Z_STREAM_ERROR : Z := (-2)%Z.
 
 (** The window is made if it is not; [then_] is the stream with the
@@ -231,5 +242,6 @@ Definition set_dictionary (s : dwhole) (dict : list Z) (granted : bool)
   | DWrapped _ _ => Some (Z_STREAM_ERROR, false, s)
   | DBare c =>
       if can_seed c then Some (with_window s granted (DBare (seed c dict)))
+      else if ddead s || snd c then Some (with_window s granted (DBare c))
       else None
   end.

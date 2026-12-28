@@ -11,12 +11,22 @@
                   (fewer if fewer are left), room ROOM, flush n, s or f
      d:HEX        inflateSetDictionary with those bytes (`-` for none)
    For each call: i:RET:USED:WROTE:REQUESTS:TOTAL_IN:TOTAL_OUT:ADLER or
-   d:RET:REQUESTS:ADLER, where REQUESTS is how many requests for memory
-   the call made.  Then all the data written, in hexadecimal. */
+   d:RET:REQUESTS:ADLER:WAITS, where REQUESTS is how many requests for
+   memory the call made.  Then all the data written, in hexadecimal.
+
+   WAITS is `w` when the dictionary is given to a raw stream that
+   stands at a literal or a copy that is not yet written out, and `-`
+   otherwise.  It is read from zlib's own state before the call, the
+   mode LIT or MATCH, and is here for the trial only: those are the
+   places where the function written out from Rocq answers nothing,
+   and the trial lets it answer nothing nowhere else.  zlib's source is
+   not changed; its private headers are read. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "zlib.h"
+#include "zutil.h"
+#include "inftrees.h"
+#include "inflate.h"
 
 static long requests, refuse_at;
 
@@ -86,8 +96,11 @@ int main(void) {
                     size_t dn;
                     unsigned char *d = bytes_of(name, c + 2, &dn);
                     /* a dictionary of no bytes is the end of a block of one */
+                    const struct inflate_state *st = (const struct inflate_state *)z.state;
+                    int waits = raw && (st->mode == LIT || st->mode == MATCH);
                     ret = inflateSetDictionary(&z, dn ? d : d + 1, (uInt)dn);
-                    printf(" d:%d:%ld:%08lx", ret, requests - before, (unsigned long)z.adler);
+                    printf(" d:%d:%ld:%08lx:%c", ret, requests - before, (unsigned long)z.adler,
+                           waits ? 'w' : '-');
                     free(d);
                 } else {
                     long offered, room;

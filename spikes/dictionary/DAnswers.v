@@ -105,10 +105,17 @@ Proof.
     vm_compute in H; discriminate.
 Qed.
 
-(** ** One call that is granted its memory *)
+(** ** One call that is granted its memory
+
+    [had_its_memory c a]: the call asked for no memory, or what it
+    asked for was granted.  What the allocator would have answered a
+    call that asked for nothing does not matter. *)
+Definition had_its_memory (c : InflateStream.call) (a : InflateStream.answer)
+  : Prop :=
+  InflateStream.asked a = false \/ InflateStream.granted c = true.
 
 Lemma granted_call s c a s1 :
-  ddead s = false -> InflateStream.granted c = true ->
+  ddead s = false -> had_its_memory c a ->
   dwhole_call s c = Some (a, s1) ->
   exists stop u' taken,
     dstep (enter (dunder s)) (InflateStream.given c) (InflateStream.room c)
@@ -120,12 +127,17 @@ Lemma granted_call s c a s1 :
     InflateStream.ret a
     = ret_of (InflateStream.how c) stop taken (InflateStream.written a).
 Proof.
-  intros Dd G. unfold dwhole_call. cbv zeta. rewrite Dd, G.
+  intros Dd G. unfold dwhole_call. cbv zeta. rewrite Dd.
   destruct (dstep (enter (dunder s)) (InflateStream.given c)
               (InflateStream.room c)) as [[[stop u'] taken]|];
     [|discriminate].
-  cbn [negb]. rewrite andb_false_r. intro H. inversion H; subst. cbn.
-  exists stop, u', taken. repeat split.
+  match goal with |- (if ?b then _ else _) = _ -> _ => destruct b eqn:A end.
+  - (* memory was asked for and refused: not a call that had its memory *)
+    intro H. exfalso. apply andb_true_iff in A. destruct A as [_ A].
+    injection H as <- _. destruct G as [G|G]; [discriminate G|].
+    rewrite G in A. discriminate A.
+  - intro H. inversion H; subst. cbn.
+    exists stop, u', taken. repeat split.
 Qed.
 
 Lemma dall_wrapped w h : dall (DWrapped w h) = data_f (fst (snd w)).
@@ -138,7 +150,7 @@ Proof. now destruct w. Qed.
 Inductive ran : dwhole -> dwhole -> list Z -> list Z -> option Z -> Prop :=
 | ran_none s : ran s s [] [] None
 | ran_call s c a s1 s' U W r :
-    InflateStream.granted c = true ->
+    had_its_memory c a ->
     dwhole_call s c = Some (a, s1) ->
     ran s1 s' U W r ->
     ran s s'
@@ -173,7 +185,7 @@ Definition before_dict (s : dwhole) (U : list Z) : Prop :=
   exists w, dunder s = DWrapped w None /\ wcalls zstart [] w U.
 
 Lemma before_step s U c a s1 :
-  before_dict s U -> InflateStream.granted c = true ->
+  before_dict s U -> had_its_memory c a ->
   dwhole_call s c = Some (a, s1) ->
   before_dict s1 (U ++ firstn (InflateStream.used a) (InflateStream.given c)) /\
   exists stop w1,
@@ -348,7 +360,7 @@ Qed.
 Lemma after_step dict s U W c a s1 :
   after_dict dict s U W ->
   all_bytes (U ++ firstn (InflateStream.used a) (InflateStream.given c)) ->
-  InflateStream.granted c = true ->
+  had_its_memory c a ->
   dwhole_call s c = Some (a, s1) ->
   after_dict dict s1
     (U ++ firstn (InflateStream.used a) (InflateStream.given c))
@@ -480,7 +492,7 @@ Definition all_at_once (given : list Z) : InflateStream.call :=
      InflateStream.granted := true |}.
 
 Lemma ran_one s c a s1 :
-  InflateStream.granted c = true -> dwhole_call s c = Some (a, s1) ->
+  had_its_memory c a -> dwhole_call s c = Some (a, s1) ->
   ran s s1 (firstn (InflateStream.used a) (InflateStream.given c))
       (InflateStream.written a) (Some (InflateStream.ret a)).
 Proof.
@@ -496,7 +508,7 @@ Proof.
               (all_at_once names_abcdef_def)) as [[a1 s1]|] eqn:E1;
     [|vm_compute in E1; discriminate].
   pose proof E1 as C1. vm_compute in C1. injection C1 as <- <-.
-  pose proof (ran_one _ (all_at_once names_abcdef_def) _ _ eq_refl E1) as R1.
+  pose proof (ran_one _ (all_at_once names_abcdef_def) _ _ (or_intror eq_refl) E1) as R1.
   match type of E1 with _ = Some (_, ?s) =>
     destruct (set_dictionary s abcdef true) as [[[r asked] s2]|] eqn:E2;
       [|vm_compute in E2; discriminate]
@@ -507,7 +519,7 @@ Proof.
       as [[a2 s3]|] eqn:E3; [|vm_compute in E3; discriminate]
   end.
   pose proof E3 as C3. vm_compute in C3. injection C3 as <- <-.
-  pose proof (ran_one _ (all_at_once (skipn 6 names_abcdef_def)) _ _ eq_refl E3)
+  pose proof (ran_one _ (all_at_once (skipn 6 names_abcdef_def)) _ _ (or_intror eq_refl) E3)
     as R2.
   assert (AB : all_bytes names_abcdef_def).
   { unfold names_abcdef_def.
@@ -557,7 +569,7 @@ Definition raw_after (dict : list Z) (s : dwhole) (U W : list Z) : Prop :=
     data_f c = dict ++ W.
 
 Lemma raw_step dict s U W c a s1 :
-  raw_after dict s U W -> InflateStream.granted c = true ->
+  raw_after dict s U W -> had_its_memory c a ->
   dwhole_call s c = Some (a, s1) ->
   raw_after dict s1
     (U ++ firstn (InflateStream.used a) (InflateStream.given c))
@@ -660,7 +672,7 @@ Proof.
       as [[a2 s3]|] eqn:E3; [|vm_compute in E3; discriminate]
   end.
   pose proof E3 as C3. vm_compute in C3. injection C3 as <- <-.
-  pose proof (ran_one _ (all_at_once abc_then_six_back) _ _ eq_refl E3) as R2.
+  pose proof (ran_one _ (all_at_once abc_then_six_back) _ _ (or_intror eq_refl) E3) as R2.
   assert (AB : all_bytes abc_then_six_back).
   { unfold abc_then_six_back.
     repeat (constructor; [unfold is_byte; lia|]). constructor. }

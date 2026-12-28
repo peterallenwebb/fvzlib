@@ -144,6 +144,37 @@ VERSIONS = {
         "     dmade := match win s with Made => true | _ => false end;\n",
         "     dmade := match win s with Unasked => false | _ => true end;\n",
         "dwhole_call_same", "Unable to unify"),
+    # A live raw stream takes a dictionary where data waits.
+    "data-that-waits-is-taken": (
+        "DWhole",
+        "      else if ddead s || snd c then Some (with_window s granted (DBare c))\n",
+        "      else if true then Some (with_window s granted (DBare c))\n",
+        "a_live_raw_stream_with_data_waiting", "Unable to unify", "DRules"),
+    # A raw stream that has failed takes no dictionary where data waits.
+    "a-failed-raw-stream-takes-none": (
+        "DWhole",
+        "      else if ddead s || snd c then Some (with_window s granted (DBare c))\n",
+        "      else if false then Some (with_window s granted (DBare c))\n",
+        "a_failed_raw_stream_takes_one", "Found no subterm matching", "DRules"),
+    # A call whose request for memory was refused is counted among the
+    # calls that had their memory.
+    "a-refused-call-had-its-memory": (
+        "DAnswers",
+        "  InflateStream.asked a = false \\/ InflateStream.granted c = true.\n",
+        "  InflateStream.asked a = false \\/ InflateStream.granted c = false.\n",
+        "granted_call", "Not a discriminable equality"),
+    # No distance is said to be greater than 32,767.
+    "a-distance-a-byte-short": (
+        "DBytes",
+        "  table_value distance_table d dbits distance -> (distance <= 32768)%Z.\n",
+        "  table_value distance_table d dbits distance -> (distance <= 32767)%Z.\n",
+        "distance_at_most", "Cannot find witness"),
+    # Data after any numbers at all is said to be bytes.
+    "any-history-gives-bytes": (
+        "DBytes",
+        "  deflate_after rd before bytes data -> all_bytes before -> all_bytes data.\n",
+        "  deflate_after rd before bytes data -> all_bytes data.\n",
+        "deflate_after_bytes", "No product even after head-reduction"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

@@ -188,8 +188,8 @@ Qed.
 
 (** ** A raw stream *)
 
-(** A raw stream takes a dictionary whenever no copy is cut and none
-    waits to be refused, whatever the bytes: [Z_OK], and the window is
+(** A raw stream takes a dictionary whenever no data waits for room and
+    no copy waits to be refused, whatever the bytes: [Z_OK], and the window is
     asked for exactly if it is not made.  It stands after the data so
     far.  This holds of a stream that has ended, and of a dead one,
     which stays dead. *)
@@ -219,11 +219,49 @@ Proof.
   rewrite M. eexists. split; [reflexivity|]. cbn. now rewrite U.
 Qed.
 
+(** A live raw stream where data waits, or a copy from too far back
+    waits to be refused: the function answers nothing. *)
+Theorem a_live_raw_stream_with_data_waiting s c dict granted :
+  dunder s = DBare c -> can_seed c = false ->
+  ddead s = false -> snd c = false ->
+  set_dictionary s dict granted = None.
+Proof.
+  intros U Cs Dd F. unfold set_dictionary. rewrite U, Cs.
+  assert (X : ddead s || snd c = false) by (rewrite Dd, F; reflexivity).
+  try rewrite X. reflexivity.
+Qed.
+
+(** A raw stream that has failed for good takes a dictionary where
+    data waits too.  Nothing of the stream changes but the window,
+    which is made if it is not: the stream stays as it failed. *)
+Theorem a_failed_raw_stream_takes_one s c dict granted :
+  dunder s = DBare c -> can_seed c = false ->
+  ddead s = true \/ snd c = true ->
+  dmade s = true \/ granted = true ->
+  exists s',
+    set_dictionary s dict granted
+    = Some (InflateStream.Z_OK, negb (dmade s), s') /\
+    dunder s' = DBare c /\ dmade s' = true /\
+    ddead s' = ddead s /\ din s' = din s /\ dout s' = dout s.
+Proof.
+  intros U Cs F G. unfold set_dictionary. rewrite U, Cs.
+  assert (X : ddead s || snd c = true)
+    by (destruct F as [-> | ->]; [reflexivity | apply orb_true_r]).
+  rewrite X. unfold with_window.
+  destruct (dmade s) eqn:M.
+  - eexists. split; [reflexivity|]. now repeat split.
+  - destruct G as [G|G]; [discriminate|]. rewrite G.
+    eexists. split; [reflexivity|]. now repeat split.
+Qed.
+
 (** ** Runs, computed *)
 
-(** A call of [inflate], or of [inflateSetDictionary]. *)
+(** A call of [inflate], or of [inflateSetDictionary].
+    [Inflate_refused] is a call of [inflate] whose request for memory,
+    if it makes one, is refused. *)
 Inductive op : Type :=
 | Inflate (given : list Z) (room : nat)
+| Inflate_refused (given : list Z) (room : nat)
 | Set_dictionary (dict : list Z) (granted : bool).
 
 (** What each gave: the return value, and for [inflate] the bytes used
@@ -236,6 +274,20 @@ Fixpoint play (s : dwhole) (ops : list op) : option (list (Z * Z * list Z)) :=
                              InflateStream.room := room;
                              InflateStream.how := InflateStream.No_flush;
                              InflateStream.granted := true |} with
+      | None => None
+      | Some (a, s') =>
+          match play s' rest with
+          | None => None
+          | Some out =>
+              Some ((InflateStream.ret a, Z.of_nat (InflateStream.used a),
+                     InflateStream.written a) :: out)
+          end
+      end
+  | Inflate_refused given room :: rest =>
+      match dwhole_call s {| InflateStream.given := given;
+                             InflateStream.room := room;
+                             InflateStream.how := InflateStream.No_flush;
+                             InflateStream.granted := false |} with
       | None => None
       | Some (a, s') =>
           match play s' rest with
@@ -335,4 +387,48 @@ Example a_cut_copy_is_left_out :
     [Set_dictionary [88; 89; 90]%Z true; Inflate abc_then_six_back 4;
      Set_dictionary [88; 89; 90]%Z true]
   = None.
+Proof. vm_compute. reflexivity. Qed.
+
+(** ** Runs from the review of 2026-12-27
+
+    Each is a run of pristine zlib that the review made, and
+    [dtrial.py] has it as a script. *)
+
+(** A literal that waits for room: the function answers nothing for a
+    dictionary given then.  zlib takes the dictionary and then writes
+    the literal. *)
+Example a_literal_that_waits_is_left_out :
+  play (dstart InflateStream.Raw)
+    [Inflate [115; 4; 0]%Z 0; Set_dictionary [88%Z] true]
+  = None.
+Proof. vm_compute. reflexivity. Qed.
+
+(** A copy from too far back that waits to be refused: the function
+    answers nothing for a dictionary given then.  zlib takes the
+    dictionary, and the copy then reaches it. *)
+Example a_far_copy_that_waits_is_left_out :
+  play (dstart InflateStream.Raw)
+    [Inflate abc_then_six_back 3; Set_dictionary [88; 89; 90]%Z true]
+  = None.
+Proof. vm_compute. reflexivity. Qed.
+
+(** The same copy, refused by a call that has room.  The stream then
+    takes a dictionary, and still answers [Z_DATA_ERROR]. *)
+Example a_dictionary_after_bad_data :
+  play (dstart InflateStream.Raw)
+    [Inflate abc_then_six_back 3; Inflate (skipn 10 abc_then_six_back) 1;
+     Set_dictionary [88; 89; 90]%Z true;
+     Inflate (skipn 10 abc_then_six_back) 64]
+  = Some [(0, 10, [97; 98; 99]); (-3, 0, []); (0, 0, []); (-3, 0, [])]%Z.
+Proof. vm_compute. reflexivity. Qed.
+
+(** A raw stream of one letter and a copy of twenty, with room for one
+    byte, and the window refused: the stream is dead with the copy cut.
+    It takes a dictionary, for which the window is then made, and stays
+    dead. *)
+Example a_dead_stream_with_a_copy_cut :
+  play (dstart InflateStream.Raw)
+    [Inflate_refused [115; 148; 6; 0]%Z 1; Set_dictionary [88; 89]%Z true;
+     Inflate [0%Z] 8]
+  = Some [(-4, 3, [65]); (0, 0, []); (-4, 0, [])]%Z.
 Proof. vm_compute. reflexivity. Qed.

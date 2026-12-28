@@ -61,7 +61,7 @@ DEPS  := -Q $(HERE)/../wholecall "" -Q $(HERE)/../shortread "" \
          -Q $(HERE)/$(ROOT)/spec/format fvzlib.format \
          -Q $(HERE)/$(ROOT)/spec/api fvzlib.api
 AWAY  := -Q $(HERE) "" $(DEPS)
-FILES := DWhole DWholeSame DRules DHistory DData DStream DAnswers
+FILES := DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes
 
 # One script in this many is used by `make trial`.
 SHARE := 8
@@ -76,7 +76,8 @@ VARIANTS := the-dictionary-in-the-check only-the-last-dictionary \
             the-window-not-asked-for the-dictionary-backwards \
             a-refusal-forgotten a-zlib-stream-takes-one-at-any-time \
             a-raw-dictionary-not-kept the-request-stays \
-            a-dead-stream-takes-one
+            a-dead-stream-takes-one a-failed-raw-stream-answers-nothing \
+            data-that-waits-is-not-looked-at
 WRONGS := $(foreach v,$(VARIANTS),--wrong $(v)=$(OUT)/variants/$(v)/dmodel)
 
 .PHONY: all needs wrong programs trial trial-all clean
@@ -138,14 +139,14 @@ trial: programs
 	@for w in $(WRONG_RULES); do \
 	  $(RULES) --small --wrong-rule $$w || exit 1; \
 	done
-	$(DTRIAL) --small --share $(SHARE)
+	$(DTRIAL) --small --share $(SHARE) --stops 23
 
 trial-all: programs
 	$(RULES)
 	@for w in $(WRONG_RULES); do \
 	  $(RULES) --wrong-rule $$w || exit 1; \
 	done
-	$(DTRIAL)
+	$(DTRIAL) --stops 124
 
 clean:
 	rm -f *.vo *.vok *.vos *.glob .*.aux

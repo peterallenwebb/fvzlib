@@ -2,7 +2,7 @@
     compiles this file and requires each printed axiom to be in
     [audit/allowed-axioms.txt]. *)
 
-Require DWhole DWholeSame DRules DHistory DData DStream DAnswers.
+Require DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes.
 
 Print Assumptions DWholeSame.dstart_is.
 Print Assumptions DWholeSame.ddata_up.
@@ -40,6 +40,12 @@ Print Assumptions DRules.a_raw_stream_alone.
 Print Assumptions DRules.a_raw_stream_given_one_between.
 Print Assumptions DRules.a_raw_stream_given_one_first.
 Print Assumptions DRules.a_cut_copy_is_left_out.
+Print Assumptions DRules.a_live_raw_stream_with_data_waiting.
+Print Assumptions DRules.a_failed_raw_stream_takes_one.
+Print Assumptions DRules.a_literal_that_waits_is_left_out.
+Print Assumptions DRules.a_far_copy_that_waits_is_left_out.
+Print Assumptions DRules.a_dictionary_after_bad_data.
+Print Assumptions DRules.a_dead_stream_with_a_copy_cut.
 Print Assumptions DHistory.calls_read_from.
 Print Assumptions DHistory.end_with_history.
 Print Assumptions DHistory.took_after_start.
@@ -101,3 +107,19 @@ Print Assumptions DAnswers.raw_step.
 Print Assumptions DAnswers.raw_run.
 Print Assumptions DAnswers.a_raw_run_with_its_dictionary.
 Print Assumptions DAnswers.a_raw_stream_after_xyz.
+
+(** Asked for by the review of 2026-12-27 before a relation for a
+    stream with a dictionary is trusted text: with a dictionary of
+    bytes the data is bytes; and the last 32,768 bytes of a dictionary
+    are all of it that counts as history. *)
+Print Assumptions DBytes.blocks_bytes.
+Print Assumptions DBytes.blocks_lift.
+Print Assumptions DBytes.blocks_cut.
+Print Assumptions DBytes.distance_at_most.
+Print Assumptions DBytes.history_cut.
+Print Assumptions DBytes.history_last.
+Print Assumptions DBytes.same_end_same_data.
+Print Assumptions DBytes.deflate_after_bytes.
+Print Assumptions DBytes.deflate_after_last.
+Print Assumptions DBytes.body_after_last.
+Print Assumptions DBytes.stream_after_bytes.

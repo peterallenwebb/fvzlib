@@ -69,6 +69,17 @@ VARIANTS = {
     "a-dead-stream-takes-one": (
         "      if ddead s then Some (Z_STREAM_ERROR, false, s)\n",
         "      if false then Some (Z_STREAM_ERROR, false, s)\n"),
+    # A raw stream that has failed answers nothing for a dictionary
+    # where data waits.  The trial lets the function answer nothing only
+    # where zlib's state says data waits in a live stream.
+    "a-failed-raw-stream-answers-nothing": (
+        "      else if ddead s || snd c then Some (with_window s granted (DBare c))\n",
+        "      else if false then Some (with_window s granted (DBare c))\n"),
+    # A live raw stream takes a dictionary where data waits, and the
+    # data that waits is not looked at again.
+    "data-that-waits-is-not-looked-at": (
+        "      else if ddead s || snd c then Some (with_window s granted (DBare c))\n",
+        "      else if true then Some (with_window s granted (DBare c))\n"),
 }
 
 

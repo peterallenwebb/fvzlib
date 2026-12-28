@@ -119,6 +119,7 @@ def parse(line):
     for w in words[2:-1]:
         f = w.split(":")
         if f[0] == "d":
+            # a fifth part, from dictcalls, is for dtrial.py
             answers.append(("d", int(f[1]), int(f[2]), int(f[3], 16)))
         else:
             answers.append(("i", int(f[1]), int(f[2]), int(f[3]), int(f[4]), int(f[5]), int(f[6]), int(f[7], 16)))
@@ -151,6 +152,11 @@ def check(script, answers, data):
     set_mid = False                   # raw: a dictionary set after data was written
     took = False
     pos = 0
+    law("every call has its answer, of its own kind",
+        len(answers) == len(script.ops) and all(o[0] == a[0] for o, a in zip(script.ops, answers)),
+        script, f"{len(answers)} answers to {len(script.ops)} calls")
+    if len(answers) != len(script.ops):
+        return
     for op, ans in zip(script.ops, answers):
         if op[0] == "d":
             _, ret, req, ad = ans
@@ -196,24 +202,37 @@ def check(script, answers, data):
                 ret == -4 and used == 0 and wrote == 0 and req == 0, script, f"{ans}")
             continue
         if ret == -4:
+            law("inflate returns Z_MEM_ERROR only at a call whose request for memory was refused",
+                req == 1 and requests == script.refuse, script, f"{ans}")
             phase = "mem"
+            continue
+        if phase == "bad":
+            law("after Z_DATA_ERROR, every call of inflate returns Z_DATA_ERROR and does nothing, a dictionary taken or not",
+                ret == -3 and used == 0 and wrote == 0 and req == 0, script, f"{ans}")
+            continue
+        if phase == "done":
+            law("after Z_STREAM_END, every call of inflate returns Z_STREAM_END and does nothing",
+                ret == 1 and used == 0 and wrote == 0 and req == 0, script, f"{ans}")
             continue
         if phase == "asked":
             law("D0 zlib: without a dictionary taken, inflate asks again and does nothing",
                 ret == 2 and used == 0 and wrote == 0 and ad == ident and req == 0, script, f"{ans}")
             continue
-        if ret == 2:
-            law("D0 zlib: a request comes with six bytes used in all and adler the identifier",
-                tin == 6 and wrote == 0 and ad == int.from_bytes(script.stream[2:6], "big"), script, f"{ans}")
+        if kind == "zlib" and took:
+            law("D4 zlib: after the dictionary is taken, inflate goes on: it does not return Z_NEED_DICT",
+                ret != 2, script, f"{ans}")
+            if ret == 2:
+                continue
+        elif ret == 2:
+            law("D0 zlib: a request comes with six bytes used in all, by the calls and by total_in, and adler the identifier",
+                tin == 6 and pos == 6 and wrote == 0 and ad == int.from_bytes(script.stream[2:6], "big"), script, f"{ans}")
             phase, ident = "asked", ad
             continue
         if phase == "taken":
             phase = "going"
         if kind == "zlib" and took:
-            law("D4 zlib: after the dictionary is taken, inflate goes on: it does not return Z_NEED_DICT",
-                ret != 2, script, f"{ans}")
             law("D4 zlib: and makes no request for memory", req == 0, script, f"{ans}")
-            if ret in (0, 1, -5):
+            if ret in (0, 1, -5, -3):
                 law("D4 zlib: adler is the Adler-32 of the data written, the dictionary not in it",
                     ad == adler((history if WRONG == "adler-with-dictionary" else b"") + written), script, f"{ans} {adler(written):08x}")
                 law("D4 zlib: total_out counts the data and not the dictionary", tout == len(written), script, f"{ans}")
@@ -554,6 +573,58 @@ def make_window_scripts(windows=range(8, 16), small=False):
     return scripts
 
 
+def changed_answers(zlib):
+    """The check is tried on zlib's answers changed by hand.  It has to
+    break on each, and to hold of the answers as they were.  A check
+    that passed a wrong answer would say less of zlib than it seems
+    to."""
+    global count, broken
+    kept = (count, broken)
+    d = b"abcdef"
+    whole = bytes([120, 187, 8, 30, 2, 86, 3, 34, 0, 2, 95, 1, 48])
+    asks = Script("self/asks", "zlib", whole[:6],
+                  [("i", 6, 64, "n"), ("d", d), ("i", 0, 64, "n")])
+    ends = Script("self/ends", "zlib", whole,
+                  [("i", 64, 64, "n"), ("d", d), ("i", 64, 64, "n"), ("i", 64, 64, "n")])
+    bad = Script("self/after-an-error", "raw", stored(b"abc") + bytes([7]),
+                 [("i", 64, 64, "n"), ("d", b"XYZ"), ("i", 64, 64, "n")],
+                 expect=dict(data=b"abc"))
+    outs = run_all(zlib, [x.line() for x in (asks, ends, bad)])
+    (a, a_data), (e, e_data), (b, b_data) = (parse(o) for o in outs)
+    cases = {
+        "a second Z_NEED_DICT after the dictionary is taken":
+            (asks, a[:2] + [("i", 2, 0, 0, 0, 6, 0, a[0][7])], a_data),
+        "Z_MEM_ERROR at a call that asked for no memory":
+            (asks, a[:2] + [("i", -4, 0, 0, 0, 6, 0, 1)], a_data),
+        "a last answer missing":
+            (asks, a[:2], a_data),
+        "a request after five bytes used, with total_in six":
+            (asks, [("i", 2, 5) + a[0][3:]] + a[1:], a_data),
+        "Z_STREAM_END after Z_DATA_ERROR and a dictionary":
+            (bad, b[:2] + [("i", 1) + b[2][2:]], b_data),
+        "a byte used after Z_DATA_ERROR":
+            (bad, b[:2] + [("i", -3, 1) + b[2][3:]], b_data),
+        "Z_OK after Z_STREAM_END":
+            (ends, e[:3] + [("i", 0) + e[3][2:]], e_data),
+        "total_out one more at the end":
+            (ends, e[:2] + [e[2][:6] + (e[2][6] + 1,) + e[2][7:]] + e[3:], e_data),
+    }
+    try:
+        for script, answers, data in ((asks, a, a_data), (ends, e, e_data), (bad, b, b_data)):
+            count, broken = collections.Counter(), []
+            check(script, answers, data)
+            if broken:
+                sys.exit(f"rules: ERROR self-test: zlib's own answers break the check: {broken[0][:200]}")
+        for what, (script, answers, data) in cases.items():
+            count, broken = collections.Counter(), []
+            check(script, answers, data)
+            if not broken:
+                sys.exit(f"rules: ERROR self-test: the check holds of {what}")
+    finally:
+        count, broken = kept
+    print(f"rules: self-test: the check breaks on each of {len(cases)} changed answers")
+
+
 def main():
     global WRONG
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -579,6 +650,8 @@ def main():
         answers, data = parsed[s.name]
         check(s, answers, data)
     calls = sum(len(s.ops) for s in scripts)
+    if not args.wrong_rule:
+        changed_answers(args.zlib)
     if args.wrong_rule:
         if broken:
             print(f"rules: with the wrong rule {args.wrong_rule} the check breaks, "

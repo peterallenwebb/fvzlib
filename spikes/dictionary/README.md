@@ -5,6 +5,14 @@ branch while the owner was away. No review has seen it and the owner has
 not read it. Nothing here is trusted text, and nothing is about zlib's
 C.**
 
+**The collaborator reviewed the branch on 2026-12-27 and held it for
+several corrections.** The two programs that compare with zlib took
+wrong answers; the function left out more cases than this file said;
+and the two drafts need more before they can be trusted text. The
+corrections are made here, and the owner's decisions on the rules are
+recorded. See
+[what the review found](#what-the-review-of-2026-12-27-found).
+
 ## The question
 
 Step 7 of the [design](../../docs/design/milestone-4.md) is
@@ -32,20 +40,29 @@ tried at every window. Each theorem is on no axiom.
   call that was tried.** [`DWhole.v`](DWhole.v) is the whole call of
   [`../wholecall`](../wholecall/) written again over a state that can
   hold a dictionary, with `inflateSetDictionary` beside `inflate`.
-  7,633 scripts, 427,857 calls compared, and no
+  7,639 scripts, 428,397 calls compared, and no
   script differs. 416 scripts of many calls on long data
-  were not run on it.
+  were not run on it. **124 of the scripts are compared only
+  up to a call where the function answers nothing,** as the next point
+  but one says.
 - **Nothing that was proven changed.** With no dictionary set, the new
   function is the whole call, call for call: `dwhole_call_same` in
   [`DWholeSame.v`](DWholeSame.v). So every run of it with no dictionary
   set meets the draft obligations and the bound of 1,032, for a zlib
   stream and for a raw one: `no_dictionary_set_meets`.
-- **Two cases of a raw stream are left out of the function.** A
-  dictionary given while a copy is cut by the room, or while a copy
-  from too far back waits to be refused. In both, what zlib does next
-  depends on the new dictionary in a way the function's state does not
-  hold. The function answers nothing there, and the trial counts those
-  scripts apart: 151 of 7,633.
+- **The function answers nothing where a dictionary is given to a raw
+  stream that is still live and has data waiting.** That is: a byte
+  read and not yet written for want of room; the rest of a copy that
+  the room cut; or a copy from too far back that waits to be refused.
+  In each, what zlib does next depends on the new dictionary in a way
+  the function's state does not hold. **This file said "two cases"
+  before the review of 2026-12-27; a byte that waits is a third, and
+  the review found it.** zlib's own state tells the same cases: at
+  such a call, and at no other in the trial, zlib is in its mode `LIT`
+  or `MATCH`. A raw stream that has failed, by bad data or by a
+  refusal of memory, does take a dictionary, as zlib's does, and stays
+  failed. The trial compares such a script up to that call and counts
+  it apart: 124 of 7,639.
 - **The data is what the trusted text gives with the dictionary
   before it, at the end of a stream.** The trusted relation for a
   series of blocks takes the data before them. When the function for
@@ -101,6 +118,14 @@ For a raw stream:
 | D6 | Set before any call, the data is what the stream gives with it as history |
 | D8 | Set after data was written, it is as if the dictionary had been written and not given to the caller: a later copy reaches it, and data before it at a greater distance. A copy that the room had cut goes on from the new end |
 | D5 | Memory refused: `Z_MEM_ERROR`, and `inflate` returns `Z_MEM_ERROR` after. A later `inflateSetDictionary` that is granted returns `Z_OK`, and `inflate` still returns `Z_MEM_ERROR` |
+| D3 | After `inflate` returned `Z_DATA_ERROR`, `inflateSetDictionary` still returns `Z_OK`, and `inflate` still returns `Z_DATA_ERROR` |
+
+**Laws added after the review of 2026-12-27,** each tried on every
+script: after `Z_DATA_ERROR`, and after `Z_STREAM_END`, every call of
+`inflate` answers the same and does nothing; `Z_MEM_ERROR` comes only
+at a request that was refused; every call has an answer, of its own
+kind; and a call after a dictionary is taken does not return
+`Z_NEED_DICT`, whether or not memory is asked for.
 
 **What this answers of the design's list.**
 
@@ -147,9 +172,13 @@ memory, and what is kept:
   them before it (`enter`);
 - for a zlib stream otherwise: `Z_STREAM_ERROR` or `Z_DATA_ERROR`, and
   nothing changes;
-- for a raw stream: the window is made if it is not, and the
-  dictionary stands after the data so far. Where a copy is cut or a
-  copy from too far back waits, it answers nothing.
+- for a raw stream with no data waiting: the window is made if it is
+  not, and the dictionary stands after the data so far;
+- for a raw stream that has failed, with data waiting: the window is
+  made if it is not, and nothing else changes. The stream stays
+  failed;
+- for a raw stream that is live, with a byte or a copy waiting for
+  room, or a copy from too far back waiting: it answers nothing.
 
 All the bytes of a dictionary are kept, where zlib keeps the last
 32,768. No copy reaches further back than that, so the two give the
@@ -189,6 +218,8 @@ the function's text; the file is where they can be read one at a time.
 | `seed_data` | A dictionary stands after the data so far | D8 |
 | `no_data_yet` | When a zlib stream enters its data after its dictionaries, the data that the check value and `adler` are of is empty | D4 |
 | `a_raw_stream_takes_one`, `a_raw_stream_refused_memory` | A raw stream takes a dictionary whatever the bytes, where no copy is cut or waiting; a dead one too, and stays dead | D3, D5 |
+| `a_live_raw_stream_with_data_waiting` | A raw stream that has not failed, with data waiting, answers nothing to a dictionary. This is the whole of what the function leaves out | |
+| `a_failed_raw_stream_takes_one` | A raw stream that has failed, with data waiting, takes a dictionary: `Z_OK`, the window asked for if it is not made, and nothing else changed | D3, D5 |
 
 **The data, by the trusted text (D6).** [`DHistory.v`](DHistory.v) and
 [`DData.v`](DData.v).
@@ -317,7 +348,11 @@ Theorem a_run_with_its_dictionary s1 U1 W1 dict granted asked s2 s3 U2 W2 :
 ```
 
 - **`ran s s' U W r`:** calls of `inflate` from the state `s`, each
-  granted its memory if it asks, leave `s'`. `U` is the bytes the
+  of which had its memory, leave `s'`. A call had its memory if it
+  asked for none, or was granted what it asked. **Before the review of
+  2026-12-27 the premise was that every call was granted, asked or
+  not;** the review showed that a call which asks for nothing needs no
+  grant. `U` is the bytes the
   answers say were used, in order, and `W` the bytes they say were
   written. `r` is what the last call returned.
 - **In plain words.** Calls of `inflate` on a new zlib stream, the last
@@ -345,8 +380,8 @@ Theorem a_run_with_its_dictionary s1 U1 W1 dict granted asked s2 s3 U2 W2 :
   that names `abcdef` and with it stands for `def`: the draft relation
   holds of something, and the theorem's conditions can be met. The
   trial runs zlib on the same calls.
-- **What it does not say.** Every request for memory is granted. One
-  dictionary. The end only: nothing of a run that is refused or cut
+- **What it does not say.** Every request for memory that is made is
+  granted. One dictionary. The end only: nothing of a run that is refused or cut
   short. `total_in`, `total_out` and `adler` are not in it. And
   nothing here says such a run meets obligations, since none is
   written for a dictionary.
@@ -376,8 +411,8 @@ Theorem a_raw_run_with_its_dictionary dict granted asked s2 s3 U W :
   given later is not in this theorem. The end only, and every request
   for memory granted, as above.
 
-**Eight runs are computed and kept as examples.** The trial runs zlib
-on each of them as well.
+**Twelve runs are computed and kept as examples.** The trial runs zlib
+on each of them as well. The last four are the review's.
 
 - A zlib stream that names the dictionary `abcdef`, whose data is one
   copy of three bytes from nine back, further than one dictionary
@@ -397,6 +432,15 @@ on each of them as well.
     the dictionary stands after what was written;
   - with a copy cut by the room, the function answers nothing for a
     dictionary given then.
+- The review's four, each a raw stream:
+  - a byte read with no room, and a dictionary given then: the
+    function answers nothing;
+  - a copy from too far back read with no room, and a dictionary
+    given then: the function answers nothing;
+  - a dictionary given after `Z_DATA_ERROR`: `Z_OK`, and `inflate`
+    returns `Z_DATA_ERROR` again;
+  - the window refused while a copy is cut, and a dictionary given
+    then: `Z_OK`, and `inflate` returns `Z_MEM_ERROR` again.
 
 ## The trials
 
@@ -432,16 +476,16 @@ every rule. The allocator can refuse a chosen request.
   135,665 calls.
 - **The check can fail.** Four rules are made wrong, one at a time,
   and each has to break it: the dictionary counted in `adler`
-  (1,811,896 times); only the last
+  (362,241 times); only the last
   dictionary kept (12 times); a
   wrong dictionary taken as final
-  (560 times); and the window taken to
+  (639,920 times); and the window taken to
   be the header's when a wider one was asked for
   (7 times).
 
 | Rule, as the check names it | Checked at |
 |---|---|
-| D0 zlib: a request comes with six bytes used in all and adler the identifier | 3,220 |
+| D0 zlib: a request comes with six bytes used in all, by the calls and by total_in, and adler the identifier | 3,220 |
 | D0 zlib: without a dictionary taken, inflate asks again and does nothing | 560 |
 | D1 zlib: not at a request: Z_STREAM_ERROR, no request for memory | 1,740 |
 | D2 zlib: a dictionary with another Adler-32: Z_DATA_ERROR, no request | 1,260 |
@@ -450,11 +494,11 @@ every rule. The allocator can refuse a chosen request.
 | D3 zlib: adler is still the identifier after it is taken | 3,322 |
 | D3 zlib: it asks for the window if it is not made, and only then | 3,322 |
 | D3 zlib: the dictionary is taken: Z_OK | 3,322 |
-| D4 zlib: adler is the Adler-32 of the data written, the dictionary not in it | 1,812,337 |
-| D4 zlib: after the dictionary is taken, inflate goes on: it does not return Z_NEED_DICT | 1,932,292 |
-| D4 zlib: and makes no request for memory | 1,932,292 |
-| D4 zlib: total_in counts the stream's bytes | 1,812,337 |
-| D4 zlib: total_out counts the data and not the dictionary | 1,812,337 |
+| D4 zlib: adler is the Adler-32 of the data written, the dictionary not in it | 362,599 |
+| D4 zlib: after the dictionary is taken, inflate goes on: it does not return Z_NEED_DICT | 362,599 |
+| D4 zlib: and makes no request for memory | 362,599 |
+| D4 zlib: total_in counts the stream's bytes | 362,599 |
+| D4 zlib: total_out counts the data and not the dictionary | 362,599 |
 | D5 after memory was refused there, every call of inflate returns Z_MEM_ERROR and does nothing | 1,530 |
 | D5 memory refused while the dictionary is taken: Z_MEM_ERROR, one request | 410 |
 | D6 raw: by hand, a copy from further back than the window's size is refused: Z_DATA_ERROR, nothing written | 14 |
@@ -468,6 +512,9 @@ every rule. The allocator can refuse a chosen request.
 | D6 zlib: with that history Python refuses the stream, and zlib returns Z_DATA_ERROR | 58 |
 | D7 zlib: a call of inflateSetDictionary that is refused changes nothing: every call of inflate answers as without it | 1,330 |
 | D8 raw: a dictionary set after data was written: the data is as if the dictionary had been written and not given | 8 |
+| after Z_DATA_ERROR, every call of inflate returns Z_DATA_ERROR and does nothing, a dictionary taken or not | 227,997 |
+| after Z_STREAM_END, every call of inflate returns Z_STREAM_END and does nothing | 2,307,951 |
+| every call has its answer, of its own kind | 5,132 |
 
 **The function against zlib.** [`dtrial.py`](dtrial.py) runs each
 script on zlib and on the function written out from Rocq
@@ -483,14 +530,28 @@ data.
   refused. Nothing is expected of those but that zlib and the function
   answer alike. And scripts written by hand: copies from further back
   than there is data, with and without room; streams that decode only
-  if the dictionary is given twice; the eight runs kept in
+  if the dictionary is given twice; the twelve runs kept in
   `DRules.v`; and the zlib stream kept in `DAnswers.v`.
-- **On every script but the heaviest:** 7,633 scripts,
-  427,857 calls compared, none different. In the spike's own
+- **On every script but the heaviest:** 7,639 scripts,
+  428,397 calls compared, none different. In the spike's own
   build, on one script in eight of those made and every one written by
-  hand: 840 scripts, 30,649 calls.
+  hand: 846 scripts, 30,697 calls.
+- **What "the same" is, since the review of 2026-12-27.** Each side's
+  output is checked to be whole and for the script asked. Every answer
+  is compared up to the end, or up to the first call where zlib's
+  state says data waits at a raw stream's dictionary. The function
+  must answer nothing there and nowhere else, and must have no answer
+  after it. The data written before that call is compared as well.
+  Before the review a script was passed if the function stopped
+  anywhere, and the data of a script that stopped was not compared.
+- **The comparison is tried on itself.** It is given zlib's own output
+  with one thing changed, 10 ways, and has to refuse each.
+  The check of the rules is tried the same way, 8 ways.
+- **zlib's state is read by the trial's own program,** which includes
+  zlib's private headers to see whether the mode is `LIT` or `MATCH`
+  before a raw stream's dictionary. zlib is not changed.
 - **416 scripts are left out of the function's run,** of
-  8,049: those with many calls on long data. The function as
+  8,055: those with many calls on long data. The function as
   written out from Rocq works out the Adler-32 of all the data again at
   each call, and those scripts would take hours. The long data and the
   long dictionaries are run where the calls are few. zlib is run on
@@ -498,40 +559,53 @@ data.
 
 | | On every script |
 |---|---|
+| Scripts made, in all | 8,055 |
+| Left out of the function's run, above the limit of weight | 416 |
+| Compared whole | 7,515 |
+| Compared up to a call where the function answers nothing | 124 |
+| of those, with data written before it, which is compared | 122 |
+| Calls compared | 428,397 |
+| Calls not compared, at and after such a call | 2,197 |
+| Bytes of data compared before such a call | 27,309 |
 | Scripts of a zlib stream | 4,098 |
-| Scripts of a raw stream | 3,535 |
-| Scripts with a request for memory refused | 1,591 |
-| Calls of `inflate` | 415,749 |
-| Calls of `inflateSetDictionary` | 14,825 |
-| `inflateSetDictionary` returned `Z_OK` | 8,668 |
+| Scripts of a raw stream | 3,541 |
+| Scripts where a refusal of memory was set | 1,593 |
+| Scripts where zlib returned `Z_MEM_ERROR` | 874 |
+| Calls of `inflate` compared | 413,765 |
+| Calls of `inflateSetDictionary` compared | 14,632 |
+| `inflateSetDictionary` returned `Z_OK` | 8,716 |
 | `inflateSetDictionary` returned `Z_STREAM_ERROR` | 2,492 |
 | `inflateSetDictionary` returned `Z_DATA_ERROR` | 2,726 |
-| `inflateSetDictionary` returned `Z_MEM_ERROR` | 696 |
-| `inflateSetDictionary` asked for memory | 5,902 |
+| `inflateSetDictionary` returned `Z_MEM_ERROR` | 698 |
+| `inflateSetDictionary` asked for memory | 5,921 |
 | `inflate` returned `Z_NEED_DICT` | 26,957 |
 | `inflate` returned `Z_STREAM_END` | 124,576 |
-| `inflate` returned `Z_DATA_ERROR` | 212,751 |
-| `inflate` returned `Z_MEM_ERROR` | 15,991 |
-| Scripts where the function answers nothing | 151 |
+| `inflate` returned `Z_DATA_ERROR` | 212,968 |
+| `inflate` returned `Z_MEM_ERROR` | 16,259 |
+
+**A refusal that is set is not always one that happens:** the request
+it names may never be made. Both are counted, as the review asked.
 
 **It has to tell wrong functions from zlib.**
-[`dvariants.py`](dvariants.py) makes eleven, each one change to
+[`dvariants.py`](dvariants.py) makes thirteen, each one change to
 `DWhole.v`. Each is run on a sample of the scripts, taken by a fixed
 seed, and on every script written by hand.
 
 | Wrong version | Scripts that differ from zlib |
 |---|---|
-| `the-dictionary-in-the-check` | 203 of 554 |
-| `only-the-last-dictionary` | 6 of 554 |
-| `any-dictionary-taken` | 115 of 554 |
-| `a-wrong-dictionary-is-final` | 115 of 554 |
-| `the-window-not-asked-for` | 380 of 554 |
-| `the-dictionary-backwards` | 149 of 554 |
-| `a-refusal-forgotten` | 46 of 554 |
-| `a-zlib-stream-takes-one-at-any-time` | 103 of 554 |
-| `a-raw-dictionary-not-kept` | 52 of 554 |
-| `the-request-stays` | 211 of 554 |
-| `a-dead-stream-takes-one` | 19 of 554 |
+| `the-dictionary-in-the-check` | 203 of 560 |
+| `only-the-last-dictionary` | 6 of 560 |
+| `any-dictionary-taken` | 115 of 560 |
+| `a-wrong-dictionary-is-final` | 115 of 560 |
+| `the-window-not-asked-for` | 383 of 560 |
+| `the-dictionary-backwards` | 151 of 560 |
+| `a-refusal-forgotten` | 46 of 560 |
+| `a-zlib-stream-takes-one-at-any-time` | 103 of 560 |
+| `a-raw-dictionary-not-kept` | 55 of 560 |
+| `the-request-stays` | 211 of 560 |
+| `a-dead-stream-takes-one` | 19 of 560 |
+| `a-failed-raw-stream-answers-nothing` | 15 of 560 |
+| `data-that-waits-is-not-looked-at` | 18 of 560 |
 
 - `the-dictionary-in-the-check`: the check value and `adler` are of
   the dictionary and the data.
@@ -550,46 +624,61 @@ seed, and on every script written by hand.
 - `the-request-stays`: after a dictionary is taken, a call still
   answers "needs a dictionary".
 - `a-dead-stream-takes-one`: a dead zlib stream takes a dictionary.
+- `a-failed-raw-stream-answers-nothing`: a raw stream that has failed,
+  with data waiting, answers nothing to a dictionary.
+- `data-that-waits-is-not-looked-at`: a live raw stream with a byte
+  waiting takes a dictionary.
 
-## What may want a decision
+## What was decided, and what is left
 
-1. **A dictionary can be given twice, and then both are history.** The
-   manual does not say so. A stream written by hand here decodes only
-   if its dictionary is given twice.
-2. **For a raw stream, a dictionary given in the middle of a copy
-   changes what the rest of the copy gives.** The manual says "at any
-   time". The obligations could leave a raw stream's dictionary out;
-   or ask that it be given before the first call; or between calls
-   that left no copy cut, which is what the function carries.
-3. **For a raw stream, a copy from too far back that has not yet been
-   refused is not refused if a dictionary is then given that it
-   reaches.** zlib reports such a copy only when there is room to
-   write. The function leaves this case out as well.
-4. **For a raw stream, after memory is refused, giving a dictionary
-   can succeed and the stream is still dead.**
-5. **The identifier is checked against the whole dictionary,** and
-   only its last bytes are kept, as many as the window's size. So two
-   dictionaries with the same end and different Adler-32 are not the
-   same to zlib.
-6. **What "the data with a dictionary before it" is, in the trusted
-   text.** Milestone 2 left preset dictionaries out. The trusted
-   relation for a series of blocks already takes the data before
-   them, and `deflate_as` is that with nothing before. The draft
-   `deflate_after` here is that with the dictionary before. It is in
-   this spike and not in `spec/`: whether it becomes trusted text, and
-   where, is the owner's. The draft `zlib_stream_after` is the same
-   for a whole zlib stream: the trusted `zlib_stream_as` with the
-   identifier after the header and `deflate_after` for `deflate_as`.
-   It takes the whole dictionary as the data before, which is what
-   zlib does only with the 32K window; and it is of one dictionary.
-7. **The obligations for a dictionary are not written.** The rules
-   above are checks in Python and lemmas about the function. Which of
-   them become obligations, and whether a raw stream's dictionary is in
-   them, is open.
+**The owner's decisions of 2026-12-27,** taken from the collaborator's
+review. They are for the obligations of step 7, which are not written
+yet. Nothing here is changed by them but this record.
+
+For a zlib stream:
+
+| Rule | Decision |
+|---|---|
+| D0 to D5, and D7 | Adopt, with the phases of a stream said outright, and which rule comes first where two apply |
+| A dictionary given again | Permitted until the next call of `inflate` leaves the request. Each is checked against the identifier, and each is put after the last |
+| D6, the window | The size asked for, if one was asked; the header's if none. A header that names a larger window than was asked for is refused. The text has to say when a copy is tested: only when there is room to write |
+
+For a raw stream:
+
+| Rule | Decision |
+|---|---|
+| D3, D6 | The promise about the data starts with one dictionary, given before the first call of `inflate` |
+| D3, D5 after a failure | What a dictionary does after a failure is recorded apart, and is not part of that promise |
+| D8, a dictionary given in the middle | Put off: no promise about a dictionary given while a copy is cut. Both tests of it are kept |
+
+**The two drafts stay in this spike.** `deflate_after` and
+`zlib_stream_after` are not to go to `spec/` yet. Before they can, the
+review asks for three things. Two are proven here, in
+[`DBytes.v`](DBytes.v), after the review; the drafts themselves are
+not changed.
+
+- **Bytes.** The drafts take any numbers as a dictionary, and then
+  give data that is not bytes: the review proved examples.
+  `blocks_bytes`: if the data before a series of blocks is bytes, all
+  the data after them is. So with a dictionary of bytes the drafts
+  give bytes: `deflate_after_bytes` and `stream_after_bytes`. A
+  trusted text is to ask that the dictionary is bytes.
+- **The history cut at 32,768.** `history_last`: the blocks stand for
+  the same data after the last 32,768 bytes of a history as after all
+  of it, since no distance is greater. So the drafts give the same for
+  a dictionary and for its last 32,768 bytes as history:
+  `deflate_after_last` and `body_after_last`. The identifier is still
+  the Adler-32 of the whole dictionary.
+- **Obligations of their own, which are not written:** progress,
+  completeness, a refusal only where the stream is wrong, and that the
+  bytes used are a beginning of the stream.
+
+**Still open:** which of these become obligations in Rocq, and their
+wording. That is step 7's work, and the owner's reading.
 
 ## Wrong versions
 
-`wrong.py` makes 18 wrong versions, each one change, and
+`wrong.py` makes 23 wrong versions, each one change, and
 each has to stop a named proof with a named error:
 
 - seven changes to the function, each stopping a proof in `DRules.v`
@@ -610,7 +699,13 @@ each has to stop a named proof with a named error:
   said to end with `Z_OK`; and a raw stream said to stand for what was
   written with no dictionary before it;
 - one change to how a state of the whole call is kept: a refused
-  window said to be made.
+  window said to be made;
+- three made after the review of 2026-12-27: a live raw stream with
+  data waiting said to take a dictionary; a failed raw stream said to
+  take none; and a call that was refused its memory counted among
+  those that had it;
+- two for `DBytes.v`: no distance said to be greater than 32,767; and
+  data after any numbers at all said to be bytes.
 
 ## Limits
 
@@ -631,8 +726,17 @@ each has to stop a named proof with a named error:
   with one argument changed, and with nothing before it is
   `deflate_as`; `zlib_stream_after` is the trusted `zlib_stream_as`
   with the identifier that the trusted `names_dictionary` has.
-- **Two cases of a raw stream are left out of the function,** as
-  said: 151 scripts of the trial stop there.
+- **A live raw stream with data waiting is left out of the function,**
+  as said: 124 scripts of the trial are compared only up to
+  such a call, and 2,197
+  calls at and after it are not compared.
+- **The two drafts take output that is not bytes, when the dictionary
+  is not bytes,** by the review's examples. They are not fit to be
+  trusted text as they stand: `DBytes.v` shows what a premise that the
+  dictionary is bytes would give, and the premise is not in them.
+- **`DBytes.v` was written after the review, and no review has seen
+  it.** It is of the trusted relation for blocks at any reading, and
+  of the 32K window only: a smaller window keeps less.
 - **The expected data of `rules.py` is Python's zlib's,** given the
   same history. So D6 says that pristine zlib 1.4 and the zlib in the
   toolchain agree, given the history the rules say. The streams
@@ -647,8 +751,28 @@ each has to stop a named proof with a named error:
   `uncompress2` is of `Whole.v`. For runs with no dictionary set it
   carries over by `dwhole_call_same`; the theorems here state only the
   obligations and the bound.
-- **The owner has not read `DWhole.v`,** and no review has seen any of
-  this.
+- **The owner has not read `DWhole.v`.** The collaborator's review of
+  2026-12-27 saw the branch as it was before these corrections, and
+  has not seen the corrections.
+
+## What the review of 2026-12-27 found
+
+The review is
+[`docs/reviews/milestone-4-night-branches-review.md`](../../docs/reviews/milestone-4-night-branches-review.md).
+The owner took its decisions as the owner's own. For this branch it
+said: hold for several corrections.
+
+| What the review found | What was done |
+|---|---|
+| **The two programs that compare with zlib took wrong answers.** The review changed output bytes, and repeated a request for a dictionary after one was taken, and each passed | The comparison checks that each side's output is whole and for its script, compares the data before a stop, and lets the function stop only where zlib's state says data waits. The rules check each call's answer by its kind, and the phases after an error and after the end. Each is tried on changed answers and has to refuse them |
+| **The function leaves out more than this file said.** Of 151 scripts not compared to the end, 68 were of a byte waiting or of a stream that had failed, outside the two cases named | A failed raw stream now takes a dictionary, as zlib's does. What is left out is said exactly, proven as `a_live_raw_stream_with_data_waiting`, and tied to zlib's own mode at every such call of the trial |
+| **The premise "every call was granted" was stronger than needed** | It is now "had its memory": asked for none, or was granted |
+| **Refusals were counted from what was set** | What was set and what zlib returned are both counted |
+| **The two drafts take output that is not bytes, and take the whole dictionary as history** | The drafts are not changed. Both points are proven as theorems beside them, in `DBytes.v`: with a dictionary of bytes the data is bytes, and the last 32,768 bytes of a dictionary give the same data as all of it |
+| **The draft obligations still permit a wrong result of `uncompress2`** for a body with no check and no room | That is of the obligations spike. The run is kept there, in `StillAdmitted.v` |
+
+The review's four probes are kept runs in `DRules.v` and scripts of
+the trial.
 
 ## What was said beforehand that was not so
 
@@ -677,24 +801,37 @@ each has to stop a named proof with a named error:
   ten, and writes `abcXYZ`. zlib gives the same as the function on
   both.
 
+- **The assistant wrote that two cases of a raw stream are left out.**
+  A byte that waits for room was a third, and a failed stream was
+  refused a dictionary that zlib takes. The review of 2026-12-27 found
+  both.
+- **The assistant's two programs that compare with zlib passed wrong
+  answers:** a script was passed if the function stopped at any call,
+  the data of such a script was not compared, and the rules did not
+  check a call after the end or after an error. The review showed
+  each.
+- **The assistant counted refusals of memory from what the scripts
+  set,** not from what zlib returned.
+
 ## Files
 
 | File | What it holds |
 |---|---|
 | [`DWhole.v`](DWhole.v) | The function: the whole call over a state that can hold a dictionary, and `set_dictionary` |
 | [`DWholeSame.v`](DWholeSame.v) | With no dictionary set it is the whole call, and so meets the obligations and the bound |
-| [`DRules.v`](DRules.v) | The rules, of the function, and eight runs |
+| [`DRules.v`](DRules.v) | The rules, of the function, and twelve runs |
 | [`DHistory.v`](DHistory.v) | The slow function for the data, started with data before it: the end is what the trusted relation gives |
 | [`DData.v`](DData.v) | The same of the function that runs, started with a dictionary |
 | [`DStream.v`](DStream.v) | A whole zlib stream with its dictionary: a draft of what it is, and that the wrapper's calls take one |
 | [`DAnswers.v`](DAnswers.v) | The same of the whole call's answers: what the calls used and wrote. And a raw stream given a dictionary first |
+| [`DBytes.v`](DBytes.v) | With a dictionary of bytes the data is bytes; and the last 32,768 bytes of a dictionary are all that counts as history. Asked for by the review of 2026-12-27 |
 | [`rules.py`](rules.py) | The scripts, and the rules checked against zlib |
 | [`dictcalls.c`](dictcalls.c) | A script of calls, run on zlib |
 | [`ExtractD.v`](ExtractD.v), [`driverd.ml`](driverd.ml) | The function written out as a program that runs a script |
 | [`dtrial.py`](dtrial.py) | The trial of the function against zlib |
 | [`dvariants.py`](dvariants.py) | Wrong versions of the function, for the trial to tell |
 | [`wrong.py`](wrong.py) | Wrong versions that have to stop a proof |
-| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 97 results, each closed |
+| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 114 results, each closed |
 
 ## Building
 
@@ -705,7 +842,7 @@ tools/in-container.sh make spike-dictionary
 It builds `../streamobligations`, `../shortread` and `../wholecall`
 first, and takes about 2 minutes after them. `make differential` at
 the top must have run, for pristine zlib. The two trials on every
-script, about 11 minutes:
+script, about 9 minutes:
 
 ```
 tools/in-container.sh make -C spikes/dictionary trial-all DEPS_BUILT=1
