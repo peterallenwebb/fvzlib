@@ -224,7 +224,7 @@ Definition dmeets (t : list did) : Prop :=
     - The counters and [adler] after a dictionary is taken.
     - What a call leaves unread, obligation 24 of [InflateStream.v].
     - Progress over a run of calls: that a caller's loop ends.
-    - A raw stream.
+    - A raw stream.  [DRawObligations.v] is a draft for one.
     - A window smaller than 32K.
     - That the whole of what was used, from the first byte of the
       header, is a zlib stream that names the dictionary: when two are

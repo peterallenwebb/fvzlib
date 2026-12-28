@@ -64,7 +64,7 @@ DEPS  := -Q $(HERE)/../wholecall "" -Q $(HERE)/../shortread "" \
 AWAY  := -Q $(HERE) "" $(DEPS)
 FILES := DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes \
          DStored DAsBlocks DOfRuns DOfZlib DExact DExample DObligations \
-         DObligationsRuns DBounds DMeets
+         DObligationsRuns DBounds DMeets DRawObligations DRawMeets DRawRuns
 
 # One script in this many is used by `make trial`.
 SHARE := 8
@@ -74,7 +74,9 @@ WRONG_RULES := adler-with-dictionary last-dictionary-only wrong-is-final \
                header-window
 
 # The rules that after.py can make wrong, by name.
-WRONG_AFTER := stops-short the-end-takes-what-follows a-wrong-check-ends
+WRONG_AFTER := stops-short the-end-takes-what-follows a-wrong-check-ends \
+               raw-stops-short raw-the-end-takes-what-follows \
+               raw-no-window-asked
 
 # The wrong versions of the function that dvariants.py builds, by name.
 VARIANTS := the-dictionary-in-the-check only-the-last-dictionary \

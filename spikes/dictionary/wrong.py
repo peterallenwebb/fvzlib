@@ -402,6 +402,61 @@ VERSIONS = {
         "               length more = room.\n",
         "               length more < room.\n",
         "dwrapped_full", "Cannot find witness"),
+    # --- the draft for a raw stream ---
+    # The dictionary at the start is said to ask for no memory.
+    "raw-the-first-dictionary-asks-no-memory": (
+        "DRawObligations",
+        "      asked = true /\\ r = (if granted then Z_OK else Z_MEM_ERROR)\n",
+        "      asked = false /\\ r = (if granted then Z_OK else Z_MEM_ERROR)\n",
+        "rstep", "asked = false", "DRawMeets"),
+    # After the end, a call of inflate is said to use a byte.
+    "raw-after-the-end-a-call-uses-a-byte": (
+        "DRawObligations",
+        "      ret a = r0 /\\ used a = 0 /\\ written a = [] /\\ asked a = false\n",
+        "      ret a = r0 /\\ used a = 1 /\\ written a = [] /\\ asked a = false\n",
+        "rstep", "InflateStream.used a = 1", "DRawMeets"),
+    # A stream that was refused its memory is said to go on.
+    "raw-a-dead-stream-goes-on": (
+        "DRawObligations",
+        "      ret a = Z_MEM_ERROR /\\ used a = 0 /\\ written a = [] /\\ asked a = false\n",
+        "      ret a = Z_BUF_ERROR /\\ used a = 0 /\\ written a = [] /\\ asked a = false\n",
+        "rstep", "No such assumption", "DRawMeets"),
+    # A dictionary given in the middle is said to leave the promise standing.
+    "raw-a-dictionary-in-the-middle-keeps-the-promise": (
+        "DRawObligations",
+        "  | _, Gave _ _ _ _ => RFree\n",
+        "  | _, Gave _ _ _ _ => p\n",
+        "rstep", "Attempt to save an incomplete proof", "DRawMeets"),
+    # What has been used is said never to be a whole stream.
+    "raw-never-a-whole-stream": (
+        "DRawObligations",
+        "  (forall n data, n <= length U -> raw_after_dict h (firstn n U) data ->\n     n = length U) /\\\n",
+        "  (forall n data, n <= length U -> raw_after_dict h (firstn n U) data ->\n     n < length U) /\\\n",
+        "raw_data_rule", "Cannot find witness", "DRawMeets"),
+    # With Z_FINISH a call is said never to return Z_BUF_ERROR.
+    "raw-finish-never-returns-buffer-error": (
+        "DRawObligations",
+        "  | Finish => ret a <> Z_OK\n",
+        "  | Finish => ret a <> Z_BUF_ERROR\n",
+        "raw_data_rule", "InflateStream.Z_BUF_ERROR ->", "DRawMeets"),
+    # A call is said to stop only when it has used all it was given.
+    "raw-a-call-stops-only-for-input": (
+        "DRawObligations",
+        "     used a = length (given c) \\/ length (written a) = room c) /\\\n",
+        "     used a = length (given c)) /\\\n",
+        "raw_data_rule", "Not an inductive goal with 2 constructors", "DRawMeets"),
+    # The call that ends a stream is said to use what follows it too.
+    "raw-what-follows-the-stream-is-used": (
+        "DRawObligations",
+        "     ret a = Z_STREAM_END /\\ used a = length rest /\\ W = data).\n",
+        "     ret a = Z_STREAM_END /\\ used a = length (given c) /\\ W = data).\n",
+        "raw_data_rule", "InflateStream.used a = length (InflateStream.given c)", "DRawMeets"),
+    # An end is said to be of the data written twice over.
+    "raw-an-end-of-any-bytes": (
+        "DRawObligations",
+        "  (ret a = Z_STREAM_END -> raw_after_dict h U W) /\\\n",
+        "  (ret a = Z_STREAM_END -> raw_after_dict h U (W ++ W)) /\\\n",
+        "raw_data_rule", "((W0 ++ InflateStream.written a) ++ W0 ++ InflateStream.written a)", "DRawMeets"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

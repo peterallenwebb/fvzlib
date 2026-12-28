@@ -2058,3 +2058,76 @@ seen it.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**Before morning: a draft of the obligations for a raw stream, and the
+function is proven to meet it.** On the branch `milestone-4-step-7`,
+as a fourth commit. The owner was away. Not pushed, not merged, and no
+review has seen it.
+
+- **Why this:** exit criterion 9 of the design said of the draft "it
+  has no raw stream".
+- **The owner's decisions it follows,** of 2026-12-27, for a raw
+  stream: "The promise about the data starts with one dictionary,
+  given before the first call of `inflate`"; "What a dictionary does
+  after a failure is recorded apart, and is not part of that promise";
+  and a dictionary given in the middle is put off.
+- **The draft,** `spikes/dictionary/DRawObligations.v`. A raw stream
+  stands at the start, plain, going, over, dead or free. The
+  dictionary given at the start asks for the window once, and is taken
+  if that is granted. A call of `inflate` after it meets the rules for
+  the data that the stronger draft for a zlib stream has, without the
+  check. With no dictionary given the calls are a run of the
+  obligations without one. **After a dictionary given at any other
+  time the stream is free, and nothing more is promised.**
+- **That is wider than the decision.** The decision puts off a
+  dictionary "given while a copy is cut". The draft puts off every
+  dictionary that is not the first thing done. It is the owner's to
+  say whether a dictionary between blocks should be promised.
+- **The reading for wrong decoders came before the proof this time.**
+  The rules are those the zlib draft ended with, so the five kinds
+  found there are refused from the start.
+- **Each rule was tried against zlib before the proof,** in
+  `after.py`: raw streams from the compressor at windows of 512 bytes
+  to 32K and three levels; dictionaries of 0, 3 and 300 bytes and one
+  longer than the window; as they are, with bytes after them, with
+  themselves after them, cut short by a block of a kind that there is
+  not, and with the window refused. Every rule held, in 27,756 scripts
+  and 759,915 calls. Three rules made wrong each break the check.
+- **The function is proven to meet the draft,** on no axiom:
+  `the_function_meets_the_raw_draft` in `DRawMeets.v`. After the
+  dictionary the function stands where the function with no
+  dictionary stands when it has taken the dictionary as stored
+  blocks, and what steps 4 and 6 prove of a raw stream gives each
+  rule. **Nothing new had to be proven of the function for the data.**
+- **The function answers,** where the draft promises something: the
+  dictionary at the start, and the next call of `inflate` wherever
+  the stream is not free.
+- **Thirteen runs are proven refused,** in `DRawRuns.v`.
+- **Nine wrong versions were added,** 68 in all, each a change to the
+  draft that stops the proof.
+- **212 results are audited,** each on no axiom.
+- **What was said beforehand, and was not so:** the assistant wrote
+  the runs with the stream as ten bytes. It is eleven, and the proofs
+  did not compile until that was put right.
+- **Limits.** Where the stream is free the theorem says nothing, and
+  there the function can answer nothing at all: a live raw stream
+  given a dictionary while data waits is left out of it. The owner has
+  not read the draft, and no review has looked for a wrong decoder
+  that meets it. What is written in the call that meets bytes that
+  begin no stream is not constrained beyond the bounds, as without a
+  dictionary. Not in the draft: the counters and `adler`, what a call
+  leaves unread, a bound on a caller's loop, and a window smaller than
+  32K. The theorem is of the function, and `deflate_after` is a draft.
+- **Checked:** the spike's own build passed on one tree, hashed the
+  same before and after: 224 seconds, 1293 MB, all 68 wrong versions
+  failing as they should, the audit, the rules, the check of the rules
+  after a dictionary for both kinds of stream, and the trial against
+  zlib. The quick checks passed with this entry. **The full check was
+  not run again:** only files of `spikes/dictionary` and documents
+  changed, and no other spike reads that one.
+- **Done without asking:** the draft; the choice to put off every
+  dictionary in the middle; the three new files; the wrong versions
+  and the documents.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**

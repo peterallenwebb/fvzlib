@@ -26,6 +26,11 @@ to meet that too. No review has seen any of it, and the owner has not
 read the draft. See
 [a draft of the obligations](#a-draft-of-the-obligations).
 
+**A draft for a raw stream followed,** for one dictionary given before
+the first call of `inflate`, as the owner decided; **and the function
+is proven to meet it.** No review has seen it either. See
+[a draft for a raw stream](#a-draft-for-a-raw-stream).
+
 ## The question
 
 Step 7 of the [design](../../docs/design/milestone-4.md) is
@@ -733,18 +738,126 @@ rule says nothing.
   Nothing checks that the Rocq says what those check.
 - **Not in it:** the counters and `adler` after a dictionary is taken;
   what a call leaves unread, which is obligation 24; that a caller's
-  loop ends; a raw stream; a window smaller than 32K; and that all the
+  loop ends; a window smaller than 32K; and that all the
   bytes used, from the first of the header, are a zlib stream that
   names the dictionary. When two are taken `h` is both, and the
-  theorem about the format is of one.
+  theorem about the format is of one. A raw stream has a draft of its
+  own, below.
 - **It stands on drafts.** `body_after` and `data_after` are not
   trusted text.
+
+## A draft for a raw stream
+
+Added later in the night to 2026-12-28, while the owner was away.
+**A draft: no review has seen it, and the owner has not read it.** It
+is in [`DRawObligations.v`](DRawObligations.v).
+
+**What the owner decided for a raw stream,** on 2026-12-27: "The
+promise about the data starts with one dictionary, given before the
+first call of `inflate`"; what a dictionary does after a failure is
+recorded apart; and a dictionary given in the middle is put off.
+
+**What it says, in plain words.**
+
+- **Where a raw stream stands** is one of six:
+  - *start*: nothing has been done;
+  - *plain*: `inflate` was called first, and no dictionary is set;
+  - *going*: a dictionary was taken at the start, with what the calls
+    since have used and written;
+  - *over*: a call after the dictionary returned `Z_STREAM_END` or
+    `Z_DATA_ERROR`;
+  - *dead*: memory was refused when the dictionary was given;
+  - *free*: a dictionary was given at any other time than the start.
+- **The rules:**
+
+| Where | What is done | What is promised |
+|---|---|---|
+| Start | `inflateSetDictionary` | The window is asked for, once. Refused: `Z_MEM_ERROR`, and the stream is dead. Otherwise `Z_OK`, whatever the dictionary: a raw stream names none |
+| Going | `inflate` | The data rules below |
+| Over | `inflate` | The same value again, nothing used or written, no memory asked for |
+| Dead | `inflate` | `Z_MEM_ERROR`, nothing used or written, no memory asked for |
+| Start, plain | `inflate` | The calls so far are a run that meets the obligations of `spikes/streamobligations` for a raw stream |
+| Anywhere but the start | `inflateSetDictionary` | Nothing, and nothing of what is done after it: the stream is free |
+
+- **The data rules** are those of a zlib stream after its dictionary,
+  without the check. "A stream after `h`" is the draft `deflate_after`
+  of [`DHistory.v`](DHistory.v): a series of Deflate blocks that with
+  `h` before them stand for the data. No memory is asked for; the
+  bounds; nothing wrong is written; an end is an end; a refusal is
+  only of a wrong stream; no byte is used past the end; the return
+  value by flush value; where a call stops; and a whole stream comes
+  to its end whatever follows it, with none of what follows used.
+
+**The reading for wrong decoders came first this time.** The rules are
+those that the stronger draft for a zlib stream ended with, so the
+five kinds found there are refused here from the start.
+
+**Each rule was tried against zlib first:** [`after.py`](after.py),
+under [the trials](#the-trials). Every rule held, in 27,756 scripts of
+a raw stream.
+
+**Thirteen runs that the text refuses,** each proven, in
+[`DRawRuns.v`](DRawRuns.v). The stream is one that
+[`DAnswers.v`](DAnswers.v) computes: after the dictionary `XYZ`, a
+stored block of `abc` and a copy of three bytes from six back, which
+stand for `abcXYZ`.
+
+- Of the dictionary at the start: taken with no memory asked for;
+  refused though memory was granted; taken though memory was refused;
+  and a call that goes on when the stream is dead.
+- Of the data: the dictionary not used, so that the copy is refused;
+  the copy taking `abc` again; a byte used past the end; a whole
+  stream with a byte after it that does not end; `Z_OK` with
+  `Z_FINISH`; a stop with input and room left; and memory asked for
+  again.
+- Of what is over: a call that goes on after the end, and after a
+  refusal.
+
+**The function meets it.** Proven on no axiom, in
+[`DRawMeets.v`](DRawMeets.v): `the_function_meets_the_raw_draft`.
+Whatever is done to a raw stream, calls of `inflate` and of
+`inflateSetDictionary` in any order, what the function answers is a
+run that the draft permits.
+
+- **How.** After the dictionary the function stands where the function
+  with no dictionary stands when it has taken the dictionary as stored
+  blocks. What `spikes/shortread` and `spikes/wholecall` prove of a
+  raw stream then gives each rule, with the theorems of
+  [a dictionary as stored blocks](#a-dictionary-as-stored-blocks).
+  Nothing new had to be proven of the function for the data.
+- **The function answers:** the dictionary at the start
+  (`the_first_dictionary_is_answered`), and the next call of
+  `inflate` wherever the stream is not free
+  (`every_raw_call_answers`).
+- **Nine wrong versions** of the draft each stop the proof.
+
+**What it does not do.**
+
+- **Where the stream is free the theorem says nothing, and there the
+  function can answer nothing at all:** a live raw stream given a
+  dictionary while data waits is left out of it. The draft promises
+  nothing there, so the theorem holds; it is not a claim about such
+  runs.
+- **It promises nothing after a dictionary given at any time but the
+  start.** That is wider than the owner's "while a copy is cut". zlib
+  takes a dictionary between blocks and goes on rightly, and the
+  trials show it; the text does not promise it. For the owner: whether
+  that is wanted.
+- **It does not show that the draft says enough.** No review has
+  looked.
+- **What is written in the call that meets bytes that begin no
+  stream** is not constrained, beyond the bounds. The obligations
+  without a dictionary leave the same, on purpose.
+- **Not in it:** the counters and `adler`; what a call leaves unread;
+  that a caller's loop ends; a window smaller than 32K.
+- **Nothing here is of zlib's C,** and `deflate_after` is a draft.
 
 ## The trials
 
 **The rules for a call after a dictionary, against zlib.**
-[`after.py`](after.py), added 2026-12-28 for the stronger draft. It
-uses the scripts' form and the program of `rules.py`.
+[`after.py`](after.py), added 2026-12-28 for the stronger draft and
+then for the raw one. It uses the scripts' form and the program of
+`rules.py`. Of a zlib stream first:
 
 - **The streams:** zlib streams with a dictionary from the compressor,
   at each window it makes, 512 bytes to 32K. Dictionaries of 3 and 300
@@ -768,7 +881,32 @@ uses the scripts' form and the program of `rules.py`.
   a stream uses what follows it, 6,653 times; a stream with a wrong
   check ends, 4,440 times.
 - **Not here:** a window of 256 bytes, which the compressor does not
-  make; a raw stream; and memory refused.
+  make; and memory refused.
+
+Of a raw stream given one dictionary before the first call:
+
+- **The streams:** raw streams from the compressor at the same
+  windows, at three levels of compression, one of them stored blocks.
+  Dictionaries of 0, 3 and 300 bytes and one longer than the window;
+  data of 0, 1, 60 and 3,000 bytes. Each as it is; with one byte after
+  it; with fifty; with itself after it; and cut short by a block of
+  the kind that there is not.
+- **`inflateInit2` is given** the stream's window, and 32K.
+- **The ways of calling** are those above. Then three more calls when
+  the stream is over. And once for each stream, the window refused
+  when the dictionary is given.
+- **Every rule held:** 27,756 scripts, 759,915 calls of zlib. Among
+  them 15,899 calls were given the rest of a stream with other bytes
+  after it; 5,484 streams were refused at the wrong block with all the
+  data before it written; and 565,254 calls were made after the stream
+  was over.
+- **Three rules made wrong each break the check:** a call stops only
+  when it has used all it was given, 93,741 times; the call that ends
+  a stream uses what follows it, 16,448 times; the dictionary at the
+  start asks for no memory, 27,420 times.
+- **Not here:** a window of 256 bytes; and a dictionary given at any
+  other time, of which the draft promises nothing. `rules.py` has
+  those.
 
 **The rules against zlib.** [`rules.py`](rules.py) makes the scripts,
 runs them on pristine zlib built with the address and
@@ -1014,7 +1152,7 @@ wording. That is step 7's work, and the owner's reading.
 
 ## Wrong versions
 
-`wrong.py` makes 59 wrong versions, each one change, and
+`wrong.py` makes 68 wrong versions, each one change, and
 each has to stop a named proof with a named error:
 
 - seven changes to the function, each stopping a proof in `DRules.v`
@@ -1073,7 +1211,16 @@ each has to stop a named proof with a named error:
   changes to what `DExact.v` and `DBounds.v` say: the function said to
   stop short of the check's fourth byte; the end said to take what
   follows; a check said to be refused at three bytes; and a call that
-  stops for room said to leave some.
+  stops for room said to leave some;
+- nine for the raw draft, each a change to its text that the function
+  does not meet, stopping a proof in `DRawMeets.v`: the dictionary at
+  the start said to ask for no memory; after the end a call said to
+  use a byte; a dead stream said to go on; a dictionary in the middle
+  said to leave the promise standing; what has been used said never to
+  be a whole stream; with `Z_FINISH`, `Z_BUF_ERROR` said never to be
+  returned; a call said to stop only when it has used all it was
+  given; the call that ends a stream said to use what follows it; and
+  an end said to be of the data twice over.
 
 ## Limits
 
@@ -1082,10 +1229,10 @@ each has to stop a named proof with a named error:
 - **The function is not run on 416 of the scripts:** many
   calls on data of 70,000 bytes, or with dictionaries of 32,768 bytes
   and more.
-- **The obligations for a dictionary are a draft.** The function is
-  proven to meet the draft, for a zlib stream. "The function meets the
-  obligations for a dictionary" waits for a text that the owner has
-  read, and for a raw stream.
+- **The obligations for a dictionary are drafts,** one for a zlib
+  stream and one for a raw stream. The function is proven to meet
+  both. "The function meets the obligations for a dictionary" waits
+  for texts that the owner has read.
 - **The draft was found wanting once, by the one who wrote it.** What
   else it lets by is not known. See
   [made stronger](#the-draft-made-stronger-the-same-night).
@@ -1194,6 +1341,9 @@ the trial.
   before the assistant read it for wrong decoders.** Five kinds met
   it. The order was wrong: the reading costs an hour and should come
   before the proof.
+- **The assistant wrote the raw runs with the stream as ten bytes.**
+  It is eleven. The proofs of the runs did not compile until that was
+  put right.
 
 ## Files
 
@@ -1223,8 +1373,11 @@ the trial.
 | [`DExact.v`](DExact.v) | After a dictionary: no byte past the end, the data whatever the check, and a stream with bytes after it. Added 2026-12-28 |
 | [`DExample.v`](DExample.v) | A small stream after a dictionary, for the runs. Added 2026-12-28 |
 | [`DMeets.v`](DMeets.v) | The function meets the draft, and always answers. Added 2026-12-28 |
-| [`after.py`](after.py) | The rules for a call after a dictionary, checked against zlib. Added 2026-12-28 |
-| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 189 results, each closed |
+| [`after.py`](after.py) | The rules for a call after a dictionary, checked against zlib, for a zlib stream and for a raw one. Added 2026-12-28 |
+| [`DRawObligations.v`](DRawObligations.v) | A draft of the obligations for a dictionary, for a raw stream given one before the first call. Added 2026-12-28 |
+| [`DRawMeets.v`](DRawMeets.v) | The function meets that draft, and answers. Added 2026-12-28 |
+| [`DRawRuns.v`](DRawRuns.v) | Thirteen runs that the raw draft refuses, each proven. Added 2026-12-28 |
+| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 212 results, each closed |
 
 ## Building
 
@@ -1233,7 +1386,7 @@ tools/in-container.sh make spike-dictionary
 ```
 
 It builds `../streamobligations`, `../shortread` and `../wholecall`
-first, and takes about 2 minutes after them. `make differential` at
+first, and takes about 4 minutes after them. `make differential` at
 the top must have run, for pristine zlib. The two trials on every
 script, about 9 minutes:
 

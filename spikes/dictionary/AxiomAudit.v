@@ -6,6 +6,7 @@ Require DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes.
 Require DStored DAsBlocks DOfRuns DOfZlib DExact DExample.
 Require DObligationsRuns.
 Require DBounds DMeets.
+Require DRawMeets DRawRuns.
 
 Print Assumptions DWholeSame.dstart_is.
 Print Assumptions DWholeSame.ddata_up.
@@ -201,3 +202,26 @@ Print Assumptions DMeets.step_rule.
 Print Assumptions DMeets.the_function_meets_the_draft.
 Print Assumptions DMeets.every_call_answers.
 Print Assumptions DMeets.every_dictionary_is_answered.
+Print Assumptions DRawMeets.raw_call.
+Print Assumptions DRawMeets.raw_data_rule.
+Print Assumptions DRawMeets.raw_over_call.
+Print Assumptions DRawMeets.raw_start_gave.
+Print Assumptions DRawMeets.rstep.
+Print Assumptions DRawMeets.the_function_meets_the_raw_draft.
+Print Assumptions DRawMeets.the_first_dictionary_is_answered.
+Print Assumptions DRawMeets.every_raw_call_answers.
+Print Assumptions DRawRuns.the_stream.
+Print Assumptions DRawRuns.taken_with_no_window.
+Print Assumptions DRawRuns.refused_with_its_memory.
+Print Assumptions DRawRuns.taken_without_its_memory.
+Print Assumptions DRawRuns.goes_on_when_dead.
+Print Assumptions DRawRuns.the_dictionary_not_used.
+Print Assumptions DRawRuns.other_data_written.
+Print Assumptions DRawRuns.a_byte_past_the_end.
+Print Assumptions DRawRuns.does_not_end.
+Print Assumptions DRawRuns.ok_with_finish.
+Print Assumptions DRawRuns.stops_with_input_and_room.
+Print Assumptions DRawRuns.asks_for_memory_again.
+Print Assumptions DRawRuns.goes_on_after_the_end.
+Print Assumptions DRawRuns.goes_on_after_a_refusal.
+Print Assumptions DRawRuns.nothing_after_a_dictionary_in_the_middle.

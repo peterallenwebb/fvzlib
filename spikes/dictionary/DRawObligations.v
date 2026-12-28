@@ -1,0 +1,185 @@
+(** * What a caller may rely on, with a dictionary: a raw stream
+
+    A DRAFT, for step 7 of the design of Milestone 4.  Not trusted
+    reading: no review has seen it, and the owner has not read it.
+    Written in the night to 2026-12-28, while the owner was away.
+
+    It says, for a raw Deflate stream, what the owner decided on
+    2026-12-27:
+
+    - "The promise about the data starts with one dictionary, given
+      before the first call of [inflate]."
+    - What a dictionary does after a failure is recorded apart, and is
+      not part of that promise.
+    - A dictionary given in the middle is put off: no promise.
+
+    So a dictionary given at any time but the start leaves the stream
+    where this text promises nothing more.  That is on purpose.
+
+    Of a call of [inflate] after the dictionary it says what
+    [DObligations.v] says after a dictionary of a zlib stream, without
+    the check: what is written is right, an end is an end, a refusal is
+    only of a wrong stream, no byte is used past the end, the return
+    value by flush value, where a call stops, a whole stream comes to
+    its end whatever follows it, and what is over stays over.
+
+    What it stands on.  [InflateStream.v], for a call of [inflate] and
+    its answer.  [DObligations.v], for what is done to a stream.  And
+    [deflate_after] of [DHistory.v], which is itself a draft: the bytes
+    are a series of Deflate blocks that with the dictionary before them
+    stand for the data, with fewer than eight bits left over.
+
+    What it does not say is listed at the end. *)
+From Stdlib Require Import List ZArith Lia Bool PeanoNat.
+From fvzlib.format Require Import Bytes Adler32 Adler32Facts Deflate
+  DeflateZlib.
+Require InflateStream.
+Require Import DHistory DStream DObligations.
+Import ListNotations.
+Import InflateStream.
+
+(** A raw stream after the dictionary [h]: the bytes, and the data. *)
+Definition raw_after_dict (h bytes data : list Z) : Prop :=
+  deflate_after zlib_1_4 h bytes data.
+
+(** ** Where a raw stream stands
+
+    - [RStart]: nothing has been done.
+    - [RPlain]: [inflate] was called first.  No dictionary is set, and
+      the calls are a run of [InflateStream.v].
+    - [RGoing h U W]: the dictionary [h] was taken at the start.  [U]
+      is what the calls of [inflate] since have used, and [W] what they
+      have written.
+    - [ROver r]: a call of [inflate] after the dictionary returned [r],
+      which is [Z_STREAM_END] or [Z_DATA_ERROR].
+    - [RDead]: memory was refused when the dictionary was given.
+    - [RFree]: a dictionary was given at another time than the start.
+      Nothing more is promised. *)
+Inductive rphase : Type :=
+| RStart
+| RPlain
+| RGoing (h U W : list Z)
+| ROver (r : Z)
+| RDead
+| RFree.
+
+Definition rgoes (h U W : list Z) (c : call) (a : answer) : rphase :=
+  if is_over (ret a) then ROver (ret a)
+  else RGoing h (U ++ taken (c, a)) (W ++ written a).
+
+(** Where it stands next.  The dictionary given at the start is taken
+    if the window is granted.  A dictionary given at any other time
+    leaves the stream free. *)
+Definition rnext (p : rphase) (d : did) : rphase :=
+  match p, d with
+  | RStart, Inflated _ _ => RPlain
+  | RStart, Gave dict granted _ _ => if granted then RGoing dict [] [] else RDead
+  | RPlain, Inflated _ _ => RPlain
+  | RGoing h U W, Inflated c a => rgoes h U W c a
+  | ROver r, Inflated _ _ => ROver r
+  | RDead, Inflated _ _ => RDead
+  | RFree, _ => RFree
+  | _, Gave _ _ _ _ => RFree
+  end.
+
+(** ** A call of [inflate] after the dictionary
+
+    [h] stands before the data.  [U0] and [W0] are what the calls since
+    it was taken have used and written. *)
+Definition in_raw_data (h U0 W0 : list Z) (c : call) (a : answer) : Prop :=
+  let U := U0 ++ taken (c, a) in
+  let W := W0 ++ written a in
+  (** It asks for no memory: the window was made with the dictionary.
+      And for no dictionary. *)
+  asked a = false /\
+  (ret a = Z_OK \/ ret a = Z_BUF_ERROR \/
+   ret a = Z_STREAM_END \/ ret a = Z_DATA_ERROR) /\
+  (** Bounds, as obligation 1. *)
+  used a <= length (given c) /\
+  length (written a) <= room c /\
+  all_bytes (written a) /\
+  (** Nothing wrong is written: if what has been used begins a stream
+      after [h], what has been written begins its data. *)
+  (forall more data, raw_after_dict h (U ++ more) data ->
+     exists rest, data = W ++ rest) /\
+  (** The end is an end. *)
+  (ret a = Z_STREAM_END -> raw_after_dict h U W) /\
+  (** A refusal is only of a wrong stream. *)
+  (ret a = Z_DATA_ERROR ->
+     forall more data, ~ raw_after_dict h (U ++ more) data) /\
+  (** Never past the end, as obligation 4. *)
+  (forall n data, n <= length U -> raw_after_dict h (firstn n U) data ->
+     n = length U) /\
+  (** The return value, by flush value, as obligation 9. *)
+  match how c with
+  | Finish => ret a <> Z_OK
+  | No_flush | Sync_flush =>
+      (ret a = Z_OK -> 0 < used a \/ written a <> []) /\
+      (ret a = Z_BUF_ERROR -> used a = 0 /\ written a = [])
+  end /\
+  (** Where a call stops, as obligation 17. *)
+  (ret a = Z_OK \/ ret a = Z_BUF_ERROR ->
+     used a = length (given c) \/ length (written a) = room c) /\
+  (** A whole stream comes to its end: the rest of it given, with room
+      for all its data, whatever bytes follow it in what is given.  And
+      none of those is used. *)
+  (forall rest extra data, given c = rest ++ extra ->
+     raw_after_dict h (U0 ++ rest) data ->
+     length data <= length W0 + room c ->
+     ret a = Z_STREAM_END /\ used a = length rest /\ W = data).
+
+(** ** What is promised of one thing done, where the stream stands *)
+Definition rrule (p : rphase) (d : did) : Prop :=
+  match p, d with
+  (** The dictionary at the start.  The window is asked for, once.
+      Refused: [Z_MEM_ERROR].  Otherwise [Z_OK], whatever the
+      dictionary: a raw stream names none. *)
+  | RStart, Gave dict granted r asked =>
+      asked = true /\ r = (if granted then Z_OK else Z_MEM_ERROR)
+  | RGoing h U W, Inflated c a => in_raw_data h U W c a
+  (** What is over stays over. *)
+  | ROver r0, Inflated c a =>
+      ret a = r0 /\ used a = 0 /\ written a = [] /\ asked a = false
+  (** Dead: [inflate] returns [Z_MEM_ERROR] and does nothing. *)
+  | RDead, Inflated c a =>
+      ret a = Z_MEM_ERROR /\ used a = 0 /\ written a = [] /\ asked a = false
+  (** Before any dictionary, what a call of [inflate] promises is the
+      obligations of [InflateStream.v]: see [rmeets].  And of a
+      dictionary given at another time than the start, and of all that
+      is done after one, nothing is promised here. *)
+  | _, _ => True
+  end.
+
+(** ** A run *)
+Definition rstands (t : list did) : rphase := fold_left rnext t RStart.
+
+Definition plain (p : rphase) : Prop :=
+  match p with RStart | RPlain => True | _ => False end.
+
+(** [rmeets t]: what was done, in order, to one raw stream is such as a
+    caller may rely on.  As in [meets], what is promised of one thing
+    done is promised if it and all before it were given bytes.
+
+    And while no dictionary has been given, the calls of [inflate] are
+    a run that meets the obligations of [InflateStream.v] for a raw
+    stream. *)
+Definition rmeets (t : list did) : Prop :=
+  (forall h d rest, t = h ++ d :: rest ->
+     (forall d', In d' (h ++ [d]) -> given_bytes d') ->
+     rrule (rstands h) d) /\
+  (forall h rest, t = h ++ rest -> plain (rstands h) ->
+     meets Raw (calls_of h)).
+
+(** ** What this does not say
+
+    - Anything of a dictionary given after a call of [inflate], after
+      another dictionary, after the end, after a refusal, or after
+      memory was refused; or of what is done after one.  By the owner's
+      decision of 2026-12-27.
+    - What is written in the call that meets bytes that begin no
+      stream.  As in [InflateStream.v], for Deflate data that is wrong
+      the promises are those of the bytes before it, and the bounds.
+    - The counters and [adler].
+    - What a call leaves unread, obligation 24 of [InflateStream.v].
+    - Progress over a run of calls: that a caller's loop ends.
+    - A window smaller than 32K. *)

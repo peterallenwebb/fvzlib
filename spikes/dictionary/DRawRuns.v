@@ -1,0 +1,206 @@
+(** * Runs that the draft obligations for a dictionary refuse, of a raw stream
+
+    A DRAFT.  Each is a way a decoder could break one of the rules of
+    [DRawObligations.v], as a run of things done to a raw stream, and a
+    proof that [rmeets] does not hold of it.  They show that the text
+    says something; they do not show that it says enough.
+
+    The stream is the one [DAnswers.v] computes: after the dictionary
+    [XYZ], a stored block of [abc] and then a copy of three bytes from
+    six back, which stand for [abcXYZ]. *)
+From Stdlib Require Import List ZArith Lia Bool PeanoNat.
+From fvzlib.format Require Import Bytes Adler32.
+Require InflateStream.
+Require Import DAnswers DStream DObligations DRawObligations.
+Import ListNotations.
+Import InflateStream.
+
+Definition the_data : list Z := [97; 98; 99; 88; 89; 90]%Z.
+
+Lemma the_stream : raw_after_dict xyz abc_then_six_back the_data.
+Proof. exact a_raw_stream_after_xyz. Qed.
+
+Definition rtakes (given : list Z) (rm : nat) (f : flush) (r : Z) (n : nat)
+    (w : list Z) : did :=
+  Inflated {| given := given; room := rm; how := f; granted := true |}
+    {| ret := r; used := n; written := w; asked := false;
+       total_in := 0; total_out := 0; adler := 0 |}.
+
+(** The dictionary, given at the start and taken. *)
+Definition gives : did := Gave xyz true Z_OK true.
+
+Ltac rbytes_given :=
+  let d := fresh "d" in let H := fresh "H" in
+  intros d H; cbn in H;
+  repeat (destruct H as [<-|H]; [cbn; repeat constructor; lia|]);
+  contradiction.
+
+Lemma r_at_the_last t d :
+  rmeets (t ++ [d]) -> (forall d', In d' (t ++ [d]) -> given_bytes d') ->
+  rrule (rstands t) d.
+Proof. intros [H _] B. exact (H t d [] eq_refl B). Qed.
+
+(** ** The dictionary at the start *)
+
+(** It is taken, and no memory is asked for. *)
+Example taken_with_no_window :
+  ~ rmeets [Gave xyz true Z_OK false].
+Proof.
+  intro M. apply (r_at_the_last []) in M; [|rbytes_given].
+  cbn in M. destruct M as [M _]. discriminate M.
+Qed.
+
+(** It is refused though memory was granted. *)
+Example refused_with_its_memory :
+  ~ rmeets [Gave xyz true Z_STREAM_ERROR true].
+Proof.
+  intro M. apply (r_at_the_last []) in M; [|rbytes_given].
+  cbn in M. destruct M as [_ M]. discriminate M.
+Qed.
+
+(** Memory is refused, and it is taken. *)
+Example taken_without_its_memory :
+  ~ rmeets [Gave xyz false Z_OK true].
+Proof.
+  intro M. apply (r_at_the_last []) in M; [|rbytes_given].
+  cbn in M. destruct M as [_ M]. discriminate M.
+Qed.
+
+(** Memory was refused, and a call of [inflate] goes on. *)
+Example goes_on_when_dead :
+  ~ rmeets [Gave xyz false Z_MEM_ERROR true;
+            rtakes abc_then_six_back 64 No_flush Z_STREAM_END 11 the_data].
+Proof.
+  intro M. apply (r_at_the_last [Gave xyz false Z_MEM_ERROR true]) in M;
+    [|rbytes_given].
+  cbn in M. destruct M as [M _]. discriminate M.
+Qed.
+
+(** ** After the dictionary *)
+
+(** The rule for one call after the dictionary is taken. *)
+Lemma the_raw_rule d :
+  rmeets ([gives] ++ [d]) ->
+  (forall d', In d' ([gives] ++ [d]) -> given_bytes d') ->
+  match d with
+  | Inflated c a => in_raw_data xyz [] [] c a
+  | Gave _ _ _ _ => True
+  end.
+Proof.
+  intros M B. apply (r_at_the_last [gives]) in M; [|exact B].
+  destruct d; [exact M | exact I].
+Qed.
+
+(** The dictionary is not used: the stream is decoded as if none had
+    been given, and so the copy is refused. *)
+Example the_dictionary_not_used :
+  ~ rmeets [gives; rtakes abc_then_six_back 64 No_flush Z_DATA_ERROR 11
+                     [97; 98; 99]%Z].
+Proof.
+  intro M. apply (the_raw_rule (rtakes _ _ _ _ _ _)) in M; [|rbytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]].
+  apply (M eq_refl [] the_data). cbn. exact the_stream.
+Qed.
+
+(** Other data is written than the stream stands for with the
+    dictionary: the copy takes [abc] again. *)
+Example other_data_written :
+  ~ rmeets [gives; rtakes abc_then_six_back 64 No_flush Z_STREAM_END 11
+                     [97; 98; 99; 97; 98; 99]%Z].
+Proof.
+  intro M. apply (the_raw_rule (rtakes _ _ _ _ _ _)) in M; [|rbytes_given].
+  destruct M as [_ [_ [_ [_ [_ [M _]]]]]].
+  destruct (M [] the_data) as [rest X]; [cbn; exact the_stream|].
+  discriminate X.
+Qed.
+
+(** The whole stream is given with a byte after it, and the byte is
+    used too. *)
+Example a_byte_past_the_end :
+  ~ rmeets [gives; rtakes (abc_then_six_back ++ [0%Z]) 64 No_flush
+                     Z_STREAM_END 12 the_data].
+Proof.
+  intro M. apply (the_raw_rule (rtakes _ _ _ _ _ _)) in M; [|rbytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]].
+  pose proof (M 11 the_data ltac:(cbn; lia) the_stream) as X.
+  discriminate X.
+Qed.
+
+(** The whole stream is given with a byte after it and room, and the
+    call does not end the stream. *)
+Example does_not_end :
+  ~ rmeets [gives; rtakes (abc_then_six_back ++ [0%Z]) 64 No_flush
+                     Z_OK 11 the_data].
+Proof.
+  intro M. apply (the_raw_rule (rtakes _ _ _ _ _ _)) in M; [|rbytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ M]]]]]]]]]]].
+  destruct (M abc_then_six_back [0%Z] the_data eq_refl the_stream
+              ltac:(cbn; lia)) as [X _].
+  discriminate X.
+Qed.
+
+(** [Z_OK] with [Z_FINISH]. *)
+Example ok_with_finish :
+  ~ rmeets [gives; rtakes [] 64 Finish Z_OK 0 []].
+Proof.
+  intro M. apply (the_raw_rule (rtakes _ _ _ _ _ _)) in M; [|rbytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]].
+  cbn in M. exact (M eq_refl).
+Qed.
+
+(** A call stops with input left and room left. *)
+Example stops_with_input_and_room :
+  ~ rmeets [gives; rtakes [1%Z; 3%Z] 64 No_flush Z_OK 1 []].
+Proof.
+  intro M. apply (the_raw_rule (rtakes _ _ _ _ _ _)) in M; [|rbytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]]].
+  cbn in M. destruct (M (or_introl eq_refl)) as [X|X]; discriminate X.
+Qed.
+
+(** Memory is asked for after the dictionary. *)
+Example asks_for_memory_again :
+  ~ rmeets [gives;
+            Inflated {| given := []; room := 64; how := No_flush;
+                        granted := true |}
+              {| ret := Z_BUF_ERROR; used := 0; written := []; asked := true;
+                 total_in := 0; total_out := 0; adler := 0 |}].
+Proof.
+  intro M. apply (the_raw_rule (Inflated _ _)) in M; [|rbytes_given].
+  destruct M as [M _]. discriminate M.
+Qed.
+
+(** ** Over *)
+Definition rends : did :=
+  rtakes abc_then_six_back 64 No_flush Z_STREAM_END 11 the_data.
+
+Example rended : rstands [gives; rends] = ROver Z_STREAM_END.
+Proof. vm_compute. reflexivity. Qed.
+
+(** After the end, a call that uses a byte and writes one. *)
+Example goes_on_after_the_end :
+  ~ rmeets [gives; rends; rtakes [0%Z] 64 No_flush Z_OK 1 [65%Z]].
+Proof.
+  intro M. apply (r_at_the_last [gives; rends]) in M; [|rbytes_given].
+  rewrite rended in M. cbn in M. destruct M as [M _]. discriminate M.
+Qed.
+
+(** After a refusal, a call that goes on. *)
+Example goes_on_after_a_refusal :
+  ~ rmeets [gives; rtakes [7%Z] 64 No_flush Z_DATA_ERROR 1 [];
+            rtakes [0%Z] 64 No_flush Z_OK 1 [65%Z]].
+Proof.
+  intro M.
+  apply (r_at_the_last [gives; rtakes [7%Z] 64 No_flush Z_DATA_ERROR 1 []])
+    in M; [|rbytes_given].
+  cbn in M. destruct M as [M _]. discriminate M.
+Qed.
+
+(** ** What the text lets by, on purpose
+
+    By the owner's decision of 2026-12-27 a dictionary given in the
+    middle is put off.  So after one the text promises nothing: this
+    run, in which the call after it writes anything at all, meets it as
+    far as its rules go. *)
+Example nothing_after_a_dictionary_in_the_middle :
+  rstands [gives; rtakes [1%Z] 64 No_flush Z_OK 1 []; gives] = RFree.
+Proof. vm_compute. reflexivity. Qed.

@@ -1332,11 +1332,22 @@ it.
   function is proven to meet the stronger draft, on no axiom, with
   what that needed in `spikes/dictionary/DExact.v`. Eleven more runs
   are proven refused.
-- **Not done:** the draft has no raw stream, no counters, nothing of
-  what a call leaves unread (obligation 24), and no bound on a
-  caller's loop; no review has seen it or the proofs; and the only
-  reading for a wrong decoder that meets it was by the one who wrote
-  it.
+- **A draft for a raw stream,** after that:
+  `spikes/dictionary/DRawObligations.v`. By the owner's decision of
+  2026-12-27 its promise about the data is of one dictionary, given
+  before the first call of `inflate`. A dictionary given at any other
+  time leaves the stream where the text promises nothing more. The
+  rules for a call after the dictionary are those of the stronger
+  draft for a zlib stream, without the check. Each was tried against
+  zlib first: 27,756 scripts of a raw stream, 759,915 calls, each rule
+  held, and three rules made wrong each break the check. The function
+  is proven to meet it, on no axiom: `DRawMeets.v`. Thirteen runs are
+  proven refused. Nothing new had to be proven of the function for the
+  data.
+- **Not done:** the drafts have no counters, nothing of what a call
+  leaves unread (obligation 24), and no bound on a caller's loop; no
+  review has seen them or the proofs; and the only reading for a wrong
+  decoder that meets them was by the one who wrote them.
 
 **Decided by the owner on 2026-12-27, for the obligations of this
 step,** taking the decisions of
@@ -1446,9 +1457,10 @@ trusted text against the Rocq. The retrospective.
    tests and the examples are in `spikes/dictionary`. A first draft of
    the obligations for a zlib stream is there since 2026-12-28, with
    theorems for what is written, a refusal and the end. The function
-   is proven to meet the draft, as made stronger the same night. The
-   owner has not read the draft, it has no raw stream, and no review
-   has seen it.
+   is proven to meet the draft, as made stronger the same night. A
+   draft for a raw stream given one dictionary before the first call
+   is there too, and the function is proven to meet it. The owner has
+   not read the drafts, and no review has seen them.
 10. Every sentence of the manual's text for the functions covered has
     an entry, and the axiom audit passes.
 
@@ -1615,7 +1627,11 @@ What was done with the review's smaller points is in
    it stands, so a change to the draft is a change to that proof. The
    draft now stands on a second draft relation, `data_after` of
    `DStream.v`: the Deflate data, then whatever bytes follow. That is
-   for the owner's reading too.
+   for the owner's reading too. **And the draft for a raw stream,**
+   `DRawObligations.v`: whether it is right that it promises nothing
+   after a dictionary given at any time but the start. The owner's
+   decision put off a dictionary given while a copy is cut; the draft
+   puts off every dictionary in the middle, which is wider.
 
 **Closed since this section was last written,** by the owner's
 decision in the night of 2026-12-26: whether the design is fixed, which

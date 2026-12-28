@@ -15,6 +15,13 @@ inflateInit2 is given the stream's window, 32K, and 0 for "take the
 header's".  A window of 256 bytes is not here: the compressor makes
 none.
 
+And the same for a raw stream given one dictionary before the first
+call of inflate, which is what DRawObligations.v speaks of: raw streams
+from the compressor at the same windows, with a dictionary and with one
+of no bytes; as they are, with other bytes after them, with themselves
+after them, and cut short by a block of a kind that there is not.  And
+with the window refused when the dictionary is given.
+
 It uses the scripts' form and the program of rules.py."""
 import argparse
 import collections
@@ -25,7 +32,8 @@ import zlib
 import rules as R
 
 # A wrong rule to check with, to see that the checks can fail.
-WRONG_RULES = ("stops-short", "the-end-takes-what-follows", "a-wrong-check-ends")
+WRONG_RULES = ("stops-short", "the-end-takes-what-follows", "a-wrong-check-ends",
+               "raw-stops-short", "raw-the-end-takes-what-follows", "raw-no-window-asked")
 WRONG = ""
 
 count = collections.Counter()
@@ -165,6 +173,117 @@ def check(s, answers, got):
     law("a right stream ends, and one with a wrong check is refused", over == want, s, f"{over}")
 
 
+def make_raw_scripts():
+    scripts = []
+    for cw in range(9, 16):
+        size = 1 << cw
+        for ds in (0, 3, 300, size + 300):
+            for n in (0, 1, 60, 3000):
+                for level in (9, 1, 0):
+                    r = random.Random(f"r{cw}/{ds}/{n}/{level}")
+                    d = R.text(ds, r) if ds else b""
+                    data = R.from_dictionary(d, n, r) if ds else R.text(n, r)
+
+                    def comp():
+                        if ds:
+                            return zlib.compressobj(level, zlib.DEFLATED, -cw, zdict=d)
+                        return zlib.compressobj(level, zlib.DEFLATED, -cw)
+                    c = comp()
+                    z = c.compress(data) + c.flush()
+                    c = comp()
+                    # not ended, and then a block of the kind that there is not
+                    cut = c.compress(data) + c.flush(zlib.Z_SYNC_FLUSH) + b"\x07"
+                    junk = bytes(r.randrange(256) for _ in range(50))
+                    variants = {"plain": (z, len(z), True), "junk1": (z + b"\x00", len(z), True),
+                                "junk50": (z + junk, len(z), True), "again": (z + z, len(z), True),
+                                "bad": (cut + junk[:9], len(cut), False)}
+                    for vname, (stream, zend, right) in variants.items():
+                        for bits in sorted({cw, 15}):
+                            for way, ops in ways(len(stream), n, r).items():
+                                if bits != 15 and way.startswith(("bytes", "room1", "pieces1", "pieces2")):
+                                    continue
+                                if level != 9 and way.startswith(("bytes", "pieces1", "pieces2")):
+                                    continue
+                                tail = [("i", 10, 10, "n"), ("i", 10, 10, "f"), ("i", 0, 0, "s")]
+                                s = R.Script(f"r{cw}/d{ds}/n{n}/l{level}/{vname}/b{bits}/{way}", "raw", stream,
+                                             [("d", d)] + ops + tail, bits=bits)
+                                s.expect = dict(data=data, zend=zend, right=right, memory=True)
+                                scripts.append(s)
+                    # the window refused when the dictionary is given
+                    s = R.Script(f"r{cw}/d{ds}/n{n}/l{level}/no-memory", "raw", z,
+                                 [("d", d), ("i", len(z), n + 64, "n"), ("i", len(z), n + 64, "f"),
+                                  ("i", 0, 0, "s")], refuse=2, bits=15)
+                    s.expect = dict(data=data, zend=len(z), right=True, memory=False)
+                    scripts.append(s)
+    return scripts
+
+
+def check_raw(s, answers, got):
+    data, zend, right = s.expect["data"], s.expect["zend"], s.expect["right"]
+    law("raw: every call has its answer", len(answers) == len(s.ops), s)
+    if len(answers) != len(s.ops):
+        return
+    a0 = answers[0]
+    if not s.expect["memory"]:
+        law("raw: the window refused when the dictionary is given: Z_MEM_ERROR, one request",
+            a0[1] == -4 and a0[2] == 1, s, f"{a0}")
+        for ans in answers[1:]:
+            law("raw: after that, every call of inflate returns Z_MEM_ERROR and does nothing",
+                ans[1] == -4 and ans[2] == 0 and ans[3] == 0 and ans[4] == 0, s, f"{ans}")
+        return
+    law("raw: the dictionary given at the start is taken: Z_OK, and the window is asked for, once",
+        a0[1] == 0 and a0[2] == (0 if WRONG == "raw-no-window-asked" else 1), s, f"{a0}")
+    if a0[1] != 0:
+        return
+    pos, written, over = 0, 0, None
+    for op, ans in zip(s.ops[1:], answers[1:]):
+        _, ret, used, wrote, req, tin, tout, ad = ans
+        flush = op[3]
+        offered = min(op[1], len(s.stream) - pos)
+        room = op[2]
+        before_pos, before_written = pos, written
+        pos += used
+        written += wrote
+        why = f"{op} {ans} at {before_pos} of {zend}, {before_written} of {len(data)} written"
+        if over is not None:
+            law("raw: over: after Z_STREAM_END or Z_DATA_ERROR every call returns the same and does nothing",
+                ret == over and used == 0 and wrote == 0 and req == 0, s, why)
+            continue
+        law("raw: the codes: Z_OK, Z_BUF_ERROR, Z_STREAM_END or Z_DATA_ERROR", ret in (0, -5, 1, -3), s, why)
+        law("raw: no memory is asked for", req == 0, s, why)
+        law("raw: bounds: no more used than given, no more written than the room",
+            used <= offered and wrote <= room, s, why)
+        law("raw: what is written begins the data",
+            got[:written] == data[:written] and written <= len(data), s, why)
+        law("raw: 4: no byte is used past the end of the stream", pos <= zend, s, why)
+        if flush == "f":
+            law("raw: 9: with Z_FINISH, never Z_OK", ret != 0, s, why)
+        else:
+            if ret == 0:
+                law("raw: 9: Z_OK only with something used or written", used > 0 or wrote > 0, s, why)
+            if ret == -5:
+                law("raw: 9: Z_BUF_ERROR, without Z_FINISH, only with nothing used and nothing written",
+                    used == 0 and wrote == 0, s, why)
+        if ret in (0, -5):
+            law("raw: 17: Z_OK or Z_BUF_ERROR: all that was given is used, or all the room is filled",
+                used == offered or (wrote == room and WRONG != "raw-stops-short"), s, why)
+        if right and offered >= zend - before_pos and room >= len(data) - before_written:
+            end = len(s.stream) if WRONG == "raw-the-end-takes-what-follows" else zend
+            law("raw: the rest of the stream given, with room, whatever follows it: Z_STREAM_END, and none of what follows is used",
+                ret == 1 and pos == end and written == len(data), s, why)
+            if offered > zend - before_pos:
+                count["raw:    of those, with other bytes after the stream in what was given"] += 1
+        if ret == 1:
+            law("raw: the end: all the stream used and all the data written",
+                pos == zend and written == len(data) and right, s, why)
+            over = 1
+        if ret == -3:
+            law("raw: a refusal is of a stream that is wrong: all the data before the wrong block written first",
+                (not right) and written == len(data) and pos == zend, s, why)
+            over = -3
+    law("raw: a right stream ends, and a wrong one is refused", over == (1 if right else -3), s, f"{over}")
+
+
 def main():
     global WRONG
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -173,15 +292,17 @@ def main():
                         help="check with this rule made wrong: the check has to break")
     args = parser.parse_args()
     WRONG = args.wrong_rule or ""
-    scripts = make_scripts()
-    outs = R.run_all(args.zlib, [s.line() for s in scripts])
-    assert len(outs) == len(scripts)
+    raw = WRONG.startswith("raw-")
+    scripts = [] if raw else make_scripts()
+    raws = make_raw_scripts() if raw or not WRONG else []
+    outs = R.run_all(args.zlib, [s.line() for s in scripts + raws])
+    assert len(outs) == len(scripts) + len(raws)
     calls = 0
-    for s, o in zip(scripts, outs):
+    for s, o in zip(scripts + raws, outs):
         assert o.split()[0] == s.name
         answers, got = R.parse(o)
         calls += len(s.ops)
-        check(s, answers, got)
+        (check_raw if s.kind == "raw" else check)(s, answers, got)
     if args.wrong_rule:
         if broken:
             print(f"after: with the wrong rule {args.wrong_rule} the check breaks, "
@@ -189,14 +310,15 @@ def main():
             return 0
         print(f"after: ERROR with the wrong rule {args.wrong_rule} every rule held")
         return 1
-    print(f"after: {len(scripts)} scripts, {calls} calls of zlib")
+    print(f"after: {len(scripts)} scripts of a zlib stream and {len(raws)} of a raw stream, "
+          f"{calls} calls of zlib")
     for key in sorted(count):
         print(f"after:   {count[key]:7d}  {key}")
     for b in broken:
         print("after: ERROR broken:", b[:400])
     if broken:
         return 1
-    print(f"after: passed: every rule held, in {len(scripts)} scripts and {calls} calls of zlib")
+    print(f"after: passed: every rule held, in {len(scripts) + len(raws)} scripts and {calls} calls of zlib")
     return 0
 
 
