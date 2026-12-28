@@ -1,0 +1,767 @@
+(** * The function meets the draft of the obligations for a dictionary
+
+    For step 7 of the design of Milestone 4.  No review has seen it.
+
+    [DObligations.v] is a draft of what a caller may rely on with a
+    dictionary, for a zlib stream.  This file proves that the function
+    of [DWhole.v] meets it: [the_function_meets_the_draft].  Whatever
+    is done to a zlib stream, calls of [inflate] and calls of
+    [inflateSetDictionary] in any order, with any bytes, any room, any
+    flush value and any answers of the allocator, what the function
+    answers is a run that the draft permits.
+
+    How.  [agrees] ties where the draft says a stream stands, its four
+    phases, to the function's state.  It holds at the start, and each
+    thing done keeps it: [step_agrees].  Where it holds, what is done
+    next is as the draft's rule for the phase says: [step_rule].  While
+    no dictionary is taken the calls of [inflate] are a run of the
+    function with no dictionary, which [DWholeSame.v] proves to meet
+    the obligations of [InflateStream.v].
+
+    What was not stated before and is proven here:
+
+    - [asked_stop]: the function comes to the place where a dictionary
+      is asked for only by a call that returns "needs a dictionary";
+    - [open_call]: at a request the window is not made, the stream is
+      not dead, and [adler] is the identifier;
+    - [data_rule], with [DBounds.v]: the bounds of a call after a
+      dictionary, and that it asks for no dictionary again.
+
+    So that the theorem is not empty: [every_call_answers] and
+    [every_dictionary_is_answered].  The function answers whatever is
+    done next.
+
+    What this does not show.  That the draft says enough: it is a
+    draft, the owner has not read it, and what it leaves unsaid is
+    listed at its end.  Nor anything of zlib's C: the function is
+    tested against zlib, script by script, and not proven of it. *)
+From Stdlib Require Import List ZArith Lia Bool PeanoNat.
+From fvzlib.format Require Import Bytes Deflate DeflateDecode DeflateZlib
+  DeflateZlibFacts ZlibStream ZlibDecode Adler32 Adler32Facts.
+Require Import Resume Items Timing Room RoomEnd Fast FastRoom Call ZCall
+  ZCallOne CallAny.
+Require Import Whole WholeFacts WholeBytes.
+Require Import DWhole DWholeSame DRules DHistory DData DStream DAnswers.
+Require InflateStream.
+Require Import DStored DAsBlocks DOfRuns DOfZlib DBounds DObligations.
+Import ListNotations.
+
+(** ** What is done, by the function *)
+Inductive does : dwhole -> did -> dwhole -> Prop :=
+| does_inflate s c a s' :
+    dwhole_call s c = Some (a, s') -> does s (Inflated c a) s'
+| does_give s dict granted r asked s' :
+    set_dictionary s dict granted = Some (r, asked, s') ->
+    does s (Gave dict granted r asked) s'.
+
+Inductive druns : dwhole -> list did -> dwhole -> Prop :=
+| druns_nil s : druns s [] s
+| druns_cons s d s1 t s' :
+    does s d s1 -> druns s1 t s' -> druns s (d :: t) s'.
+
+(** ** Where the text says a stream stands, and the function's state *)
+Definition zc0 : dshaped := (shaped_start_f, 0).
+
+Definition agrees (p : phase) (s : dwhole) : Prop :=
+  match p with
+  | Open =>
+      exists w, dunder s = DWrapped w None /\
+                (forall id, fst w <> ZAsked id) /\
+                (exists T, hplace zc0 w T) /\
+                (~ past_header w -> ddead s = false /\ dmade s = false)
+  | Asked id have =>
+      dunder s = DWrapped (ZAsked id, zc0) have /\ ddead s = false /\
+      dmade s = match have with None => false | Some _ => true end
+  | Going h U W =>
+      ddead s = false /\ dmade s = true /\
+      (exists w, dunder s = DWrapped w None /\ past_header w) /\
+      (all_bytes h -> all_bytes U -> after_dict h s U W)
+  | Dead => ddead s = true /\ exists w have, dunder s = DWrapped w have
+  end.
+
+Definition phase_bytes (p : phase) : Prop :=
+  match p with
+  | Asked _ (Some h) => all_bytes h
+  | Going h U _ => all_bytes h /\ all_bytes U
+  | _ => True
+  end.
+
+(** ** Small facts *)
+Lemma skipn_exact {A : Type} (a b : list A) : skipn (length a) (a ++ b) = b.
+Proof. induction a as [|x a IH]; [reflexivity | exact IH]. Qed.
+
+Lemma some2 {A B : Type} (a a' : A) (b b' : B) :
+  Some (a, b) = Some (a', b') -> a = a' /\ b = b'.
+Proof. intro H. inversion H. split; reflexivity. Qed.
+
+Lemma bytes_firstn n (l : list Z) : all_bytes l -> all_bytes (firstn n l).
+Proof. intro B. rewrite <- (firstn_skipn n l) in B. apply Forall_app in B. exact (proj1 B). Qed.
+
+(** A request for a dictionary is the only way to the place where one
+    is asked for. *)
+Lemma asked_stop (w : dwrapped) given room stop w' taken room' id :
+  dwrapped_call w given room = Some (stop, w', taken, room') ->
+  fst w' = ZAsked id -> stop = ZDict.
+Proof.
+  assert (Past : forall w1 : dwrapped,
+            past_header w1 -> fst w1 = ZAsked id -> stop = ZDict).
+  { intros w1 P E. unfold past_header in P. rewrite E in P. contradiction. }
+  assert (Idp : forall (c : dshaped) got gv rm before st (w1 : dwrapped) t rm',
+            id_part c got gv rm before = Some (st, w1, t, rm') ->
+            fst w1 = ZAsked id -> st = ZDict).
+  { intros c got gv rm before st w1 t rm'. unfold id_part.
+    destruct (fill 4 got gv) as [got' n].
+    destruct (length got' <? 4); intro H; inversion H; subst; cbn;
+      intro X; [discriminate X | reflexivity]. }
+  destruct w as [p c]. unfold dwrapped_call, wrapped_call.
+  destruct p as [got|got|id0| |got| |]; intro H.
+  - unfold head_part in H. destruct (fill 2 got given) as [got' n].
+    destruct got' as [|cmf [|flg [|z l]]];
+      try (inversion H; subst; cbn; intro X; discriminate X).
+    destruct (header_ok cmf flg);
+      [|inversion H; subst; cbn; intro X; discriminate X].
+    destruct (fdict_set flg).
+    + exact (Idp _ _ _ _ _ _ _ _ _ H).
+    + exact (Past _ (data_part_past _ _ _ _ _ _ _ _ H)).
+  - exact (Idp _ _ _ _ _ _ _ _ _ H).
+  - inversion H; subst. reflexivity.
+  - exact (Past _ (data_part_past _ _ _ _ _ _ _ _ H)).
+  - exact (Past _ (check_part_past _ _ _ _ _ _ _ _ _ H)).
+  - inversion H; subst; cbn; intro X; discriminate X.
+  - inversion H; subst; cbn; intro X; discriminate X.
+Qed.
+
+(** In the header nothing is held but the start. *)
+Lemma header_start (w : dwrapped) T :
+  hplace zc0 w T -> ~ past_header w -> snd w = zc0.
+Proof.
+  unfold hplace, past_header. destruct (fst w); intros H N;
+    try (exfalso; apply N; exact I); tauto.
+Qed.
+
+Lemma start_holds_nothing : data_f shaped_start_f = [].
+Proof. reflexivity. Qed.
+
+(** A call that leaves the stream in its header has written nothing. *)
+Lemma header_writes_nothing (w w' : dwrapped) T T' given room stop taken room' :
+  hplace zc0 w T -> hplace zc0 w' T' -> ~ past_header w' ->
+  dwrapped_call w given room = Some (stop, w', taken, room') ->
+  skipn (length (dall (DWrapped w None))) (dall (DWrapped w' None)) = [] /\
+  ~ past_header w.
+Proof.
+  intros P P' N H.
+  assert (Nw : ~ past_header w).
+  { intro Pw. apply N. exact (past_header_stays _ _ _ _ _ _ _ Pw H). }
+  split; [|exact Nw]. rewrite !dall_wrapped.
+  rewrite (header_start _ _ P Nw), (header_start _ _ P' N). reflexivity.
+Qed.
+
+Lemma dwants_nothing u stop how : dwants_window u stop how [] = false.
+Proof. reflexivity. Qed.
+
+Lemma dwants_no_dict u how wrote : dwants_window u ZDict how wrote = false.
+Proof. destruct wrote; reflexivity. Qed.
+
+(** ** One call of [inflate] on a live stream, taken apart *)
+Lemma live_call s w c a s1 :
+  ddead s = false -> enter (dunder s) = DWrapped w None ->
+  dwhole_call s c = Some (a, s1) ->
+  exists stop w' tk rm,
+    dwrapped_call w (InflateStream.given c) (InflateStream.room c)
+    = Some (stop, w', tk, rm) /\
+    let wrote := skipn (length (data_f (fst (snd w)))) (data_f (fst (snd w'))) in
+    let ask := if dmade s then false
+               else dwants_window (DWrapped w' None) stop (InflateStream.how c)
+                      wrote in
+    dunder s1 = DWrapped w' None /\
+    InflateStream.used a = tk /\ InflateStream.written a = wrote /\
+    InflateStream.asked a = ask /\
+    ((ask && negb (InflateStream.granted c) = true /\
+      InflateStream.ret a = InflateStream.Z_MEM_ERROR /\
+      ddead s1 = true /\ dmade s1 = false)
+     \/
+     (ask && negb (InflateStream.granted c) = false /\
+      InflateStream.ret a = ret_of (InflateStream.how c) stop tk wrote /\
+      ddead s1 = false /\ dmade s1 = dmade s || ask /\
+      InflateStream.adler a
+      = dadler_of (DWrapped w' None) (dout s + length wrote))).
+Proof.
+  intros Dd En. unfold dwhole_call. cbv zeta. rewrite Dd, En. unfold dstep.
+  destruct (dwrapped_call w (InflateStream.given c) (InflateStream.room c))
+    as [[[[stop w'] tk] rm]|] eqn:E; [|discriminate].
+  rewrite !dall_wrapped.
+  match goal with |- (if ?b then _ else _) = _ -> _ => destruct b eqn:A end;
+    intro H; apply some2 in H; destruct H as [<- <-];
+    exists stop, w', tk, rm; (split; [reflexivity|]); cbn;
+    (split; [reflexivity|]); (split; [reflexivity|]);
+    (split; [reflexivity|]).
+  - split; [symmetry; apply andb_true_iff in A; exact (proj1 A)|].
+    left. split; [exact A|]. repeat split.
+  - split; [reflexivity|]. right. split; [exact A|]. repeat split.
+Qed.
+
+Lemma the_body_is_past c0 (w : dwrapped) U : body_of c0 w U -> past_header w.
+Proof.
+  intros [Tb [more [_ [_ F]]]]. unfold past_header.
+  destruct (fst w); try exact I; exact F.
+Qed.
+
+Lemma the_body_starts dict : body_of (zc dict) (ZBody, zc dict) [].
+Proof. exists [], []. split; [apply d_none|]. split; reflexivity. Qed.
+
+Lemma past_not_asked (w : dwrapped) : past_header w -> forall id, fst w <> ZAsked id.
+Proof. unfold past_header. intros P id E. rewrite E in P. exact P. Qed.
+
+(** ** A call of [inflate] before any request *)
+Lemma open_call s c a s1 :
+  agrees Open s -> dwhole_call s c = Some (a, s1) ->
+  agrees (next Open (Inflated c a)) s1.
+Proof.
+  intros [w [Du [NA [[T P] Hd]]]] H. cbn [next].
+  destruct (ddead s) eqn:Dd.
+  { destruct (dead_for_good s c Dd) as [a' [Ha [Hr _]]].
+    rewrite Ha in H. apply some2 in H. destruct H as [<- <-]. rewrite Hr.
+    change (InflateStream.Z_MEM_ERROR =? InflateStream.Z_NEED_DICT)%Z with false.
+    exists w. split; [exact Du|]. split; [exact NA|].
+    split; [exists T; exact P|]. intro N. destruct (Hd N) as [X _].
+    discriminate X. }
+  assert (En : enter (dunder s) = DWrapped w None)
+    by (rewrite Du; apply enter_none).
+  destruct (live_call s w c a s1 Dd En H) as [stop [w' [tk [rm [E X]]]]].
+  cbv zeta in X. destruct X as [Du1 [Hu [Hw [Ha Br]]]].
+  pose proof (hstep_place _ _ _ _ _ _ _ _ _ E P) as P'.
+  assert (Quiet : ~ past_header w' ->
+            skipn (length (data_f (fst (snd w)))) (data_f (fst (snd w'))) = [] /\
+            dmade s = false).
+  { intro N. destruct (header_writes_nothing _ _ _ _ _ _ _ _ _ P P' N E)
+      as [Wn Nw].
+    rewrite !dall_wrapped in Wn. split; [exact Wn|]. exact (proj2 (Hd Nw)). }
+  destruct Br as [[A [Hr [D1 M1]]] | [A [Hr [D1 [M1 Ad]]]]].
+  - rewrite Hr.
+    change (InflateStream.Z_MEM_ERROR =? InflateStream.Z_NEED_DICT)%Z with false.
+    exists w'. split; [exact Du1|]. split; [|split; [eexists; exact P'|]].
+    + intros id Ea. pose proof (asked_stop _ _ _ _ _ _ _ _ E Ea) as S.
+      subst stop. rewrite dwants_no_dict in A. destruct (dmade s); discriminate A.
+    + intro N. exfalso. destruct (Quiet N) as [Wn Dm]. rewrite Wn, Dm in A.
+      discriminate A.
+  - destruct (Z.eqb_spec (InflateStream.ret a) InflateStream.Z_NEED_DICT)
+      as [Rd|Rn].
+    + rewrite Hr in Rd. apply ret_dict in Rd. subst stop.
+      destruct (dwrapped_leaves _ _ _ _ _ _ _ E) as [id Ea].
+      assert (N : ~ past_header w')
+        by (unfold past_header; rewrite Ea; intro F; exact F).
+      destruct (Quiet N) as [Wn Dm].
+      pose proof (header_start _ _ P' N) as Sn.
+      destruct w' as [p' c']. cbn [fst snd] in Ea, Sn. subst p' c'.
+      cbn [dadler_of] in Ad. rewrite Ad.
+      split; [exact Du1|]. split; [exact D1|].
+      rewrite M1, Dm, dwants_no_dict. reflexivity.
+    + exists w'. split; [exact Du1|]. split; [|split; [eexists; exact P'|]].
+      * intros id Ea. pose proof (asked_stop _ _ _ _ _ _ _ _ E Ea) as S.
+        subst stop. apply Rn. rewrite Hr. reflexivity.
+      * intro N. destruct (Quiet N) as [Wn Dm]. split; [exact D1|].
+        rewrite M1, Dm, Wn. reflexivity.
+Qed.
+
+(** ** After a dictionary is taken *)
+Lemma asked_after id h s :
+  agrees (Asked id (Some h)) s ->
+  after_dict h s [] [] /\ dmade s = true /\
+  enter (dunder s) = DWrapped (ZBody, zc h) None.
+Proof.
+  intros [Du [Dd Dm]].
+  assert (En : enter (dunder s) = DWrapped (ZBody, zc h) None)
+    by (rewrite Du; reflexivity).
+  split; [|split; [exact Dm | exact En]]. split; [exact Dd|].
+  exists (ZBody, zc h). split; [exact En|]. split; [apply w_none|].
+  split; [|reflexivity]. cbn [snd fst zc].
+  rewrite seed_data, start_holds_nothing, app_nil_r. reflexivity.
+Qed.
+
+(** A call past the header, with the window made: no memory is asked
+    for, and the stream stays past the header. *)
+Lemma past_call s w c a s1 :
+  ddead s = false -> dmade s = true ->
+  enter (dunder s) = DWrapped w None -> past_header w ->
+  dwhole_call s c = Some (a, s1) ->
+  InflateStream.asked a = false /\ dmade s1 = true /\ ddead s1 = false /\
+  exists w1, dunder s1 = DWrapped w1 None /\ past_header w1.
+Proof.
+  intros Dd Dm En Pw H.
+  destruct (call_keeps_window s c a s1 Dm Dd H) as [M1 [D1 As]].
+  destruct (live_call s w c a s1 Dd En H) as [stop [w' [tk [rm [E X]]]]].
+  cbv zeta in X. destruct X as [Du1 _].
+  split; [exact As|]. split; [exact M1|]. split; [exact D1|].
+  exists w'. split; [exact Du1|].
+  exact (past_header_stays _ _ _ _ _ _ _ Pw E).
+Qed.
+
+(** ** What a call of [inflate] promises once a dictionary is taken *)
+Theorem data_rule h s U0 W0 c a s1 :
+  all_bytes h -> all_bytes U0 -> all_bytes (InflateStream.given c) ->
+  after_dict h s U0 W0 -> dmade s = true ->
+  dwhole_call s c = Some (a, s1) ->
+  in_the_data h U0 W0 c a.
+Proof.
+  intros Bh BU Bg Af Dm H.
+  pose proof Af as [Dd [w [En [Wc [Dat Sn]]]]].
+  destruct (call_keeps_window s c a s1 Dm Dd H) as [M1 [D1 As]].
+  assert (Mem : had_its_memory c a) by (left; exact As).
+  assert (BU' : all_bytes (U0 ++ firstn (InflateStream.used a)
+                                    (InflateStream.given c))).
+  { apply Forall_app. split; [exact BU | apply bytes_firstn; exact Bg]. }
+  destruct (after_step h s U0 W0 c a s1 Af BU' Mem H)
+    as [Af1 [stop [w1 [En1 [Lv Hr]]]]].
+  pose proof Af1 as [_ [w1' [En1' [Wc1 [Dat1 Sn1]]]]].
+  rewrite En1 in En1'. injection En1' as <-.
+  pose proof (body_calls _ _ _ _ _ Wc (the_body_starts h)) as Bo.
+  pose proof (body_calls _ _ _ _ _ Wc1 (the_body_starts h)) as Bo1.
+  destruct (live_call s w c a s1 Dd En H) as [st [w' [tk [rm [E X]]]]].
+  cbv zeta in X. destruct X as [Du1 [Hu [Hw _]]].
+  assert (Ew : w' = w1).
+  { pose proof (past_header_stays _ _ _ _ _ _ _ (the_body_is_past _ _ _ Bo) E) as P'.
+    assert (X : enter (dunder s1) = DWrapped w' None)
+      by (rewrite Du1; apply enter_none).
+    rewrite En1 in X. injection X as <-. reflexivity. }
+  subst w'.
+  destruct (dwrapped_room _ _ _ _ _ _ _ _ _ Bo E) as [more [Em Lm]].
+  assert (Wr : InflateStream.written a = more).
+  { rewrite Hw, Em. apply skipn_exact. }
+  unfold in_the_data. cbv zeta.
+  change (InflateStream.taken (c, a))
+    with (firstn (InflateStream.used a) (InflateStream.given c)).
+  split; [exact As|]. split; [|split; [|split; [|split; [|split; [|split; [|split]]]]]].
+  - (* the return value *)
+    assert (Nd : stop <> ZDict).
+    { intro Sd. subst stop. destruct Lv as [id Ea].
+      pose proof (the_body_is_past _ _ _ Bo1) as P1. unfold past_header in P1.
+      rewrite Ea in P1. exact P1. }
+    rewrite Hr. destruct stop; cbn [ret_of]; try tauto.
+    + destruct (is_finish (InflateStream.how c)
+                || nothing (InflateStream.used a) (InflateStream.written a));
+        tauto.
+    + destruct (is_finish (InflateStream.how c)
+                || nothing (InflateStream.used a) (InflateStream.written a));
+        tauto.
+  - (* no more is used than was given *)
+    rewrite Hu. refine (dwrapped_takes _ _ _ _ _ _ _ _ E).
+    pose proof (the_body_is_past _ _ _ Bo) as P. unfold past_header in P.
+    unfold well_placed. destruct (fst w); try exact I. contradiction.
+  - (* no more is written than there is room *)
+    rewrite Wr. exact Lm.
+  - (* what is written is bytes *)
+    rewrite Wr. pose proof (dwrapped_bytes _ _ _ Bh Bo1) as B.
+    rewrite Em in B. apply Forall_app in B. exact (proj2 B).
+  - (* nothing wrong is written *)
+    intros more0 data Ba.
+    exact (zlib_written_is_right h s1 _ _ more0 data Bh Af1 Ba).
+  - (* the end is an end *)
+    intro Re. rewrite Hr in Re. apply ret_end in Re. subst stop.
+    cbn [stop_leaves] in Lv. destruct w1 as [p1 c1]. cbn [fst] in Lv. subst p1.
+    pose proof (the_body_after_a_dictionary h c1 _ Wc1 BU') as Ba.
+    cbn [fst snd] in Dat1, Sn1. unfold ddata in Ba.
+    rewrite Sn1, Dat1, skipn_exact in Ba. exact Ba.
+  - (* a refusal is only of a wrong stream *)
+    intros Rr more0 data.
+    exact (zlib_refusal_is_sound h s U0 W0 c a s1 more0 data Bh Af BU' Mem H Rr).
+  - (* a whole stream comes to its end *)
+    intros data Ba Ld.
+    destruct (zlib_comes_to_end h s U0 W0 c data Bh Af BU Dm Ba Ld)
+      as [a' [s1' [H' [R' [Us' [Wd' _]]]]]].
+    rewrite H in H'. apply some2 in H'. destruct H' as [<- _].
+    split; [exact R'|]. split; [exact Us' | exact Wd'].
+Qed.
+
+(** ** A dictionary given where none is asked for *)
+Lemma gave_refused p s dict granted :
+  agrees p s -> match p with Asked _ _ => False | _ => True end ->
+  set_dictionary s dict granted = Some (DWhole.Z_STREAM_ERROR, false, s).
+Proof.
+  destruct p as [|id have|h U W|]; intros A N; try contradiction.
+  - destruct A as [w [Du [NA _]]]. destruct w as [pl c0]. cbn [fst] in NA.
+    exact (not_at_a_request s pl c0 None dict granted Du NA).
+  - destruct A as [_ [_ [[w [Du Pw]] _]]]. destruct w as [pl c0].
+    exact (not_at_a_request s pl c0 None dict granted Du
+             (past_not_asked _ Pw)).
+  - destruct A as [Dd [w [have Du]]].
+    exact (dead_takes_none s w have dict granted Du Dd).
+Qed.
+
+(** ** A dictionary given at a request *)
+Lemma asked_gave id have s dict granted r asked s1 :
+  agrees (Asked id have) s ->
+  set_dictionary s dict granted = Some (r, asked, s1) ->
+  agrees (next (Asked id have) (Gave dict granted r asked)) s1 /\
+  rule (Asked id have) (Gave dict granted r asked).
+Proof.
+  intros [Du [Dd Dm]] H. cbn [next rule]. rewrite <- (update_1 dict).
+  destruct (Z.eqb_spec (update 1 dict) id) as [Eq|Ne].
+  - destruct have as [h|].
+    + destruct (the_right_dictionary s id zc0 (Some h) dict granted Du Dd Eq
+                  (or_introl Dm)) as [s' [Hs [Du' [Dm' [Dd' _]]]]].
+      rewrite Hs in H. inversion H; subst r asked s1. rewrite Dm. cbn.
+      split; [|split; reflexivity]. split; [exact Du'|]. split; assumption.
+    + destruct granted.
+      * destruct (the_right_dictionary s id zc0 None dict true Du Dd Eq
+                    (or_intror eq_refl)) as [s' [Hs [Du' [Dm' [Dd' _]]]]].
+        rewrite Hs in H. inversion H; subst r asked s1. rewrite Dm. cbn.
+        split; [|split; reflexivity]. split; [exact Du'|]. split; assumption.
+      * destruct (memory_refused_at_a_dictionary s id zc0 None dict Du Dd Eq Dm)
+          as [s' [Hs [Dd' Du']]].
+        rewrite Hs in H. inversion H; subst r asked s1. cbn.
+        split; [|split; reflexivity]. split; [exact Dd'|].
+        eexists; eexists. rewrite Du'. exact Du.
+  - rewrite (a_wrong_dictionary s id zc0 have dict granted Du Dd Ne) in H.
+    inversion H; subst r asked s1.
+    destruct have as [h|]; cbv beta iota;
+      (split; [|split; reflexivity]); (split; [exact Du|]); split; assumption.
+Qed.
+
+(** ** One thing done: the text and the function stay together *)
+Theorem step_agrees p s d s1 :
+  agrees p s -> does s d s1 -> agrees (next p d) s1.
+Proof.
+  intros A D. destruct D as [s c a s1 H | s dict granted r asked s1 H].
+  - destruct p as [|id have|h U W|].
+    + exact (open_call s c a s1 A H).
+    + destruct have as [h|].
+      * destruct (asked_after id h s A) as [Af [Dm En]].
+        pose proof Af as [Dd _].
+        destruct (past_call s _ c a s1 Dd Dm En I H) as [As [M1 [D1 Pw]]].
+        cbn [next]. split; [exact D1|]. split; [exact M1|]. split; [exact Pw|].
+        intros Bh BU.
+        assert (Mem : had_its_memory c a) by (left; exact As).
+        exact (proj1 (after_step h s [] [] c a s1 Af BU Mem H)).
+      * destruct A as [Du [Dd Dm]].
+        destruct (asks_again s id zc0 c Du Dd)
+          as [a' [s' [Hc [_ [_ [_ [_ [_ [Du' [Dm' [Dd' _]]]]]]]]]]].
+        rewrite Hc in H. apply some2 in H. destruct H as [<- <-]. cbn [next].
+        split; [rewrite Du'; exact Du|]. split; [exact Dd'|].
+        rewrite Dm'. exact Dm.
+    + destruct A as [Dd [Dm [[w [Du Pw]] Af]]].
+      assert (En : enter (dunder s) = DWrapped w None)
+        by (rewrite Du; apply enter_none).
+      destruct (past_call s w c a s1 Dd Dm En Pw H) as [As [M1 [D1 Pw1]]].
+      cbn [next]. split; [exact D1|]. split; [exact M1|]. split; [exact Pw1|].
+      intros Bh BU'.
+      assert (BU : all_bytes U) by (apply Forall_app in BU'; exact (proj1 BU')).
+      assert (Mem : had_its_memory c a) by (left; exact As).
+      exact (proj1 (after_step h s U W c a s1 (Af Bh BU) BU' Mem H)).
+    + destruct A as [Dd X]. destruct (dead_for_good s c Dd) as [a' [Hc _]].
+      rewrite Hc in H. apply some2 in H. destruct H as [<- <-]. cbn [next].
+      split; [exact Dd | exact X].
+  - destruct p as [|id have|h U W|];
+      try (rewrite (gave_refused _ s dict granted A I) in H;
+           inversion H; subst r asked s1; exact A).
+    exact (proj1 (asked_gave id have s dict granted r asked s1 A H)).
+Qed.
+
+Theorem step_rule p s d s1 :
+  agrees p s -> phase_bytes p -> given_bytes d -> does s d s1 -> rule p d.
+Proof.
+  intros A Bp Bd D. destruct D as [s c a s1 H | s dict granted r asked s1 H].
+  - cbn [given_bytes] in Bd. destruct p as [|id have|h U W|].
+    + exact I.
+    + destruct have as [h|].
+      * destruct (asked_after id h s A) as [Af [Dm _]]. cbn [rule].
+        exact (data_rule h s [] [] c a s1 Bp (Forall_nil _) Bd Af Dm H).
+      * destruct A as [Du [Dd Dm]].
+        destruct (asks_again s id zc0 c Du Dd)
+          as [a' [s' [Hc [R [Us [Wr [As [Ad _]]]]]]]].
+        rewrite Hc in H. apply some2 in H. destruct H as [<- <-]. cbn [rule].
+        repeat split; assumption.
+    + destruct A as [Dd [Dm [_ Af]]]. destruct Bp as [Bh BU]. cbn [rule].
+      exact (data_rule h s U W c a s1 Bh BU Bd (Af Bh BU) Dm H).
+    + destruct A as [Dd _].
+      destruct (dead_for_good s c Dd) as [a' [Hc [R [Us [Wr As]]]]].
+      rewrite Hc in H. apply some2 in H. destruct H as [<- <-]. cbn [rule].
+      repeat split; assumption.
+  - destruct p as [|id have|h U W|].
+    + rewrite (gave_refused _ s dict granted A I) in H.
+      inversion H; subst r asked s1. cbn [rule]. split; reflexivity.
+    + exact (proj2 (asked_gave id have s dict granted r asked s1 A H)).
+    + rewrite (gave_refused _ s dict granted A I) in H.
+      inversion H; subst r asked s1. cbn [rule]. split; reflexivity.
+    + rewrite (gave_refused _ s dict granted A I) in H.
+      inversion H; subst r asked s1. cbn [rule]. split; reflexivity.
+Qed.
+
+(** ** Over a run *)
+Lemma bytes_next p d : phase_bytes p -> given_bytes d -> phase_bytes (next p d).
+Proof.
+  destruct d as [c a|dict granted r asked]; cbn [given_bytes]; intros Bp Bd.
+  - assert (Bt : all_bytes (InflateStream.taken (c, a)))
+      by (apply bytes_firstn; exact Bd).
+    destruct p as [|id [h|]|h U W|]; cbn [next phase_bytes] in *.
+    + destruct (_ =? _)%Z; exact I.
+    + split; assumption.
+    + exact I.
+    + destruct Bp as [Bh BU]. split; [exact Bh|]. apply Forall_app.
+      split; assumption.
+    + exact I.
+  - destruct p as [|id [h|]|h U W|]; cbn [next phase_bytes] in *;
+      try exact Bp.
+    + destruct (_ =? _)%Z; [apply Forall_app; split; assumption | exact Bp].
+    + destruct (_ =? _)%Z; [destruct granted; [exact Bd | exact I] | exact I].
+Qed.
+
+Lemma runs_agree t : forall p s s',
+  agrees p s -> druns s t s' -> agrees (fold_left next t p) s'.
+Proof.
+  induction t as [|d t IH]; intros p s s' A R;
+    inversion R as [|s0 d0 s1 t0 s0' D R' E1 E2]; subst.
+  - exact A.
+  - cbn [fold_left]. exact (IH _ _ _ (step_agrees _ _ _ _ A D) R').
+Qed.
+
+Lemma runs_bytes t : forall p,
+  phase_bytes p -> (forall d, In d t -> given_bytes d) ->
+  phase_bytes (fold_left next t p).
+Proof.
+  induction t as [|d t IH]; intros p Bp B; [exact Bp|].
+  cbn [fold_left]. apply IH.
+  - apply bytes_next; [exact Bp | apply B; left; reflexivity].
+  - intros d' I'. apply B. right. exact I'.
+Qed.
+
+Lemma druns_app h : forall s rest s',
+  druns s (h ++ rest) s' -> exists s1, druns s h s1 /\ druns s1 rest s'.
+Proof.
+  induction h as [|d h IH]; intros s rest s' R.
+  - exists s. split; [apply druns_nil | exact R].
+  - cbn [app] in R. inversion R as [|s0 d0 s1 t0 s0' D R' E1 E2]; subst.
+    destruct (IH _ _ _ R') as [s2 [R1 R2]]. exists s2.
+    split; [exact (druns_cons _ _ _ _ _ D R1) | exact R2].
+Qed.
+
+Lemma start_agrees : agrees Open (dstart InflateStream.Zlib_wrapped).
+Proof.
+  exists (ZHead [], zc0). split; [reflexivity|].
+  split; [intros id E; discriminate E|].
+  split; [exists []; cbn; repeat split; lia | intros _; split; reflexivity].
+Qed.
+
+(** ** While no dictionary is taken *)
+Lemma none_taken_back p d : none_taken (next p d) -> none_taken p.
+Proof.
+  destruct p as [|id [h|]|h U W|], d as [c a|dict granted r asked];
+    cbn [next none_taken]; try tauto.
+  destruct (_ =? _)%Z; tauto.
+Qed.
+
+Lemma none_taken_fold t : forall p,
+  none_taken (fold_left next t p) -> none_taken p.
+Proof.
+  induction t as [|d t IH]; intros p N; [exact N|].
+  apply (none_taken_back p d). apply IH. exact N.
+Qed.
+
+(** A dictionary that is given and not taken leaves the function where
+    it was. *)
+Lemma gave_quiet p s dict granted r asked s1 :
+  agrees p s -> none_taken (next p (Gave dict granted r asked)) ->
+  set_dictionary s dict granted = Some (r, asked, s1) -> s1 = s.
+Proof.
+  intros A N H. destruct p as [|id [h|]|h U W|].
+  - rewrite (gave_refused _ s dict granted A I) in H. inversion H. reflexivity.
+  - exfalso. cbn [next] in N. destruct (_ =? _)%Z; exact N.
+  - cbn [next] in N. rewrite <- (update_1 dict) in N.
+    destruct (Z.eqb_spec (update 1 dict) id) as [Eq|Ne].
+    + exfalso. destruct granted; exact N.
+    + destruct A as [Du [Dd _]].
+      rewrite (a_wrong_dictionary s id zc0 None dict granted Du Dd Ne) in H.
+      inversion H. reflexivity.
+  - exfalso. exact N.
+  - exfalso. exact N.
+Qed.
+
+Lemma calls_of_inflated c a h : calls_of (Inflated c a :: h) = (c, a) :: calls_of h.
+Proof. reflexivity. Qed.
+
+Lemma calls_of_gave dict granted r asked h :
+  calls_of (Gave dict granted r asked :: h) = calls_of h.
+Proof. reflexivity. Qed.
+
+Lemma quiet_run h : forall p s s',
+  agrees p s -> druns s h s' -> none_taken (fold_left next h p) ->
+  drun s (map fst (calls_of h)) = Some (calls_of h).
+Proof.
+  induction h as [|d h IH]; intros p s s' A R N; [reflexivity|].
+  inversion R as [|s0 d0 s1 t0 s0' D R' E1 E2]; subst. cbn [fold_left] in N.
+  pose proof (step_agrees _ _ _ _ A D) as A1.
+  destruct D as [s c a s1 H | s dict granted r asked s1 H].
+  - rewrite calls_of_inflated. cbn [map fst drun].
+    rewrite H, (IH _ _ _ A1 R' N). reflexivity.
+  - pose proof (gave_quiet _ _ _ _ _ _ _ A (none_taken_fold _ _ N) H) as E.
+    subst s1. rewrite calls_of_gave. exact (IH _ _ _ A1 R' N).
+Qed.
+
+(** ** The theorem
+
+    Whatever is done to a zlib stream, calls of [inflate] and calls of
+    [inflateSetDictionary] in any order, with any bytes, any room and
+    any answers of the allocator: what the function answers is a run
+    that meets the draft. *)
+Theorem the_function_meets_the_draft t s :
+  druns (dstart InflateStream.Zlib_wrapped) t s -> dmeets t.
+Proof.
+  intro R. split.
+  - intros h d rest -> B.
+    destruct (druns_app _ _ _ _ R) as [s1 [R1 R2]].
+    inversion R2 as [|s0 d0 s2 t0 s0' D R' E1 E2]; subst.
+    pose proof (runs_agree _ _ _ _ start_agrees R1) as A.
+    assert (Bh : forall d', In d' h -> given_bytes d')
+      by (intros d' I'; apply B; apply in_or_app; left; exact I').
+    assert (Bd : given_bytes d)
+      by (apply B; apply in_or_app; right; left; reflexivity).
+    exact (step_rule _ _ _ _ A (runs_bytes h Open I Bh) Bd D).
+  - intros h rest -> N. unfold stands in N.
+    destruct (druns_app _ _ _ _ R) as [s1 [R1 _]].
+    pose proof (quiet_run _ _ _ _ start_agrees R1 N) as Q.
+    destruct (no_dictionary_set_meets InflateStream.Zlib_wrapped
+                (map fst (calls_of h))) as [es [Q' [M _]]].
+    rewrite Q in Q'. injection Q' as <-. exact M.
+Qed.
+
+(** ** The function always answers
+
+    The theorem above is of the runs the function makes.  So that it
+    is not empty: whatever was done to a zlib stream, with bytes, the
+    function answers the next call of [inflate], and the next call of
+    [inflateSetDictionary]. *)
+Lemma check_part_answers (c : dshaped) got given room before :
+  check_part ddata c got given room before <> None.
+Proof.
+  unfold check_part. destruct (fill 4 got given) as [got' n].
+  destruct (length got' <? 4); [discriminate|].
+  destruct (_ =? _)%Z; discriminate.
+Qed.
+
+Lemma dwrapped_answers h (w : dwrapped) U given room :
+  all_bytes h -> body_of (zc h) w U -> dwrapped_call w given room <> None.
+Proof.
+  intros Bh [Tb [more [Dc [_ F]]]]. destruct w as [p c]. cbn [fst snd] in *.
+  unfold dwrapped_call, wrapped_call.
+  destruct p as [got|got|id| |got| |]; try contradiction.
+  - unfold data_part. pose proof (always_answers h Bh c Tb given room Dc) as N.
+    destruct (dcall c given room) as [[[[st c'] tk] rm]|];
+      [|exfalso; apply N; reflexivity].
+    destruct st; try discriminate. apply check_part_answers.
+  - apply check_part_answers.
+  - discriminate.
+  - discriminate.
+Qed.
+
+Lemma live_answers s w c :
+  ddead s = false -> enter (dunder s) = DWrapped w None ->
+  dwrapped_call w (InflateStream.given c) (InflateStream.room c) <> None ->
+  exists a s1, dwhole_call s c = Some (a, s1).
+Proof.
+  intros Dd En N. unfold dwhole_call. cbv zeta. rewrite Dd, En. unfold dstep.
+  destruct (dwrapped_call w (InflateStream.given c) (InflateStream.room c))
+    as [[[[stop w'] tk] rm]|]; [|exfalso; apply N; reflexivity].
+  match goal with |- exists a s1, (if ?b then _ else _) = _ => destruct b end;
+    eexists; eexists; reflexivity.
+Qed.
+
+(** Where calls of [inflate] alone leave the function. *)
+Fixpoint dend (s : dwhole) (cs : list InflateStream.call) : option dwhole :=
+  match cs with
+  | [] => Some s
+  | c :: rest =>
+      match dwhole_call s c with
+      | None => None
+      | Some (_, s') => dend s' rest
+      end
+  end.
+
+Lemma quiet_end h : forall p s s',
+  agrees p s -> druns s h s' -> none_taken (fold_left next h p) ->
+  dend s (map fst (calls_of h)) = Some s'.
+Proof.
+  induction h as [|d h IH]; intros p s s' A R N.
+  { inversion R; subst. reflexivity. }
+  inversion R as [|s0 d0 s1 t0 s0' D R' E1 E2]; subst. cbn [fold_left] in N.
+  pose proof (step_agrees _ _ _ _ A D) as A1.
+  destruct D as [s c a s1 H | s dict granted r asked s1 H].
+  - rewrite calls_of_inflated. cbn [map fst dend]. rewrite H.
+    exact (IH _ _ _ A1 R' N).
+  - pose proof (gave_quiet _ _ _ _ _ _ _ A (none_taken_fold _ _ N) H) as E.
+    subst s1. rewrite calls_of_gave. exact (IH _ _ _ A1 R' N).
+Qed.
+
+Lemma drun_last cs : forall s s' c,
+  dend s cs = Some s' -> drun s (cs ++ [c]) <> None -> dwhole_call s' c <> None.
+Proof.
+  induction cs as [|c0 cs IH]; intros s s' c E N.
+  - cbn [dend] in E. injection E as <-. intro Z. apply N.
+    cbn [app drun]. rewrite Z. reflexivity.
+  - cbn [dend] in E. cbn [app drun] in N.
+    destruct (dwhole_call s c0) as [[a0 s0]|]; [|discriminate E].
+    apply (IH s0 s' c E). intro Z. apply N. rewrite Z. reflexivity.
+Qed.
+
+Theorem every_call_answers t s c :
+  druns (dstart InflateStream.Zlib_wrapped) t s ->
+  (forall d, In d t -> given_bytes d) ->
+  exists a s1, does s (Inflated c a) s1.
+Proof.
+  intros R B.
+  enough (X : exists a s1, dwhole_call s c = Some (a, s1)).
+  { destruct X as [a [s1 X]]. exists a, s1. apply does_inflate. exact X. }
+  pose proof (runs_agree _ _ _ _ start_agrees R) as A.
+  pose proof (runs_bytes t Open I B) as Bp.
+  remember (fold_left next t Open) as p eqn:Ph.
+  destruct p as [|id [h|]|h U W|].
+  - assert (N : none_taken (fold_left next t Open)) by (rewrite <- Ph; exact I).
+    pose proof (quiet_end _ _ _ _ start_agrees R N) as E.
+    destruct (no_dictionary_set_meets InflateStream.Zlib_wrapped
+                (map fst (calls_of t) ++ [c])) as [es [Q _]].
+    assert (X : dwhole_call s c <> None)
+      by (apply (drun_last _ _ _ _ E); rewrite Q; discriminate).
+    destruct (dwhole_call s c) as [[a s1]|];
+      [eexists; eexists; reflexivity | contradiction].
+  - destruct (asked_after id h s A) as [Af [_ En]]. destruct Af as [Dd _].
+    apply (live_answers s _ c Dd En).
+    exact (dwrapped_answers h _ [] _ _ Bp (the_body_starts h)).
+  - destruct A as [Du [Dd _]].
+    destruct (asks_again s id zc0 c Du Dd) as [a [s1 [Hc _]]].
+    exists a, s1. exact Hc.
+  - destruct A as [Dd [_ [_ Af]]]. destruct Bp as [Bh BU].
+    destruct (Af Bh BU) as [_ [w [En [Wc _]]]].
+    apply (live_answers s w c Dd En). apply (dwrapped_answers h w U _ _ Bh).
+    exact (body_calls _ _ _ _ _ Wc (the_body_starts h)).
+  - destruct A as [Dd _]. destruct (dead_for_good s c Dd) as [a [Hc _]].
+    exists a, s. exact Hc.
+Qed.
+
+Lemma wrapped_takes_or_refuses s w have dict granted :
+  dunder s = DWrapped w have ->
+  exists r asked s1, set_dictionary s dict granted = Some (r, asked, s1).
+Proof.
+  intro Du. unfold set_dictionary. rewrite Du. destruct w as [p c].
+  destruct p as [got|got|id| |got| |];
+    try (eexists; eexists; eexists; reflexivity).
+  destruct (ddead s); [eexists; eexists; eexists; reflexivity|].
+  destruct (update 1 dict =? id)%Z; [|eexists; eexists; eexists; reflexivity].
+  match goal with |- exists r asked s1, Some ?x = _ =>
+    destruct x as [[r asked] s1] end.
+  eexists; eexists; eexists; reflexivity.
+Qed.
+
+Theorem every_dictionary_is_answered t s dict granted :
+  druns (dstart InflateStream.Zlib_wrapped) t s ->
+  exists r asked s1, does s (Gave dict granted r asked) s1.
+Proof.
+  intro R. pose proof (runs_agree _ _ _ _ start_agrees R) as A.
+  assert (X : exists w have, dunder s = DWrapped w have).
+  { destruct (fold_left next t Open) as [|id have|h U W|].
+    - destruct A as [w [Du _]]. eexists; eexists; exact Du.
+    - destruct A as [Du _]. eexists; eexists; exact Du.
+    - destruct A as [_ [_ [[w [Du _]] _]]]. eexists; eexists; exact Du.
+    - destruct A as [_ X]. exact X. }
+  destruct X as [w [have Du]].
+  destruct (wrapped_takes_or_refuses s w have dict granted Du)
+    as [r [asked [s1 H]]].
+  exists r, asked, s1. apply does_give. exact H.
+Qed.

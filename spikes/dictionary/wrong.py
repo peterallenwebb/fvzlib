@@ -254,6 +254,75 @@ VERSIONS = {
         "    dwrapped_call w given room = Some (ZDone, w', length given, room') /\\\n",
         "    dwrapped_call w given room = Some (ZDone, w', S (length given), room') /\\\n",
         "wrapped_to_end", "Cannot find witness"),
+    # --- the draft of the obligations, and the function ---
+    # Each is a change to the draft's text that the function does not
+    # meet: the proof that it meets the draft has to stop.
+    # At a request, a call of inflate is said to use a byte.
+    "a-request-uses-a-byte": (
+        "DObligations",
+        "      ret a = Z_NEED_DICT /\\ used a = 0 /\\ written a = [] /\\\n",
+        "      ret a = Z_NEED_DICT /\\ used a = 1 /\\ written a = [] /\\\n",
+        "step_rule", "No such assumption", "DMeets"),
+    # A dictionary with another Adler-32 is said to be a stream error.
+    "a-wrong-dictionary-is-a-stream-error": (
+        "DObligations",
+        "        r = Z_DATA_ERROR /\\ asked = false\n",
+        "        r = Z_STREAM_ERROR /\\ asked = false\n",
+        "asked_gave", "Unable to unify", "DMeets"),
+    # A dictionary with another Adler-32 is said to leave the stream dead.
+    "a-wrong-dictionary-kills-in-the-text": (
+        "DObligations",
+        "      else p\n",
+        "      else Dead\n",
+        "asked_gave", "ddead s = true", "DMeets"),
+    # A call is said to leave some of its room.
+    "a-call-leaves-some-room": (
+        "DObligations",
+        "  length (written a) <= room c /\\\n",
+        "  length (written a) < room c /\\\n",
+        "data_rule", "length more < InflateStream.room c", "DMeets"),
+    # Each dictionary that is taken is said to ask for memory.
+    "each-dictionary-asks-for-memory": (
+        "DObligations",
+        "        asked = (match have with None => true | Some _ => false end) /\\\n",
+        "        asked = true /\\\n",
+        "asked_gave", "Unable to unify", "DMeets"),
+    # A dead stream is said to answer that the data is bad.
+    "a-dead-stream-refuses-the-data": (
+        "DObligations",
+        "      ret a = Z_MEM_ERROR /\\ used a = 0 /\\ written a = [] /\\ asked a = false\n",
+        "      ret a = Z_DATA_ERROR /\\ used a = 0 /\\ written a = [] /\\ asked a = false\n",
+        "step_rule", "No such assumption", "DMeets"),
+    # A dictionary is said to be taken before any request.
+    "taken-before-a-request-in-the-text": (
+        "DObligations",
+        "  | Open, Gave _ _ r asked => r = Z_STREAM_ERROR /\\ asked = false\n",
+        "  | Open, Gave _ _ r asked => r = Z_OK /\\ asked = false\n",
+        "step_rule", "Unable to unify", "DMeets"),
+    # A whole stream is said to end with a byte too little of room.
+    "an-end-with-too-little-room": (
+        "DObligations",
+        "     length data <= length W0 + room c ->\n",
+        "     length data <= length W0 + room c + 1 ->\n",
+        "data_rule", "length data <= length W0 + InflateStream.room c + 1", "DMeets"),
+    # A call that returns Z_OK is said to have ended the stream.
+    "ok-is-an-end": (
+        "DObligations",
+        "  (ret a = Z_STREAM_END -> body_after h U W) /\\\n",
+        "  (ret a = Z_OK -> body_after h U W) /\\\n",
+        "data_rule", "Unable to apply lemma", "DMeets"),
+    # After a dictionary, a call is said to ask for memory.
+    "memory-asked-for-in-the-data": (
+        "DObligations",
+        "  asked a = false /\\\n  (ret a = Z_OK \\/ ret a = Z_BUF_ERROR \\/\n",
+        "  asked a = true /\\\n  (ret a = Z_OK \\/ ret a = Z_BUF_ERROR \\/\n",
+        "data_rule", "InflateStream.asked a = true", "DMeets"),
+    # A call past the header is said to write less than its room.
+    "a-call-writes-less-than-its-room": (
+        "DBounds",
+        "               length more <= room.\n",
+        "               length more < room.\n",
+        "dwrapped_room", "length more < room"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

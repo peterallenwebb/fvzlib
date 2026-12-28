@@ -5,6 +5,7 @@
 Require DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes.
 Require DStored DAsBlocks DOfRuns DOfZlib.
 Require DObligationsRuns.
+Require DBounds DMeets.
 
 Print Assumptions DWholeSame.dstart_is.
 Print Assumptions DWholeSame.ddata_up.
@@ -162,3 +163,14 @@ Print Assumptions DObligationsRuns.goes_on_when_dead.
 Print Assumptions DObligationsRuns.asks_after_one_is_taken.
 Print Assumptions DObligationsRuns.taken_after_it_went_on.
 Print Assumptions DObligationsRuns.refused_changes_nothing.
+Print Assumptions DBounds.dwrapped_room.
+Print Assumptions DBounds.dwrapped_takes.
+Print Assumptions DBounds.dwrapped_bytes.
+Print Assumptions DMeets.asked_stop.
+Print Assumptions DMeets.open_call.
+Print Assumptions DMeets.data_rule.
+Print Assumptions DMeets.step_agrees.
+Print Assumptions DMeets.step_rule.
+Print Assumptions DMeets.the_function_meets_the_draft.
+Print Assumptions DMeets.every_call_answers.
+Print Assumptions DMeets.every_dictionary_is_answered.

@@ -1925,3 +1925,55 @@ seen it.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**Later the same night: the function is proven to meet the draft.**
+On the branch `milestone-4-step-7`, as a second commit. The owner was
+away. Not pushed, not merged, and no review has seen it.
+
+- **What was said beforehand, and was not so:** the entry above says
+  of this proof "It was not begun", which was so when written. It
+  named an invariant, about six facts and the bounds as what was
+  missing. That was right, and the proof was then done the same night.
+- **The theorem,** in `spikes/dictionary/DMeets.v`:
+  `the_function_meets_the_draft`. Whatever is done to a zlib stream,
+  calls of `inflate` and of `inflateSetDictionary` in any order, with
+  any bytes, room, flush value and answers of the allocator, the
+  function's answers are a run that the draft `DObligations.v`
+  permits. On no axiom.
+- **How:** `agrees` ties the draft's four phases to the function's
+  state. `step_agrees` keeps it, and `step_rule` gives the phase's
+  rule where it holds. While no dictionary is taken, the calls of
+  `inflate` are a run with no dictionary, which `DWholeSame.v` proves
+  to meet the obligations without one.
+- **Proven for it, and not stated before:** the function comes to a
+  request only by a call that returns "needs a dictionary"; at a
+  request the window is not made and the stream is not dead; and, in
+  `DBounds.v`, the bounds of a call after a dictionary: no more taken
+  than given, no more written than the room, and bytes if the
+  dictionary is.
+- **The draft was not changed** for the proof.
+- **The function always answers:** `every_call_answers` and
+  `every_dictionary_is_answered`. So the theorem is not of a function
+  that answers nothing. The first supposes that bytes were given.
+- **Eleven wrong versions were added,** 46 in all. Ten change the
+  draft's text to something the function does not do, and each stops a
+  proof in `DMeets.v`. One changes a bound in `DBounds.v`.
+- **162 results are audited,** each on no axiom.
+- **Limits.** The draft is a draft: the owner has not read it and no
+  review has looked for a wrong decoder that meets it. The theorem is
+  of the function, which is tested against zlib and not proven of
+  zlib's C. It is for a zlib stream at the 32K window. The draft says
+  nothing of the counters or `adler` after a dictionary, of progress,
+  or of a raw stream.
+- **Checked:** the spike's own build passed on one tree, hashed the
+  same before and after: 181 seconds, 725 MB, all 46 wrong versions
+  failing as they should, the audit, the rules and the trial against
+  zlib. The quick checks passed on that tree, and again with this
+  entry. **The full check was not run again:** only files of
+  `spikes/dictionary` and documents changed, and no other spike reads
+  that one.
+- **Done without asking:** the two files, the eleven wrong versions,
+  and the documents.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**

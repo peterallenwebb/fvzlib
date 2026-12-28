@@ -1304,9 +1304,17 @@ it.
   refused call moves nothing, and the three promises above with "an
   end is an end". Eight runs that break a rule are each proven
   refused.
-- **Not done:** the function is not proven to meet the draft as one
-  theorem over a run; the draft has no raw stream, no counters and no
-  progress; and no review has seen it.
+- **The function is proven to meet the draft,** later the same night:
+  `spikes/dictionary/DMeets.v`, on no axiom. Whatever is done to a
+  zlib stream, calls of `inflate` and of `inflateSetDictionary` in any
+  order, what the function answers is a run the draft permits; and the
+  function always answers. The draft was not changed for it. What had
+  to be proven besides: that the function comes to a request only by a
+  call that returns "needs a dictionary"; that the window is not made
+  at a request; and the bounds of a call after a dictionary.
+- **Not done:** the draft has no raw stream, no counters and no
+  progress; no review has seen it or the proof; and no review has
+  looked for a wrong decoder that meets it.
 
 **Decided by the owner on 2026-12-27, for the obligations of this
 step,** taking the decisions of
@@ -1416,7 +1424,8 @@ trusted text against the Rocq. The retrospective.
    tests and the examples are in `spikes/dictionary`. A first draft of
    the obligations for a zlib stream is there since 2026-12-28, with
    theorems for what is written, a refusal and the end. The function
-   is not proven to meet the draft, and the owner has not read it.
+   is proven to meet the draft. The owner has not read the draft, it
+   has no raw stream, and no review has seen it.
 10. Every sentence of the manual's text for the functions covered has
     an entry, and the axiom audit passes.
 
@@ -1579,7 +1588,8 @@ What was done with the review's smaller points is in
    wanted, with where a stream stands said outright as four phases;
    and whether proving with a dictionary as stored blocks is
    acceptable. The stored blocks are a device of the proofs: no
-   statement names them.
+   statement names them. The function is proven to meet the draft as
+   it stands, so a change to the draft is a change to that proof.
 
 **Closed since this section was last written,** by the owner's
 decision in the night of 2026-12-26: whether the design is fixed, which
