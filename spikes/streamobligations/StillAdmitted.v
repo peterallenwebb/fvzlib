@@ -12,17 +12,26 @@
     alone, by the second relation with no stream beside it.  The second
     relation now refuses that too: [header_alone_not_uncompress2].
 
+    Then it held a header and a byte of a block with no room, by the
+    second relation with no stream beside it: "buffer error" with two
+    bytes used.  The second relation has a clause since 2026-12-27 that
+    refuses it: [block_byte_not_uncompress2] of [WrongDecoders.v].
+
     Two things are here now.
 
-    - **A byte of a block, and the second relation by itself.**  The
-      source is a header and one byte of a block, and the destination
-      has no room.  zlib uses all three bytes and [uncompress2] answers
-      "bad data".  The second relation, with no stream beside it, still
-      takes "buffer error" with two bytes used.  The calls of a stream
-      that lives do not: [block_byte_calls] below, by obligation 24.  A
-      clause in the second relation of the shape of
-      [calls_buffer_error_needs_more] of [Unread.v] would refuse it.
-      Nobody has decided that.
+    - **All of a body taken with no room.**  The collaborator's, from
+      the review of 2026-12-27.  The source is the stream of [aa]
+      without its check, and the destination has no room.  zlib stops
+      at the first byte that waits to be written: [uncompress2] answers
+      "buffer error" with four bytes used.  The run here takes all six
+      bytes and writes nothing, and the next call, given nothing,
+      answers "buffer error", which the loop of [uncompr.c] makes "bad
+      data" with six used.  Obligation 24 is of a call that leaves
+      input unread, and this one leaves none.  The clause for a check
+      cut short is of a destination with room for the data.  The review
+      found no such difference between the step 4 function and zlib.
+      If a caller needs the exact result of a source cut short with too
+      little room, the text has to say how far a call may read ahead.
 
     - **A window asked for at a wrong check.**  The collaborator's, from
       the review of 2026-12-26.  Given the stream of [aa] with a wrong
@@ -37,75 +46,76 @@ From fvzlib.format Require Import DeflateZlib DeflateZlibFacts ZlibStream.
 From fvzlib.format Require Import ZlibDecode ZlibDecodeFacts ZlibTests.
 From fvzlib.api Require Uncompress.
 Require Import InflateStream InflateLoop CaseFacts Cases Uncompress2
-  Uncompress2Calls UncompressPattern Unread.
+  Uncompress2Calls UncompressPattern.
 Import ListNotations.
-
-(** ** A byte of a block, and the second relation by itself *)
-
-Definition header_and_byte : list Z := [120; 156; 3]%Z.
-
-Theorem block_byte_by_itself :
-  uncompress2_strong header_and_byte 0 Granted Uncompress.Z_BUF_ERROR [] 0 2.
-Proof.
-  intros _.
-  assert (Hno : forall used data,
-            ~ Uncompress.begins_with header_and_byte used data).
-  { intros used data (Hn & c & f & comp & tr & Etr & _ & _ & _ & L & _).
-    apply (f_equal (@length Z)) in Etr. rewrite length_firstn in Etr.
-    rewrite !length_app, L in Etr. unfold header_and_byte in Etr.
-    simpl in Etr. lia. }
-  split; [|split].
-  - (* set_up *)
-    split; [simpl; lia|]. split; [lia|]. split; [simpl; lia|]. split.
-    + intros used data Hb. exfalso. exact (Hno _ _ Hb).
-    + intros cmf flg compressed after data Hsrc Hh Hd.
-      split; [exists data; reflexivity|]. split; [lia | lia].
-  - (* with_memory *)
-    split; [right; right; reflexivity|].
-    split; [intro H; vm_compute in H; discriminate H|].
-    split; [intros _; simpl; lia|].
-    split; [intro H; vm_compute in H; discriminate H|].
-    split; [intros used data Hb; exfalso; exact (Hno _ _ Hb)|].
-    split.
-    + intros cmf flg compressed after rest data Hsrc _ _ H4 _ _. exfalso.
-      apply (f_equal (@length Z)) in Hsrc. rewrite !length_app, H4 in Hsrc.
-      simpl in Hsrc. lia.
-    + intros cmf flg compressed after data Hsrc _ Hd _ _. exfalso.
-      apply (whole_is_decoded Raw) in Hd.
-      injection Hsrc as _ _ Hrest.
-      destruct compressed as [|x [|y t]].
-      * vm_compute in Hd. discriminate Hd.
-      * injection Hrest as <- _. vm_compute in Hd. discriminate Hd.
-      * discriminate Hrest.
-  - (* own_results *)
-    split; [|split].
-    + intros id Hd. exfalso. apply dictionary_needs_six in Hd.
-      vm_compute in Hd. lia.
-    + intros cmf flg rest Hsrc Hno'. exfalso. injection Hsrc as <- <- _.
-      exact (Hno' _ header_default).
-    + intros [Hlen | (_ & cmf & flg & rest & Hsrc & Hh)]; exfalso.
-      * simpl in Hlen. lia.
-      * injection Hsrc as <- <- _.
-        apply (header_ok_iff 120 156 true) in Hh;
-          [|unfold is_byte; lia..].
-        destruct Hh as [_ Hf]. vm_compute in Hf. discriminate Hf.
-Qed.
-
-(** The calls of a stream that lives do not give it. *)
-Theorem block_byte_calls (l : life) (dest : list Z) :
-  lives Zlib_wrapped l ->
-  ~ uncompress2_calls header_and_byte 0 l Uncompress.Z_BUF_ERROR dest 0 2.
-Proof.
-  intros Hl Hc.
-  assert (Hb : all_bytes header_and_byte) by bytes.
-  pose proof (calls_buffer_error_needs_more _ _ _ _ _ _ _ Hb Hl Hc eq_refl
-                [3; 0; 0; 0; 0; 1]%Z []
-                (header_can_end_empty _ _ header_default)) as F.
-  inversion F.
-Qed.
 
 Definition grant (bs : list Z) (n : nat) : call :=
   {| given := bs; room := n; how := No_flush; granted := true |}.
+
+(** ** All of a body taken with no room *)
+
+Definition body_of_aa : list Z := [120; 156; 75; 76; 4; 0]%Z.
+Definition takes_body : event :=
+  (grant body_of_aa 0,
+   {| ret := Z_OK; used := 6; written := []; asked := false;
+      total_in := 6; total_out := 0; adler := adler32 [] |}).
+Definition given_nothing : event :=
+  (grant (@nil Z) 0,
+   {| ret := Z_BUF_ERROR; used := 0; written := []; asked := false;
+      total_in := 6; total_out := 0; adler := adler32 [] |}).
+Definition reads_ahead_life : life :=
+  {| state_granted := true; init_ret := Z_OK;
+     calls := [takes_body; given_nothing];
+     ended := Some (Z_OK, [The_state]) |}.
+
+Lemma reads_ahead_meets : meets Zlib_wrapped [takes_body; given_nothing].
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | split; [split | exact I]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + data_and_check (@nil Z).
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros _.
+    split; [end_not_in_hand (@nil Z) body_of_aa
+           | split; [check21 | no_data_yet]].
+  - never.
+    + wrote_nothing.
+    + within.
+    + data_and_check (@nil Z).
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros _. split; [|split; [check21|]].
+    + end_not_in_hand body_of_aa (@nil Z).
+    + intros d H N Hr. inversion Hr.
+Qed.
+
+Theorem reads_ahead_accepted :
+  lives Zlib_wrapped reads_ahead_life /\
+  expands_within [takes_body; given_nothing] /\
+  uncompress2_calls body_of_aa 0 reads_ahead_life Z_DATA_ERROR [] 0 6 /\
+  uncompress2_strong body_of_aa 0 (memory_of reads_ahead_life)
+    Z_DATA_ERROR [] 0 6.
+Proof.
+  assert (L : lives Zlib_wrapped reads_ahead_life)
+    by (alive reads_ahead_meets).
+  assert (C : uncompress2_calls body_of_aa 0 reads_ahead_life
+                Z_DATA_ERROR [] 0 6).
+  { exists [takes_body], given_nothing. split; [reflexivity|]. split.
+    - intros [|a [|b [|c h]]] e rest Heq; inversion Heq; subst;
+        repeat split; try reflexivity.
+      + intros ? H. inversion H.
+      + intros ? [<-|[]]. reflexivity.
+    - repeat split; try reflexivity. discriminate. }
+  split; [exact L|]. split.
+  - intros [|a [|b [|c h]]] e rest Heq; inversion Heq; subst;
+      apply Nat.leb_le; vm_compute; reflexivity.
+  - split; [exact C|]. exact (calls_strong _ _ _ _ _ _ _ L C).
+Qed.
 
 (** ** A window asked for at a wrong check *)
 

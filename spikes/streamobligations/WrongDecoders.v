@@ -591,7 +591,7 @@ Theorem stops_at_cut_check_not_uncompress2 :
 Proof.
   intro H.
   destruct (H ltac:(unfold cut_aa; bytes))
-    as (_ & (_ & _ & _ & _ & _ & _ & Hs) & _).
+    as (_ & (_ & _ & _ & _ & _ & _ & Hs & _) & _).
   destruct (Hs 120%Z 156%Z [75; 76; 4; 0]%Z [1; 37; 0]%Z [97; 97]%Z)
     as (Hr & _).
   - reflexivity.
@@ -717,4 +717,37 @@ Proof.
   intro H. destruct (H ltac:(bytes)) as (_ & _ & _ & _ & Hs).
   destruct (Hs ltac:(left; simpl; lia)) as (Hr & _).
   vm_compute in Hr. discriminate Hr.
+Qed.
+
+(** ** A byte of a block, by the second relation
+
+    A header and one byte of a block, and no room.  zlib uses all three
+    bytes and [uncompress2] answers "bad data".  "Buffer error" with two
+    bytes used was taken by the second relation by itself until
+    2026-12-27.  The clause that "buffer error" is said only where more
+    room is needed refuses it: the two bytes used begin a stream with
+    no data, and no room is not less than none.  The calls of a stream
+    that lives never gave it: [block_byte_calls]. *)
+Definition header_and_byte : list Z := [120; 156; 3]%Z.
+
+Theorem block_byte_not_uncompress2 :
+  ~ uncompress2_strong header_and_byte 0 Granted Uncompress.Z_BUF_ERROR [] 0 2.
+Proof.
+  intro H.
+  destruct (H ltac:(bytes)) as (_ & (_ & _ & _ & _ & _ & _ & _ & Hb) & _).
+  pose proof (Hb eq_refl [3; 0; 0; 0; 0; 1]%Z []
+                (header_can_end_empty _ _ header_default)) as F.
+  inversion F.
+Qed.
+
+Theorem block_byte_calls (l : life) (dest : list Z) :
+  lives Zlib_wrapped l ->
+  ~ uncompress2_calls header_and_byte 0 l Uncompress.Z_BUF_ERROR dest 0 2.
+Proof.
+  intros Hl Hc.
+  assert (Hb : all_bytes header_and_byte) by bytes.
+  pose proof (calls_buffer_error_needs_more _ _ _ _ _ _ _ Hb Hl Hc eq_refl
+                [3; 0; 0; 0; 0; 1]%Z []
+                (header_can_end_empty _ _ header_default)) as F.
+  inversion F.
 Qed.

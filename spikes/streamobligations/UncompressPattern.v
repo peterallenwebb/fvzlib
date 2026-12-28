@@ -17,7 +17,7 @@ From fvzlib.format Require Import Bytes Adler32 Deflate DeflateZlib ZlibStream.
 From fvzlib.format Require Import DeflateDecode DeflateZlibFacts ZlibDecode
   ZlibDecodeFacts.
 From fvzlib.api Require Uncompress UncompressFacts.
-Require Import InflateStream InflateLoop CaseFacts Uncompress2
+Require Import InflateStream InflateLoop CaseFacts Unread Uncompress2
   Uncompress2Calls.
 Import ListNotations.
 
@@ -505,6 +505,33 @@ Proof.
   - right. left. split; [now right | reflexivity].
 Qed.
 
+(** "Buffer error" needs more room, whatever comes after the bytes
+    used: by obligation 24, the last call has read as far as a byte
+    that it must write. *)
+Lemma run_buf_more :
+  result = Uncompress.Z_BUF_ERROR ->
+  forall more data,
+    zlib_1_4_stream (firstn (length I) source ++ more) data ->
+    room0 < length data.
+Proof.
+  intros B more data W.
+  destruct run_cases as
+    [[_ R] | [[_ R] | [[_ [_ R]] | [[R [L _]] | [_ R]]]]];
+    try (rewrite R in B; discriminate).
+  rewrite run_I_first in W.
+  rewrite <- (run_buf_full R L).
+  assert (Hn := run_never).
+  refine (not_all_written _ _ _ Hn (or_intror R) _ _ _ W).
+  obl Hn.
+  destruct (Hpattern h e [] eq_refl) as (G & _ & F & _).
+  rewrite F in O9. destruct (proj2 O9 R) as [U _].
+  rewrite U, G, length_skipn.
+  unfold I in L. rewrite all_used_snoc in L. unfold taken in L.
+  rewrite U, length_app in L. cbn in L.
+  assert (Hle := run_I_length).
+  unfold I in Hle. rewrite all_used_snoc, length_app in Hle. lia.
+Qed.
+
 (** *** What the loop gives back
 
     The destination on exit begins with what was written. *)
@@ -561,7 +588,7 @@ Proof.
       + destruct (O6 Hret) as (_ & _ & Hd).
         exact (dictionary_begins_no_stream _ _ Hd).
     - exact (run_buf_incomplete Hgranted Hret Hall). }
-  split; [|split; [|split; [|split; [exact Hdata | split; [|split]]]]].
+  split; [|split; [|split; [|split; [exact Hdata | split; [|split; [|split]]]]]].
   - destruct run_cases as [(_ & H) | [(_ & H) | [(_ & _ & H) |
                           [(_ & _ & H) | (Hret & _)]]]]; auto.
     exfalso. exact (Hnot (run_mem Hret)).
@@ -600,9 +627,43 @@ Proof.
     split; [exact Hret|]. fold I. fold O. rewrite HI, HO.
     split; [reflexivity | split; [reflexivity|]].
     rewrite <- HO. exact Hdest.
+  - exact run_buf_more.
 Qed.
 
 End Run.
+
+(** The loop of [uncompr.c]: "buffer error" needs more room, whatever
+    comes after the bytes used. *)
+Theorem buffer_error_needs_more (source : list Z) (cap : nat)
+    (h : list event) (e : event) :
+  all_bytes source -> meets Zlib_wrapped (h ++ [e]) ->
+  pattern source cap (h ++ [e]) -> ret (snd e) <> Z_OK ->
+  result_of source (h ++ [e]) (ret (snd e)) = Uncompress.Z_BUF_ERROR ->
+  forall more data,
+    zlib_1_4_stream
+      (firstn (length (all_used (h ++ [e]))) source ++ more) data ->
+    cap < length data.
+Proof.
+  intros Hb Hm Hp Hs. exact (run_buf_more source cap h e Hb Hm Hp Hs).
+Qed.
+
+(** The same of a call of [uncompress2]. *)
+Theorem calls_buffer_error_needs_more (source : list Z) (cap : nat)
+    (l : life) (result : Z) (dest : list Z) (dl sl : nat) :
+  all_bytes source -> lives Zlib_wrapped l ->
+  uncompress2_calls source cap l result dest dl sl ->
+  result = Uncompress.Z_BUF_ERROR ->
+  forall more data,
+    zlib_1_4_stream (firstn sl source ++ more) data -> cap < length data.
+Proof.
+  intros Hb Hl Hc R. unfold lives in Hl. unfold uncompress2_calls in Hc.
+  destruct (state_granted l).
+  - destruct Hl as (_ & Hm & _).
+    destruct Hc as (h & e & E & Hp & Stop & -> & -> & -> & _).
+    rewrite E in *.
+    exact (buffer_error_needs_more source cap h e Hb Hm Hp Stop R).
+  - destruct Hc as (Hr & _). rewrite Hr in R. discriminate R.
+Qed.
 
 (** ** A source that is short
 

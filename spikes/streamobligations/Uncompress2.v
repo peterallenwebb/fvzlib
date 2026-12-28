@@ -120,7 +120,17 @@ Definition with_memory (source : list Z) (room : nat)
      zlib_header cmf flg false -> zlib_deflate compressed data ->
      length after < 4 -> length data <= room ->
      result = Z_DATA_ERROR /\ source_len = length source /\
-     dest_len = length data /\ firstn dest_len dest = data).
+     dest_len = length data /\ firstn dest_len dest = data) /\
+  (** "Buffer error" is said only where more room is needed.  If the
+      result is [Z_BUF_ERROR], then every zlib stream that begins with
+      the bytes used, whatever comes after them, has more data than
+      there was room for.  So it is never said of bytes that could yet
+      be a stream that fits.  The owner decided this on 2026-12-27, on
+      the collaborator's review. *)
+  (result = Z_BUF_ERROR ->
+   forall more data,
+     zlib_1_4_stream (firstn source_len source ++ more) data ->
+     room < length data).
 
 (** The sources with a result of their own, whatever the room. *)
 Definition own_results (source : list Z) (result : Z)

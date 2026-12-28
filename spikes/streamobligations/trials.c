@@ -62,7 +62,7 @@
 
 #define OUTMAX (1u << 23)
 #define INMAX (1u << 20)
-#define NLAW 55
+#define NLAW 57
 #define LIMIT 3
 
 static unsigned long long rng = 88172645463325252ull;
@@ -78,6 +78,11 @@ static const char *cur;
 static int wbits;
 static unsigned long info_pending, info_wrote_at_refusal, info_pattern_wrong_for_raw;
 static unsigned long info_ready, info_next_input, info_no_stream;
+static unsigned long info_cut_calls, info_cut_buf, info_cut_data, info_cut_full;
+/* a third sequence, for law L, so that adding it leaves the cuttings of
+   the laws before it as they were */
+static unsigned long long rng3 = 0xd1b54a32d192ed03ULL;
+static unsigned rnd3(void) { rng3 ^= rng3 << 13; rng3 ^= rng3 >> 7; rng3 ^= rng3 << 17; return (unsigned)(rng3 >> 16); }
 
 static void say(int law, int ok, const char *fmt, long a, long b, long c) {
     tried[law]++;
@@ -447,6 +452,42 @@ static void short_source(const unsigned char *b, int len) {
     }
 }
 
+/* L: the clause of the second relation that says "buffer error" is said
+   only where more room is needed.  The clause is of every stream that
+   begins with the bytes used, and that cannot be run.  Here the source
+   is a zlib stream cut short, so the stream itself is one that begins
+   with the bytes used, whatever they are: the room must be less than
+   its data.  The rooms are chosen about what the cut source gives when
+   it has room, which is where a stop with input left would show. */
+static void cut_sources(void) {
+    unsigned long cuts[40], gives; int k = 0, i, j;
+    if (wbits != 15 || term != Z_STREAM_END || n < 3) return;
+    if (n <= 24) { for (i = 1; i < (int)n; i++) cuts[k++] = (unsigned long)i; }
+    else {
+        for (i = 0; i < 16; i++) cuts[k++] = 1 + rnd3() % (n - 1);
+        for (i = 1; i <= 6; i++) cuts[k++] = n - (unsigned long)i;
+    }
+    for (i = 0; i < k; i++) {
+        unsigned long c = cuts[i], rooms[8]; int m = 0;
+        { uLongf dl = reflen + 1; uLong sl = (uLong)c; (void)uncompress2(out, &dl, in, &sl); gives = dl; }
+        rooms[m++] = 0; rooms[m++] = 1;
+        if (gives > 1) rooms[m++] = gives - 1;
+        rooms[m++] = gives; rooms[m++] = gives + 1;
+        if (reflen > 1) rooms[m++] = reflen - 1;
+        rooms[m++] = reflen; rooms[m++] = reflen + 1;
+        for (j = 0; j < m; j++) {
+            unsigned long R = rooms[j]; uLongf dl = R; uLong sl = (uLong)c; int u = uncompress2(out, &dl, in, &sl);
+            info_cut_calls++;
+            if (u == Z_DATA_ERROR) info_cut_data++;
+            if (u != Z_BUF_ERROR) continue;
+            info_cut_buf++;
+            if (R + 1 >= reflen) info_cut_full++;
+            say(55, R < reflen, "a source cut at %ld: Z_BUF_ERROR with room %ld for data of %ld", (long)c, (long)R, (long)reflen);
+            say(56, R < gives, "a source cut at %ld: Z_BUF_ERROR with room %ld, where the source gives %ld", (long)c, (long)R, (long)gives);
+        }
+    }
+}
+
 static void short_sources(void) {
     unsigned char b[6]; int cmf, flg, k, x;
     cur = "short sources";
@@ -553,6 +594,8 @@ int main(int argc, char **argv) {
     law_name[52] = "J a short source: uncompress2 says Z_DATA_ERROR, all of it used, nothing written";
     law_name[53] = "K input left at a call that goes on: no room left; a byte in hand, or no stream, or the next byte of input comes out as it is";
     law_name[54] = "K the byte in hand is the next byte of the data";
+    law_name[55] = "L a zlib stream cut short, through uncompress2: Z_BUF_ERROR only with less room than the stream's data";
+    law_name[56] = "L a zlib stream cut short, through uncompress2: Z_BUF_ERROR only with less room than the source in hand gives (zlib; the text has it of the streams that begin with the bytes used)";
     law_name[47] = "F a whole wrong check in hand, with room for the data: Z_DATA_ERROR, all the data written, the check used and no more";
     law_name[46] = "  every cutting and every loop ends within its bound";
     tried[46] = 1;
@@ -573,19 +616,22 @@ int main(int argc, char **argv) {
         for (i = 0; i < 8; i++) refusal();
         patterns();
         spoiled();
+        cut_sources();
     }
     printf("windowBits %d: %lu streams\n", wbits, streams);
     for (i = 0; i < NLAW; i++) if (law_name[i])
         printf("%s %-72s tried %8lu\n", broke[i] ? "BROKE" : "holds", law_name[i], tried[i]), (void)(broke[i] && printf("      broke %lu times\n", broke[i]));
     printf("for information: raw stream whole and output pending %lu times; bytes written at a refusal %lu times; the pattern says data error of a valid raw stream %lu times\n",
            info_pending, info_wrote_at_refusal, info_pattern_wrong_for_raw);
+    if (wbits > 0) printf("for information: sources cut short through uncompress2: %lu calls; Z_BUF_ERROR %lu times, %lu of them with room one short of the stream's data; Z_DATA_ERROR %lu times\n",
+           info_cut_calls, info_cut_buf, info_cut_full, info_cut_data);
     printf("for information: input left at a call that went on: a byte in hand %lu times; the next byte of input to be written %lu times; no stream %lu times\n",
            info_ready, info_next_input, info_no_stream);
     for (i = 0; i < NLAW; i++) if (broke[i]) return 1;
     {
         /* A law that was never tried shows nothing.  These are of zlib
            streams alone and are not tried on raw ones. */
-        static const int zlib_only[] = {1, 10, 15, 16, 17, 18, 20, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 47, 48, 49, 50, 51, 52};
+        static const int zlib_only[] = {1, 10, 15, 16, 17, 18, 20, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 47, 48, 49, 50, 51, 52, 55, 56};
         int j, untried = 0;
         for (i = 0; i < NLAW; i++) {
             int skip = 0;
