@@ -7,8 +7,11 @@ toolchain container, with Rocq 9.2.0. Exploratory. Not part of
 Step 5 of [the design of Milestone 4](../../docs/design/milestone-4.md),
 done while the owner was away, on the branch `milestone-4-step-5`.
 **Nothing here is text to be trusted, and nothing is about zlib's C.**
-It uses no VST. **No review has seen it, and the owner has read none of
-it.** It is built over the functions of
+It uses no VST. **The collaborator reviewed it on 2026-12-28 and said
+to merge it as an exploration; the owner took the review's
+recommendations as the owner's own, and it is merged. The owner has
+read none of it.** See
+[what the review said](#the-review-of-2026-12-28). It is built over the functions of
 [spikes/wholecall](../wholecall/README.md) and
 [spikes/windows](../windows/README.md), and changes no file of theirs.
 
@@ -56,16 +59,18 @@ theorems are about.**
    13 wrong versions of the function differs from zlib. A
    difference planted in each of the nine fields compared is reported,
    and nothing else is.
-5. **Given each given input whole, with room for all its data, the
-   function takes 10.5 seconds for all 2,986.**
-   The design's limit is a minute.
+5. **Given each fixed input whole, with room for all its data, the
+   function takes 10.7 seconds for all 2,988,** timed once.
+   The design's limit is a minute. See
+   "What the minute is of".
 6. **"The same place", as the design words it, does not decide what
    follows.** With a run that was refused taken as a place of its own,
    it did at every place tried. See "The same place".
 
 **Exit criteria 3 and 4 of the design are of this set by its number.
-Whether they are met is the owner's to say.** No review has seen the
-set, the function or the test.
+They are met for set 1, by the owner's decision of 2026-12-28,** on
+the review's recommendation. Adding cases makes a set with a new
+number, and the criteria are then to be met again of that set.
 
 ## The function, in plain words
 
@@ -327,9 +332,38 @@ written, and the bytes asked of the allocator.
 | `asks-for-32k` | A zlib stream's window is asked of the allocator as 32K, whatever its size. | 246 | asked |
 | `window-kept` | inflateEnd is said not to give the window back. | 841 | given back |
 
+## What the minute is of
+
+The design's limit is of "each of the fixed inputs whole". **Those are
+the 2,988 inputs of the differential test,** 1,859 raw and 1,129 zlib
+streams, as they were on 2026-12-25: each given whole in one call, at
+32K, with every request granted and room for its data and 300 bytes
+more.
+
+- **Both inputs of no bytes are among them,** one of each kind, since
+  2026-12-28. Before that the timing left them out and was of 2,986:
+  the review found it.
+- **So are the five of more than 3,000 bytes,** which are not among
+  the set's given inputs: the set cuts only the 2,981 that are not
+  empty and are at most 3,000 bytes.
+- **The inputs made for this set are not timed:** the crafted ones, the
+  made ones and those by hand. The set has 4,209 inputs by name. The
+  review timed all of them whole and got 100.8 seconds, over the
+  minute. The design's limit was written of the fixed inputs before
+  this set was made, and by the owner's decision of 2026-12-28 it
+  stays of them.
+- **Each figure is one run on one machine.** The review's run of the
+  2,988 took 11.2 seconds. The test fails at a minute, and the margin
+  is what is relied on, not the figure.
+
 ## "The same place", tried directly
 
-The design asks that the stronger hypothesis of its first trial be
+**Since 2026-12-28 this is kept as a test of zlib and nothing more.**
+By the owner's decision, on the review's recommendation, the milestone
+asks for no theorem of it. The same end however it is cut is proven
+without it, in `spikes/wholecall`.
+
+The design asked that the stronger hypothesis of its first trial be
 tried: two runs brought to the same place by different calls, then
 given the same calls. It says what the same place is: the same kind of
 stream, the same window asked for, the same dictionary or none, and the
@@ -342,10 +376,15 @@ later calls, four lists of them. Runs that reached the same bytes used
 and written are compared in what the later calls return, use and write,
 the counters, `adler` and the data.
 
-| | Places with two runs or more | Runs | Places where the later calls differ |
+| | Groups of two runs or more | Runs | Groups where the later calls differ |
 |---|---|---|---|
 | As worded: the bytes used and the bytes written | 93,736 | 1,124,832 | **594** |
 | With a refused run a place of its own | 95,624 | 1,124,832 | 0 |
+
+**A group is a place with one list of later calls.** The 93,736 are
+23,434 cuts, each with four lists of later calls. Counted as an input,
+the bytes used and the bytes written, there are 22,222 places. The
+review counted these.
 
 - **As the design words it, the hypothesis does not hold of zlib.**
 - **All 594 places are of one kind:** 390 raw streams and
@@ -363,11 +402,38 @@ the counters, `adler` and the data.
   a place differs as worded where no run was refused, or if none
   differs as worded, which would make this section untrue.
 
+**What the trial is of, in the review's words:** "32 KiB, no setter,
+all allocations granted, equal consumed and emitted bytes, same live
+or refused status, same later calls". What is compared is what the
+later calls return, use and write, the counters, `adler` and the data.
+**Not compared:** `data_type`, what is asked of the allocator, and
+what `inflateEnd` gives back.
+
+**Why every request must be granted.** The review gave two runs, and
+both came out so here:
+
+- **A raw stream, `00 03 00 fc ff 61 62 63 03 92 00`,** with the
+  window refused if it is asked for. With room for three bytes and
+  with room for four, the first call uses ten bytes and writes `abc`.
+  One asks for memory and returns `Z_MEM_ERROR`. The other reaches
+  `Z_DATA_ERROR`. Both runs are refused, at the same bytes used and
+  written, and the next call's answer differs.
+- **A zlib stream, `78 9c 4b 4c 04 00 01 25 00`,** nine of the ten
+  bytes of the stream of `aa`, with room for two. One run is given
+  the nine at once and refused the window. The other is given the
+  header first, then the rest, and refused the window in the second
+  call. Both use nine, write `aa` and return `Z_MEM_ERROR`. The next
+  call reports `total_in` as nought in one and two in the other. So
+  telling the error codes apart is not enough where memory can be
+  refused.
+
 **Whether the milestone needs the hypothesis.** The design asked that
 this be looked into here, before anything is spent on proving it. The
-assistant's reading is that it does not: "the same end however it is
+assistant's reading was that it does not: "the same end however it is
 cut" is proven in `spikes/wholecall` without it, and so are the
-obligations and the caller's loop. That is for the owner to say.
+obligations and the caller's loop. **The review agreed, and the owner
+decided so on 2026-12-28:** it is kept as this trial, and dropped as a
+theorem the milestone asks for.
 
 ## Wrong versions
 
@@ -410,7 +476,32 @@ At 32K the function is `Call.v`'s whatever they are, which
   once, which the zlib side checks.
 - **"The same place" is tried at 32K only,** with no dictionary and
   every request granted, on the given inputs and nine by hand. It is a
-  test of zlib, not of the function, and nothing is proven.
+  test of zlib, not of the function, and nothing is proven. No theorem
+  of it is asked for.
+- **What the test shows of failures is of this set.** A refusal by the
+  allocator is drawn for each case, and `inflateInit2` is always
+  granted. The review found a real refusal of the first request for a
+  window at every call from the first to the 41st at which one was
+  seen. It is not every place at which a request can be refused: for
+  that, each run would be made again with its first request refused.
+  **Not done.**
+- **The trial of "the same place" compares the data before the cut by
+  its length, and the data after it byte for byte.** The review made
+  the runs again with the data before the cut compared too, and it
+  agreed in every group. The trial here is not changed.
+- **The window's size and the names of what is given back are made by
+  the function's driver,** `driver.ml`, and compared with zlib's as
+  part of each row. The review said they warrant comparisons of their
+  own. **Not done.** Nor is a check that the window asked for is one
+  the function takes: every case asks for 8 to 15, or 0 for a zlib
+  stream.
+- **`AnyWindow.v` gives no theorem for a window smaller than 32K.** It
+  is tested there, and proven only where 15 is asked for.
+- **A row that is short is now an error.** Since 2026-12-28 the test
+  checks, before it counts anything, that each row has an answer of
+  every field for every call asked, as many notes beside it, data as
+  long as the calls say they wrote, and no more used than the input
+  has. The review asked for it.
 - **The proof is of 15 only.** At a smaller window nothing ties the
   function to the theorems of step 6, and the design asks for nothing
   there.
@@ -423,7 +514,7 @@ At 32K the function is `Call.v`'s whatever they are, which
 - **One target and one configuration of zlib.**
 - **It adds to the full check:** about 7 minutes,
   measured once.
-- **The owner has read none of this, and no review has seen it.**
+- **The owner has read none of this.**
 
 ## What was said beforehand
 
@@ -438,20 +529,49 @@ At 32K the function is `Call.v`'s whatever they are, which
   the design's minute. The function was not the cause: the test had
   given each call room for four million bytes, and the function's room
   is a number counted out one by one. With room for the data and 300
-  bytes more it is 10.5 seconds.
+  bytes more it was 10.5 seconds.
+- **The README said the 10.5 seconds were of "each given input
+  whole", and the design that they were of 2,986 inputs "of at most
+  3,000 bytes".** They were of 2,986 inputs: every fixed input but
+  the two of no bytes, the five longer than 3,000 bytes among them.
+  The review found it. The timing is now of all 2,988, and says what
+  it is of.
+
+## The review of 2026-12-28
+
+[The review](../../docs/reviews/milestone-4-steps-5-7-review.md) was
+of this spike and of `spikes/dictionary`. The owner took its
+recommendations as the owner's own.
+[What was done](../../docs/reviews/milestone-4-steps-5-7-review-response.md)
+is with it. Of this spike:
+
+| What the review said | What was done |
+|---|---|
+| **Merge it as an exploration** | Merged into `main` on 2026-12-28 |
+| **Accept exit criteria 3 and 4 for set 1,** under the design's fixed inputs | Decided so by the owner. The design says it |
+| **Say what the timing is of, and include both inputs of no bytes.** Treat each figure as one run | "What the minute is of". The test times 2,988 and prints what they are |
+| **"The same place": keep it as a trial, and ask for no theorem** | Decided so. Its words are the review's, and what is not compared is said |
+| **The 93,736 are groups, not places** | Said, with the review's counts |
+| **Check that each row is whole before the counts are made** | The test does |
+| **Say what the test shows of failures, and that `AnyWindow.v` gives no general theorem for smaller windows** | In the limits |
+| **Adding cases makes a new set number** | Said under the answer |
+| **Keep what makes the cases, the fixed inputs and the hashes; do not keep 1.3 GB of cases** | It is so kept. The owner's point 2 below is closed by it |
+| **For every place a request can be refused, make each run again with its first request refused.** Compare the window's size and what is given back on their own. Check the window asked for at the edge | **Not done.** Said in the limits |
 
 ## For the owner
 
-1. **Whether exit criteria 3 and 4 are met by set 1.**
-2. **How the set is kept.** The design says the set is "kept in the
+1. **Whether exit criteria 3 and 4 are met by set 1.** **Decided on
+   2026-12-28: they are.**
+2. **How the set is kept.** **Decided on 2026-12-28, as it is kept
+   now:** what makes the cases, and the hashes. What follows is as it
+   was put. The design says the set is "kept in the
    repository". Here the inputs' makers, the ways of cutting, and a
    SHA-256 of the inputs and of the cases are kept, and the cases are
    made again at each run. The cases as a file would be
    about 1.3 GB.
-3. **The words for "the same place".** They need a word about a
-   refusal: either the place includes whether a call has refused, or
-   the hypothesis is of streams that are not refused. And whether the
-   milestone needs the hypothesis at all.
+3. **The words for "the same place".** **Decided on 2026-12-28:** a
+   refused run is a place of its own, the words are the review's, and
+   the milestone asks for no theorem of it.
 4. **The reading of `AnyWindow.v`,** if the function is to be kept
    this way: it is the function exit criterion 3 speaks of.
 

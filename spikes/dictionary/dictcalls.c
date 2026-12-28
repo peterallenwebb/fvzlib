@@ -30,7 +30,13 @@
    mode LIT or MATCH, and is here for the trial only: those are the
    places where the function written out from Rocq answers nothing,
    and the trial lets it answer nothing nowhere else.  zlib's source is
-   not changed; its private headers are read. */
+   not changed; its private headers are read.
+
+   Around each call of inflateSetDictionary the stream is given guarded
+   buffers, and the run stops with an error if the call moves next_in
+   or next_out, changes avail_in, avail_out, total_in, total_out or
+   adler, or writes a byte of either buffer.  The collaborator's review
+   of 2026-12-28 did this for one run; it is kept. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -132,7 +138,26 @@ int main(int argc, char **argv) {
                     /* a dictionary of no bytes is the end of a block of one */
                     const struct inflate_state *st = (const struct inflate_state *)z.state;
                     int waits = raw && (st->mode == LIT || st->mode == MATCH);
+                    /* The stream's buffers and counters are not the
+                       dictionary's business.  Guarded buffers are put in
+                       place, and the run stops if the call moves a
+                       pointer, changes a count or writes a byte. */
+                    unsigned char guard_in[8], guard_out[8];
+                    memset(guard_in, 0xa5, sizeof guard_in);
+                    memset(guard_out, 0x5a, sizeof guard_out);
+                    z.next_in = guard_in;
+                    z.avail_in = sizeof guard_in;
+                    z.next_out = guard_out;
+                    z.avail_out = sizeof guard_out;
+                    uLong in_before = z.total_in, out_before = z.total_out, adler_before = z.adler;
                     ret = inflateSetDictionary(&z, dn ? d : d + 1, (uInt)dn);
+                    if (z.next_in != guard_in || z.avail_in != sizeof guard_in ||
+                        z.next_out != guard_out || z.avail_out != sizeof guard_out ||
+                        z.total_in != in_before || z.total_out != out_before || z.adler != adler_before)
+                        die(name, "inflateSetDictionary changed a pointer or a counter of the stream");
+                    for (size_t g = 0; g < sizeof guard_in; g++)
+                        if (guard_in[g] != 0xa5 || guard_out[g] != 0x5a)
+                            die(name, "inflateSetDictionary wrote to the stream's buffers");
                     printf(" d:%d:%ld:%08lx:%c", ret, requests - before, (unsigned long)z.adler,
                            waits ? 'w' : '-');
                     free(d);

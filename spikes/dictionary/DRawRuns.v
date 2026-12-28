@@ -199,12 +199,124 @@ Qed.
 (** ** What the text lets by, on purpose
 
     By the owner's decision of 2026-12-27 a dictionary given in the
-    middle is put off.  So after one the text promises nothing: this
-    run, in which the call after it writes anything at all, meets it as
-    far as its rules go. *)
+    middle is put off.  So after one the text promises nothing of the
+    data: the stream is free, with its counters as they stood, and a
+    call after it may write any bytes at all within its room. *)
 Example nothing_after_a_dictionary_in_the_middle :
-  rstands [gives; rtakes [1%Z] 64 No_flush Z_OK 1 []; gives] = RFree.
+  rstands [gives; rtakes [1%Z] 64 No_flush Z_OK 1 []; gives] = RFree 1 0 false.
 Proof. vm_compute. reflexivity. Qed.
+
+(** ** After a dictionary given at another time than the start
+
+    Until 2026-12-28 the text let each of these by: it promised
+    nothing at all of a stream given a dictionary at another time.
+    The collaborator's review of that day asked for the rules that
+    refuse them, and the owner decided so. *)
+Definition refused_at_the_start : did := Gave xyz false Z_MEM_ERROR true.
+Definition again : did := Gave xyz true Z_OK false.
+
+Definition rfree (given : list Z) (rm : nat) (r : Z) (n : nat) (w : list Z)
+    (ask : bool) (tin tout : nat) : did :=
+  Inflated {| given := given; room := rm; how := No_flush; granted := true |}
+    {| ret := r; used := n; written := w; asked := ask;
+       total_in := tin; total_out := tout; adler := 0 |}.
+
+(** Memory was refused at the start.  A second dictionary is taken,
+    with its memory, and the stream comes back. *)
+Example a_dictionary_brings_it_back :
+  ~ rmeets [refused_at_the_start; Gave xyz true Z_OK true;
+            rtakes abc_then_six_back 64 No_flush Z_STREAM_END 11 the_data].
+Proof.
+  intro M.
+  apply (r_at_the_last [refused_at_the_start; Gave xyz true Z_OK true]) in M;
+    [|rbytes_given].
+  vm_compute in M. destruct M as [M _]. discriminate M.
+Qed.
+
+(** Memory was refused at the start, and a second dictionary does not
+    ask for it. *)
+Example dead_and_no_window_asked :
+  ~ rmeets [refused_at_the_start; Gave xyz true Z_OK false].
+Proof.
+  intro M. apply (r_at_the_last [refused_at_the_start]) in M; [|rbytes_given].
+  vm_compute in M. destruct M as [M _]. discriminate M.
+Qed.
+
+(** Memory is refused to that second dictionary too, and it is taken. *)
+Example dead_and_taken_without_memory :
+  ~ rmeets [refused_at_the_start; Gave xyz false Z_OK true].
+Proof.
+  intro M. apply (r_at_the_last [refused_at_the_start]) in M; [|rbytes_given].
+  vm_compute in M. destruct M as [_ M]. discriminate M.
+Qed.
+
+(** A second dictionary asks for a second window. *)
+Example a_second_window_asked :
+  ~ rmeets [gives; Gave xyz true Z_OK true].
+Proof.
+  intro M. apply (r_at_the_last [gives]) in M; [|rbytes_given].
+  vm_compute in M. destruct M as [M _]. discriminate M.
+Qed.
+
+(** And a third does. *)
+Example a_window_asked_when_free :
+  ~ rmeets [gives; again; Gave xyz true Z_OK true].
+Proof.
+  intro M. apply (r_at_the_last [gives; again]) in M; [|rbytes_given].
+  vm_compute in M. destruct M as [M _]. discriminate M.
+Qed.
+
+(** Free, and a call of [inflate] asks for memory. *)
+Example free_and_asks_for_memory :
+  ~ rmeets [gives; again; rfree [1%Z] 64 Z_OK 1 [] true 1 0].
+Proof.
+  intro M. apply (r_at_the_last [gives; again]) in M; [|rbytes_given].
+  vm_compute in M. destruct M as [M _]. discriminate M.
+Qed.
+
+(** Free, and a call writes more than its room. *)
+Example free_and_past_the_room :
+  ~ rmeets [gives; again; rfree [1%Z] 1 Z_OK 1 [7; 7]%Z false 1 2].
+Proof.
+  intro M. apply (r_at_the_last [gives; again]) in M; [|rbytes_given].
+  cbn in M. destruct M as [_ [_ [_ [M _]]]]. lia.
+Qed.
+
+(** Free, and a call uses more than it was given. *)
+Example free_and_past_the_given :
+  ~ rmeets [gives; again; rfree [1%Z] 64 Z_OK 2 [] false 2 0].
+Proof.
+  intro M. apply (r_at_the_last [gives; again]) in M; [|rbytes_given].
+  cbn in M. destruct M as [_ [_ [M _]]]. lia.
+Qed.
+
+(** Free, and the dictionary's three bytes are counted as written. *)
+Example free_and_the_dictionary_counted :
+  ~ rmeets [gives; again; rfree [1%Z] 64 Z_OK 1 [7%Z] false 1 4].
+Proof.
+  intro M. apply (r_at_the_last [gives; again]) in M; [|rbytes_given].
+  cbn in M. destruct M as [_ [_ [_ [_ [_ M]]]]]. discriminate M.
+Qed.
+
+(** Free, and a call returns [Z_NEED_DICT]. *)
+Example free_and_asks_for_a_dictionary :
+  ~ rmeets [gives; again; rfree [1%Z] 64 Z_NEED_DICT 1 [] false 1 0].
+Proof.
+  intro M. apply (r_at_the_last [gives; again]) in M; [|rbytes_given].
+  cbn in M. destruct M as [_ [[M|[M|[M|M]]] _]]; discriminate M.
+Qed.
+
+(** A call of [inflate] is refused memory, with no dictionary given.
+    Then a dictionary is taken, and the next call goes on. *)
+Example plain_and_brought_back :
+  ~ rmeets [rfree [1%Z] 64 Z_MEM_ERROR 0 [] true 0 0; Gave xyz true Z_OK false;
+            rfree [1%Z] 64 Z_OK 1 [] false 1 0].
+Proof.
+  intro M.
+  apply (r_at_the_last [rfree [1%Z] 64 Z_MEM_ERROR 0 [] true 0 0;
+                        Gave xyz true Z_OK false]) in M; [|rbytes_given].
+  vm_compute in M. destruct M as [M _]. discriminate M.
+Qed.
 
 (** ** The counters
 

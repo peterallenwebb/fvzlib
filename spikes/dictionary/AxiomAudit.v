@@ -9,6 +9,7 @@ Require DBounds DMeets.
 Require DRawMeets DRawRuns.
 Require DLifeMeets.
 Require DKeptBack DKeptBackRaw KeptBackPlain KeptBackWordings.
+Require KeptBackRules.
 
 Print Assumptions DWholeSame.dstart_is.
 Print Assumptions DWholeSame.ddata_up.
@@ -355,3 +356,41 @@ Print Assumptions KeptBackPlain.kept_back_meets.
 Print Assumptions KeptBackWordings.one_is_whole.
 Print Assumptions KeptBackWordings.one_used_is_not_whole.
 Print Assumptions KeptBackWordings.two_is_whole.
+
+(** The review of 2026-12-28, and the owner's decisions on it.  The
+    window is granted once at most; a call of [inflateSetDictionary]
+    leaves the counters and [adler]; the rules of a raw stream after a
+    dictionary given at another time than the start, with the runs they
+    refuse; and the two rules for data that may not be kept back, with
+    the three runs they refuse. *)
+Print Assumptions DLifeMeets.a_second_window.
+Print Assumptions DLifeMeets.the_rules_let_it_by.
+Print Assumptions DLifeMeets.and_the_bound_refuses_it.
+Print Assumptions DMeets.setter_keeps_what_is_seen.
+Print Assumptions DMeets.a_refused_dictionary_changes_nothing.
+Print Assumptions DRawMeets.seed_shaped.
+Print Assumptions DRawMeets.start_is_shaped.
+Print Assumptions DRawMeets.ret_of_codes.
+Print Assumptions DRawMeets.ret_of_has_memory.
+Print Assumptions DRawMeets.bare_call.
+Print Assumptions DRawMeets.bare_gave.
+Print Assumptions DRawMeets.gave_shaped.
+Print Assumptions DRawMeets.free_call.
+Print Assumptions DRawRuns.a_dictionary_brings_it_back.
+Print Assumptions DRawRuns.dead_and_no_window_asked.
+Print Assumptions DRawRuns.dead_and_taken_without_memory.
+Print Assumptions DRawRuns.a_second_window_asked.
+Print Assumptions DRawRuns.a_window_asked_when_free.
+Print Assumptions DRawRuns.free_and_asks_for_memory.
+Print Assumptions DRawRuns.free_and_past_the_room.
+Print Assumptions DRawRuns.free_and_past_the_given.
+Print Assumptions DRawRuns.free_and_the_dictionary_counted.
+Print Assumptions DRawRuns.free_and_asks_for_a_dictionary.
+Print Assumptions DRawRuns.plain_and_brought_back.
+Print Assumptions KeptBackRules.plain_cut.
+Print Assumptions KeptBackRules.the_plain_run_is_refused.
+Print Assumptions KeptBackRules.wrapped_cut.
+Print Assumptions KeptBackRules.the_zlib_run_is_refused.
+Print Assumptions KeptBackRules.raw_cut.
+Print Assumptions KeptBackRules.the_raw_run_is_refused.
+Print Assumptions KeptBackRules.zlib's_answer_writes_the_block.

@@ -66,7 +66,7 @@ FILES := DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes \
          DStored DAsBlocks DOfRuns DOfZlib DExact DExample DObligations \
          DObligationsRuns DBounds DMeets DRawObligations DRawMeets DRawRuns \
          DLife DLifeMeets DKeptBack DKeptBackRaw KeptBackPlain \
-         KeptBackWordings
+         KeptBackWordings KeptBackRules
 
 # One script in this many is used by `make trial`.
 SHARE := 8
@@ -86,6 +86,14 @@ WRONG_AFTER := stops-short the-end-takes-what-follows a-wrong-check-ends \
 
 # The rules that life.py can make wrong, by name.
 WRONG_LIFE := only-inflate-asks the-window-is-kept state-first
+
+# The rules that held.py can make wrong, by name.
+WRONG_HELD := one-block-further stored-one-byte-more finish-drains-all \
+              a-byte-earlier
+
+# The rules that free.py can make wrong, by name.
+WRONG_FREE := a-dictionary-brings-it-back the-dictionary-is-counted \
+              a-second-window free-asks-for-memory
 
 # The wrong versions of the function that dvariants.py builds, by name.
 VARIANTS := the-dictionary-in-the-check only-the-last-dictionary \
@@ -155,9 +163,16 @@ AFTER := python3 -B after.py --zlib $(OUT)/dictcalls
 # What inflateEnd gives back, against pristine zlib.
 LIFE := python3 -B life.py --zlib $(OUT)/dictcalls
 
-# A candidate rule that no draft has: the data of the blocks used is
-# written when there is room.  Against pristine zlib.
+# The two rules for data that may not be kept back, and draining for
+# every flush value.  Against pristine zlib.
 HELD := python3 -B held.py --zlib $(OUT)/dictcalls
+
+# The rules of a raw stream after a dictionary given at another time
+# than the start.  Against pristine zlib.
+FREE := python3 -B free.py --zlib $(OUT)/dictcalls
+
+# zlib's answers changed by hand: each trial has to refuse them.
+PROBES := python3 -B probes.py --zlib $(OUT)/dictcalls
 
 # Two wordings of such a rule that are false of zlib, by streams made
 # by hand.  Against pristine zlib.
@@ -180,7 +195,14 @@ trial: programs
 	  $(LIFE) --wrong-rule $$w || exit 1; \
 	done
 	$(HELD)
-	$(HELD) --wrong-rule six-bytes-earlier
+	@for w in $(WRONG_HELD); do \
+	  $(HELD) --wrong-rule $$w || exit 1; \
+	done
+	$(FREE)
+	@for w in $(WRONG_FREE); do \
+	  $(FREE) --wrong-rule $$w || exit 1; \
+	done
+	$(PROBES)
 	$(WORDINGS)
 	$(WORDINGS) --wrong-rule the-wordings-hold
 	$(DTRIAL) --small --share $(SHARE) --stops 23
@@ -199,7 +221,14 @@ trial-all: programs
 	  $(LIFE) --wrong-rule $$w || exit 1; \
 	done
 	$(HELD)
-	$(HELD) --wrong-rule six-bytes-earlier
+	@for w in $(WRONG_HELD); do \
+	  $(HELD) --wrong-rule $$w || exit 1; \
+	done
+	$(FREE)
+	@for w in $(WRONG_FREE); do \
+	  $(FREE) --wrong-rule $$w || exit 1; \
+	done
+	$(PROBES)
 	$(WORDINGS)
 	$(WORDINGS) --wrong-rule the-wordings-hold
 	$(DTRIAL) --stops 124

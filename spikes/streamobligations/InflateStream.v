@@ -419,15 +419,17 @@ Definition always_done (k : kind) (h : list event) (e : event) : Prop :=
        length data <= length (all_written h) + room c ->
        I = all_used h ++ given c /\ O = data /\
        (ret a = Z_OK \/ ret a = Z_BUF_ERROR))) /\
-   match how c with
-   | No_flush | Sync_flush =>
-       (** 13. Draining.  If all the data is in what has been used, and
-           some of it is not yet written, and there is room, the call
-           writes something. *)
-       (forall data, all_data k (all_used h) data ->
-          all_written h <> data -> 0 < room c -> written a <> [])
-   | Finish => True
-   end).
+   (** 13. Draining.  If all the data is in what has been used, and
+       some of it is not yet written, and there is room, the call
+       writes something.  For every flush value.  Which code the call
+       returns is settled by 9 and 16.
+
+       Until 2026-12-28 this was said only of [Z_NO_FLUSH] and
+       [Z_SYNC_FLUSH].  The collaborator's review of that day asked for
+       [Z_FINISH] as well, and the owner decided so.  zlib does it: see
+       [held.py] of [spikes/dictionary]. *)
+   (forall data, all_data k (all_used h) data ->
+      all_written h <> data -> 0 < room c -> written a <> [])).
 
 (** Obligation 12 of the first text, "no refusal with something to work
     on", is no longer written here.  It follows from 9 and 17: with

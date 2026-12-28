@@ -139,6 +139,14 @@ def check(s, line):
     e = words[-2].split(":")
     assert e[0] == "e", line[:200]
     ret, early, freed, left, asked_end = int(e[1]), e[2], e[3], int(e[4]), int(e[5])
+    # One answer of its kind for each thing the script does.  Until
+    # 2026-12-28 this was not looked at, and answers with a call of
+    # inflate left out passed when the windows still balanced: the
+    # collaborator's review of that day showed it.
+    kinds = [w.split(":")[0] for w in words[2:-2]] == [op[0] for op in s.ops]
+    law("every thing done has its answer, of its kind", kinds, s, f"{len(words) - 4} answers to {len(s.ops)}")
+    if not kinds:
+        return 0
     # Which request each call's was, counted from 1 with inflateInit2's
     # first; the one the script names is refused, and the others granted.
     number, by_inflate, by_dictionary, refused = 1, 0, 0, 0

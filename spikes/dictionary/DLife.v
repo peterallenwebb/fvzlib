@@ -27,11 +27,18 @@
     It was tried against zlib before it was written here: see the
     spike's README.
 
+    The window is granted once at most, to whatever asked for it.  A
+    request that is refused may be followed by one that is granted.
+    This was not a rule until 2026-12-28: the collaborator's review of
+    that day proved that without it a second dictionary of a raw stream
+    could claim a second window, and two would then have to be given
+    back.  The owner decided that it is a rule.  It holds where the
+    drafts for the data promise nothing more, too.
+
     What it does not say.  The order in which the two are given back:
     zlib gives back the window first, on test, and [lives] does not say
-    it either.  That the window is granted once at most: it is proven of
-    the function, and is not a rule here.  And a life whose stream is
-    not ended. *)
+    it either; by the owner's decision of 2026-12-28 a caller is
+    promised the counts.  And a life whose stream is not ended. *)
 From Stdlib Require Import List ZArith Lia Bool PeanoNat.
 Require InflateStream.
 Require Import DObligations DRawObligations.
@@ -65,6 +72,7 @@ Record dlife : Type :=
 Definition lives_with (good : list did -> Prop) (l : dlife) : Prop :=
   if dstate_granted l
   then dinit_ret l = Z_OK /\ good (ddone l) /\
+       windows_granted (ddone l) <= 1 /\
        exists freed, dended l = Some (Z_OK, freed) /\
          length (filter is_state freed) = 1 /\
          length (filter is_window freed) = windows_granted (ddone l)

@@ -560,7 +560,7 @@ Proof.
                (InflateStream.room c) data after st w1 tk rm Bh Bg Px Da
                ltac:(rewrite Edx; exact Nw) Pos E).
       rewrite Dd1, Edx, Mt. apply app_nil_r. }
-    destruct (InflateStream.how c); [exact Dr | exact Dr | exact I].
+    exact Dr.
   - (* what a call leaves unread *)
     intros G Lt. rewrite Hr' in G. apply ret_goes_on in G.
     destruct G as [-> | ->].
@@ -768,6 +768,47 @@ Proof.
            | |- context [if ?b then _ else _] => destruct b
            end;
     intro H; inversion H; subst; split; reflexivity.
+Qed.
+
+(** And it leaves [adler] as it was, whether it is taken or refused.
+    The collaborator's review of 2026-12-28 proved this, after a reader
+    found that the drafts do not say it: what is recorded of a call of
+    [inflateSetDictionary] is its return value and whether it asked for
+    memory, and not the stream's fields before and after it.  So it is
+    said here of the function, and is owed to the contract of the C
+    function, which can say it.  On test zlib does the same: the
+    trials read [adler] after each such call. *)
+Theorem setter_keeps_what_is_seen s dict granted r asked s1 :
+  set_dictionary s dict granted = Some (r, asked, s1) ->
+  din s1 = din s /\ dout s1 = dout s /\ dadler s1 = dadler s.
+Proof.
+  intro E. destruct (gave_keeps_counts _ _ _ _ _ _ E) as [A B].
+  split; [exact A|]. split; [exact B|].
+  unfold dadler. rewrite B. unfold set_dictionary, with_window in E.
+  destruct (dunder s) as [[p c] have | c] eqn:U; [destruct p|];
+    repeat match type of E with
+           | context [if ?b then _ else _] => destruct b
+           end; inversion E; subst; simpl; try rewrite U; reflexivity.
+Qed.
+
+(** A dictionary that is refused, where none is asked for or as not the
+    one asked for, changes nothing: the stream after it is the stream
+    before it, and no memory is asked for.  The collaborator's review
+    of 2026-12-28 asked that this be kept as a fact of the function:
+    that a draft's phase stays where it was does not by itself say
+    that what follows is the same. *)
+Theorem a_refused_dictionary_changes_nothing s dict granted r asked s1 :
+  set_dictionary s dict granted = Some (r, asked, s1) ->
+  r = DWhole.Z_STREAM_ERROR \/ r = InflateStream.Z_DATA_ERROR ->
+  s1 = s /\ asked = false.
+Proof.
+  intros E R. unfold set_dictionary, with_window in E.
+  destruct (dunder s) as [[p c] have | c] eqn:U; [destruct p|];
+    repeat match type of E with
+           | context [if ?b then _ else _] => destruct b
+           end; inversion E; subst;
+    solve [ split; reflexivity
+          | destruct R as [R|R]; vm_compute in R; discriminate R ].
 Qed.
 
 Lemma placed_well (w : dwrapped) T : hplace zc0 w T -> well_placed (fst w).

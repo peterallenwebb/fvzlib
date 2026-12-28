@@ -205,8 +205,7 @@ Proof.
     destruct (H21 n data after B L4 Mb Ld) as [X _]. exfalso. exact (ND X). }
   split. { intros data after B. exfalso. exact (N1 data after B). }
   split.
-  { destruct (how c);
-      [intros data after B; exfalso; exact (N0 data after B) ..| exact I]. }
+  { intros data after B. exfalso. exact (N0 data after B). }
   intros _ L. exfalso. lia.
 Qed.
 
@@ -268,7 +267,7 @@ Proof.
       rewrite firstn_nil, app_nil_r in B. exact (N data after B). }
     split. { intros data after B. exfalso. exact (N data after B). }
     split.
-    { destruct f; [intros data after B; exfalso; exact (N data after B) ..| exact I]. }
+    { intros data after B. exfalso. exact (N data after B). }
     intros _ L. exfalso. cbn in L. lia.
   - repeat split.
 Qed.
@@ -478,4 +477,3 @@ Proof.
   - intros more data after _. exists data. reflexivity.
   - exact (not_all_in part1 [] (app_nil_r _)).
 Qed.
-

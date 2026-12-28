@@ -16,7 +16,7 @@
 
 Require InflateStream InflateLoop Headers CaseRuns CaseFacts Cases
   Uncompress2 Uncompress2Calls UncompressPattern ShortRoom NoExpansion
-  HeaderAlone Unread StillAdmitted WrongDecoders.
+  HeaderAlone Unread StillAdmitted WrongDecoders Delivered DeliveredRuns.
 
 (** A caller's loop, over any calls that meet the obligations. *)
 Print Assumptions InflateLoop.buf_error_nothing_to_do.
@@ -176,3 +176,14 @@ Print Assumptions WrongDecoders.stalls_in_stored_length_fails.
 Print Assumptions WrongDecoders.header_alone_not_uncompress2.
 Print Assumptions WrongDecoders.block_byte_not_uncompress2.
 Print Assumptions WrongDecoders.block_byte_calls.
+
+(** Data that may not be kept back: the two rules of [Delivered.v], in
+    draft, and the run the review of 2026-12-28 found. *)
+Print Assumptions DeliveredRuns.tight_is_one_whole_block.
+Print Assumptions DeliveredRuns.partial_stored_meets.
+Print Assumptions DeliveredRuns.no_whole_block.
+Print Assumptions DeliveredRuns.whole_blocks_let_it_by.
+Print Assumptions DeliveredRuns.two_stored.
+Print Assumptions DeliveredRuns.a_stored_block_so_far_refuses_it.
+Print Assumptions DeliveredRuns.partial_stored_does_not_deliver.
+Print Assumptions DeliveredRuns.nothing_written_is_allowed.

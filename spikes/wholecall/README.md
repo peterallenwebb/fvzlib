@@ -298,7 +298,7 @@ shows it never does, from step 4's `reachable_calls_always_answer`.
 | 16, the rest of a whole stream in hand, and room | It returns `Z_STREAM_END` | new: [`WholeEnd.v`](WholeEnd.v), `check_in_hand` |
 | 21, a wrong check in hand, and room | It returns `Z_DATA_ERROR` with all the data written and the four bytes used | `WholeEnd.v`, `check_in_hand` |
 | 22, a check cut short, and room | It uses all it is given, writes all the data, and returns `Z_OK` or `Z_BUF_ERROR` | `WholeEnd.v`, `check_in_hand` |
-| 13, data taken and not yet written, and room | It writes something | `WholeEnd.v`, `drains` |
+| 13, data taken and not yet written, and room | It writes something. With every flush value since 2026-12-28, when the owner decided that 13 is of `Z_FINISH` too: the proof here and that of a raw stream were done again for it | `WholeEnd.v`, `drains` |
 
 **How the statement is kept honest.** The proofs are of three copies
 of the obligations' clauses: `proven_never`, `proven_exact` and

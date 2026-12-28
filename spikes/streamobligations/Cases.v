@@ -117,6 +117,29 @@ Ltac no_data_yet :=
 Ltac wrote_some :=
   let H := fresh in intros ? ? ? ? H; vm_compute in H; discriminate H.
 
+(** Obligation 13, where there is no room. *)
+Ltac no_room13 :=
+  let H := fresh in intros ? ? ? H; vm_compute in H; exfalso; inversion H.
+
+(** Obligation 13, where all the data is already written. *)
+Ltac all_written_already :=
+  let data := fresh "data" in let H := fresh "H" in let N := fresh "N" in
+  let after := fresh "after" in let m := fresh "m" in let Hm := fresh "Hm" in
+  intros data H N _; exfalso; apply N;
+  destruct H as (after & H);
+  match type of H with
+  | data_in ?A _ _ =>
+      let A' := eval vm_compute in A in change (data_in A' data after) in H
+  end;
+  destruct (fun Hb => data_in_hand _ data after Hb H) as (m & Hm & _);
+  [ bytes | vm_compute in Hm; injection Hm as <- _; reflexivity ].
+
+(** Obligation 13 of a call with [Z_FINISH], whichever way it holds.
+    Until 2026-12-28 the obligation said nothing of that flush value. *)
+Ltac finish13 :=
+  first [ solve [wrote_some] | solve [no_data_yet] | solve [no_room13]
+        | solve [all_written_already] ].
+
 Ltac always :=
   unfold always_done; cbn [fst snd how granted asked];
   let Hnf := fresh "Hnf" in intros Hnf.
@@ -380,7 +403,7 @@ Proof.
     + wrote_of raw_stream.
     + within.
   - always. raw_headers. intros Hg.
-    split; [end_not_in_hand (@nil Z) [115; 196; 6; 0]%Z | split; [check21 | exact I]].
+    split; [end_not_in_hand (@nil Z) [115; 196; 6; 0]%Z | split; [check21 | finish13]].
 Qed.
 
 Theorem raw_all_room_meets : meets Raw raw_all_room.
@@ -400,7 +423,7 @@ Proof.
     + wrote_of raw_stream.
     + intros _. exact raw_stream.
     + within.
-  - always. raw_headers. intros Hg. split; [ends | split; [check21 | exact I]].
+  - always. raw_headers. intros Hg. split; [ends | split; [check21 | finish13]].
 Qed.
 
 (** ** zlib streams *)
@@ -457,7 +480,7 @@ Proof.
                              | split; [whole20 header_default|]]].
     intros Hg.
     split; [end_not_in_hand (@nil Z) [120; 156; 75; 76; 4; 0; 1; 37; 0]%Z
-           | split; [check21 | exact I]].
+           | split; [check21 | finish13]].
   - never.
     + wrote_of aa_stream.
     + intros _. exact aa_stream.
@@ -466,7 +489,7 @@ Proof.
   - always.
     split; [plain18 | split; [header19 header_default
                              | split; [whole20 header_default|]]].
-    intros Hg. split; [ends | split; [check21 | exact I]].
+    intros Hg. split; [ends | split; [check21 | finish13]].
 Qed.
 
 (** A header that names a dictionary: obligation 18, then the same
@@ -555,7 +578,7 @@ Proof.
                              | split; [whole20 header_default|]]].
     intros Hg.
     split; [end_not_in_hand (@nil Z) [120; 156; 75; 76; 4; 0; 1; 37; 0; 196]%Z
-           | split; [check21 | exact I]].
+           | split; [check21 | finish13]].
 Qed.
 
 (** The data first, with room for exactly the two letters, and then the
@@ -667,13 +690,13 @@ Proof.
     + within.
     + no_data_in.
   - always. split; [short18 | split; [short19 | split; [part20|]]].
-    intros Hg. split; [end_not_in_hand (@nil Z) [120]%Z | split; [check21 | exact I]].
+    intros Hg. split; [end_not_in_hand (@nil Z) [120]%Z | split; [check21 | finish13]].
   - never.
     + wrote_nothing.
     + within.
     + no_data_in.
   - always. split; [short18 | split; [short19 | split; [part20|]]].
-    intros Hg. split; [end_not_in_hand [120]%Z (@nil Z) | split; [check21 | exact I]].
+    intros Hg. split; [end_not_in_hand [120]%Z (@nil Z) | split; [check21 | finish13]].
   - never.
     + wrote_nothing.
     + within.
@@ -684,7 +707,7 @@ Proof.
     + intros _ id Hd. rewrite (dictionary_id _ _ Hd).
       repeat split; vm_compute; reflexivity.
     + intros Hg.
-      split; [end_not_in_hand [120]%Z [187; 1; 2; 3; 4]%Z | split; [check21 | exact I]].
+      split; [end_not_in_hand [120]%Z [187; 1; 2; 3; 4]%Z | split; [check21 | finish13]].
 Qed.
 
 (** A stream whose first byte comes by itself.  The first call goes on,
@@ -1045,19 +1068,6 @@ Qed.
     two pieces in the first and one in the second.  So the same bytes
     used and written do not make the same pieces to give back. *)
 
-(** Obligation 13, where all the data is already written. *)
-Ltac all_written_already :=
-  let data := fresh "data" in let H := fresh "H" in let N := fresh "N" in
-  let after := fresh "after" in let m := fresh "m" in let Hm := fresh "Hm" in
-  intros data H N _; exfalso; apply N;
-  destruct H as (after & H);
-  match type of H with
-  | data_in ?A _ _ =>
-      let A' := eval vm_compute in A in change (data_in A' data after) in H
-  end;
-  destruct (fun Hb => data_in_hand _ data after Hb H) as (m & Hm & _);
-  [ bytes | vm_compute in Hm; injection Hm as <- _; reflexivity ].
-
 Theorem aa_nine_window_meets : meets Zlib_wrapped aa_nine_window.
 Proof.
   apply meets_by_each. cbn [each_from].
@@ -1096,7 +1106,7 @@ Proof.
                              | split; [whole20 header_default|]]].
     intros Hg.
     split; [end_not_in_hand (@nil Z) [120; 156; 75; 76; 4; 0; 1; 37; 0]%Z
-           | split; [check21 | exact I]].
+           | split; [check21 | finish13]].
   - never.
     + wrote_of aa_stream.
     + intros _. exact aa_stream.

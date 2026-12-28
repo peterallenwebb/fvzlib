@@ -183,7 +183,9 @@ propositions be told apart.
   much input was used at equal amounts of output, under some ways of
   stopping, and no more. It is a hypothesis. Whether the milestone
   needs it is looked into in step 5, before anything is spent on
-  proving it.
+  proving it. **Looked into, and decided by the owner on 2026-12-28:
+  the milestone asks for no theorem of it.** It is kept as a trial of
+  zlib in step 5's spike.
 
 ### 2. Smaller windows break this, on exactly the streams expected
 
@@ -477,10 +479,32 @@ And by a call that was not refused memory:
     19,336 calls it speaks of. **Its scope is narrow on purpose:** the
     32K window, a plain header, and not `Z_BLOCK` or `Z_TREES`. The
     review ran zlib outside each, and there zlib does otherwise.
-13. **Draining.** With `Z_NO_FLUSH` or `Z_SYNC_FLUSH`: if all the data
+13. **Draining.** If all the data
     was in what had been used before the call, some of it is not yet
     written, and the call is given room, it writes something. Without
-    this a decoder could hold output back for ever.
+    this a decoder could hold output back for ever. **With every flush
+    value, `Z_FINISH` too, since 2026-12-28,** by the owner's decision
+    on the sixth review. Before that it was of `Z_NO_FLUSH` and
+    `Z_SYNC_FLUSH`. zlib does it with `Z_FINISH`, on test, and the
+    function is proven to meet it so.
+
+**25 and 26, of data that must have been written, are drafts beside
+this text since 2026-12-28:** `Delivered.v` of
+`spikes/streamobligations`. The sixth review found that nothing above
+makes a call write the data of blocks it has used, with room for it,
+and gave the two rules. The owner decided that they become
+obligations. They are of a call that goes on, with any flush value.
+
+- **25. Whole blocks.** If the bytes used hold whole blocks that are
+  not the last, the data of those blocks is written, as far as there
+  is room.
+- **26. A stored block so far.** If after whole blocks the bytes used
+  hold the head of a stored block and some of its bytes, those bytes
+  are data and are written, as far as there is room.
+- **They are not yet in `meets`,** and the function is not proven to
+  meet them: see exit criterion 1. They say what the format's blocks
+  are with `block_body` of the trusted text, and add nothing to that
+  text.
 
 ### How much can be written
 
@@ -1051,6 +1075,13 @@ value, counters, and what was asked of the allocator.
   of stream and the same window asked for; the same dictionary set, or
   none, at the same place; and the same bytes used and the same bytes
   written since `inflateInit2`.
+  - **Worded anew on 2026-12-28, by the owner's decision on the sixth
+    review, for what was tried:** the 32K window, no dictionary given,
+    every request granted, the same bytes used and written, both runs
+    live or both refused, and the same later calls. **It is a trial of
+    zlib, and the milestone asks for no theorem of it.** `data_type`,
+    what is asked of the allocator and what `inflateEnd` gives back
+    are not compared.
   - **What is compared from there is what the calls do with the
     stream:** what each returns, uses and writes, and the counters.
   - **What is asked of the allocator, and what is given back, is not
@@ -1073,7 +1104,10 @@ value, counters, and what was asked of the allocator.
 - **The limit of a minute** is of the extracted function given each of
   the fixed inputs whole, in one call with room for all its data, on
   the machine the checks run on. The spike of step 4 times that in
-  every build.
+  every build. **The fixed inputs are the 2,988 of the differential
+  test,** both of no bytes among them, by the owner's decision of
+  2026-12-28. The inputs made for the numbered set are not among
+  them. A timing is one run.
 
 Estimate: four days.
 
@@ -1122,9 +1156,12 @@ away. No review has seen it, and the owner has not read it.
   nought asked for, the header's. **A header that names a larger
   window than was asked for is refused at the header,** with
   `Z_DATA_ERROR` and the two bytes used. The function says so.
-- **The limit of a minute:** 10.5 seconds for all
-  2,986 fixed inputs of at most 3,000 bytes, each whole
-  in one call.
+- **The limit of a minute:** 10.7 seconds for all
+  2,988 fixed inputs, each whole in one call, timed once.
+  **Corrected on 2026-12-28:** this said 10.5 seconds for 2,986 fixed
+  inputs "of at most 3,000 bytes". The 2,986 were every fixed input
+  but the two of no bytes, with the five of more than 3,000 bytes
+  among them. The sixth review found it.
 - **"The same place" was tried directly, against zlib, and as worded
   above it does not decide what follows.** At 594 of
   93,736 places with two runs or more, the later calls
@@ -1134,8 +1171,10 @@ away. No review has seen it, and the owner has not read it.
   first answers `Z_DATA_ERROR` and the second `Z_BUF_ERROR`. **With a
   refused run taken as a place of its own, no place differs,** of
   95,624. This is at 32K, with no dictionary and every
-  request granted, and nothing is proven. **The words above need a
-  word about a refusal: that is for the owner.**
+  request granted, and nothing is proven. **The words above have a
+  word about a refusal since 2026-12-28,** and the hypothesis is no
+  longer asked for as a theorem. The 93,736 are groups: a place with
+  one list of later calls. There are 22,222 places.
 - **Not in it:** a dictionary set, which is step 7's; and
   `inflateInit2` refused its state, which the trial of `uncompress2`
   in `spikes/wholecall` has.
@@ -1143,7 +1182,8 @@ away. No review has seen it, and the owner has not read it.
 **6. The theorems.**
 
 - The function meets every obligation of the text as agreed: now 0 to
-  10, 13, and 15 to 24. **24 is new. A proof that the function
+  10, 13, and 15 to 24. **25 and 26, decided on 2026-12-28, are not
+  proven of it.** **24 is new. A proof that the function
   meets it at every call is on the branch `milestone-4-ob24-function`,**
   in `spikes/shortread/CallSettles.v`, written in the night of
   2026-12-26 and seen by no review. Before that this item said that
@@ -1384,10 +1424,52 @@ it.
   the data of the blocks used up to a flush is written when there is
   room, held of zlib 214,065 times on test, with a dictionary and
   without. It is in no text.
-- **Not done:** the drafts have no bound on a caller's loop, and the
-  gap above is open. The collaborator has not seen them or the
-  proofs, and the owner has not read them. The two readings by
-  another hand were by readers that the assistant started.
+- **Not done then:** the drafts have no bound on a caller's loop, and
+  the gap above was open. The two readings by another hand were by
+  readers that the assistant started.
+
+**Reviewed by the collaborator on 2026-12-28,**
+[the sixth review](../reviews/milestone-4-steps-5-7-review.md), which
+said to correct the tests and bound the window before merging. The
+owner took its recommendations as the owner's own.
+[What was done](../reviews/milestone-4-steps-5-7-review-response.md)
+is with it.
+
+- **Data kept back is closed as a decision, and open as a proof.**
+  Rules 25 and 26 of step 2 refuse it. They are said after a
+  dictionary too, as drafts: `KeptBackRules.v`. The run that both
+  drafts let by is proven refused by them, for a zlib stream with a
+  dictionary, a raw one, and a stream with none. Tried against zlib
+  first: 841,669 checks of 25 and 705,212 of 26, none broken.
+  **The function is not proven to meet them.**
+- **The review found a second such decoder:** given two of the four
+  bytes of a stored block, with room, it writes nothing. Rule 25
+  alone lets it by, and the result of `uncompress2` shows it. Rule 26
+  is the review's, for that.
+- **13 is of every flush value,** in both drafts as in the text.
+- **The window is granted once at most:** a rule of the life of a
+  stream with a dictionary. The review proved that the draft let a
+  raw stream be granted two. A request that was refused may be
+  followed by one that is granted.
+- **A raw stream given a dictionary at another time than the start
+  keeps its bounds, its counters and its memory.** Nothing is promised
+  of its data. A stream refused memory stays refused: a dictionary
+  that is then granted returns `Z_OK`, and every later call of
+  `inflate` returns `Z_MEM_ERROR` and moves nothing. Tried against
+  zlib first, in 2,880 scripts. The function is proven to
+  meet the draft with it.
+- **A dictionary given leaves the counters and `adler` as they
+  were.** Proven of the function, and checked of zlib's C at every
+  call of the trials, with guards around the buffers. **The drafts
+  cannot say it:** a dictionary given records no counters. It is owed
+  to the contract of the C.
+- **The trials took wrong answers, and no longer do.** The review
+  gave six changed answers that passed. Each is now refused, with
+  five more, at every build.
+- **Still not said by the drafts:** a bound on a caller's loop; that a
+  raw stream which is over stays over after a dictionary; and the
+  data of a raw stream given a dictionary at another time than the
+  start.
 
 **Decided by the owner on 2026-12-27, for the obligations of this
 step,** taking the decisions of
@@ -1451,10 +1533,15 @@ trusted text against the Rocq. The retrospective.
    **What the text lets by on purpose is listed apart,** each with a
    run and the reason it is kept. The collaborator's last review of
    the text has found no wrong decoder that meets it and is not on
-   that list. **Open:** the fourth review found two more such
-   decoders. Obligation 24 refuses them, and is in the text to be
-   tried: no review has seen it as it stands there, the function is
-   not proven to meet it, and the owner has not read the text.
+   that list. **Open.** The fourth review found two more such
+   decoders, and obligation 24 refuses them: the fifth review kept
+   it, and the function is proven to meet it. **The sixth review, of
+   2026-12-28, found two more:** one that keeps back the data of whole
+   blocks, and one that keeps back the bytes of a stored block.
+   Rules 25 and 26 refuse them and are drafts in `Delivered.v`. They
+   are not in `meets`, the function is not proven to meet them, no
+   review has seen them as they stand there, and the owner has not
+   read the text.
 2. The two-call proof of step 3 is done, or what stood in its way is
    recorded. **Done on 2026-12-26 for the slice of step 3,** and after
    the review with a second room for output as well as a second input
@@ -1466,18 +1553,20 @@ trusted text against the Rocq. The retrospective.
    fields, its windows and its allocator's answers. Given each fixed
    input whole, the extracted function takes less than a minute for
    all of them. **Of set 1, in the night of 2026-12-27, in
-   `spikes/callbycall` on a branch:** 327,566 cases,
-   2,784,461 calls, none different; and 10.5
-   seconds. No review has seen the set or the function. **Whether
-   this is met is the owner's to say.**
+   `spikes/callbycall`:** 327,566 cases,
+   2,784,461 calls, none different; and 10.7
+   seconds for the 2,988 fixed inputs. **Met for set 1, by the
+   owner's decision of 2026-12-28,** on the sixth review. A set with
+   more cases has a new number, and this is then to be met of it.
 4. The test catches each difference planted in that set, and reports
    what was planted and nothing else. **Of set 1:** nine are
    planted, one in each field compared, and the test reports those
-   nine and nothing else. **Whether this is met is the owner's to
-   say.**
+   nine and nothing else. **Met for set 1, by the owner's decision
+   of 2026-12-28.**
 5. The function is proven to meet every obligation of the agreed
    text, 0 to 10, 13 and 15 to 24 as it now stands, and those on the
-   life of a stream.
+   life of a stream. **25 and 26 are to be among them** once they are
+   in the text.
 6. **Streaming progress:** the caller's loop, as a program over the
    function, is proven to reach a stop, with its bound, for a stream
    and for any other finite input. Its answer tells a real stop from
@@ -1502,8 +1591,14 @@ trusted text against the Rocq. The retrospective.
    is there too, and the function is proven to meet it. Both have
    the counters since, and obligations 13, 21, 22 and 24. A draft for
    the life of such a stream is there, and the function is proven to
-   meet it. The owner has not read the drafts, and the collaborator
-   has not seen them.
+   meet it. **The collaborator reviewed them on 2026-12-28,** and the
+   owner took its recommendations: the shape of the drafts is kept;
+   the window is granted once at most; a raw stream given a
+   dictionary at another time keeps its bounds, its counters and its
+   memory; 13 is of every flush value; and 25 and 26 are to be said
+   after a dictionary too. Those are done but the last, which is a
+   draft the function is not proven to meet. The owner has not read
+   the drafts.
 10. Every sentence of the manual's text for the functions covered has
     an entry, and the axiom audit passes.
 
@@ -1642,15 +1737,20 @@ What was done with the review's smaller points is in
    that "buffer error" is never said of an input all used would be
    wrong. Whether the text is to say more is open. **Closed by that
    review:** the clause that "buffer error" needs more room, which
-   was point 3 here, is in the second relation.
+   was point 3 here, is in the second relation. **Decided on
+   2026-12-28, on the sixth review:** it stays for now as a limit that
+   is said outright, with its run kept as a test.
 
 4. **Whether exit criteria 3 and 4 are met by set 1** of
-   `spikes/callbycall`, which no review has seen.
+   `spikes/callbycall`. **Decided on 2026-12-28: they are,** for the
+   fixed inputs as the limit of a minute has them.
 5. **How the numbered set is kept.** Step 5 says "kept in the
    repository". The spike keeps what makes the cases and a SHA-256 of
    them, and makes them at each run: as a file they are
-   about 1.3 GB.
-6. **The words for "the same place".** As step 5 has them, zlib does
+   about 1.3 GB. **Decided on 2026-12-28: kept so.**
+6. **The words for "the same place".** **Decided on 2026-12-28:**
+   worded for what was tried, with a refused run a place of its own,
+   and asked for as no theorem. As it was put: as step 5 has them, zlib does
    not keep the hypothesis: a run that was refused and a run that
    passed over the same copy for want of room stand at the same bytes
    used and written, and answer a call with no room differently.
@@ -1661,7 +1761,17 @@ What was done with the review's smaller points is in
    it.
 7. **The reading of `spikes/callbycall/AnyWindow.v`,** if the function
    is to be kept as the whole call around the function with a window.
-8. **The draft of the obligations for a dictionary,**
+8. **The draft of the obligations for a dictionary.** **Decided on
+   2026-12-28, on the sixth review, each point of it:** the shape
+   with phases is kept, and proving with a dictionary as stored
+   blocks; a raw stream's data is promised for one dictionary before
+   the first call, and its bounds, counters and memory after any;
+   output that waits is written with `Z_FINISH` too; the life of a
+   stream with a dictionary stays a relation of its own, with one
+   window at most; and a call that has used whole blocks writes their
+   data when there is room, which is rules 25 and 26. **Still open:**
+   the owner's reading of the drafts, and the proof that the function
+   meets 25 and 26. As it was put:
    `spikes/dictionary/DObligations.v`: whether its shape is the one
    wanted, with where a stream stands said outright as five phases;
    and whether proving with a dictionary as stored blocks is

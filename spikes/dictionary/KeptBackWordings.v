@@ -62,4 +62,3 @@ Definition used2 : list Z :=
   [13; 192; 129; 0; 0; 0; 0; 128; 32; 214; 252; 37; 62; 192]%Z.
 Lemma two_is_whole : zlib_deflate (used2 ++ [2]%Z) (repeat 97%Z 10).
 Proof. apply (decoded_is_whole Raw); [bytes | vm_compute; reflexivity]. Qed.
-

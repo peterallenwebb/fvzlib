@@ -199,13 +199,11 @@ Definition in_the_data (h U0 W0 : list Z) (c : call) (a : answer) : Prop :=
   (** Output that waits is written, as obligation 13.  If all the
       Deflate data is in what has been used, and some of the data is
       not yet written, and there is room, the call writes something.
-      As there, nothing is said with [Z_FINISH]. *)
-  match how c with
-  | No_flush | Sync_flush =>
-      forall data after, data_after h U0 data after ->
-        W0 <> data -> 0 < room c -> written a <> []
-  | Finish => True
-  end /\
+      For every flush value, as there: [Z_FINISH] was added on
+      2026-12-28, on the collaborator's review and the owner's
+      decision. *)
+  (forall data after, data_after h U0 data after ->
+     W0 <> data -> 0 < room c -> written a <> []) /\
   (** What a call leaves unread, as obligation 24.  A call that returns
       [Z_OK] or [Z_BUF_ERROR] and has not used all it was given has read
       as far as a byte that it must write: the next byte of the data is

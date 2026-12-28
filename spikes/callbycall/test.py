@@ -178,11 +178,14 @@ def as_zlib(raw, named):
     return bytes([cmf, flg]) + raw + check.to_bytes(4, "big")
 
 
-def read(path, longest=None):
+def read(path, longest=None, empty=False):
+    """The inputs of a file, by name.  An input of no bytes is written
+    `-` and is left out unless `empty` is set: the cases of the set are
+    made without it, and the limit of a minute is timed with it."""
     out = []
     for line in pathlib.Path(path).read_text().splitlines():
         words = line.split()
-        if len(words) == 2 and words[1] != "-" and (
+        if len(words) == 2 and (empty or words[1] != "-") and (
                 longest is None or len(words[1]) <= 2 * longest):
             out.append((words[0], words[1]))
     return out
@@ -317,6 +320,34 @@ def rows_wrong(lines, rows, who):
         name = line.split()[0]
         if not row.split() or row.split()[0] != name:
             return f"{who} gave the row {row[:60]!r} for the case {name}"
+    return None
+
+
+def rows_whole(cases, rows, beside, who):
+    """None if each row is whole: an answer of every field for each
+    call the case asks, as many in the row beside it, the data as long
+    as the calls say they wrote, and no more used than the input has;
+    or what is wrong.  The counts below read the rows side by side, and
+    a short row would be read as far as it goes."""
+    for case, row, rec in zip(cases, rows, beside):
+        words, r = case.split(), row.split()
+        calls, answers = words[4].split(","), r[1:-2]
+        if len(answers) != len(calls):
+            return (f"{who} gave {len(answers)} answers for the "
+                    f"{len(calls)} calls of {words[0]}")
+        if len(rec.split()) - 1 != len(calls):
+            return (f"{who} gave {len(rec.split()) - 1} notes beside the "
+                    f"{len(calls)} calls of {words[0]}")
+        fields = [a.split(":") for a in answers]
+        if any(len(f) != len(FIELDS) for f in fields):
+            return f"{who} gave an answer without every field in {words[0]}"
+        wrote = sum(int(f[2]) for f in fields)
+        if wrote != (0 if r[-2] == "-" else len(r[-2]) // 2):
+            return (f"{who} gave data that is not as long as the calls of "
+                    f"{words[0]} say they wrote")
+        if sum(int(f[1]) for f in fields) > (
+                0 if words[3] == "-" else len(words[3]) // 2):
+            return f"{who} used more than the input of {words[0]} has"
     return None
 
 
@@ -569,6 +600,9 @@ def main():
         failed = True
 
     # ---- what the cases show
+    problem = rows_whole(some, theirs, beside, "zlib")
+    if problem:
+        sys.exit(f"test: ERROR {problem}")
     count = collections.Counter()
     endings = collections.defaultdict(set)
     messages = collections.Counter()
@@ -691,9 +725,11 @@ def main():
     # whole, in one call with room for all its data
     # zlib is asked first how much data each gives, since the function's
     # room is a number counted out one by one
+    # every given input, the two of no bytes among them, and the five
+    # that are too long to be cut into cases
     whole = [(kind, name, digits)
              for path, kind in ((args.raw, "raw"), (args.wrapped, "zlib"))
-             for name, digits in read(path)]
+             for name, digits in read(path, empty=True)]
     ask = [f"{kind}/{name} {kind} 15 {digits} {len(digits) // 2}:4000000:n:g"
            for kind, name, digits in whole]
     rows = run(args.zlib, "\n".join(ask) + "\n")
@@ -710,9 +746,17 @@ def main():
     if rows_wrong(whole, theirs_whole, "zlib") or theirs_whole != ours_whole:
         print("test: ERROR the function and zlib differ on a given input whole")
         failed = True
+    none = sum(1 for line in whole if line.split()[3] == "-")
+    long = sum(1 for line in whole
+               if line.split()[3] != "-" and len(line.split()[3]) > 2 * LONGEST)
     print(f"test: every given input whole, {len(whole)} of them, in one call "
           f"with room for all its data: the same as zlib, and the function "
-          f"takes {took_whole:.1f} seconds for all of them")
+          f"takes {took_whole:.1f} seconds for all of them, timed once")
+    print(f"test: those {len(whole)} are the fixed inputs of the differential "
+          f"test, each at 32K with every request granted: {none} of no bytes "
+          f"and {long} of more than {LONGEST} bytes among them, which are "
+          f"not among the set's given inputs.  The inputs made for this "
+          f"set are not timed")
     if took_whole >= LIMIT:
         print(f"test: ERROR that is not less than {LIMIT} seconds")
         failed = True

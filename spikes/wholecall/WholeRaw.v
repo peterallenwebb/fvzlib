@@ -893,7 +893,7 @@ Proof.
         rewrite D in En. injection En as Ed _.
         apply Nw. rewrite (b_written _ _ _ T), <- Em. now symmetry.
       - specialize (Gr eq_refl). rewrite Em in Gr. lia. }
-    destruct (S.how c); first [exact Dr | exact I].
+    exact Dr.
 Qed.
 
 (** ** The obligations whole *)

@@ -112,6 +112,7 @@ Theorem the_function_lives t s :
 Proof.
   intro R. unfold dlives, lives_with, life_of. cbn.
   split; [reflexivity|]. split; [exact (the_function_meets_the_draft _ _ R)|].
+  split; [exact (one_window_at_most _ _ _ R)|].
   exists (gives_back s). split; [reflexivity|]. exact (gives_back_counts _ _ _ R).
 Qed.
 
@@ -120,6 +121,7 @@ Theorem the_raw_function_lives t s :
 Proof.
   intro R. unfold rlives, lives_with, life_of. cbn.
   split; [reflexivity|]. split; [exact (the_function_meets_the_raw_draft _ _ R)|].
+  split; [exact (one_window_at_most _ _ _ R)|].
   exists (gives_back s). split; [reflexivity|]. exact (gives_back_counts _ _ _ R).
 Qed.
 
@@ -180,7 +182,7 @@ Proof.
        InflateStream.ended].
   rewrite <- (windows_of_calls _ O).
   destruct (dstate_granted l).
-  - split; intros [E [M [freed [F [S W]]]]];
+  - split; intros [E [M [_ [freed [F [S W]]]]]];
       (split; [exact E|]); (split; [|exists freed; auto]).
     + apply (proj2 M (ddone l) []); [symmetry; apply app_nil_r|].
       exact (none_taken_only _ Open O I).
@@ -212,6 +214,7 @@ Proof.
   unfold rlives, lives_with, ended_with.
   cbn [dstate_granted dinit_ret ddone dended].
   split; [reflexivity|]. split; [exact (the_function_meets_the_raw_draft _ _ R)|].
+  split; [exact (one_window_at_most _ _ _ R)|].
   eexists. split; [reflexivity|]. split; reflexivity.
 Qed.
 
@@ -220,7 +223,7 @@ Lemma ended_refused freed :
   length (filter InflateStream.is_state freed) <> 1 ->
   ~ rlives (ended_with freed).
 Proof.
-  intros N [_ [_ [freed' [E [S W]]]]]. cbn in E. injection E as <-.
+  intros N [_ [_ [_ [freed' [E [S W]]]]]]. cbn in E. injection E as <-.
   cbn in W. destruct N as [N|N]; [exact (N W)|exact (N S)].
 Qed.
 
@@ -243,7 +246,54 @@ Proof. apply ended_refused. right. cbn. discriminate. Qed.
 Example not_ended :
   ~ rlives {| dstate_granted := true; dinit_ret := InflateStream.Z_OK;
               ddone := gave_first; dended := None |}.
-Proof. intros [_ [_ [freed [E _]]]]. discriminate. Qed.
+Proof. intros [_ [_ [_ [freed [E _]]]]]. discriminate. Qed.
+
+(** A second dictionary claims a second window, and [inflateEnd]
+    gives back two.  Until 2026-12-28 the draft let a life like this
+    by, since it counted the windows granted and did not bound them.
+    The collaborator's review of that day proved it, of a run with a
+    call of [inflate] between the two dictionaries. *)
+Definition gave_twice : list did :=
+  gave_first ++ [Gave [65]%Z true InflateStream.Z_OK true].
+
+Definition two_windows (done : list did) : dlife :=
+  {| dstate_granted := true; dinit_ret := InflateStream.Z_OK;
+     ddone := done;
+     dended := Some (InflateStream.Z_OK,
+                     [InflateStream.The_window; InflateStream.The_window;
+                      InflateStream.The_state]) |}.
+
+Example a_second_window : ~ rlives (two_windows gave_twice).
+Proof. intros [_ [_ [L _]]]. cbn in L. lia. Qed.
+
+(** The rules for what is done do not refuse a second window by
+    themselves.  Memory is refused at the start; then two dictionaries
+    each ask for the window and are granted it.  After memory was
+    refused the text does not say whether a dictionary asks.  This run
+    meets [rmeets], and the life is refused by the bound alone. *)
+Definition asks_three_times : list did :=
+  [Gave [65]%Z false InflateStream.Z_MEM_ERROR true;
+   Gave [65]%Z true InflateStream.Z_OK true;
+   Gave [65]%Z true InflateStream.Z_OK true].
+
+Example the_rules_let_it_by : rmeets asks_three_times.
+Proof.
+  split.
+  - intros h d rest E _. unfold asks_three_times in E.
+    destruct h as [|x [|y [|z h]]]; cbn [app] in E.
+    + injection E as <- _. cbn. split; reflexivity.
+    + injection E as <- <- _. cbn. split; reflexivity.
+    + injection E as <- <- <- _. cbn. reflexivity.
+    + destruct h; discriminate E.
+  - intros h rest E P.
+    destruct h as [|x h].
+    + intros h0 e rest0 E0. destruct h0; discriminate E0.
+    + exfalso. inversion E; subst. unfold rstands in P.
+      cbn [fold_left rnext] in P. exact (plain_fold _ _ P).
+Qed.
+
+Example and_the_bound_refuses_it : ~ rlives (two_windows asks_three_times).
+Proof. intros [_ [_ [L _]]]. cbn in L. lia. Qed.
 
 (** The same of a zlib stream: the header asks for a dictionary, and
     the dictionary is taken, with the window granted. *)
@@ -263,12 +313,13 @@ Proof.
   unfold dlives, lives_with, zlib_ended_with.
   cbn [dstate_granted dinit_ret ddone dended].
   split; [reflexivity|]. split; [exact (the_function_meets_the_draft _ _ R)|].
+  split; [exact (one_window_at_most _ _ _ R)|].
   eexists. split; [reflexivity|]. split; reflexivity.
 Qed.
 
 Example a_zlib_window_is_kept :
   ~ dlives (zlib_ended_with [InflateStream.The_state]).
 Proof.
-  intros [_ [_ [freed [E [_ W]]]]]. cbn in E. injection E as <-.
+  intros [_ [_ [_ [freed [E [_ W]]]]]]. cbn in E. injection E as <-.
   cbn in W. discriminate.
 Qed.

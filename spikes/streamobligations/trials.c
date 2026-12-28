@@ -19,7 +19,8 @@
  *   S  17: a call that returns Z_OK or Z_BUF_ERROR used all it was given
  *      or filled all the room;
  *   W  7: at most one request in a call, and only by a call that wrote;
- *   P  13: data pending and room, and something is written;
+ *   P  13: data pending and room, and something is written, for each of
+ *      the three flush values; Z_FINISH is counted apart;
  *   F  15, 21 and 22, for a zlib stream whose check is spoiled or cut
  *      short.  Where its Deflate data ends is taken from the reference:
  *      four bytes before the end of the stream as zlib decoded it
@@ -62,7 +63,7 @@
 
 #define OUTMAX (1u << 23)
 #define INMAX (1u << 20)
-#define NLAW 57
+#define NLAW 58
 #define LIMIT 3
 
 static unsigned long long rng = 88172645463325252ull;
@@ -182,8 +183,8 @@ static void cutting(int flush_kind) {
         every_call(ret, a, a - z.avail_in, b, b - z.avail_out, asks - before);
         /* draining: all the Deflate data has been used, some is not yet written, and there is room */
         data_in = term == Z_STREAM_END && (wbits > 0 ? pos + 4 >= termin : pos == termin);
-        if (data_in && wrote < reflen && b > 0 && flush != Z_FINISH)
-            say(31, b - z.avail_out > 0, "data pending and room, and nothing written (returned %ld)", ret, 0, 0);
+        if (data_in && wrote < reflen && b > 0)
+            say(flush == Z_FINISH ? 57 : 31, b - z.avail_out > 0, "data pending and room, and nothing written (returned %ld)", ret, 0, 0);
         pos += a - z.avail_in; wrote += b - z.avail_out;
         if ((ret == Z_OK || ret == Z_BUF_ERROR) && z.avail_in > 0) unread(&z, wrote);
         have_end = term == Z_STREAM_END && tin_b + a >= termin && tout_b + b >= reflen;
@@ -328,8 +329,8 @@ static void spoiled_cutting(size_t body_end, int flush_kind, int whole_check, in
         if (data_hand && pos + a < body_end + 4)
             say(49, ret == (flush == Z_FINISH || (used == 0 && w == 0) ? Z_BUF_ERROR : Z_OK) && wrote + w == reflen && used == a,
                 "fewer than four bytes of check in hand, data in hand, room: returned %ld, %ld used of %ld given", ret, (long)used, (long)a);
-        if (pos >= body_end && wrote < reflen && b > 0 && flush != Z_FINISH)
-            say(31, w > 0, "data pending and room, and nothing written (returned %ld)", ret, 0, 0);
+        if (pos >= body_end && wrote < reflen && b > 0)
+            say(flush == Z_FINISH ? 57 : 31, w > 0, "data pending and room, and nothing written (returned %ld)", ret, 0, 0);
         pos += used; wrote += w;
         if ((ret == Z_OK || ret == Z_BUF_ERROR) && z.avail_in > 0) unread(&z, wrote);
         say(32, wrote <= reflen && memcmp(out, refout, wrote) == 0, "what was written is not the beginning of the data", 0, 0, 0);
@@ -574,6 +575,7 @@ int main(int argc, char **argv) {
     law_name[29] = "W memory is asked for only by a call that wrote something";
     law_name[30] = "W memory is not asked for by a call that returns Z_DATA_ERROR";
     law_name[31] = "P data pending and room: something is written";
+    law_name[57] = "P data pending and room, with Z_FINISH: something is written";
     law_name[32] = "F spoiled check: what is written begins the data";
     law_name[33] = "F spoiled check: no byte of the check used before all the data is written";
     law_name[34] = "F spoiled check: at most four bytes used after the data";

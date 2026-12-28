@@ -97,8 +97,7 @@ Proof.
   { intros rest extra data Eg Bd Ld.
     destruct (Hall rest extra data Eg Bd Ld) as [X _]. exfalso. exact (NE X). }
   split.
-  { destruct (how c);
-      [intros data B; exfalso; exact (N0 data B) ..| exact I]. }
+  { intros data B. exfalso. exact (N0 data B). }
   intros _ L. exfalso. lia.
 Qed.
 
@@ -147,7 +146,7 @@ Proof.
       symmetry in Eg. apply app_eq_nil in Eg. destruct Eg as [Eg _]. subst rest.
       rewrite app_nil_r in Bd. exact (N data Bd). }
     split.
-    { destruct f; [intros data B; exfalso; exact (N data B) ..| exact I]. }
+    { intros data B. exfalso. exact (N data B). }
     intros _ L. exfalso. cbn in L. lia.
   - split; reflexivity.
 Qed.
@@ -290,4 +289,3 @@ Proof.
   - exact Hn.
   - exact (r_not_all_in rpart1 [] (app_nil_r _)).
 Qed.
-

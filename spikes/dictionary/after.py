@@ -141,6 +141,18 @@ def make_scripts(level=9):
     return scripts
 
 
+def shape(s, answers, got):
+    """Of every script, before any rule: one answer of its kind for each
+    thing done, and the data written is as long as the calls say.
+    Until 2026-12-28 the second was not looked at, and a byte more of
+    output passed: the collaborator's review of that day showed it."""
+    kinds = [a[0] for a in answers] == [op[0] for op in s.ops]
+    law("every thing done has its answer, of its kind", kinds, s)
+    total = len(got) == sum(a[3] for a in answers if a[0] == "i")
+    law("the data written is as long as the calls say they wrote", total, s)
+    return kinds and total
+
+
 def check(s, answers, got):
     data, zend, right = s.expect["data"], s.expect["zend"], s.expect["right"]
     law("every call has its answer", len(answers) == len(s.ops), s)
@@ -204,10 +216,12 @@ def check(s, answers, got):
             law("21: a wrong check in hand, and room for the data: Z_DATA_ERROR, "
                 "all the data written, and the four bytes of the check used",
                 ret == -3 and written == len(data) and pos == zend, s, why)
-        if (flush != "f" and before_pos >= zend - 4 and before_written < len(data)
+        if (before_pos >= zend - 4 and before_written < len(data)
                 and (room > 0 or WRONG == "writes-with-no-room")):
             law("13: all the Deflate data used, some of it not written, and room: something is written",
                 wrote > 0, s, why)
+            if flush == "f":
+                count[PREFIX + "   of those, with Z_FINISH"] += 1
         if right and offered >= zend - before_pos and room >= len(data) - before_written:
             end = len(s.stream) if WRONG == "the-end-takes-what-follows" else zend
             law("the rest of the stream given, with room, whatever follows it: Z_STREAM_END, and none of what follows is used",
@@ -255,30 +269,51 @@ def check_counters(s, answers, got):
         return
     header = 0 if WRONG == "the-header-not-counted" else 6
     pos, written, phase = 0, 0, "open"
+    # Which request for memory comes next, counted from 1 with
+    # inflateInit2's; whether the window is made; and adler as the
+    # stream last reported it, which is 1 when a zlib stream is made.
+    number, window, last_adler = 2, False, 1
     for op, ans in zip(s.ops, answers):
         if op[0] == "d":
             _, ret, req, ad = ans
-            if phase == "asked" and ret == 0:
-                phase = "taken"
-            elif phase == "asked" and ret == -4:
-                phase = "dead"
+            # What is expected is worked out from where the stream
+            # stands, and the stream is moved on by that, not by what
+            # the call answered.  Until 2026-12-28 it was moved on by
+            # the answer, and a changed answer passed: the
+            # collaborator's review of that day showed it.
+            if phase in ("asked", "taken") and zlib.adler32(op[1]) == ident:
+                want_req = 0 if window else 1
+                refused = want_req == 1 and number == s.refuse
+                want_ret = -4 if refused else 0
+                if want_req and not refused:
+                    window = True
+                phase = "dead" if refused else "taken"
+            else:
+                want_req = 0
+                want_ret = -3 if phase in ("asked", "taken") else -2
+            number += want_req
+            law("a dictionary given: the code and the request for memory are what the place and the allocator settle",
+                ret == want_ret and req == want_req, s, f"{phase} {ans}, expected {want_ret} with {want_req}")
+            law("a dictionary given leaves adler as it was", ad == last_adler, s, f"{phase} {ans}, was {last_adler:08x}")
             continue
         _, ret, used, wrote, req, tin, tout, ad = ans
+        last_adler = ad
         why = f"{phase} {op} {ans} at {pos}, {written} written"
         if phase == "dead":
-            law("10: dead: Z_MEM_ERROR and nothing done; total_in 6, total_out 0, adler the identifier",
-                ret == -4 and used == 0 and wrote == 0 and tin == header and tout == 0 and ad == ident, s, why)
+            law("10: dead: Z_MEM_ERROR and nothing done or asked for; total_in 6, total_out 0, adler the identifier",
+                ret == -4 and used == 0 and wrote == 0 and req == 0 and tin == header and tout == 0 and ad == ident,
+                s, why)
             continue
         pos += used
         written += wrote
         if phase in ("open", "asked"):
             if ret == 2:
                 law("10: Z_NEED_DICT, the first time and again: total_in 6, total_out 0, adler the identifier",
-                    tin == header and tout == 0 and ad == ident and pos == 6, s, why)
+                    tin == header and tout == 0 and ad == ident and pos == 6 and req == 0, s, why)
                 phase = "asked"
             else:
-                law("10: before the request: total_in and total_out are what was used and written",
-                    tin == pos and tout == written, s, why)
+                law("10: before the request: Z_OK, and total_in and total_out are what was used and written",
+                    ret == 0 and phase == "open" and tin == pos and tout == written, s, why)
             continue
         phase = "going"
         law("10: after the dictionary: total_in is 6 and what the calls since have used, total_out what they have written",
@@ -349,6 +384,7 @@ def check_raw(s, answers, got):
         return
     law("raw: the dictionary given at the start is taken: Z_OK, and the window is asked for, once",
         a0[1] == 0 and a0[2] == (0 if WRONG == "raw-no-window-asked" else 1), s, f"{a0}")
+    law("raw: a dictionary given leaves adler as it was, which is 0", a0[3] == 0, s, f"{a0}")
     if a0[1] != 0:
         return
     pos, written, over = 0, 0, None
@@ -386,10 +422,12 @@ def check_raw(s, answers, got):
         if ret in (0, -5):
             law("raw: 17: Z_OK or Z_BUF_ERROR: all that was given is used, or all the room is filled",
                 used == offered or (wrote == room and WRONG != "raw-stops-short"), s, why)
-        if (right and flush != "f" and before_pos >= zend and before_written < len(data)
+        if (right and before_pos >= zend and before_written < len(data)
                 and (room > 0 or WRONG == "raw-writes-with-no-room")):
             law("raw: 13: all the stream used, some of its data not written, and room: something is written",
                 wrote > 0, s, why)
+            if flush == "f":
+                count["raw:    of those, with Z_FINISH"] += 1
         if right and offered >= zend - before_pos and room >= len(data) - before_written:
             end = len(s.stream) if WRONG == "raw-the-end-takes-what-follows" else zend
             law("raw: the rest of the stream given, with room, whatever follows it: Z_STREAM_END, and none of what follows is used",
@@ -408,13 +446,14 @@ def check_raw(s, answers, got):
 
 
 def decoded(d, used):
-    """What a decoder given the dictionary and then the bytes used writes;
-    None if they begin no stream."""
+    """What a decoder given the dictionary and then the bytes used writes,
+    and the decoder as it then stands; None twice if they begin no
+    stream."""
     o = zlib.decompressobj(-15, zdict=d) if d else zlib.decompressobj(-15)
     try:
-        return o.decompress(used)
+        return o.decompress(used), o
     except zlib.error:
-        return None
+        return None, None
 
 
 def check_unread(s, answers):
@@ -440,22 +479,50 @@ def check_unread(s, answers):
         so_far = s.stream[start:pos]
         if WRONG == "unread-settled-a-byte-earlier":
             so_far = so_far[:-1]
-        out = decoded(d, so_far)
+        out, at = decoded(d, so_far)
         why = f"{op} {ans}, used to {pos}, {written} written"
         if out is None:
             count[f"{PREFIX}{name}: input unread, and what was used begins no stream: nothing is said"] += 1
             continue
         if len(out) > written and WRONG != "raw-unread-nothing-waits":
-            law(f"{name}: input unread: the bytes used alone give the next byte of the data",
-                (not right) or out[written] == data[written], s, why)
+            # The data is known whether or not the stream is right: a
+            # wrong check, or a block that is no block, comes after all
+            # of it.  Until 2026-12-28 a stream that is not right was
+            # counted as holding without a look.
+            if written < len(data):
+                law(f"{name}: input unread: the bytes used alone give the next byte of the data",
+                    out[written] == data[written], s, why)
+                if not right:
+                    count[f"{PREFIX}   {name}: of those, in a stream that is refused later"] += 1
+            else:
+                count[f"{PREFIX}{name}: input unread, and all the known data is written: nothing is said"] += 1
         else:
-            nxt = s.stream[pos]
+            # Every byte that could come next, not three of them.
             ok = len(out) == written
-            for x in (nxt, nxt ^ 0xff, nxt ^ 0x5a):
-                o2 = decoded(d, so_far + bytes([x]))
-                ok = ok and o2 is not None and o2 == out + bytes([x])
-            law(f"{name}: input unread, in a stored block: the next byte of input is the next byte of the data",
+            for x in range(256):
+                try:
+                    o2 = at.copy().decompress(bytes([x]))
+                except zlib.error:
+                    o2 = None
+                ok = ok and o2 == bytes([x])
+            law(f"{name}: input unread, in a stored block: whatever byte of input comes next is the next byte of the data",
                 ok, s, why + f", the decoder writes {len(out)}")
+
+
+def check_one(s, answers, got):
+    """Every check there is for one script's answers."""
+    if not shape(s, answers, got):
+        return
+    if s.kind == "raw":
+        check_raw(s, answers, got)
+        if s.expect["memory"]:
+            check_unread(s, answers)
+    else:
+        if "/asked-twice" not in s.name and "/no-memory" not in s.name:
+            check(s, answers, got)
+            if "dict" in s.expect:
+                check_unread(s, answers)
+        check_counters(s, answers, got)
 
 
 def main():
@@ -486,16 +553,7 @@ def main():
         else:
             PREFIX = "stored: "
             stored_calls += len(s.ops)
-        if s.kind == "raw":
-            check_raw(s, answers, got)
-            if s.expect["memory"] and len(answers) == len(s.ops):
-                check_unread(s, answers)
-        else:
-            if "/asked-twice" not in s.name and "/no-memory" not in s.name:
-                check(s, answers, got)
-                if "dict" in s.expect and len(answers) == len(s.ops):
-                    check_unread(s, answers)
-            check_counters(s, answers, got)
+        check_one(s, answers, got)
     if args.wrong_rule:
         if broken:
             print(f"after: with the wrong rule {args.wrong_rule} the check breaks, "

@@ -25,10 +25,18 @@ one more clause of the second relation: "buffer error" is said only
 where more room is needed. The owner took its decisions as the owner's
 own, and the clause is here. See
 [the fifth review](#the-fifth-review-of-2026-12-27).
+**A sixth review, on 2026-12-28, was of steps 5 and 7.** It found that
+nothing here makes a call write the data of blocks it has used, with
+room for it, and gave two rules; and it said that output that waits is
+to be written with `Z_FINISH` too. The owner took its recommendations
+as the owner's own. **Obligation 13 is changed: it is of every flush
+value.** The two rules, 25 and 26, are a draft in a file beside the
+text, and are not yet part of what a run must meet. See
+[the sixth review](#the-sixth-review-of-2026-12-28).
 
 **Three files here are drafts of text to be trusted. None is accepted.**
 The owner has not read them. The collaborator has reviewed the text
-five times. **The fourth review read 20 to 23 as Rocq and found no
+six times. **The fourth review read 20 to 23 as Rocq and found no
 change needed, and the owner took them as written, within their stated
 scope.** **Obligation 24 and the clause for a short source are the
 fourth review's, put into this text by the assistant. The fifth review
@@ -41,6 +49,7 @@ the collaborator has not seen it as it stands here.** The text goes to
 - [The collaborator's review of the branch](../../docs/reviews/milestone-4-branch-review.md), which is the second review of this text, and [what was done with it](../../docs/reviews/milestone-4-branch-review-response.md).
 - [The collaborator's review of the open questions](../../docs/reviews/milestone-4-open-questions-review.md), which is the third, and [what was done with it](../../docs/reviews/milestone-4-open-questions-review-response.md).
 - [The collaborator's review of the owner's decisions](../../docs/reviews/milestone-4-decisions-review.md), which is the fourth, and [what was done with it](../../docs/reviews/milestone-4-decisions-review-response.md).
+- [The collaborator's review of steps 5 and 7](../../docs/reviews/milestone-4-steps-5-7-review.md), which is the sixth, and [what was done with it](../../docs/reviews/milestone-4-steps-5-7-review-response.md).
 - [The record of the day](../../docs/history/milestone-4.md).
 
 ## What is here
@@ -58,14 +67,16 @@ the collaborator has not seen it as it stands here.** The text goes to
 | `HeaderAlone.v` | The collaborator's proof, changed to read obligation 23 from the text: what `uncompress2` answers of a plain header and nothing more. It now follows from the proof for a short source as well, and is kept as it was | 1 |
 | `Unread.v` | What follows from obligation 24: a call that goes on with input left has not written all the data of any stream that begins with the bytes used. It is read before the proofs about the loop, which use it | 2 |
 | `StillAdmitted.v` | Two runs that the text still lets by, and zlib does not make: all of a body taken with no room, which the fifth review found; and a window asked for at a wrong check | 4 |
+| `Delivered.v` | **Draft, not yet part of the text.** Rules 25 and 26, of data that must have been written: whole blocks, and a stored block so far. The sixth review's, said here by the assistant | definitions only |
+| `DeliveredRuns.v` | The sixth review's run of a stored block: it meets every obligation and rule 25, and rule 26 refuses it. And what it costs a caller of `uncompress2` | 8 |
 | `cases.c` | Runs pristine zlib and writes `CaseRuns.v`, which is not kept in the repository | 27 runs |
 | `Cases.v`, `CaseFacts.v` | Twenty-six of those runs, and the lives of their streams, each proven to meet the obligations. Two of them from a premise each, which `spikes/shortread/Settles.v` proves | 60 and 23 |
 | `WrongDecoders.v` | Twenty-four runs that are wrong on purpose, each proven to fail | 37 |
-| `trials.c` | Every rule that is not the manual's own words, run as a check against pristine zlib | 56 laws |
-| `AxiomAudit.v` | The 125 results this file rests on, each printed with what it depends on | |
+| `trials.c` | Every rule that is not the manual's own words, run as a check against pristine zlib | 57 laws |
+| `AxiomAudit.v` | The 133 results this file rests on, each printed with what it depends on | |
 
 `make` builds all of it in about a minute. Nothing is admitted. The
-125 results are each closed: they rest on no axiom. Nothing here uses
+133 results are each closed: they rest on no axiom. Nothing here uses
 VST, and nothing here is about zlib's C.
 
 **One other spike reads this one.** Two of the runs of zlib are proven
@@ -115,7 +126,16 @@ an error or "needs a dictionary":
 | 16 | A call that was not refused memory, and has the rest of a whole stream in hand and room for the rest of its data, returns `Z_STREAM_END`. Any flush value | Manual, and code |
 | 21 | For a zlib stream, and a call that was not refused memory: when the call has in hand the rest of the Deflate data and of four bytes after it that are not the check of the data, and room for the rest of the data, it returns `Z_DATA_ERROR`. By then all the data is written, and what has been used ends with the fourth of those bytes. Any flush value. **New on 2026-12-26, by the owner's decision.** The third review found it ready for the owner's reading | Code |
 | 22 | For a zlib stream, and a call that was not refused memory: when all that is in hand is a plain header, the whole Deflate data, and fewer than four bytes after it, and there is room for the rest of the data, the call uses all it was given, all the data is then written, and it returns `Z_OK` or `Z_BUF_ERROR`. Which of the two is 9's to say. Any of the three flush values. **New on 2026-12-26, by the owner's decision. Not reviewed as Rocq** | Code |
-| 13 | `Z_NO_FLUSH`, `Z_SYNC_FLUSH`, and not refused memory: if all the data was in what had been used before the call, some of it is not yet written, and there is room, the call writes something | Code |
+| 13 | Not refused memory: if all the data was in what had been used before the call, some of it is not yet written, and there is room, the call writes something. **Any flush value since 2026-12-28, by the owner's decision.** Before that, `Z_NO_FLUSH` and `Z_SYNC_FLUSH` | Code |
+
+**Data that must have been written** (`delivers` of `Delivered.v`): a
+draft beside the two lists above, not yet part of `meets`. Of a call
+that returns `Z_OK` or `Z_BUF_ERROR`, with any flush value.
+
+| | In plain words | Source |
+|---|---|---|
+| 25 | For every run of whole blocks, none of them the last, at the head of the Deflate bytes used so far: their data and all that has been written begin alike, and either all that data is written or the call filled its room | Manual, and code |
+| 26 | The same where the whole blocks are followed by the head of a stored block, with its two lengths agreeing, and some of its bytes: those bytes are data, and are written or the call filled its room | Code |
 
 **How much can be written** (`expands_within`): no more than 1,032 bytes
 for each byte used, at every call. **To be established.** It is kept
@@ -369,6 +389,31 @@ its decisions as the owner's own. Of this spike it said:
 | **A different result of `uncompress2` still meets the draft:** all of a body taken with no room. Keep it as an example, and in the tests of step 5. A rule that "buffer error" is never said of an input all used would be wrong | `reads_ahead_accepted` of `StillAdmitted.v`. Step 5's tests are not written yet |
 | **The run of `78 9c 03` with two bytes used is then shut out** | `block_byte_not_uncompress2` of `WrongDecoders.v` |
 
+## The sixth review, of 2026-12-28
+
+[The review](../../docs/reviews/milestone-4-steps-5-7-review.md) was
+of steps 5 and 7. The owner took its recommendations as the owner's
+own. Of this spike it said:
+
+| What the review said | What was done |
+|---|---|
+| **A call may use whole blocks, write none of their data with room for it, and meet every obligation.** Add a rule of whole blocks, by the format's own relation for a block: no flush value and no pattern of bytes says where a block ends | Rule 25, `delivered` of `Delivered.v`. It is made of `block_body` of the trusted text, and adds nothing to that text |
+| **That rule lets a second decoder by:** given two of the four bytes of a stored block, with room, it writes nothing. Add a clause for the bytes of a stored block used so far | Rule 26, `stored_delivered`. The review's run is proven to meet the obligations and 25, and to be refused by 26: `DeliveredRuns.v` |
+| **Try the rules in the spike before the trusted text changes. That the function meets them is open** | They are a relation beside `meets`, and no proof about the function is changed. Tried against zlib in `spikes/dictionary/held.py`, with and without a dictionary |
+| **Keep what is promised at a call that returns a data error a separate decision** | 25 and 26 speak only of a call that goes on |
+| **Extend 13 to `Z_FINISH`** | Done, in `InflateStream.v`. A law of the trial is added for it. The proofs that the function meets 13 are in `spikes/wholecall` and `spikes/dictionary` |
+| **How far a call may read ahead with no room: keep it as a limit that is said, and as a test** | `reads_ahead_accepted` of `StillAdmitted.v` stays |
+
+**Why 25 and 26.** After a compressor's sync flush the one who reads
+may be waiting for the message before it sends the next. A decoder
+that takes all the bytes and writes nothing, with room, defeats that,
+and no later call puts it right. 13 is of data all of which has been
+used; 17 is met by using all that was given; 24 is of a call that
+leaves input unread. **25 says nothing of data inside a block with
+codes** until the block is whole: a byte that only the bits to come
+make certain may wait. zlib does write such data as it goes, and the
+function is compared with it call by call.
+
 ## What is proven from the obligations, with no decoder in hand
 
 **A header that names a dictionary, in pieces** (`Headers.v`).
@@ -539,9 +584,9 @@ each with a proof that the text takes it.
 `trials.c`, on the inputs of the differential test as it gave them on
 2026-12-25: 1,129 zlib streams and 1,859 raw streams, each cut at
 random 16 times, refused the window 8 times, and run through the loop
-of `uncompr.c` with six sizes of room. 8,830,894 checks on the zlib
-streams and 862,113 on the raw ones. Nothing broke. The numbers are of
-2026-12-27, with zlib itself built with the checkers.
+of `uncompr.c` with six sizes of room. 8,830,947 checks on the zlib
+streams and 862,128 on the raw ones. Nothing broke. The numbers are of
+2026-12-28, with zlib itself built with the checkers.
 
 - **Every rule new in this text was tried before it was written down,**
   by the owner's rule of that day.
@@ -550,7 +595,8 @@ streams and 862,113 on the raw ones. Nothing broke. The numbers are of
 - **17** held at 1,857,404 calls on zlib streams and 213,859 on raw ones.
 - **A call asked for memory only when it had written,** 30,186 and
   37,210 times, and never more than once in a call.
-- **13** held 325 and 100 times.
+- **13** held 325 and 100 times with `Z_NO_FLUSH` or
+  `Z_SYNC_FLUSH`, and 53 and 15 times with `Z_FINISH`.
 - **21 held at each of the 4,872 calls it speaks of.** Each stream that
   ends is given a whole wrong check, in two ways, and cut 12 times: six
   with room in pieces, three with room for exactly what is left of the
@@ -677,9 +723,14 @@ each flush value, and every pair of first bytes through `uncompress2`.
   reviewed as they stand here.** The collaborator worded both and
   proved what follows from them in files of their own. The text here
   is the assistant's. The fourth review read 20 to 23 as Rocq.
-- **Four reviews have each found a wrong decoder that met every
+- **Each of the six reviews has found a wrong decoder that met every
   obligation,** and the assistant found another after the third. There
-  is no reason to think the fourth review's were the last.
+  is no reason to think the sixth review's two were the last.
+- **25 and 26 are not part of `meets`,** and the function is not
+  proven to meet them. No review has seen them as they stand here: the
+  review gave them in a file of its own.
+- **25 and 26 are tried against zlib in another spike,**
+  `spikes/dictionary/held.py`, and not by `trials.c`.
 - **24 does not say where a call stops.** A decoder that reads further
   than zlib before it stops meets it. So does one that stops where no
   stream begins with what was used. By the owner's decision of

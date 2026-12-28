@@ -14,7 +14,15 @@
     - A dictionary given in the middle is put off: no promise.
 
     So a dictionary given at any time but the start leaves the stream
-    where this text promises nothing more.  That is on purpose.
+    where this text promises nothing more of its data.  That is on
+    purpose.
+
+    Until 2026-12-28 it promised nothing at all there.  The
+    collaborator's review of that day asked that the bounds, the
+    counters and the memory still be promised, and that a dictionary
+    taken after memory was refused should not bring the stream back.
+    The owner decided so.  Those rules are here, tried against zlib
+    first: [free.py].
 
     Of a call of [inflate] after the dictionary it says what
     [DObligations.v] says after a dictionary of a zlib stream, without
@@ -45,23 +53,34 @@ Definition raw_after_dict (h bytes data : list Z) : Prop :=
 (** ** Where a raw stream stands
 
     - [RStart]: nothing has been done.
-    - [RPlain]: [inflate] was called first.  No dictionary is set, and
-      the calls are a run of [InflateStream.v].
+    - [RPlain n m dead]: [inflate] was called first.  No dictionary is
+      set, and the calls are a run of [InflateStream.v].  [n] and [m]
+      are the counters as the last call reported them, and [dead] says
+      whether a call was refused memory.
     - [RGoing h U W]: the dictionary [h] was taken at the start.  [U]
       is what the calls of [inflate] since have used, and [W] what they
       have written.
     - [ROver r]: a call of [inflate] after the dictionary returned [r],
       which is [Z_STREAM_END] or [Z_DATA_ERROR].
     - [RDead]: memory was refused when the dictionary was given.
-    - [RFree]: a dictionary was given at another time than the start.
-      Nothing more is promised. *)
+    - [RFree n m dead]: a dictionary was given at another time than
+      the start.  Nothing more is promised of the data.  [n] and [m]
+      are the counters, and [dead] says whether memory was refused, to
+      a call of [inflate] or to a dictionary. *)
 Inductive rphase : Type :=
 | RStart
-| RPlain
+| RPlain (n m : nat) (dead : bool)
 | RGoing (h U W : list Z)
 | ROver (r : Z) (n m : nat)
 | RDead
-| RFree.
+| RFree (n m : nat) (dead : bool).
+
+(** A call of [inflate] was refused memory. *)
+Definition no_memory (a : answer) : bool := (ret a =? Z_MEM_ERROR)%Z.
+
+(** A dictionary was refused memory: it asked, and the allocator did
+    not grant. *)
+Definition refused (granted asked : bool) : bool := asked && negb granted.
 
 Definition rgoes (h U W : list Z) (c : call) (a : answer) : rphase :=
   if is_over (ret a) then ROver (ret a) (total_in a) (total_out a)
@@ -69,17 +88,26 @@ Definition rgoes (h U W : list Z) (c : call) (a : answer) : rphase :=
 
 (** Where it stands next.  The dictionary given at the start is taken
     if the window is granted.  A dictionary given at any other time
-    leaves the stream free. *)
+    leaves the stream free.  A stream that was refused memory stays
+    so: a dictionary taken afterwards does not bring it back. *)
 Definition rnext (p : rphase) (d : did) : rphase :=
   match p, d with
-  | RStart, Inflated _ _ => RPlain
+  | RStart, Inflated _ a => RPlain (total_in a) (total_out a) (no_memory a)
   | RStart, Gave dict granted _ _ => if granted then RGoing dict [] [] else RDead
-  | RPlain, Inflated _ _ => RPlain
+  | RPlain _ _ dead, Inflated _ a =>
+      RPlain (total_in a) (total_out a) (dead || no_memory a)
+  | RPlain n m dead, Gave _ granted _ asked =>
+      RFree n m (dead || refused granted asked)
   | RGoing h U W, Inflated c a => rgoes h U W c a
+  | RGoing _ U W, Gave _ _ _ _ => RFree (length U) (length W) false
   | ROver r n m, Inflated _ _ => ROver r n m
+  | ROver _ n m, Gave _ _ _ _ => RFree n m false
   | RDead, Inflated _ _ => RDead
-  | RFree, _ => RFree
-  | _, Gave _ _ _ _ => RFree
+  | RDead, Gave _ _ _ _ => RFree 0 0 true
+  | RFree n m true, Inflated _ _ => RFree n m true
+  | RFree _ _ false, Inflated _ a => RFree (total_in a) (total_out a) false
+  | RFree n m dead, Gave _ granted _ asked =>
+      RFree n m (dead || refused granted asked)
   end.
 
 (** ** A call of [inflate] after the dictionary
@@ -129,16 +157,13 @@ Definition in_raw_data (h U0 W0 : list Z) (c : call) (a : answer) : Prop :=
      ret a = Z_STREAM_END /\ used a = length rest /\ W = data) /\
   (** Output that waits is written, as obligation 13.  If all the
       stream has been used, and some of its data is not yet written,
-      and there is room, the call writes something.  As there, nothing
-      is said with [Z_FINISH].  Added on 2026-12-28, after a reader
-      with no part in this text found that it did not say it; tried
-      against zlib first. *)
-  match how c with
-  | No_flush | Sync_flush =>
-      forall data, raw_after_dict h U0 data ->
-        W0 <> data -> 0 < room c -> written a <> []
-  | Finish => True
-  end /\
+      and there is room, the call writes something.  For every flush
+      value, as there.  Added on 2026-12-28, after a reader with no
+      part in this text found that it did not say it; tried against
+      zlib first.  [Z_FINISH] was added the same day, on the
+      collaborator's review and the owner's decision. *)
+  (forall data, raw_after_dict h U0 data ->
+     W0 <> data -> 0 < room c -> written a <> []) /\
   (** What a call leaves unread, as obligation 24.  A call that returns
       [Z_OK] or [Z_BUF_ERROR] and has not used all it was given has read
       as far as a byte that it must write: the next byte of the data is
@@ -176,18 +201,51 @@ Definition rrule (p : rphase) (d : did) : Prop :=
   | RDead, Inflated c a =>
       ret a = Z_MEM_ERROR /\ used a = 0 /\ written a = [] /\ asked a = false /\
       total_in a = 0 /\ total_out a = 0
+  (** A dictionary given after the one of the start, to a stream that
+      is live or over: the window is made, so no memory is asked for,
+      and it is [Z_OK]. *)
+  | RGoing _ _ _, Gave _ _ r asked => asked = false /\ r = Z_OK
+  | ROver _ _ _, Gave _ _ r asked => asked = false /\ r = Z_OK
+  (** A dictionary given after memory was refused at the start: the
+      window is asked for again. *)
+  | RDead, Gave _ granted r asked =>
+      asked = true /\ r = (if granted then Z_OK else Z_MEM_ERROR)
+  (** A dictionary given where the stream is free and was not refused
+      memory: the window is made, as above. *)
+  | RFree _ _ false, Gave _ _ r asked => asked = false /\ r = Z_OK
+  (** Any other dictionary: [Z_MEM_ERROR] if it asks for memory and is
+      refused, and [Z_OK] otherwise.  Whether it asks is not said: the
+      window may be made or not. *)
+  | RPlain _ _ _, Gave _ granted r asked =>
+      r = (if refused granted asked then Z_MEM_ERROR else Z_OK)
+  | RFree _ _ true, Gave _ granted r asked =>
+      r = (if refused granted asked then Z_MEM_ERROR else Z_OK)
+  (** Free, and memory was refused before: as dead, with the counters
+      as they stood. *)
+  | RFree n m true, Inflated c a =>
+      ret a = Z_MEM_ERROR /\ used a = 0 /\ written a = [] /\ asked a = false /\
+      total_in a = n /\ total_out a = m
+  (** Free: nothing is promised of the data.  The window is made, so
+      no memory is asked for.  The bounds hold, as obligation 1, and
+      the counters count, as obligation 10. *)
+  | RFree n m false, Inflated c a =>
+      asked a = false /\
+      (ret a = Z_OK \/ ret a = Z_BUF_ERROR \/
+       ret a = Z_STREAM_END \/ ret a = Z_DATA_ERROR) /\
+      used a <= length (given c) /\
+      length (written a) <= room c /\
+      total_in a = n + used a /\ total_out a = m + length (written a)
   (** Before any dictionary, what a call of [inflate] promises is the
-      obligations of [InflateStream.v]: see [rmeets].  And of a
-      dictionary given at another time than the start, and of all that
-      is done after one, nothing is promised here. *)
-  | _, _ => True
+      obligations of [InflateStream.v]: see [rmeets]. *)
+  | RStart, Inflated _ _ => True
+  | RPlain _ _ _, Inflated _ _ => True
   end.
 
 (** ** A run *)
 Definition rstands (t : list did) : rphase := fold_left rnext t RStart.
 
 Definition plain (p : rphase) : Prop :=
-  match p with RStart | RPlain => True | _ => False end.
+  match p with RStart | RPlain _ _ _ => True | _ => False end.
 
 (** [rmeets t]: what was done, in order, to one raw stream is such as a
     caller may rely on.  As in [meets], what is promised of one thing
@@ -205,10 +263,13 @@ Definition rmeets (t : list did) : Prop :=
 
 (** ** What this does not say
 
-    - Anything of a dictionary given after a call of [inflate], after
-      another dictionary, after the end, after a refusal, or after
-      memory was refused; or of what is done after one.  By the owner's
-      decision of 2026-12-27.
+    - The data of a stream that was given a dictionary after a call
+      of [inflate], after another dictionary, after the end, after a
+      refusal, or after memory was refused.  By the owner's decision
+      of 2026-12-27.  Of such a stream it says the bounds, the
+      counters and the memory, and no more: not that what is written
+      is bytes, not the return value by flush value, not where a call
+      stops, and not that what is over stays over.
     - What is written in the call that meets bytes that begin no
       stream.  As in [InflateStream.v], for Deflate data that is wrong
       the promises are those of the bytes before it, and the bounds.

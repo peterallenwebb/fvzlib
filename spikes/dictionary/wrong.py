@@ -406,8 +406,8 @@ VERSIONS = {
     # The dictionary at the start is said to ask for no memory.
     "raw-the-first-dictionary-asks-no-memory": (
         "DRawObligations",
-        "      asked = true /\\ r = (if granted then Z_OK else Z_MEM_ERROR)\n",
-        "      asked = false /\\ r = (if granted then Z_OK else Z_MEM_ERROR)\n",
+        "  | RStart, Gave dict granted r asked =>\n      asked = true /\\ r = (if granted then Z_OK else Z_MEM_ERROR)\n",
+        "  | RStart, Gave dict granted r asked =>\n      asked = false /\\ r = (if granted then Z_OK else Z_MEM_ERROR)\n",
         "rstep", "asked = false", "DRawMeets"),
     # After the end, a call of inflate is said to use a byte.
     "raw-after-the-end-a-call-uses-a-byte": (
@@ -424,9 +424,35 @@ VERSIONS = {
     # A dictionary given in the middle is said to leave the promise standing.
     "raw-a-dictionary-in-the-middle-keeps-the-promise": (
         "DRawObligations",
-        "  | _, Gave _ _ _ _ => RFree\n",
-        "  | _, Gave _ _ _ _ => p\n",
-        "rstep", "Attempt to save an incomplete proof", "DRawMeets"),
+        "  | RGoing _ U W, Gave _ _ _ _ => RFree (length U) (length W) false\n",
+        "  | RGoing _ U W, Gave _ _ _ _ => RGoing [] U W\n",
+        "rstep", "while it is expected to have type \"all_bytes []\"", "DRawMeets"),
+    # After memory was refused at the start, a dictionary is said to
+    # bring the stream back.
+    "raw-a-dictionary-brings-a-dead-stream-back": (
+        "DRawObligations",
+        "  | RDead, Gave _ _ _ _ => RFree 0 0 true\n",
+        "  | RDead, Gave _ _ _ _ => RFree 0 0 false\n",
+        "rstep", "while it is expected to have type \"ddead s1 = false\"", "DRawMeets"),
+    # A call of inflate on a free stream is said to ask for memory.
+    "raw-a-free-call-asks-for-memory": (
+        "DRawObligations",
+        "  | RFree n m false, Inflated c a =>\n      asked a = false /\\\n",
+        "  | RFree n m false, Inflated c a =>\n      asked a = true /\\\n",
+        "free_call", "while it is expected to have type \"InflateStream.asked a = true\"", "DRawMeets"),
+    # A call of inflate on a free stream is said to count three bytes
+    # that it did not write.
+    "raw-a-free-call-counts-the-dictionary": (
+        "DRawObligations",
+        "      total_in a = n + used a /\\ total_out a = m + length (written a)\n",
+        "      total_in a = n + used a /\\ total_out a = m + 3 + length (written a)\n",
+        "free_call", "Cannot find witness", "DRawMeets"),
+    # A dictionary given to a free stream is said to ask for a window.
+    "raw-a-free-dictionary-asks-for-a-window": (
+        "DRawObligations",
+        "  | RFree _ _ false, Gave _ _ r asked => asked = false /\\ r = Z_OK\n",
+        "  | RFree _ _ false, Gave _ _ r asked => asked = true /\\ r = Z_OK\n",
+        "rstep", "Unable to unify \"true\" with \"false\"", "DRawMeets"),
     # What has been used is said never to be a whole stream.
     "raw-never-a-whole-stream": (
         "DRawObligations",
@@ -497,8 +523,8 @@ VERSIONS = {
     # Of a raw stream, after the end a call is said to count a byte.
     "raw-after-the-end-a-byte-is-counted": (
         "DRawObligations",
-        "      total_in a = n /\\ total_out a = m\n",
-        "      total_in a = S n /\\ total_out a = m\n",
+        "      ret a = r0 /\\ used a = 0 /\\ written a = [] /\\ asked a = false /\\\n      total_in a = n /\\ total_out a = m\n",
+        "      ret a = r0 /\\ used a = 0 /\\ written a = [] /\\ asked a = false /\\\n      total_in a = S n /\\ total_out a = m\n",
         "rstep", "Cannot find witness", "DRawMeets"),
     # Of a raw stream, a dead one is said to count a byte.
     "raw-a-dead-stream-counts": (
@@ -522,14 +548,14 @@ VERSIONS = {
     # Output that waits is said to be written with no room.
     "output-is-written-with-no-room": (
         "DObligations",
-        "        W0 <> data -> 0 < room c -> written a <> []\n",
-        "        W0 <> data -> written a <> []\n",
+        "     W0 <> data -> 0 < room c -> written a <> []) /\\\n",
+        "     W0 <> data -> written a <> []) /\\\n",
         "data_rule", "cannot unify \"InflateStream.written a = []\" and \"0 < InflateStream.room c\"", "DMeets"),
     # The same, of a raw stream.
     "raw-output-is-written-with-no-room": (
         "DRawObligations",
-        "        W0 <> data -> 0 < room c -> written a <> []\n",
-        "        W0 <> data -> written a <> []\n",
+        "     W0 <> data -> 0 < room c -> written a <> []) /\\\n",
+        "     W0 <> data -> written a <> []) /\\\n",
         "raw_data_rule", "cannot unify \"InflateStream.written a = []\" and \"0 < InflateStream.room c\"", "DRawMeets"),
     # The function for the data is said to write with no room.
     "the-function-writes-with-no-room": (
@@ -547,6 +573,12 @@ VERSIONS = {
         "         length (filter is_window freed) = windows_granted (ddone l)\n",
         "         length (filter is_window freed) = 0\n",
         "the_function_lives", "length (filter InflateStream.is_window (gives_back s)) = 0", "DLifeMeets"),
+    # No window is said ever to be granted.
+    "the-life-allows-no-window": (
+        "DLife",
+        "       windows_granted (ddone l) <= 1 /\\\n",
+        "       windows_granted (ddone l) <= 0 /\\\n",
+        "the_function_lives", "while it is expected to have type \"length (filter got_window t) <= 0\"", "DLifeMeets"),
     "the-state-is-given-back-twice": (
         "DLife",
         "         length (filter is_state freed) = 1 /\\\n",

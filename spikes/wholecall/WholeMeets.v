@@ -914,12 +914,8 @@ Definition proven_always (k : S.kind) (h : list S.event) (e : S.event) : Prop :=
        length data <= length (S.all_written h) + S.room c ->
        I = S.all_used h ++ S.given c /\ O = data /\
        (S.ret a = S.Z_OK \/ S.ret a = S.Z_BUF_ERROR))) /\
-   match S.how c with
-   | S.No_flush | S.Sync_flush =>
-       (forall data, S.all_data k (S.all_used h) data ->
-          S.all_written h <> data -> 0 < S.room c -> S.written a <> [])
-   | S.Finish => True
-   end).
+   (forall data, S.all_data k (S.all_used h) data ->
+      S.all_written h <> data -> 0 < S.room c -> S.written a <> [])).
 
 Lemma always_done_gives_proven k h e :
   S.always_done k h e -> proven_always k h e.
@@ -1154,7 +1150,7 @@ Proof.
                  (S.room c) (S.all_used h) cmf flg compressed after data
                  stop w' tk rm P Un NId Es Df Ba Nw Pos E0).
         rewrite Em, <- Wr, Wn0, app_nil_r. reflexivity. }
-      destruct (S.how c); [exact Drain | exact Drain | exact I].
+      exact Drain.
 Qed.
 
 (** And of a whole run from the start. *)

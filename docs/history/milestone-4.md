@@ -2450,3 +2450,113 @@ commit. The owner was away. Not pushed, not merged.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.** Both streams are right streams, and zlib decodes both.
+
+**In the afternoon: the collaborator's review of steps 5 and 7, and the
+owner's decisions on it.** The owner gave the review with the words
+"Please address the following review issues provided by our
+collaborator, and unless you have serious objections, take the
+recommendations as my own decisions:".
+[The review](../reviews/milestone-4-steps-5-7-review.md) and
+[what was done](../reviews/milestone-4-steps-5-7-review-response.md)
+are kept.
+
+- **The assistant had no serious objection.** It ran the review's
+  script here. The review's three Rocq files are closed, its six
+  changed answers passed the trials as they stood, and its runs of
+  zlib came out as it says.
+- **The owner's decisions, which are the review's recommendations:**
+  - **Data kept back:** "Add a common obligation requiring delivery
+    through completed blocks whenever room permits."
+  - **The drafts for a dictionary:** "Keep the phase-based structure
+    and the stored-block proof technique."
+  - **A raw stream:** "Initially guarantee decoding with one
+    dictionary supplied before the first call. Preserve basic resource
+    and accounting guarantees thereafter."
+  - **The life of a stream:** "Keep the separate relation and
+    explicitly require at most one successful window allocation."
+  - **`Z_FINISH`:** "Extend the draining guarantee to it."
+  - **Exit criteria 3 and 4:** "Accept both under the existing
+    fixed-input benchmark."
+  - **The same place:** "Retain as an empirical investigation. Drop it
+    as a theorem required for the milestone."
+  - **Reading ahead with no room:** "Keep as an explicit limitation
+    and regression test for now."
+  - **And:** merge step 5; correct step 7's tests and bound the window
+    before it is merged.
+- **Step 5 is merged into local `main`,** which is `a859d81`. Not
+  pushed.
+- **Two rules for data that must have been written, 25 and 26, are
+  drafts in Rocq:** `spikes/streamobligations/Delivered.v`, and
+  `spikes/dictionary/KeptBackRules.v` after a dictionary. 25 is of
+  whole blocks, and 26 of a stored block so far, which the review
+  found 25 lets by. Each run that was let by is proven refused, on no
+  axiom. Tried against zlib first: 36,812 scripts and 2,541,487 calls,
+  25 at 841,669 checks and 26 at 705,212, none broken.
+- **The function is not proven to meet 25 or 26,** and they are not
+  yet clauses of what a run must meet. Exit criterion 1 stays open.
+- **Obligation 13 is of every flush value.** This changes
+  `spikes/streamobligations/InflateStream.v`, which is text the owner
+  had decided; nothing else of it is changed. The function is proven
+  to meet it, for a zlib stream and a raw one, with a dictionary and
+  without. On test it held 53 and 15 times with `Z_FINISH` in the
+  trial of the obligations, and 70 and 70 after a dictionary.
+- **The window is granted once at most,** in the draft of the life of
+  a stream with a dictionary. The review's run of a second window is
+  proven refused.
+- **A raw stream given a dictionary at another time than the start
+  keeps its bounds, its counters and its memory.** The draft had
+  dropped every rule there. Tried against zlib first: 2,880 scripts
+  and 34,872 calls. The function is proven to meet the draft so, and
+  eleven more runs are proven refused. A stream that was refused
+  memory stays refused after a dictionary that is granted, which zlib
+  does and the manual does not say.
+- **The trials of step 7 took wrong answers, and are corrected.** The
+  assistant's trial of the flush rule began two bytes early at 1,890
+  boundaries. Six answers changed by the review passed. `probes.py`
+  now changes zlib's answers in eleven ways at each build, and each
+  must be refused.
+- **A dictionary given leaves the counters and `adler`:** proven of
+  the function, and the program that runs zlib fails if zlib's does
+  otherwise. The drafts cannot say it. And a refused dictionary
+  changes nothing: proven of the function.
+- **Step 5's timing was not of what the documents said.** It was of
+  2,986 inputs, and the design called them "of at most 3,000 bytes".
+  It is now of all 2,988 fixed inputs, both of no bytes among them:
+  10.7 seconds, timed once. The test checks that each row is whole
+  before it counts.
+- **"The same place" is a trial of zlib and no theorem,** worded for
+  what was tried.
+- **What was said beforehand, and was not so:** that the flush rule
+  "held of zlib 214,065 times"; that the timing was of 2,986 fixed
+  inputs of at most 3,000 bytes; that 93,736 places were tried, which
+  are groups; that all the drafts left out was a bound on a caller's
+  loop; and that the trials refuse wrong answers.
+- **Done without asking:** 25 and 26 kept apart from `meets`, in a
+  file of their own; the rule for a dictionary given to a free raw
+  stream, which is tighter than the review asked; `probes.py` and
+  five changed answers beyond the review's; the guards around
+  `inflateSetDictionary` in the program that runs zlib; and a run that
+  the raw rules take and the life of a stream refuses.
+- **Not done:** the proof that the function meets 25 and 26; a bound
+  on a caller's loop after a dictionary; step 5's wider test of
+  refusals; the other direction of "with no dictionary the life is
+  what `lives` says"; and a contract for what `inflateSetDictionary`
+  leaves, which is the C contract's.
+- **Checked:** the full check passed on the final tree of
+  code, hashed the same before and after: exit 0 in 7,094 seconds, all
+  36 spikes built. In it `spikes/streamobligations` has 133 results
+  audited and 9,693,075 checks against zlib, none broken;
+  `spikes/wholecall` 121 results and its 32 wrong versions failing;
+  `spikes/dictionary` 364 results, all 96 wrong versions failing as
+  they should, and every trial passing; `spikes/callbycall` 23 results
+  and its test. Each changed spike's own build passed before that, and
+  the dictionary trials on every script, in 576 seconds. The 2,988
+  fixed inputs took 10.7 seconds in the spike's own build and 13.1 in
+  the full check, each timed once. The documents were written from
+  those outputs, this line after the full check, and the quick checks
+  passed on the tree with them.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.** Every finding is of the draft text, of the assistant's
+  tests or of its documents. zlib does what the new rules say, every
+  time on test.
