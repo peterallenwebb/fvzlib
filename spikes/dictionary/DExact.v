@@ -376,3 +376,254 @@ Proof.
   rewrite !dall_wrapped, Em, skipn_app, skipn_all, Nat.sub_diag.
   exact Wm.
 Qed.
+
+(** ** What is always done
+
+    Obligations 13, 21 and 22 of the text without a dictionary, of the
+    function after a dictionary is taken: output that waits is written;
+    a wrong check is refused when it can be; and a check that is cut
+    short is waited for.  A reader with no part in the draft found on
+    2026-12-28 that the draft did not say them. *)
+
+Lemma check_part_keeps (c : dshaped) got given room before stop
+    (w' : dwrapped) taken room' :
+  check_part ddata c got given room before = Some (stop, w', taken, room') ->
+  snd w' = c.
+Proof.
+  unfold check_part, fill. cbv beta iota zeta.
+  destruct (length (got ++ firstn (4 - length got) given) <? 4);
+    [|destruct (msb_first (got ++ firstn (4 - length got) given)
+                =? update 1 (ddata c))%Z];
+    intro H; injection H as _ <- _ _; reflexivity.
+Qed.
+
+(** A wrong check is refused when it can be: the rest of the Deflate
+    data and four bytes that are not its check, with room for the
+    data, whatever follows them. *)
+Lemma wrapped_wrong_check dict (w : dwrapped) U rest extra room data after :
+  all_bytes dict -> all_bytes extra ->
+  xplace dict w U ->
+  data_after dict (U ++ rest) data after -> length after = 4 ->
+  msb_first after <> adler32 data ->
+  length data <= length (ddata (snd w)) + room ->
+  exists w' room',
+    dwrapped_call w (rest ++ extra) room
+    = Some (ZRefused, w', length rest, room') /\
+    ddata (snd w') = data.
+Proof.
+  intros ABd Ax P [compressed [E [A Ba]]] L4 Wrong Rm.
+  assert (F4 : firstn 4 (after ++ extra) = after).
+  { rewrite firstn_app, L4, Nat.sub_diag, firstn_O, app_nil_r.
+    apply firstn_all2. lia. }
+  destruct w as [p c]. unfold xplace in P. cbn [fst snd] in *.
+  destruct p as [got|got|id| |got| |]; cbn [is_bad] in P;
+    try (exfalso; exact P).
+  - (* in the data *)
+    unfold dplace in P. cbn [fst snd] in P.
+    pose proof (after_decoded_more dict compressed data after ABd Ba A) as D.
+    assert (X : (as_blocks dict ++ compressed) ++ after
+                = (as_blocks dict ++ U) ++ rest)
+      by (now rewrite <- !app_assoc, <- E).
+    rewrite X in D.
+    pose proof (taken_within dict ABd c U rest _ _ P D) as L.
+    rewrite length_app in L.
+    destruct (app_split U rest compressed after E ltac:(lia))
+      as [r [-> ->]].
+    assert (Bx : all_bytes (after ++ extra))
+      by (apply Forall_app; split; assumption).
+    destruct (comes_to_end_more dict ABd c U r (after ++ extra) data room
+                P A Bx Rm) as [cd' [room' [C Ed']]].
+    exists (ZBad, cd'), room'. split; [|exact Ed'].
+    unfold dwrapped_call, wrapped_call, data_part.
+    rewrite <- app_assoc, C.
+    rewrite skipn_app, skipn_all, Nat.sub_diag. cbn [skipn app].
+    unfold check_part, fill. cbn [length Nat.sub app].
+    rewrite F4.
+    replace (length after <? 4) with false
+      by (symmetry; apply Nat.ltb_ge; lia).
+    rewrite update_1, Ed'.
+    destruct (Z.eqb_spec (msb_first after) (adler32 data)) as [Q|_];
+      [now contradiction Wrong|].
+    repeat f_equal. rewrite length_app. lia.
+  - (* in the check value *)
+    unfold dplace in P. cbn [fst snd] in P. destruct P as [Tb [-> [G En]]].
+    assert (E' : Tb ++ (got ++ rest) = compressed ++ after)
+      by (now rewrite <- E, <- app_assoc).
+    destruct (two_after dict _ _ _ _ _ _ ABd En A E') as [_ [Ed Ex]].
+    exists (ZBad, c), room. split; [|exact Ed].
+    assert (Lg : length got + length rest = 4)
+      by (rewrite <- L4, <- Ex, length_app; reflexivity).
+    unfold dwrapped_call, wrapped_call, check_part, fill.
+    assert (Fr : firstn (4 - length got) (rest ++ extra) = rest).
+    { rewrite firstn_app.
+      replace (4 - length got - length rest) with 0 by lia.
+      rewrite firstn_O, app_nil_r. apply firstn_all2. lia. }
+    rewrite Fr, Ex.
+    replace (length after <? 4) with false
+      by (symmetry; apply Nat.ltb_ge; lia).
+    rewrite update_1, Ed.
+    destruct (Z.eqb_spec (msb_first after) (adler32 data)) as [Q|_];
+      [now contradiction Wrong|].
+    reflexivity.
+  - (* at the end: the check was right *)
+    exfalso. unfold dplace in P. cbn [fst snd] in P.
+    destruct P as [c0 [t0 [-> [En [L0 M0]]]]].
+    assert (E' : c0 ++ (t0 ++ rest) = compressed ++ after)
+      by (now rewrite <- E, <- app_assoc).
+    destruct (two_after dict _ _ _ _ _ _ ABd En A E') as [_ [Ed Ex]].
+    assert (rest = []).
+    { pose proof (f_equal (@length Z) Ex) as Le.
+      rewrite length_app, L0, L4 in Le.
+      destruct rest; [reflexivity | cbn [length] in Le; lia]. }
+    subst rest. rewrite app_nil_r in Ex. apply Wrong.
+    rewrite <- Ex, <- Ed. exact M0.
+  - (* after a refusal *)
+    destruct P as [No|[Tb [got [-> [Lg [En Mg]]]]]].
+    + exfalso.
+      pose proof (after_decoded_more dict compressed data after ABd Ba A)
+        as D.
+      assert (X : (as_blocks dict ++ compressed) ++ after
+                  = (as_blocks dict ++ U) ++ rest)
+        by (now rewrite <- !app_assoc, <- E).
+      rewrite X in D. exact (No _ _ _ D).
+    + assert (E' : Tb ++ (got ++ rest) = compressed ++ after)
+        by (now rewrite <- E, <- app_assoc).
+      destruct (two_after dict _ _ _ _ _ _ ABd En A E') as [_ [Ed Ex]].
+      assert (rest = []).
+      { pose proof (f_equal (@length Z) Ex) as Le.
+        rewrite length_app, Lg, L4 in Le.
+        destruct rest; [reflexivity | cbn [length] in Le; lia]. }
+      subst rest. exists (ZBad, c), room. split; [reflexivity | exact Ed].
+Qed.
+
+(** A check that is cut short is waited for: the rest of the Deflate
+    data and fewer than four bytes after it, with room for the data.
+    All that is given is used, and all the data is written. *)
+Lemma wrapped_short_check dict (w : dwrapped) U given room data after :
+  all_bytes dict ->
+  xplace dict w U ->
+  data_after dict (U ++ given) data after -> length after < 4 ->
+  length data <= length (ddata (snd w)) + room ->
+  exists w' room',
+    dwrapped_call w given room = Some (ZWants, w', length given, room') /\
+    ddata (snd w') = data.
+Proof.
+  intros ABd P [compressed [E [A Ba]]] L4 Rm.
+  destruct w as [p c]. unfold xplace in P. cbn [fst snd] in *.
+  destruct p as [got|got|id| |got| |]; cbn [is_bad] in P;
+    try (exfalso; exact P).
+  - (* in the data *)
+    unfold dplace in P. cbn [fst snd] in P.
+    pose proof (after_decoded_more dict compressed data after ABd Ba A) as D.
+    assert (X : (as_blocks dict ++ compressed) ++ after
+                = (as_blocks dict ++ U) ++ given)
+      by (now rewrite <- !app_assoc, <- E).
+    rewrite X in D.
+    pose proof (taken_within dict ABd c U given _ _ P D) as L.
+    rewrite length_app in L.
+    destruct (app_split U given compressed after E ltac:(lia))
+      as [r [-> ->]].
+    destruct (comes_to_end_more dict ABd c U r after data room P A Ba Rm)
+      as [cd' [room' [C Ed']]].
+    exists (ZCheck after, cd'), room'. split; [|exact Ed'].
+    unfold dwrapped_call, wrapped_call, data_part. rewrite C.
+    rewrite skipn_app, skipn_all, Nat.sub_diag. cbn [skipn app].
+    unfold check_part, fill. cbn [length Nat.sub app].
+    rewrite (firstn_all2 (n := 4) after) by lia.
+    replace (length after <? 4) with true
+      by (symmetry; apply Nat.ltb_lt; lia).
+    repeat f_equal. rewrite length_app. lia.
+  - (* in the check value *)
+    unfold dplace in P. cbn [fst snd] in P. destruct P as [Tb [-> [G En]]].
+    assert (E' : Tb ++ (got ++ given) = compressed ++ after)
+      by (now rewrite <- E, <- app_assoc).
+    destruct (two_after dict _ _ _ _ _ _ ABd En A E') as [_ [Ed Ex]].
+    exists (ZCheck (got ++ given), c), room. split; [|exact Ed].
+    assert (Lg : length got + length given < 4)
+      by (rewrite <- length_app, Ex; exact L4).
+    unfold dwrapped_call, wrapped_call, check_part, fill.
+    rewrite (firstn_all2 (n := 4 - length got) given) by lia.
+    replace (length (got ++ given) <? 4) with true
+      by (symmetry; apply Nat.ltb_lt; rewrite length_app; lia).
+    reflexivity.
+  - (* at the end *)
+    exfalso. unfold dplace in P. cbn [fst snd] in P.
+    destruct P as [c0 [t0 [-> [En [L0 _]]]]].
+    assert (E' : c0 ++ (t0 ++ given) = compressed ++ after)
+      by (now rewrite <- E, <- app_assoc).
+    destruct (two_after dict _ _ _ _ _ _ ABd En A E') as [_ [_ Ex]].
+    pose proof (f_equal (@length Z) Ex) as Le.
+    rewrite length_app in Le. lia.
+  - (* after a refusal *)
+    exfalso. destruct P as [No|[Tb [got [-> [Lg [En _]]]]]].
+    + pose proof (after_decoded_more dict compressed data after ABd Ba A)
+        as D.
+      assert (X : (as_blocks dict ++ compressed) ++ after
+                  = (as_blocks dict ++ U) ++ given)
+        by (now rewrite <- !app_assoc, <- E).
+      rewrite X in D. exact (No _ _ _ D).
+    + assert (E' : Tb ++ (got ++ given) = compressed ++ after)
+        by (now rewrite <- E, <- app_assoc).
+      destruct (two_after dict _ _ _ _ _ _ ABd En A E') as [_ [_ Ex]].
+      pose proof (f_equal (@length Z) Ex) as Le.
+      rewrite length_app in Le. lia.
+Qed.
+
+(** Output that waits is written: all the Deflate data has been used,
+    not all of it is written, and there is room. *)
+Lemma wrapped_writes_on dict (w : dwrapped) U given room data after stop
+    (w' : dwrapped) taken room' :
+  all_bytes dict -> all_bytes given ->
+  xplace dict w U ->
+  data_after dict U data after ->
+  ddata (snd w) <> data -> 0 < room ->
+  dwrapped_call w given room = Some (stop, w', taken, room') ->
+  ddata (snd w') <> ddata (snd w).
+Proof.
+  intros ABd Bg P [compressed [E [A Ba]]] Nw Pos H.
+  destruct w as [p c]. unfold xplace in P. cbn [fst snd] in *.
+  destruct p as [got|got|id| |got| |]; cbn [is_bad] in P;
+    try (exfalso; exact P).
+  - (* in the data *)
+    unfold dplace in P. cbn [fst snd] in P.
+    pose proof (after_decoded_more dict compressed data after ABd Ba A) as D.
+    assert (X : (as_blocks dict ++ compressed) ++ after
+                = (as_blocks dict ++ U) ++ [])
+      by (now rewrite app_nil_r, <- !app_assoc, <- E).
+    rewrite X in D.
+    pose proof (taken_within dict ABd c U [] _ _ P D) as L.
+    rewrite E, !length_app in L.
+    assert (after = [])
+      by (destruct after; [reflexivity | cbn [length] in L; lia]).
+    subst after. rewrite app_nil_r in E. subst U.
+    unfold dwrapped_call, wrapped_call, data_part in H.
+    destruct (dcall c given room) as [[[[st cd'] tk] rm]|] eqn:C;
+      [|discriminate H].
+    pose proof (writes_on dict ABd c compressed given room data st cd' tk rm
+                  P A Bg Nw Pos C) as Wn.
+    destruct st.
+    + apply check_part_keeps in H. rewrite H. exact Wn.
+    + injection H as _ <- _ _. exact Wn.
+    + injection H as _ <- _ _. exact Wn.
+    + injection H as _ <- _ _. exact Wn.
+  - (* in the check value: all the data is written *)
+    exfalso. unfold dplace in P. cbn [fst snd] in P.
+    destruct P as [Tb [-> [G En]]].
+    destruct (two_after dict _ _ _ _ _ _ ABd En A E) as [_ [Ed _]].
+    exact (Nw Ed).
+  - (* at the end *)
+    exfalso. unfold dplace in P. cbn [fst snd] in P.
+    destruct P as [c0 [t0 [-> [En _]]]].
+    destruct (two_after dict _ _ _ _ _ _ ABd En A E) as [_ [Ed _]].
+    exact (Nw Ed).
+  - (* after a refusal *)
+    exfalso. destruct P as [No|[Tb [got [-> [_ [En _]]]]]].
+    + pose proof (after_decoded_more dict compressed data after ABd Ba A)
+        as D.
+      assert (X : (as_blocks dict ++ compressed) ++ after
+                  = (as_blocks dict ++ U) ++ [])
+        by (now rewrite app_nil_r, <- !app_assoc, <- E).
+      rewrite X in D. exact (No _ _ _ D).
+    + destruct (two_after dict _ _ _ _ _ _ ABd En A E) as [_ [Ed _]].
+      exact (Nw Ed).
+Qed.

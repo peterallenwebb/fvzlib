@@ -179,6 +179,14 @@ Proof.
       rewrite <- Eg, Dcall in C. injection C as Es Ec Et Er. subst stop cd'.
       split; [rewrite Hr; reflexivity|]. split; [exact Et|].
       rewrite <- Edd, Hd. reflexivity.
+    + assert (Dr : forall data, raw_after_dict h U0 data -> W0 <> data ->
+                0 < InflateStream.room c -> InflateStream.written a <> []).
+      { intros data A Nw Pos Mt.
+        apply (writes_on h ABh (shaped_fast cs0, length h) U0
+                 (InflateStream.given c) (InflateStream.room c) data _ _ _ _
+                 Dc A ABg ltac:(rewrite Hd0; exact Nw) Pos Dcall).
+        rewrite Hd, Hd0, Mt. apply app_nil_r. }
+      destruct (InflateStream.how c); [exact Dr | exact Dr | exact I].
   - intro E. rewrite Hr in E. apply ret_end in E.
     destruct stop; try discriminate E.
     destruct (at_raw_call _ _ _ _ _ _ _ _ At0 Hs) as [_ [_ [K _]]].
@@ -204,7 +212,7 @@ Definition ragrees (p : rphase) (s : dwhole) : Prop :=
   | RStart => s = dstart InflateStream.Raw
   | RPlain => True
   | RGoing h U W => all_bytes h /\ all_bytes U /\ rgoing h s U W
-  | ROver r =>
+  | ROver r _ _ =>
       ddead s = false /\ dmade s = true /\
       exists cs : Cs,
         dunder s = DBare (shaped_fast cs) /\
@@ -217,12 +225,12 @@ Definition ragrees (p : rphase) (s : dwhole) : Prop :=
   end.
 
 (** ** Over: after the end, or after a refusal *)
-Lemma raw_over_call r s c a s1 :
+Lemma raw_over_call r n m s c a s1 :
   all_bytes (InflateStream.given c) ->
-  ragrees (ROver r) s -> dwhole_call s c = Some (a, s1) ->
+  ragrees (ROver r n m) s -> dwhole_call s c = Some (a, s1) ->
   (InflateStream.ret a = r /\ InflateStream.used a = 0 /\
    InflateStream.written a = [] /\ InflateStream.asked a = false) /\
-  ragrees (ROver r) s1.
+  ragrees (ROver r n m) s1.
 Proof.
   intros ABg [Dd [Dm [cs [Du Or]]]] H.
   destruct (raw_call s c a s1 _ Dd Dm Du H)
@@ -303,54 +311,91 @@ Proof.
   destruct H as [H|H]; apply Z.eqb_eq in H; auto.
 Qed.
 
+(** What the function has counted, where the text says a raw stream
+    stands. *)
+Definition rcounts (p : rphase) (s : dwhole) : Prop :=
+  match p with
+  | RGoing _ U W => din s = length U /\ dout s = length W
+  | ROver _ n m => din s = n /\ dout s = m
+  | RDead => din s = 0 /\ dout s = 0
+  | RStart | RPlain | RFree => True
+  end.
+
 Theorem rstep p s d s1 :
-  ragrees p s -> given_bytes d -> does s d s1 ->
-  rrule p d /\ ragrees (rnext p d) s1.
+  ragrees p s -> rcounts p s -> given_bytes d -> does s d s1 ->
+  rrule p d /\ ragrees (rnext p d) s1 /\ rcounts (rnext p d) s1.
 Proof.
-  intros A B D.
+  intros A Ct B D.
   destruct D as [s c a s1 H | s dict granted r asked s1 H]; cbn [given_bytes] in B.
-  - destruct p as [| |h U W|r| |]; cbn [rrule rnext].
-    + split; exact I.
-    + split; exact I.
-    + destruct A as [ABh [ABu G]].
+  - destruct p as [| |h U W|r n m| |]; cbn [rrule rnext].
+    + repeat split.
+    + repeat split.
+    + destruct A as [ABh [ABu G]]. destruct Ct as [Di Do].
       destruct (raw_data_rule h s U W c a s1 ABh ABu B G H)
         as [Rule [G1 [Oe Or]]].
-      split; [exact Rule|]. unfold rgoes.
+      pose proof G as [_ [Dd _]].
+      destruct (call_totals s c a s1 H) as [Ti To].
+      assert (Cn : din s1 = length (U ++ InflateStream.taken (c, a)) /\
+                   dout s1 = length (W ++ InflateStream.written a)).
+      { pose proof Rule as [As [_ [Lt _]]].
+        destruct (call_counts s c a s1 Dd H) as [[As' _]|[Di1 [Do1 _]]].
+        { rewrite As in As'. discriminate As'. }
+        rewrite !length_app, (taken_length c a Lt). split; lia. }
+      destruct Cn as [Di1 Do1].
+      split; [split; [exact Rule|];
+              split; [rewrite Ti; exact Di1 | rewrite To; exact Do1]|].
+      unfold rgoes.
       destruct (is_over (InflateStream.ret a)) eqn:Ov.
-      * destruct G1 as [M1 [D1 _]]. split; [exact D1|]. split; [exact M1|].
+      * split; [|split; symmetry; assumption].
+        destruct G1 as [M1 [D1 _]]. split; [exact D1|]. split; [exact M1|].
         destruct (over_code _ Ov) as [E|E].
         -- destruct (Oe E) as [cs [T [Du1 X]]]. exists cs.
            split; [exact Du1|]. left. split; [exact E|]. exists T. exact X.
         -- destruct (Or E) as [cs [Du1 Fl]]. exists cs.
            split; [exact Du1|]. right. split; [exact E | exact Fl].
-      * split; [exact ABh|]. split; [|exact G1].
+      * split; [|split; assumption].
+        split; [exact ABh|]. split; [|exact G1].
         apply Forall_app. split; [exact ABu | exact (bytes_firstn _ _ B)].
-    + exact (raw_over_call r s c a s1 B A H).
-    + cbn [ragrees] in A.
+    + destruct (raw_over_call r n m s c a s1 B A H) as [[R4 [Us [Wr As]]] A1].
+      destruct A as [Dd _]. destruct Ct as [Di Do].
+      destruct (call_totals s c a s1 H) as [Ti To].
+      destruct (call_counts s c a s1 Dd H) as [[As' _]|[Di1 [Do1 _]]].
+      { rewrite As in As'. discriminate As'. }
+      rewrite Us in Di1. rewrite Wr in Do1. cbn [length] in Do1.
+      split; [|split; [exact A1 | split; lia]].
+      repeat apply conj; try assumption; lia.
+    + cbn [ragrees] in A. destruct Ct as [Di Do].
       destruct (dead_for_good s c A) as [a' [Ha [Hr [Hu [Hw Has]]]]].
+      destruct (dead_counts s c a' s A Ha) as [_ [Ti [To _]]].
       rewrite Ha in H. apply some2 in H. destruct H as [<- <-].
-      split; [|exact A]. repeat split; assumption.
-    + split; exact I.
-  - destruct p as [| |h U W|r0| |]; cbn [rrule rnext]; try (split; exact I).
+      split; [|split; [exact A | split; assumption]].
+      repeat apply conj; try assumption;
+        [rewrite Ti; exact Di | rewrite To; exact Do].
+    + repeat split.
+  - destruct p as [| |h U W|r0 n0 m0| |]; cbn [rrule rnext];
+      try solve [repeat split].
     cbn [ragrees] in A. subst s.
+    destruct (gave_keeps_counts _ _ _ _ _ _ H) as [Kd Ko].
     destruct (raw_start_gave _ _ _ _ _ H) as [As [Er [Gt Gf]]].
     split; [split; [exact As | exact Er]|].
     destruct granted.
-    + split; [exact B|]. split; [constructor | exact (Gt eq_refl)].
-    + exact (Gf eq_refl).
+    + split; [|split; [exact Kd | exact Ko]].
+      split; [exact B|]. split; [constructor | exact (Gt eq_refl)].
+    + split; [exact (Gf eq_refl) | split; [exact Kd | exact Ko]].
 Qed.
 
 (** ** Over a run *)
 Lemma rruns_agree t : forall p s s',
-  ragrees p s -> (forall d, In d t -> given_bytes d) -> druns s t s' ->
-  ragrees (fold_left rnext t p) s'.
+  ragrees p s -> rcounts p s ->
+  (forall d, In d t -> given_bytes d) -> druns s t s' ->
+  ragrees (fold_left rnext t p) s' /\ rcounts (fold_left rnext t p) s'.
 Proof.
-  induction t as [|d t IH]; intros p s s' A B R;
+  induction t as [|d t IH]; intros p s s' A Ct B R;
     inversion R as [|s0 d0 s1 t0 s0' D R' E1 E2]; subst.
-  - exact A.
+  - split; assumption.
   - cbn [fold_left].
-    apply (IH _ s1 _); [|intros d' I'; apply B; right; exact I' | exact R'].
-    exact (proj2 (rstep _ _ _ _ A (B d (or_introl eq_refl)) D)).
+    destruct (rstep _ _ _ _ A Ct (B d (or_introl eq_refl)) D) as [_ [A1 C1]].
+    apply (IH _ s1 _ A1 C1); [intros d' I'; apply B; right; exact I' | exact R'].
 Qed.
 
 (** ** While no dictionary is given *)
@@ -412,8 +457,8 @@ Proof.
       by (intros d' I'; apply B; apply in_or_app; left; exact I').
     assert (Bd : given_bytes d)
       by (apply B; apply in_or_app; right; left; reflexivity).
-    pose proof (rruns_agree h RStart _ _ eq_refl Bh R1) as A.
-    exact (proj1 (rstep _ _ _ _ A Bd D)).
+    destruct (rruns_agree h RStart _ _ eq_refl I Bh R1) as [A Ct].
+    exact (proj1 (rstep _ _ _ _ A Ct Bd D)).
   - intros h rest -> N. unfold rstands in N.
     destruct (druns_app _ _ _ _ R) as [s1 [R1 _]].
     destruct (plain_run _ _ _ _ R1 N) as [Q _].
@@ -470,7 +515,7 @@ Proof.
   intros R B ABg NF.
   enough (X : exists a s1, dwhole_call s c = Some (a, s1)).
   { destruct X as [a [s1 X]]. exists a, s1. apply does_inflate. exact X. }
-  pose proof (rruns_agree t RStart _ _ eq_refl B R) as A.
+  destruct (rruns_agree t RStart _ _ eq_refl I B R) as [A _].
   unfold rstands in NF.
   assert (Plain : plain (fold_left rnext t RStart) ->
             exists a s1, dwhole_call s c = Some (a, s1)).
@@ -482,7 +527,7 @@ Proof.
     destruct (dwhole_call s c) as [[a s1]|];
       [eexists; eexists; reflexivity | contradiction]. }
   remember (fold_left rnext t RStart) as p eqn:Ph.
-  destruct p as [| |h U W|r| |].
+  destruct p as [| |h U W|r n m| |].
   - exact (Plain I).
   - exact (Plain I).
   - destruct A as [ABh [_ [_ [Dd [c0 [Du [Dc _]]]]]]].

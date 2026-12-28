@@ -27,7 +27,7 @@
 
     What it does not say is listed at the end. *)
 From Stdlib Require Import List ZArith Lia Bool PeanoNat.
-From fvzlib.format Require Import Bytes Adler32.
+From fvzlib.format Require Import Bytes Adler32 ZlibStream.
 Require InflateStream.
 Require Import DStream.
 Import ListNotations.
@@ -54,15 +54,17 @@ Inductive did : Type :=
     - [Going h U W]: [inflate] has gone on, with [h] before the data.
       [U] is what the calls since have used and [W] what they have
       written.
-    - [Over r]: a call of [inflate] after the dictionary returned [r],
-      which is [Z_STREAM_END] or [Z_DATA_ERROR].
-    - [Dead]: memory was refused while a dictionary was taken. *)
+    - [Over r n m ad]: a call of [inflate] after the dictionary
+      returned [r], which is [Z_STREAM_END] or [Z_DATA_ERROR], and
+      reported the counters [n] and [m] and [ad] for [adler].
+    - [Dead id]: memory was refused while a dictionary was taken, at
+      the request with the identifier [id]. *)
 Inductive phase : Type :=
 | Open
 | Asked (id : Z) (have : option (list Z))
 | Going (h U W : list Z)
-| Over (r : Z)
-| Dead.
+| Over (r : Z) (n m : nat) (ad : Z)
+| Dead (id : Z).
 
 (** A return value after which nothing more happens, once a dictionary
     is taken. *)
@@ -71,7 +73,7 @@ Definition is_over (z : Z) : bool :=
 
 (** Where a stream stands after a call of [inflate] in the data. *)
 Definition goes (h U W : list Z) (c : call) (a : answer) : phase :=
-  if is_over (ret a) then Over (ret a)
+  if is_over (ret a) then Over (ret a) (total_in a) (total_out a) (adler a)
   else Going h (U ++ taken (c, a)) (W ++ written a).
 
 (** Where it stands next.  A call of [inflateSetDictionary] moves it
@@ -87,7 +89,7 @@ Definition next (p : phase) (d : did) : phase :=
   | Asked id have, Gave dict granted _ _ =>
       if (adler32 dict =? id)%Z then
         match have with
-        | None => if granted then Asked id (Some dict) else Dead
+        | None => if granted then Asked id (Some dict) else Dead id
         | Some h => Asked id (Some (h ++ dict))
         end
       else p
@@ -151,7 +153,57 @@ Definition in_the_data (h U0 W0 : list Z) (c : call) (a : answer) : Prop :=
   (forall rest extra data, given c = rest ++ extra ->
      body_after h (U0 ++ rest) data ->
      length data <= length W0 + room c ->
-     ret a = Z_STREAM_END /\ used a = length rest /\ W = data).
+     ret a = Z_STREAM_END /\ used a = length rest /\ W = data) /\
+  (** What follows is of "what is always done".  The three were added
+      on 2026-12-28, after a reader with no part in this text found
+      that it did not say them.  Each was tried against zlib first.
+
+      A wrong check is refused when it can be, as obligation 21.  A
+      call that has in hand the rest of the Deflate data, and four
+      bytes after it that are not the check of the data, and room for
+      the rest of the data, returns [Z_DATA_ERROR].  By then all the
+      data is written, and what has been used ends with the fourth of
+      those bytes.  For every flush value. *)
+  (forall n data after,
+     data_after h (U0 ++ firstn n (given c)) data after ->
+     length after = 4 -> msb_first after <> adler32 data ->
+     length data <= length W0 + room c ->
+     ret a = Z_DATA_ERROR /\ W = data /\ U = U0 ++ firstn n (given c)) /\
+  (** A check that is cut short is waited for, as obligation 22.  A
+      call that has in hand the rest of the Deflate data, with fewer
+      than four bytes after it in all that it was given, and room for
+      the rest of the data, uses all it was given and leaves all the
+      data written, and returns [Z_OK] or [Z_BUF_ERROR]: it does not
+      refuse, whatever the bytes of the check that are there, and it
+      does not end the stream.  For every flush value. *)
+  (forall data after,
+     data_after h (U0 ++ given c) data after -> length after < 4 ->
+     length data <= length W0 + room c ->
+     U = U0 ++ given c /\ W = data /\
+     (ret a = Z_OK \/ ret a = Z_BUF_ERROR)) /\
+  (** Output that waits is written, as obligation 13.  If all the
+      Deflate data is in what has been used, and some of the data is
+      not yet written, and there is room, the call writes something.
+      As there, nothing is said with [Z_FINISH]. *)
+  match how c with
+  | No_flush | Sync_flush =>
+      forall data after, data_after h U0 data after ->
+        W0 <> data -> 0 < room c -> written a <> []
+  | Finish => True
+  end.
+
+(** ** The counters after a dictionary is taken, as obligation 10
+
+    [total_in] counts the six bytes of the header and what the calls
+    since have used; [total_out] what they have written; and [adler] is
+    the Adler-32 of what they have written.  "inflate() ... sets
+    strm->adler to the Adler-32 checksum of all output produced so far
+    (that is, total_out bytes)".  The dictionary is not output, and is
+    not counted. *)
+Definition the_counters (U0 W0 : list Z) (c : call) (a : answer) : Prop :=
+  total_in a = 6 + length (U0 ++ taken (c, a)) /\
+  total_out a = length (W0 ++ written a) /\
+  adler a = adler32 (W0 ++ written a).
 
 (** ** What is promised of one thing done, where the stream stands *)
 Definition rule (p : phase) (d : did) : Prop :=
@@ -165,7 +217,7 @@ Definition rule (p : phase) (d : did) : Prop :=
   (** D0.  Until one is taken, [inflate] asks again and does nothing. *)
   | Asked id None, Inflated c a =>
       ret a = Z_NEED_DICT /\ used a = 0 /\ written a = [] /\
-      asked a = false /\ adler a = id
+      asked a = false /\ adler a = id /\ total_in a = 6 /\ total_out a = 0
   | Asked id have, Gave dict granted r asked =>
       if (adler32 dict =? id)%Z then
         (** D5 first, then D3.  The first that is taken asks for the
@@ -175,19 +227,23 @@ Definition rule (p : phase) (d : did) : Prop :=
       else
         (** D2.  Another Adler-32: refused, and no memory asked for. *)
         r = Z_DATA_ERROR /\ asked = false
-  | Asked id (Some h), Inflated c a => in_the_data h [] [] c a
-  | Going h U W, Inflated c a => in_the_data h U W c a
+  | Asked id (Some h), Inflated c a =>
+      in_the_data h [] [] c a /\ the_counters [] [] c a
+  | Going h U W, Inflated c a => in_the_data h U W c a /\ the_counters U W c a
   (** D5.  Dead: [inflate] returns [Z_MEM_ERROR] and does nothing, and
-      no dictionary is taken. *)
-  | Dead, Inflated c a =>
-      ret a = Z_MEM_ERROR /\ used a = 0 /\ written a = [] /\ asked a = false
-  | Dead, Gave _ _ r asked => r = Z_STREAM_ERROR /\ asked = false
+      no dictionary is taken.  The counters are as the request left
+      them. *)
+  | Dead id, Inflated c a =>
+      ret a = Z_MEM_ERROR /\ used a = 0 /\ written a = [] /\ asked a = false /\
+      total_in a = 6 /\ total_out a = 0 /\ adler a = id
+  | Dead _, Gave _ _ r asked => r = Z_STREAM_ERROR /\ asked = false
   (** What is over stays over, as obligation 8.  Every call of
       [inflate] returns the same and does nothing, and no dictionary is
-      taken. *)
-  | Over r0, Inflated c a =>
-      ret a = r0 /\ used a = 0 /\ written a = [] /\ asked a = false
-  | Over _, Gave _ _ r asked => r = Z_STREAM_ERROR /\ asked = false
+      taken.  The counters stay as the last call left them. *)
+  | Over r0 n m ad, Inflated c a =>
+      ret a = r0 /\ used a = 0 /\ written a = [] /\ asked a = false /\
+      total_in a = n /\ total_out a = m /\ adler a = ad
+  | Over _ _ _ _, Gave _ _ r asked => r = Z_STREAM_ERROR /\ asked = false
   end.
 
 (** ** A run *)
@@ -221,9 +277,13 @@ Definition dmeets (t : list did) : Prop :=
 
 (** ** What this does not say
 
-    - The counters and [adler] after a dictionary is taken.
     - What a call leaves unread, obligation 24 of [InflateStream.v].
     - Progress over a run of calls: that a caller's loop ends.
+    - The life of the stream.  The window is asked for by
+      [inflateSetDictionary], and nothing here says that [inflateEnd]
+      gives it back.  [lives] of [InflateStream.v] counts the windows
+      granted to calls of [inflate], and after a dictionary there is
+      none.
     - A raw stream.  [DRawObligations.v] is a draft for one.
     - A window smaller than 32K.
     - That the whole of what was used, from the first byte of the

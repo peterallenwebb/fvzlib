@@ -119,7 +119,7 @@ Proof.
   apply (at_the_last [asks; Gave abcdef true Z_OK true]) in M;
     [|bytes_given].
   rewrite one_taken in M. unfold says in M. cbn [rule] in M.
-  destruct M as [_ [M _]]. cbn [ret] in M.
+  destruct M as [[_ [M _]] _]. cbn [ret] in M.
   destruct M as [M|[M|[M|M]]]; discriminate M.
 Qed.
 
@@ -162,10 +162,10 @@ Definition ends : did :=
 (** A call that refuses. *)
 Definition refuses : did := takes [7%Z] 64 No_flush Z_DATA_ERROR 1 [].
 
-Example ended : stands (taken_ ++ [ends]) = Over Z_STREAM_END.
+Example ended : stands (taken_ ++ [ends]) = Over Z_STREAM_END 0 0 0.
 Proof. vm_compute. reflexivity. Qed.
 
-Example refused : stands (taken_ ++ [refuses]) = Over Z_DATA_ERROR.
+Example refused : stands (taken_ ++ [refuses]) = Over Z_DATA_ERROR 0 0 0.
 Proof. vm_compute. reflexivity. Qed.
 
 (** Over.  After the end, a call that uses a byte and writes one. *)
@@ -202,7 +202,8 @@ Lemma the_data_rule d :
   end.
 Proof.
   intros M B. apply (at_the_last taken_) in M; [|exact B].
-  unfold taken_ in M. rewrite one_taken in M. destruct d; [exact M | exact I].
+  unfold taken_ in M. rewrite one_taken in M.
+  destruct d; [exact (proj1 M) | exact I].
 Qed.
 
 (** The flush value.  [Z_OK] with [Z_FINISH]. *)
@@ -249,7 +250,7 @@ Example refused_for_a_byte_after_it :
                          Z_DATA_ERROR 11 []]).
 Proof.
   intro M. apply the_data_rule in M; [|bytes_given].
-  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ M]]]]]]]]]]]]].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]]]]]].
   destruct (M example_body [0%Z] example_data eq_refl example_is_a_body
               ltac:(cbn; lia)) as [X _].
   discriminate X.
@@ -298,4 +299,179 @@ Proof.
     split; [exact example_is_data | repeat constructor; lia]. }
   destruct (M example_data [8; 57; 2; 86]%Z Da) as [X _].
   specialize (X ltac:(discriminate)). discriminate X.
+Qed.
+
+(** ** The counters
+
+    The runs above report counters of nothing, and are refused for
+    that too; each is shown refused by the rule it is there for.  These
+    are right in all but a counter. *)
+Definition counted (given : list Z) (rm : nat) (r : Z) (n : nat) (w : list Z)
+    (tin tout : nat) (ad : Z) : did :=
+  Inflated {| given := given; room := rm; how := No_flush; granted := true |}
+    {| ret := r; used := n; written := w; asked := false;
+       total_in := tin; total_out := tout; adler := ad |}.
+
+Lemma the_counters_rule d :
+  dmeets (taken_ ++ [d]) ->
+  (forall d', In d' (taken_ ++ [d]) -> given_bytes d') ->
+  match d with
+  | Inflated c a => the_counters [] [] c a
+  | Gave _ _ _ _ => True
+  end.
+Proof.
+  intros M B. apply (at_the_last taken_) in M; [|exact B].
+  unfold taken_ in M. rewrite one_taken in M.
+  destruct d; [exact (proj2 M) | exact I].
+Qed.
+
+(** The six bytes of the header are not counted in [total_in]. *)
+Example the_header_not_counted :
+  ~ dmeets (taken_ ++ [counted example_body 64 Z_STREAM_END 10 example_data
+                         10 6 (adler32 example_data)]).
+Proof.
+  intro M. apply the_counters_rule in M; [|bytes_given].
+  destruct M as [M _]. vm_compute in M. discriminate M.
+Qed.
+
+(** [adler] takes in the dictionary as well as the data. *)
+Example the_dictionary_counted_in_adler :
+  ~ dmeets (taken_ ++ [counted example_body 64 Z_STREAM_END 10 example_data
+                         16 6 (adler32 (abcdef ++ example_data))]).
+Proof.
+  intro M. apply the_counters_rule in M; [|bytes_given].
+  destruct M as [_ [_ M]]. vm_compute in M. discriminate M.
+Qed.
+
+(** After the end, a call that does nothing and counts a byte. *)
+Definition ends_counted : did :=
+  counted example_body 64 Z_STREAM_END 10 example_data
+    16 6 (adler32 example_data).
+
+Example counts_after_the_end :
+  ~ dmeets (taken_ ++ [ends_counted;
+                       counted [] 64 Z_STREAM_END 0 [] 17 6
+                         (adler32 example_data)]).
+Proof.
+  intro M. apply (at_the_last (taken_ ++ [ends_counted])) in M;
+    [|bytes_given].
+  vm_compute in M. destruct M as [_ [_ [_ [_ [M _]]]]]. discriminate M.
+Qed.
+
+(** At a request, [inflate] asks again and counts a byte. *)
+Example asks_again_and_counts :
+  ~ dmeets [asks;
+            Inflated (a_call [])
+              {| ret := Z_NEED_DICT; used := 0; written := []; asked := false;
+                 total_in := 7; total_out := 0; adler := id_abcdef |}].
+Proof.
+  intro M. apply (at_the_last [asks]) in M; [|bytes_given].
+  vm_compute in M. destruct M as [_ [_ [_ [_ [_ [M _]]]]]]. discriminate M.
+Qed.
+
+(** Dead, and the counters are as if nothing had been read. *)
+Example dead_and_counts_nothing :
+  ~ dmeets [asks; Gave abcdef false Z_MEM_ERROR true;
+            Inflated (a_call [])
+              {| ret := Z_MEM_ERROR; used := 0; written := []; asked := false;
+                 total_in := 0; total_out := 0; adler := id_abcdef |}].
+Proof.
+  intro M. apply (at_the_last [asks; Gave abcdef false Z_MEM_ERROR true]) in M;
+    [|bytes_given].
+  vm_compute in M. destruct M as [_ [_ [_ [_ [M _]]]]]. discriminate M.
+Qed.
+
+(** And a run that is right in its counters too is not refused by
+    them: where the stream stands after it. *)
+Example ended_counted :
+  stands (taken_ ++ [ends_counted])
+  = Over Z_STREAM_END 16 6 (adler32 example_data).
+Proof. vm_compute. reflexivity. Qed.
+
+(** ** What is always done
+
+    A reader with no part in the draft found on 2026-12-28 that runs
+    like these met it: a decoder that lets a wrong check by, or keeps
+    data back.  The rules that refuse them are obligations 21, 22 and
+    13 of the text without a dictionary, said again. *)
+
+(** A wrong check is not refused.  The stream is given with the last
+    byte of its check wrong, and room: all is used, the data is
+    written, and the call returns [Z_OK]. *)
+Example a_wrong_check_is_not_refused :
+  ~ dmeets (taken_ ++ [takes (firstn 6 example_body ++ [8; 57; 2; 87]%Z) 64
+                         No_flush Z_OK 10 example_data]).
+Proof.
+  intro M. apply the_data_rule in M; [|bytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]]]]]]].
+  assert (Da : data_after abcdef
+                 ([] ++ firstn 10 (firstn 6 example_body ++ [8; 57; 2; 87]%Z))
+                 example_data [8; 57; 2; 87]%Z).
+  { exists (firstn 6 example_body). split; [reflexivity|].
+    split; [exact example_is_data | repeat constructor; lia]. }
+  destruct (M 10 example_data [8; 57; 2; 87]%Z Da eq_refl
+              ltac:(intro X; vm_compute in X; discriminate X)
+              ltac:(cbn; lia)) as [X _].
+  discriminate X.
+Qed.
+
+(** The data is kept back.  All the Deflate data is given, and no byte
+    of the check, with room: all is used and nothing is written. *)
+Example the_data_is_kept_back :
+  ~ dmeets (taken_ ++ [takes (firstn 6 example_body) 64 No_flush Z_OK 6 []]).
+Proof.
+  intro M. apply the_data_rule in M; [|bytes_given].
+  destruct M
+    as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]]]]]]]].
+  assert (Da : data_after abcdef ([] ++ firstn 6 example_body) example_data
+                 []).
+  { exists (firstn 6 example_body). split; [reflexivity|].
+    split; [exact example_is_data | constructor]. }
+  destruct (M example_data [] Da ltac:(cbn; lia) ltac:(cbn; lia))
+    as [_ [X _]].
+  discriminate X.
+Qed.
+
+(** A check that is cut short is refused at its first byte, which is
+    wrong.  zlib waits for the four. *)
+Example a_short_check_is_refused_early :
+  ~ dmeets (taken_ ++ [takes (firstn 6 example_body ++ [9%Z]) 64 No_flush
+                         Z_DATA_ERROR 7 example_data]).
+Proof.
+  intro M. apply the_data_rule in M; [|bytes_given].
+  destruct M
+    as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]]]]]]]].
+  assert (Da : data_after abcdef ([] ++ (firstn 6 example_body ++ [9%Z]))
+                 example_data [9%Z]).
+  { exists (firstn 6 example_body). split; [reflexivity|].
+    split; [exact example_is_data | repeat constructor; lia]. }
+  destruct (M example_data [9%Z] Da ltac:(cbn; lia) ltac:(cbn; lia))
+    as [_ [_ [X|X]]]; discriminate X.
+Qed.
+
+(** Output that waits is not written.  A call with one byte of room
+    uses all the Deflate data and writes one byte.  The next is given
+    nothing and has room, and answers that it can do nothing. *)
+Definition a_byte_of_room : did :=
+  takes (firstn 6 example_body) 1 No_flush Z_OK 6 [100%Z].
+
+Example gone_one_byte :
+  stands (taken_ ++ [a_byte_of_room])
+  = Going abcdef (firstn 6 example_body) [100%Z].
+Proof. vm_compute. reflexivity. Qed.
+
+Example output_that_waits_is_not_written :
+  ~ dmeets (taken_ ++ [a_byte_of_room;
+                       takes [] 5 No_flush Z_BUF_ERROR 0 []]).
+Proof.
+  intro M.
+  apply (at_the_last (taken_ ++ [a_byte_of_room])) in M; [|bytes_given].
+  rewrite gone_one_byte in M. destruct M as [M _].
+  destruct M
+    as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ M]]]]]]]]]]]]]]]].
+  assert (Da : data_after abcdef (firstn 6 example_body) example_data []).
+  { exists (firstn 6 example_body). split; [reflexivity|].
+    split; [exact example_is_data | constructor]. }
+  refine (M example_data [] Da _ _ _);
+    [discriminate | cbn; lia | reflexivity].
 Qed.

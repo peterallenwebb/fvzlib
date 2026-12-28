@@ -1344,10 +1344,21 @@ it.
   is proven to meet it, on no axiom: `DRawMeets.v`. Thirteen runs are
   proven refused. Nothing new had to be proven of the function for the
   data.
-- **Not done:** the drafts have no counters, nothing of what a call
-  leaves unread (obligation 24), and no bound on a caller's loop; no
-  review has seen them or the proofs; and the only reading for a wrong
-  decoder that meets them was by the one who wrote them.
+- **The counters, and three rules of what is always done,** later
+  the same night. The counters are in both drafts as obligation 10
+  has them. A reader that the assistant started, with no part in the
+  drafts, then found wrong decoders that met them: the drafts had not
+  said again obligations 13, 21 and 22. They now do. Each rule was
+  tried against zlib first: 50,350 scripts of both kinds of
+  stream and 1,374,401 calls, each rule held, and 13 rules
+  made wrong each break the check. The function is proven to meet both
+  drafts as they stand, on no axiom.
+- **Not done:** the drafts have nothing of what a call leaves unread
+  (obligation 24), no bound on a caller's loop, and nothing of the
+  window that `inflateSetDictionary` asks for being given back. The
+  collaborator has not seen them or the proofs, and the owner has not
+  read them. The one reading by another hand was by a reader that the
+  assistant started.
 
 **Decided by the owner on 2026-12-27, for the obligations of this
 step,** taking the decisions of
@@ -1459,8 +1470,9 @@ trusted text against the Rocq. The retrospective.
    theorems for what is written, a refusal and the end. The function
    is proven to meet the draft, as made stronger the same night. A
    draft for a raw stream given one dictionary before the first call
-   is there too, and the function is proven to meet it. The owner has
-   not read the drafts, and no review has seen them.
+   is there too, and the function is proven to meet it. Both have
+   the counters since, and obligations 13, 21 and 22. The owner has
+   not read the drafts, and the collaborator has not seen them.
 10. Every sentence of the manual's text for the functions covered has
     an entry, and the axiom audit passes.
 
@@ -1631,7 +1643,12 @@ What was done with the review's smaller points is in
    `DRawObligations.v`: whether it is right that it promises nothing
    after a dictionary given at any time but the start. The owner's
    decision put off a dictionary given while a copy is cut; the draft
-   puts off every dictionary in the middle, which is wider.
+   puts off every dictionary in the middle, which is wider. **And two
+   smaller points:** whether output that waits must be written with
+   `Z_FINISH` too, which the text without a dictionary does not say
+   and zlib and the function both do; and where the life of a stream
+   with a dictionary is to be said, since `lives` counts no window for
+   it.
 
 **Closed since this section was last written,** by the owner's
 decision in the night of 2026-12-26: whether the design is fixed, which

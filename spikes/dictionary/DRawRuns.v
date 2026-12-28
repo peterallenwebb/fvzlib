@@ -88,7 +88,7 @@ Lemma the_raw_rule d :
   end.
 Proof.
   intros M B. apply (r_at_the_last [gives]) in M; [|exact B].
-  destruct d; [exact M | exact I].
+  destruct d; [exact (proj1 M) | exact I].
 Qed.
 
 (** The dictionary is not used: the stream is decoded as if none had
@@ -133,7 +133,7 @@ Example does_not_end :
                      Z_OK 11 the_data].
 Proof.
   intro M. apply (the_raw_rule (rtakes _ _ _ _ _ _)) in M; [|rbytes_given].
-  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ M]]]]]]]]]]].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]]]].
   destruct (M abc_then_six_back [0%Z] the_data eq_refl the_stream
               ltac:(cbn; lia)) as [X _].
   discriminate X.
@@ -173,7 +173,7 @@ Qed.
 Definition rends : did :=
   rtakes abc_then_six_back 64 No_flush Z_STREAM_END 11 the_data.
 
-Example rended : rstands [gives; rends] = ROver Z_STREAM_END.
+Example rended : rstands [gives; rends] = ROver Z_STREAM_END 0 0.
 Proof. vm_compute. reflexivity. Qed.
 
 (** After the end, a call that uses a byte and writes one. *)
@@ -204,3 +204,76 @@ Qed.
 Example nothing_after_a_dictionary_in_the_middle :
   rstands [gives; rtakes [1%Z] 64 No_flush Z_OK 1 []; gives] = RFree.
 Proof. vm_compute. reflexivity. Qed.
+
+(** ** The counters
+
+    The runs above report counters of nothing, and are refused for
+    that too; each is shown refused by the rule it is there for.  These
+    are right in all but a counter. *)
+Definition rcounted (given : list Z) (r : Z) (n : nat) (w : list Z)
+    (tin tout : nat) : did :=
+  Inflated {| given := given; room := 64; how := No_flush; granted := true |}
+    {| ret := r; used := n; written := w; asked := false;
+       total_in := tin; total_out := tout; adler := 0 |}.
+
+(** The dictionary's bytes are counted as written. *)
+Example the_dictionary_counted :
+  ~ rmeets [gives; rcounted abc_then_six_back Z_STREAM_END 11 the_data 11 9].
+Proof.
+  intro M. apply (r_at_the_last [gives]) in M; [|rbytes_given].
+  cbn [rstands fold_left rnext gives] in M.
+  destruct M as [_ [_ M]]. vm_compute in M. discriminate M.
+Qed.
+
+(** After the end, a call that does nothing and counts a byte. *)
+Definition rends_counted : did :=
+  rcounted abc_then_six_back Z_STREAM_END 11 the_data 11 6.
+
+Example counts_after_the_end :
+  ~ rmeets [gives; rends_counted; rcounted [] Z_STREAM_END 0 [] 12 6].
+Proof.
+  intro M. apply (r_at_the_last [gives; rends_counted]) in M; [|rbytes_given].
+  vm_compute in M. destruct M as [_ [_ [_ [_ [M _]]]]]. discriminate M.
+Qed.
+
+(** Dead, and a byte is counted. *)
+Example dead_and_counts :
+  ~ rmeets [Gave xyz false Z_MEM_ERROR true;
+            rcounted [] Z_MEM_ERROR 0 [] 1 0].
+Proof.
+  intro M. apply (r_at_the_last [Gave xyz false Z_MEM_ERROR true]) in M;
+    [|rbytes_given].
+  vm_compute in M. destruct M as [_ [_ [_ [_ [M _]]]]]. discriminate M.
+Qed.
+
+(** And a run that is right in its counters too: where the stream
+    stands after it. *)
+Example rended_counted :
+  rstands [gives; rends_counted] = ROver Z_STREAM_END 11 6.
+Proof. vm_compute. reflexivity. Qed.
+
+(** ** What is always done
+
+    Output that waits is not written.  A reader with no part in the
+    draft found on 2026-12-28 that a run like this met it.  A call with
+    one byte of room uses all the stream and writes one byte.  The next
+    is given nothing and has room, and answers that it can do
+    nothing. *)
+Definition a_raw_byte_of_room : did :=
+  rtakes abc_then_six_back 1 No_flush Z_OK 11 [97%Z].
+
+Example raw_gone_one_byte :
+  rstands [gives; a_raw_byte_of_room] = RGoing xyz abc_then_six_back [97%Z].
+Proof. vm_compute. reflexivity. Qed.
+
+Example raw_output_that_waits_is_not_written :
+  ~ rmeets [gives; a_raw_byte_of_room;
+            rtakes [] 5 No_flush Z_BUF_ERROR 0 []].
+Proof.
+  intro M.
+  apply (r_at_the_last [gives; a_raw_byte_of_room]) in M; [|rbytes_given].
+  rewrite raw_gone_one_byte in M. destruct M as [M _].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ M]]]]]]]]]]]].
+  refine (M the_data the_stream _ _ _);
+    [discriminate | cbn; lia | reflexivity].
+Qed.

@@ -13,7 +13,7 @@ From Stdlib Require Import List ZArith Lia Bool PeanoNat.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode DeflateZlib
   DeflateZlibFacts DeflateDecodeFacts DeflateDecodeComplete DeflateCodeFacts.
 Require Import Resume Items Timing Room RoomEnd Fast FastRoom Call CallEnd
-  ZCall ZCallOne CallTook CallRefuse TotalCalls.
+  CallEnds ZCall ZCallOne CallTook CallRefuse TotalCalls.
 Require Import Whole WholeFacts WholeWritten WholeEnd WholeRaw.
 Require WholeMeets.
 Require Import DWhole DHistory DData.
@@ -377,6 +377,52 @@ Section Dictionary.
                   zlib_checks_follow zlib_checks_cover zlib_unambiguous
                   c _ more x u Tk Dc) as L.
     now rewrite length_app in L.
+  Qed.
+
+  (** **Output that waits is written.**  When all of a Deflate stream
+      with the dictionary before it has been taken, and not all its
+      data is written, a call with room writes something.  As
+      obligation 13 of the text without a dictionary. *)
+  Theorem writes_on cd T given room data stop cd' taken room' :
+    dcalls (seed shaped_start_f d, length d) [] cd T ->
+    deflate_after zlib_1_4 d T data -> all_bytes given ->
+    ddata cd <> data -> 0 < room ->
+    dcall cd given room = Some (stop, cd', taken, room') ->
+    ddata cd' <> ddata cd.
+  Proof.
+    intros H A Bg Nw Pos C.
+    destruct (after_dictionary d cd T d_bytes H) as [c [-> [At Ed]]].
+    pose proof (after_decoded_more d _ _ given d_bytes Bg A) as Dc.
+    destruct At as [Tk|[_ Dm]]; [|exfalso; exact (Dm _ _ _ Dc)].
+    assert (Far : not_far c).
+    { pose proof (proj2 Tk) as Dm. clear - Dm Dc.
+      destruct c as [[k held] failed]. cbn [not_far].
+      destruct (passed_far k) eqn:F; [|reflexivity].
+      exfalso. exact (Dm eq_refl given _ _ Dc). }
+    destruct (shaped_on_way zlib_checks zlib_1_4 zlib_checks_follow
+                zlib_unambiguous as_zlib true c _ given room _ _
+                (proj1 Tk) Far Dc Pos)
+      as [st [c1 [tk [rm [Ec [St [_ [Gr _]]]]]]]].
+    assert (Hb : forallb is_byteb ((as_blocks d ++ T) ++ given) = true).
+    { unfold inflate_as in Dc.
+      destruct (forallb is_byteb ((as_blocks d ++ T) ++ given));
+        [reflexivity | discriminate]. }
+    unfold dcall in C. cbn [fst snd] in C. rewrite call_fast_same, Ec in C.
+    injection C as <- <- <- <-.
+    pose proof (f_equal (@length Z) Ed) as Le. rewrite length_app in Le.
+    unfold ddata in *. cbn [fst snd] in *. rewrite !data_f_same.
+    rewrite data_f_same in Nw.
+    intro X. destruct St as [->| ->].
+    - pose proof (took2_end zlib_checks zlib_1_4 zlib_checks_follow
+                    zlib_checks_cover zlib_unambiguous as_zlib true _ _ _ _
+                    _ _ _ Tk Ec) as En.
+      specialize (En (skipn tk given)).
+      rewrite <- app_assoc, firstn_skipn in En. specialize (En Hb).
+      rewrite Dc in En. injection En as E1 _.
+      apply Nw. rewrite <- X, <- E1.
+      now rewrite skipn_app, skipn_all, Nat.sub_diag.
+    - specialize (Gr eq_refl).
+      apply (f_equal (@length Z)) in X. rewrite !length_skipn in X. lia.
   Qed.
 
   (** **Every call answers.** *)

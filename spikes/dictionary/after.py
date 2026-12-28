@@ -22,6 +22,18 @@ of no bytes; as they are, with other bytes after them, with themselves
 after them, and cut short by a block of a kind that there is not.  And
 with the window refused when the dictionary is given.
 
+And the counters, as DObligations.v and DRawObligations.v have them
+since: total_in, total_out and adler at every call, with more scripts
+of a zlib stream for them: a call of inflate while the request stands,
+the dictionary given twice, and the window refused when the dictionary
+is given.
+
+And what is always done, as the two drafts have it since the read of
+2026-12-28: output that waits is written when there is room; a wrong
+check is refused when it can be; and a check that is cut short is
+waited for, with all the data written.  They are obligations 13, 21 and
+22 of the text without a dictionary.
+
 It uses the scripts' form and the program of rules.py."""
 import argparse
 import collections
@@ -33,7 +45,11 @@ import rules as R
 
 # A wrong rule to check with, to see that the checks can fail.
 WRONG_RULES = ("stops-short", "the-end-takes-what-follows", "a-wrong-check-ends",
-               "raw-stops-short", "raw-the-end-takes-what-follows", "raw-no-window-asked")
+               "raw-stops-short", "raw-the-end-takes-what-follows", "raw-no-window-asked",
+               "the-header-not-counted", "adler-with-the-dictionary",
+               "raw-the-dictionary-counted",
+               "a-short-check-is-refused", "a-wrong-check-needs-no-room",
+               "writes-with-no-room", "raw-writes-with-no-room")
 WRONG = ""
 
 count = collections.Counter()
@@ -62,6 +78,9 @@ def ways(left, data_len, r):
     if data_len <= 300:
         w["room1"] = [("i", left, 1, "n")] * (data_len + 3)
         w["room0-then"] = [("i", left, 0, "n"), ("i", left, 0, "s"), ("i", left, data_len, "n")]
+        # for 13: a byte of room and then none, again and again; and three bytes of room
+        w["room1-probe"] = [("i", left, 1, "n"), ("i", left, 0, "s")] * (data_len + 3)
+        w["room3"] = [("i", left, 3, "s")] * (data_len // 3 + 3)
     for k in range(3):
         pieces = []
         for _ in range(4 * (left + data_len) // 40 + 12):
@@ -155,6 +174,21 @@ def check(s, answers, got):
         if ret in (0, -5):
             law("17: Z_OK or Z_BUF_ERROR: all that was given is used, or all the room is filled",
                 used == offered or (wrote == room and WRONG != "stops-short"), s, why)
+        in_hand = before_pos + offered
+        fits = room >= len(data) - before_written
+        if zend - 4 <= in_hand < zend and fits:
+            codes = (-3,) if WRONG == "a-short-check-is-refused" else (0, -5)
+            law("22: the Deflate data in hand with fewer than four bytes after it, and room: "
+                "all that was given is used, all the data is written, Z_OK or Z_BUF_ERROR",
+                used == offered and written == len(data) and ret in codes, s, why)
+        if not right and in_hand >= zend and (fits or WRONG == "a-wrong-check-needs-no-room"):
+            law("21: a wrong check in hand, and room for the data: Z_DATA_ERROR, "
+                "all the data written, and the four bytes of the check used",
+                ret == -3 and written == len(data) and pos == zend, s, why)
+        if (flush != "f" and before_pos >= zend - 4 and before_written < len(data)
+                and (room > 0 or WRONG == "writes-with-no-room")):
+            law("13: all the Deflate data used, some of it not written, and room: something is written",
+                wrote > 0, s, why)
         if right and offered >= zend - before_pos and room >= len(data) - before_written:
             end = len(s.stream) if WRONG == "the-end-takes-what-follows" else zend
             law("the rest of the stream given, with room, whatever follows it: Z_STREAM_END, and none of what follows is used",
@@ -171,6 +205,68 @@ def check(s, answers, got):
             over = -3
     want = 1 if right or WRONG == "a-wrong-check-ends" else -3
     law("a right stream ends, and one with a wrong check is refused", over == want, s, f"{over}")
+
+
+def make_request_scripts(scripts):
+    """More scripts of a zlib stream, for the counters: a call of
+    inflate while the request stands, the dictionary given twice, and
+    the window refused when the dictionary is given."""
+    more = []
+    for s in scripts[::7]:
+        d = s.ops[1][1]
+        e = R.Script(s.name + "/asked-twice", "zlib", s.stream,
+                     [("i", 3, 9, "n"), ("i", len(s.stream), 9, "n"), ("i", 5, 5, "f"), ("i", 0, 0, "n"),
+                      ("d", d), ("d", d)] + s.ops[2:], bits=s.bits)
+        e.expect = dict(s.expect, dict=d)
+        more.append(e)
+        e = R.Script(s.name + "/no-memory", "zlib", s.stream,
+                     [("i", len(s.stream), 9, "n"), ("d", d), ("i", len(s.stream), 99, "n"), ("i", 0, 0, "f")],
+                     refuse=2, bits=s.bits)
+        e.expect = dict(s.expect, dict=d)
+        more.append(e)
+    return more
+
+
+def check_counters(s, answers, got):
+    """The counters of a zlib stream, at every call, wherever it stands."""
+    data, d = s.expect["data"], s.expect["dict"]
+    ident = zlib.adler32(d)
+    law("10: every call has its answer", len(answers) == len(s.ops), s)
+    if len(answers) != len(s.ops):
+        return
+    header = 0 if WRONG == "the-header-not-counted" else 6
+    pos, written, phase = 0, 0, "open"
+    for op, ans in zip(s.ops, answers):
+        if op[0] == "d":
+            _, ret, req, ad = ans
+            if phase == "asked" and ret == 0:
+                phase = "taken"
+            elif phase == "asked" and ret == -4:
+                phase = "dead"
+            continue
+        _, ret, used, wrote, req, tin, tout, ad = ans
+        why = f"{phase} {op} {ans} at {pos}, {written} written"
+        if phase == "dead":
+            law("10: dead: Z_MEM_ERROR and nothing done; total_in 6, total_out 0, adler the identifier",
+                ret == -4 and used == 0 and wrote == 0 and tin == header and tout == 0 and ad == ident, s, why)
+            continue
+        pos += used
+        written += wrote
+        if phase in ("open", "asked"):
+            if ret == 2:
+                law("10: Z_NEED_DICT, the first time and again: total_in 6, total_out 0, adler the identifier",
+                    tin == header and tout == 0 and ad == ident and pos == 6, s, why)
+                phase = "asked"
+            else:
+                law("10: before the request: total_in and total_out are what was used and written",
+                    tin == pos and tout == written, s, why)
+            continue
+        phase = "going"
+        law("10: after the dictionary: total_in is 6 and what the calls since have used, total_out what they have written",
+            tin == pos - 6 + header and tout == written, s, why)
+        before = d if WRONG == "adler-with-the-dictionary" else b""
+        law("10: after the dictionary: adler is the Adler-32 of what the calls since have written",
+            ad == zlib.adler32(before + got[:written]) and got[:written] == data[:written], s, why)
 
 
 def make_raw_scripts():
@@ -230,6 +326,7 @@ def check_raw(s, answers, got):
         for ans in answers[1:]:
             law("raw: after that, every call of inflate returns Z_MEM_ERROR and does nothing",
                 ans[1] == -4 and ans[2] == 0 and ans[3] == 0 and ans[4] == 0, s, f"{ans}")
+            law("raw: 10: dead: total_in and total_out are 0", ans[5] == 0 and ans[6] == 0, s, f"{ans}")
         return
     law("raw: the dictionary given at the start is taken: Z_OK, and the window is asked for, once",
         a0[1] == 0 and a0[2] == (0 if WRONG == "raw-no-window-asked" else 1), s, f"{a0}")
@@ -245,6 +342,9 @@ def check_raw(s, answers, got):
         pos += used
         written += wrote
         why = f"{op} {ans} at {before_pos} of {zend}, {before_written} of {len(data)} written"
+        counted = len(s.ops[0][1]) if WRONG == "raw-the-dictionary-counted" else 0
+        law("raw: 10: total_in is what the calls since the dictionary have used, total_out what they have written",
+            tin == pos and tout == written + counted, s, why)
         if over is not None:
             law("raw: over: after Z_STREAM_END or Z_DATA_ERROR every call returns the same and does nothing",
                 ret == over and used == 0 and wrote == 0 and req == 0, s, why)
@@ -267,6 +367,10 @@ def check_raw(s, answers, got):
         if ret in (0, -5):
             law("raw: 17: Z_OK or Z_BUF_ERROR: all that was given is used, or all the room is filled",
                 used == offered or (wrote == room and WRONG != "raw-stops-short"), s, why)
+        if (right and flush != "f" and before_pos >= zend and before_written < len(data)
+                and (room > 0 or WRONG == "raw-writes-with-no-room")):
+            law("raw: 13: all the stream used, some of its data not written, and room: something is written",
+                wrote > 0, s, why)
         if right and offered >= zend - before_pos and room >= len(data) - before_written:
             end = len(s.stream) if WRONG == "raw-the-end-takes-what-follows" else zend
             law("raw: the rest of the stream given, with room, whatever follows it: Z_STREAM_END, and none of what follows is used",
@@ -294,15 +398,23 @@ def main():
     WRONG = args.wrong_rule or ""
     raw = WRONG.startswith("raw-")
     scripts = [] if raw else make_scripts()
+    for s in scripts:
+        s.expect["dict"] = s.ops[1][1]
+    more = make_request_scripts(scripts)
     raws = make_raw_scripts() if raw or not WRONG else []
-    outs = R.run_all(args.zlib, [s.line() for s in scripts + raws])
-    assert len(outs) == len(scripts) + len(raws)
+    outs = R.run_all(args.zlib, [s.line() for s in scripts + more + raws])
+    assert len(outs) == len(scripts) + len(more) + len(raws)
     calls = 0
-    for s, o in zip(scripts + raws, outs):
+    for s, o in zip(scripts + more + raws, outs):
         assert o.split()[0] == s.name
         answers, got = R.parse(o)
         calls += len(s.ops)
-        (check_raw if s.kind == "raw" else check)(s, answers, got)
+        if s.kind == "raw":
+            check_raw(s, answers, got)
+        else:
+            if "/asked-twice" not in s.name and "/no-memory" not in s.name:
+                check(s, answers, got)
+            check_counters(s, answers, got)
     if args.wrong_rule:
         if broken:
             print(f"after: with the wrong rule {args.wrong_rule} the check breaks, "
@@ -310,7 +422,7 @@ def main():
             return 0
         print(f"after: ERROR with the wrong rule {args.wrong_rule} every rule held")
         return 1
-    print(f"after: {len(scripts)} scripts of a zlib stream and {len(raws)} of a raw stream, "
+    print(f"after: {len(scripts) + len(more)} scripts of a zlib stream and {len(raws)} of a raw stream, "
           f"{calls} calls of zlib")
     for key in sorted(count):
         print(f"after:   {count[key]:7d}  {key}")
@@ -318,7 +430,7 @@ def main():
         print("after: ERROR broken:", b[:400])
     if broken:
         return 1
-    print(f"after: passed: every rule held, in {len(scripts) + len(raws)} scripts and {calls} calls of zlib")
+    print(f"after: passed: every rule held, in {len(scripts) + len(more) + len(raws)} scripts and {calls} calls of zlib")
     return 0
 
 

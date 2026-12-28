@@ -262,7 +262,7 @@ VERSIONS = {
         "DObligations",
         "      ret a = Z_NEED_DICT /\\ used a = 0 /\\ written a = [] /\\\n",
         "      ret a = Z_NEED_DICT /\\ used a = 1 /\\ written a = [] /\\\n",
-        "step_rule", "No such assumption", "DMeets"),
+        "step_rule", 'Found no subterm matching "InflateStream.total_in a\'"', "DMeets"),
     # A dictionary with another Adler-32 is said to be a stream error.
     "a-wrong-dictionary-is-a-stream-error": (
         "DObligations",
@@ -273,7 +273,7 @@ VERSIONS = {
     "a-wrong-dictionary-kills-in-the-text": (
         "DObligations",
         "      else p\n",
-        "      else Dead\n",
+        "      else Dead id\n",
         "asked_gave", "ddead s = true", "DMeets"),
     # A call is said to leave some of its room.
     "a-call-leaves-some-room": (
@@ -290,9 +290,9 @@ VERSIONS = {
     # A dead stream is said to answer that the data is bad.
     "a-dead-stream-refuses-the-data": (
         "DObligations",
-        "      ret a = Z_MEM_ERROR /\\ used a = 0 /\\ written a = [] /\\ asked a = false\n",
-        "      ret a = Z_DATA_ERROR /\\ used a = 0 /\\ written a = [] /\\ asked a = false\n",
-        "step_rule", "No such assumption", "DMeets"),
+        "      ret a = Z_MEM_ERROR /\\ used a = 0 /\\ written a = [] /\\ asked a = false /\\\n      total_in a = 6 /\\ total_out a = 0 /\\ adler a = id\n",
+        "      ret a = Z_DATA_ERROR /\\ used a = 0 /\\ written a = [] /\\ asked a = false /\\\n      total_in a = 6 /\\ total_out a = 0 /\\ adler a = id\n",
+        "step_rule", 'Found no subterm matching "InflateStream.total_in a\'"', "DMeets"),
     # A dictionary is said to be taken before any request.
     "taken-before-a-request-in-the-text": (
         "DObligations",
@@ -302,8 +302,8 @@ VERSIONS = {
     # A whole stream is said to end with a byte too little of room.
     "an-end-with-too-little-room": (
         "DObligations",
-        "     length data <= length W0 + room c ->\n",
-        "     length data <= length W0 + room c + 1 ->\n",
+        "     body_after h (U0 ++ rest) data ->\n     length data <= length W0 + room c ->\n",
+        "     body_after h (U0 ++ rest) data ->\n     length data <= length W0 + room c + 1 ->\n",
         "data_rule", "length data <= length W0 + InflateStream.room c + 1", "DMeets"),
     # A call that returns Z_OK is said to have ended the stream.
     "ok-is-an-end": (
@@ -327,14 +327,14 @@ VERSIONS = {
     # After the end, a call of inflate is said to use a byte.
     "after-the-end-a-call-uses-a-byte": (
         "DObligations",
-        "      ret a = r0 /\\ used a = 0 /\\ written a = [] /\\ asked a = false\n",
-        "      ret a = r0 /\\ used a = 1 /\\ written a = [] /\\ asked a = false\n",
-        "step_rule", "InflateStream.used a = 1", "DMeets"),
+        "      ret a = r0 /\\ used a = 0 /\\ written a = [] /\\ asked a = false /\\\n      total_in a = n /\\ total_out a = m /\\ adler a = ad\n",
+        "      ret a = r0 /\\ used a = 1 /\\ written a = [] /\\ asked a = false /\\\n      total_in a = n /\\ total_out a = m /\\ adler a = ad\n",
+        "step_rule", "Cannot find witness", "DMeets"),
     # After the end, a dictionary is said to be taken.
     "after-the-end-a-dictionary-is-taken": (
         "DObligations",
-        "  | Over _, Gave _ _ r asked => r = Z_STREAM_ERROR /\\ asked = false\n",
-        "  | Over _, Gave _ _ r asked => r = Z_OK /\\ asked = false\n",
+        "  | Over _ _ _ _, Gave _ _ r asked => r = Z_STREAM_ERROR /\\ asked = false\n",
+        "  | Over _ _ _ _, Gave _ _ r asked => r = Z_OK /\\ asked = false\n",
         "step_rule", "Unable to unify", "DMeets"),
     # With Z_FINISH a call is said never to return Z_BUF_ERROR.
     "finish-never-returns-buffer-error": (
@@ -375,8 +375,8 @@ VERSIONS = {
     # The call that ends a stream is said to use what follows it too.
     "what-follows-the-stream-is-used": (
         "DObligations",
-        "     ret a = Z_STREAM_END /\\ used a = length rest /\\ W = data).\n",
-        "     ret a = Z_STREAM_END /\\ used a = length (given c) /\\ W = data).\n",
+        "     ret a = Z_STREAM_END /\\ used a = length rest /\\ W = data) /\\\n",
+        "     ret a = Z_STREAM_END /\\ used a = length (given c) /\\ W = data) /\\\n",
         "data_rule", "InflateStream.used a = length (InflateStream.given c)", "DMeets"),
     # No more than three bytes of the check are said to be used.
     "the-function-stops-short-of-the-check": (
@@ -412,15 +412,15 @@ VERSIONS = {
     # After the end, a call of inflate is said to use a byte.
     "raw-after-the-end-a-call-uses-a-byte": (
         "DRawObligations",
-        "      ret a = r0 /\\ used a = 0 /\\ written a = [] /\\ asked a = false\n",
-        "      ret a = r0 /\\ used a = 1 /\\ written a = [] /\\ asked a = false\n",
-        "rstep", "InflateStream.used a = 1", "DRawMeets"),
+        "      ret a = r0 /\\ used a = 0 /\\ written a = [] /\\ asked a = false /\\\n      total_in a = n /\\ total_out a = m\n",
+        "      ret a = r0 /\\ used a = 1 /\\ written a = [] /\\ asked a = false /\\\n      total_in a = n /\\ total_out a = m\n",
+        "rstep", "Cannot find witness", "DRawMeets"),
     # A stream that was refused its memory is said to go on.
     "raw-a-dead-stream-goes-on": (
         "DRawObligations",
-        "      ret a = Z_MEM_ERROR /\\ used a = 0 /\\ written a = [] /\\ asked a = false\n",
-        "      ret a = Z_BUF_ERROR /\\ used a = 0 /\\ written a = [] /\\ asked a = false\n",
-        "rstep", "No such assumption", "DRawMeets"),
+        "      ret a = Z_MEM_ERROR /\\ used a = 0 /\\ written a = [] /\\ asked a = false /\\\n      total_in a = 0 /\\ total_out a = 0\n",
+        "      ret a = Z_BUF_ERROR /\\ used a = 0 /\\ written a = [] /\\ asked a = false /\\\n      total_in a = 0 /\\ total_out a = 0\n",
+        "rstep", 'Found no subterm matching "InflateStream.total_in a\'"', "DRawMeets"),
     # A dictionary given in the middle is said to leave the promise standing.
     "raw-a-dictionary-in-the-middle-keeps-the-promise": (
         "DRawObligations",
@@ -448,8 +448,8 @@ VERSIONS = {
     # The call that ends a stream is said to use what follows it too.
     "raw-what-follows-the-stream-is-used": (
         "DRawObligations",
-        "     ret a = Z_STREAM_END /\\ used a = length rest /\\ W = data).\n",
-        "     ret a = Z_STREAM_END /\\ used a = length (given c) /\\ W = data).\n",
+        "     ret a = Z_STREAM_END /\\ used a = length rest /\\ W = data) /\\\n",
+        "     ret a = Z_STREAM_END /\\ used a = length (given c) /\\ W = data) /\\\n",
         "raw_data_rule", "InflateStream.used a = length (InflateStream.given c)", "DRawMeets"),
     # An end is said to be of the data written twice over.
     "raw-an-end-of-any-bytes": (
@@ -457,6 +457,86 @@ VERSIONS = {
         "  (ret a = Z_STREAM_END -> raw_after_dict h U W) /\\\n",
         "  (ret a = Z_STREAM_END -> raw_after_dict h U (W ++ W)) /\\\n",
         "raw_data_rule", "((W0 ++ InflateStream.written a) ++ W0 ++ InflateStream.written a)", "DRawMeets"),
+    # --- the counters ---
+    # The six bytes of the header are said not to be counted.
+    "the-header-is-not-counted": (
+        "DObligations",
+        "  total_in a = 6 + length (U0 ++ taken (c, a)) /\\\n",
+        "  total_in a = length (U0 ++ taken (c, a)) /\\\n",
+        "counters_rule", "din s1 = length (U ++ InflateStream.taken (c, a))", "DMeets"),
+    # adler is said to be of what was written before the call.
+    "adler-is-of-what-was-written-before": (
+        "DObligations",
+        "  adler a = adler32 (W0 ++ written a).\n",
+        "  adler a = adler32 W0.\n",
+        "counters_rule", 'Unable to unify "W" with "W ++ InflateStream.written a"', "DMeets"),
+    # After the end, a call is said to count a byte.
+    "after-the-end-a-byte-is-counted": (
+        "DObligations",
+        "      total_in a = n /\\ total_out a = m /\\ adler a = ad\n",
+        "      total_in a = S n /\\ total_out a = m /\\ adler a = ad\n",
+        "step_rule", "Cannot find witness", "DMeets"),
+    # At a request, the header is said not to be counted.
+    "a-request-counts-nothing": (
+        "DObligations",
+        "      asked a = false /\\ adler a = id /\\ total_in a = 6 /\\ total_out a = 0\n",
+        "      asked a = false /\\ adler a = id /\\ total_in a = 0 /\\ total_out a = 0\n",
+        "step_rule", "din s = 0", "DMeets"),
+    # A dead stream is said to have counted nothing.
+    "a-dead-stream-counted-nothing": (
+        "DObligations",
+        "      total_in a = 6 /\\ total_out a = 0 /\\ adler a = id\n",
+        "      total_in a = 0 /\\ total_out a = 0 /\\ adler a = id\n",
+        "step_rule", "din s = 0", "DMeets"),
+    # Of a raw stream, six bytes are said to be counted for a header.
+    "raw-a-header-is-counted": (
+        "DRawObligations",
+        "  total_in a = length (U0 ++ taken (c, a)) /\\\n",
+        "  total_in a = 6 + length (U0 ++ taken (c, a)) /\\\n",
+        "rstep", "din s1 = 6 + length (U ++ InflateStream.taken (c, a))", "DRawMeets"),
+    # Of a raw stream, after the end a call is said to count a byte.
+    "raw-after-the-end-a-byte-is-counted": (
+        "DRawObligations",
+        "      total_in a = n /\\ total_out a = m\n",
+        "      total_in a = S n /\\ total_out a = m\n",
+        "rstep", "Cannot find witness", "DRawMeets"),
+    # Of a raw stream, a dead one is said to count a byte.
+    "raw-a-dead-stream-counts": (
+        "DRawObligations",
+        "      total_in a = 0 /\\ total_out a = 0\n",
+        "      total_in a = 1 /\\ total_out a = 0\n",
+        "rstep", "din s = 1", "DRawMeets"),
+    # What is always done, added on 2026-12-28 after the independent read.
+    # A wrong check is said to be refused whatever the room.
+    "a-wrong-check-is-refused-with-no-room": (
+        "DObligations",
+        "     length after = 4 -> msb_first after <> adler32 data ->\n     length data <= length W0 + room c ->\n",
+        "     length after = 4 -> msb_first after <> adler32 data ->\n",
+        "data_rule", "No product even after head-reduction", "DMeets"),
+    # A check that is cut short is said to end the stream.
+    "a-short-check-ends-the-stream": (
+        "DObligations",
+        "     (ret a = Z_OK \\/ ret a = Z_BUF_ERROR)) /\\\n",
+        "     (ret a = Z_STREAM_END)) /\\\n",
+        "data_rule", "tauto failed", "DMeets"),
+    # Output that waits is said to be written with no room.
+    "output-is-written-with-no-room": (
+        "DObligations",
+        "        W0 <> data -> 0 < room c -> written a <> []\n",
+        "        W0 <> data -> written a <> []\n",
+        "data_rule", "cannot unify \"InflateStream.written a = []\" and \"0 < InflateStream.room c\"", "DMeets"),
+    # The same, of a raw stream.
+    "raw-output-is-written-with-no-room": (
+        "DRawObligations",
+        "        W0 <> data -> 0 < room c -> written a <> []\n",
+        "        W0 <> data -> written a <> []\n",
+        "raw_data_rule", "cannot unify \"InflateStream.written a = []\" and \"0 < InflateStream.room c\"", "DRawMeets"),
+    # The function for the data is said to write with no room.
+    "the-function-writes-with-no-room": (
+        "DAsBlocks",
+        "    ddata cd <> data -> 0 < room ->\n    dcall cd given room = Some (stop, cd', taken, room') ->\n    ddata cd' <> ddata cd.\n",
+        "    ddata cd <> data ->\n    dcall cd given room = Some (stop, cd', taken, room') ->\n    ddata cd' <> ddata cd.\n",
+        "writes_on", "while it is expected to have type \"0 < room\""),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

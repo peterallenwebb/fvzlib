@@ -76,7 +76,10 @@ WRONG_RULES := adler-with-dictionary last-dictionary-only wrong-is-final \
 # The rules that after.py can make wrong, by name.
 WRONG_AFTER := stops-short the-end-takes-what-follows a-wrong-check-ends \
                raw-stops-short raw-the-end-takes-what-follows \
-               raw-no-window-asked
+               raw-no-window-asked the-header-not-counted \
+               adler-with-the-dictionary raw-the-dictionary-counted \
+               a-short-check-is-refused a-wrong-check-needs-no-room \
+               writes-with-no-room raw-writes-with-no-room
 
 # The wrong versions of the function that dvariants.py builds, by name.
 VARIANTS := the-dictionary-in-the-check only-the-last-dictionary \

@@ -2131,3 +2131,93 @@ review has seen it.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**Before morning: the counters in both drafts, a read by another hand,
+and three rules of what is always done.** On the branch
+`milestone-4-step-7`, as a fifth commit. The owner was away. Not
+pushed, not merged, and the collaborator has not seen it.
+
+- **Why the counters:** both drafts listed them as left out, and exit
+  criterion 9 waits on what the drafts lack.
+- **The counters,** as obligation 10 has them without a dictionary.
+  For a zlib stream: 6 and 0 at a request; after the dictionary,
+  `total_in` is 6 and what has been used since, `total_out` what has
+  been written since, and `adler` the Adler-32 of that; after the end
+  or a refusal they stay; a dead stream reports 6, 0 and the
+  identifier. For a raw stream the two totals, counted from the
+  dictionary, and nothing of `adler`.
+- **Tried against zlib first,** at every call, with scripts added for
+  a call while the request stands, the dictionary given twice and the
+  window refused. Every rule held.
+- **The function is proven to meet both drafts with them,** on no
+  axiom. Eight runs are proven refused for a counter alone, and eight
+  wrong versions each stop a proof.
+- **Why another reader:** the history of the night says twice that the
+  only reading for a wrong decoder was by the one who wrote the
+  drafts. The assistant started a reader with no part in them, gave it
+  the files and what was already known to be left out, and asked for
+  wrong decoders that meet the drafts. **It is another run of the same
+  kind of model, started by the assistant. It is not the
+  collaborator's review, and does not stand in for one.**
+- **What it found,** in twenty minutes: six things of one cause. The
+  drafts said again what is never done, and left out three of what is
+  always done. So a decoder met the drafts that wrote none of a whole
+  stream's data and stalled; that used a wrong check and returned
+  `Z_OK`; that kept all the data back while the check had not come;
+  that wrote a byte and then answered `Z_BUF_ERROR` with room; or that
+  refused a check at its first byte. Five are runs proven to meet the
+  drafts as they stood. The assistant rebuilt each proof: all compile,
+  on no axiom. The sixth: nothing says that `inflateEnd` gives back
+  the window that `inflateSetDictionary` asked for.
+- **What was done with it.** Obligations 21, 22 and 13 are said again
+  in the zlib draft, and 13 in the raw one, worded as they are without
+  a dictionary. Each was tried against zlib before it went in, with
+  scripts added that reach output waiting with no room: every rule
+  held, in 50,350 scripts of both kinds and 1,374,401 calls, and
+  13 rules made wrong each break the check. **The function is
+  proven to meet both drafts as they stand,** on no axiom. What that
+  took: `writes_on` in `DAsBlocks.v`, that the function for the data
+  writes when data waits and there is room; and three facts of the
+  call for a zlib stream in `DExact.v`. Five runs are proven refused,
+  and five wrong versions each stop a proof.
+- **Not closed:** the window and `inflateEnd`. Both drafts list it as
+  not said. `lives` of the text without a dictionary counts the
+  windows granted to calls of `inflate`, and after a dictionary there
+  is none; where the life of a stream with a dictionary is said is for
+  the owner.
+- **Found on the way:** with `Z_FINISH` the text without a dictionary
+  says nothing of output that waits, and the drafts follow it. In a
+  run outside the tree zlib wrote in each of 326 such calls, and the
+  function is proven to write whatever the flush value. Whether the
+  rule should hold with `Z_FINISH` too is the owner's to say.
+- **What was said beforehand, and was not so:** the assistant wrote,
+  in the spike's files and its test, that the drafts say of a call
+  after a dictionary what the obligations without one say of any call.
+  Three obligations were missing. The assistant had read for wrong
+  answers, and not for answers kept back.
+- **In all:** 81 wrong versions, each failing in a named
+  proof; 247 results audited, each on no axiom; 28 runs proven
+  refused by the zlib draft and 17 by the raw one.
+- **Limits.** Two readings have each found the drafts wanting, and
+  nothing shows there is not a third thing. The reader's report says
+  what it did not settle: wrong Deflate data, where a decoder may
+  write anything within the bounds in that call and after, as without
+  a dictionary; and a dictionary that is not bytes. Still not in the
+  drafts: what a call leaves unread, a bound on a caller's loop, and a
+  window smaller than 32K. The theorems are of the function, not of
+  zlib's C, and `deflate_after`, `body_after` and `data_after` are
+  drafts.
+- **Checked:** the spike's own build passed on one tree, hashed the
+  same before and after: 267 seconds, 1,530 MB, all 81
+  wrong versions failing as they should, the audit, the rules, the
+  check of the rules after a dictionary for both kinds of stream, and
+  the trial against zlib. An earlier build with the counters alone
+  passed too. The quick checks passed with this entry. **The full
+  check was not run again:** only files of `spikes/dictionary` and
+  documents changed, and no other spike reads that one.
+- **Done without asking:** the counters; starting the reader; adding
+  the three rules to the drafts; the new scripts of the test; the
+  wrong versions and the documents.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**

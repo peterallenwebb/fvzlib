@@ -59,12 +59,12 @@ Inductive rphase : Type :=
 | RStart
 | RPlain
 | RGoing (h U W : list Z)
-| ROver (r : Z)
+| ROver (r : Z) (n m : nat)
 | RDead
 | RFree.
 
 Definition rgoes (h U W : list Z) (c : call) (a : answer) : rphase :=
-  if is_over (ret a) then ROver (ret a)
+  if is_over (ret a) then ROver (ret a) (total_in a) (total_out a)
   else RGoing h (U ++ taken (c, a)) (W ++ written a).
 
 (** Where it stands next.  The dictionary given at the start is taken
@@ -76,7 +76,7 @@ Definition rnext (p : rphase) (d : did) : rphase :=
   | RStart, Gave dict granted _ _ => if granted then RGoing dict [] [] else RDead
   | RPlain, Inflated _ _ => RPlain
   | RGoing h U W, Inflated c a => rgoes h U W c a
-  | ROver r, Inflated _ _ => ROver r
+  | ROver r n m, Inflated _ _ => ROver r n m
   | RDead, Inflated _ _ => RDead
   | RFree, _ => RFree
   | _, Gave _ _ _ _ => RFree
@@ -126,7 +126,28 @@ Definition in_raw_data (h U0 W0 : list Z) (c : call) (a : answer) : Prop :=
   (forall rest extra data, given c = rest ++ extra ->
      raw_after_dict h (U0 ++ rest) data ->
      length data <= length W0 + room c ->
-     ret a = Z_STREAM_END /\ used a = length rest /\ W = data).
+     ret a = Z_STREAM_END /\ used a = length rest /\ W = data) /\
+  (** Output that waits is written, as obligation 13.  If all the
+      stream has been used, and some of its data is not yet written,
+      and there is room, the call writes something.  As there, nothing
+      is said with [Z_FINISH].  Added on 2026-12-28, after a reader
+      with no part in this text found that it did not say it; tried
+      against zlib first. *)
+  match how c with
+  | No_flush | Sync_flush =>
+      forall data, raw_after_dict h U0 data ->
+        W0 <> data -> 0 < room c -> written a <> []
+  | Finish => True
+  end.
+
+(** ** The counters after the dictionary, as obligation 10
+
+    [total_in] is what the calls since have used and [total_out] what
+    they have written.  The dictionary is not counted.  Of a raw
+    stream's [adler] nothing is said, as without a dictionary. *)
+Definition the_raw_counters (U0 W0 : list Z) (c : call) (a : answer) : Prop :=
+  total_in a = length (U0 ++ taken (c, a)) /\
+  total_out a = length (W0 ++ written a).
 
 (** ** What is promised of one thing done, where the stream stands *)
 Definition rrule (p : rphase) (d : did) : Prop :=
@@ -136,13 +157,18 @@ Definition rrule (p : rphase) (d : did) : Prop :=
       dictionary: a raw stream names none. *)
   | RStart, Gave dict granted r asked =>
       asked = true /\ r = (if granted then Z_OK else Z_MEM_ERROR)
-  | RGoing h U W, Inflated c a => in_raw_data h U W c a
-  (** What is over stays over. *)
-  | ROver r0, Inflated c a =>
-      ret a = r0 /\ used a = 0 /\ written a = [] /\ asked a = false
-  (** Dead: [inflate] returns [Z_MEM_ERROR] and does nothing. *)
+  | RGoing h U W, Inflated c a =>
+      in_raw_data h U W c a /\ the_raw_counters U W c a
+  (** What is over stays over, and the counters stay as the last call
+      left them. *)
+  | ROver r0 n m, Inflated c a =>
+      ret a = r0 /\ used a = 0 /\ written a = [] /\ asked a = false /\
+      total_in a = n /\ total_out a = m
+  (** Dead: [inflate] returns [Z_MEM_ERROR] and does nothing, and
+      nothing is counted. *)
   | RDead, Inflated c a =>
-      ret a = Z_MEM_ERROR /\ used a = 0 /\ written a = [] /\ asked a = false
+      ret a = Z_MEM_ERROR /\ used a = 0 /\ written a = [] /\ asked a = false /\
+      total_in a = 0 /\ total_out a = 0
   (** Before any dictionary, what a call of [inflate] promises is the
       obligations of [InflateStream.v]: see [rmeets].  And of a
       dictionary given at another time than the start, and of all that
@@ -179,7 +205,12 @@ Definition rmeets (t : list did) : Prop :=
     - What is written in the call that meets bytes that begin no
       stream.  As in [InflateStream.v], for Deflate data that is wrong
       the promises are those of the bytes before it, and the bounds.
-    - The counters and [adler].
+    - [adler], of which nothing is said for a raw stream.
     - What a call leaves unread, obligation 24 of [InflateStream.v].
     - Progress over a run of calls: that a caller's loop ends.
+    - The life of the stream.  The window is asked for by
+      [inflateSetDictionary], and nothing here says that [inflateEnd]
+      gives it back.  [lives] of [InflateStream.v] counts the windows
+      granted to calls of [inflate], and after a dictionary there is
+      none.
     - A window smaller than 32K. *)
