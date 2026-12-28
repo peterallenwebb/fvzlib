@@ -1194,14 +1194,25 @@ see:
   last needs a relation for them. `block_body` of
   [`spec/format/Deflate.v`](../../spec/format/Deflate.v) is what it
   would be made of.
-- **Two shorter wordings look false of zlib.** This is reasoning by
-  the assistant, and neither was run. "The bytes used, with an empty
-  last block after them, are a whole stream" can hold when the bytes
-  used stop inside a block with codes of its own, whose codes read the
-  five bytes of that empty block as literals and an end. And "whatever
-  the bytes used settle is written" fails where the next bit is forced,
-  as with a distance code of one code: the byte is settled and zlib
-  waits for the bit.
+- **Two shorter wordings are false of zlib.** Each is shown by a
+  stream made by hand and run on zlib:
+  [`KeptBackWordings.v`](KeptBackWordings.v) and
+  [`wordings.py`](wordings.py).
+  - *"The bytes used, with an empty last stored block after them, are
+    a whole stream; so its data is written."* Twenty-three bytes stop
+    at the head of a last block with codes of its own, and those codes
+    read the five bytes of the empty block as 23 bytes of data and an
+    end. The 28 bytes are proven a whole stream by the trusted text.
+    zlib, having used the 23 with room, has written nothing, and
+    rightly: none of the data is in them.
+  - *"Whatever the bytes used settle is written."* Fourteen bytes stop
+    after a length, where the distance code has one code. The bit that
+    follows is forced, so the eighth byte of the data is settled. zlib,
+    having used the 14 with room, has written seven: it waits for the
+    bit. Of the 256 bytes that can follow, zlib refuses 128 at once and
+    writes the settled byte after the other 128. That the byte is
+    settled is on that test, and is not proven.
+  - A rule of blocks that are whole is refused by neither.
 - **The function is not proven to meet it.** It is tested to: the
   trial compares what each call writes with zlib's.
 
@@ -1876,11 +1887,13 @@ the trial.
 | [`DRawObligations.v`](DRawObligations.v) | A draft of the obligations for a dictionary, for a raw stream given one before the first call. Added 2026-12-28 |
 | [`DRawMeets.v`](DRawMeets.v) | The function meets that draft, and answers. Added 2026-12-28 |
 | [`DRawRuns.v`](DRawRuns.v) | Eighteen runs that the raw draft refuses, each proven. Added 2026-12-28 |
-| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 330 results, each closed |
+| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 333 results, each closed |
 | [`DKeptBack.v`](DKeptBack.v) | A run that the draft still lets by: data kept back in the middle of a zlib stream, with room. Added 2026-12-28 |
 | [`DKeptBackRaw.v`](DKeptBackRaw.v) | The same of a raw stream and the raw draft. Added 2026-12-28 |
 | [`KeptBackPlain.v`](KeptBackPlain.v) | The same with no dictionary: the obligations of `spikes/streamobligations` let it by. Added 2026-12-28 |
 | [`held.py`](held.py) | A candidate rule that would refuse those runs, checked against zlib. In no text. Added 2026-12-28 |
+| [`KeptBackWordings.v`](KeptBackWordings.v) | Two wordings of such a rule that are false of zlib: the two streams. Added 2026-12-28 |
+| [`wordings.py`](wordings.py) | Those two streams, made and run on zlib. Added 2026-12-28 |
 | [`DLife.v`](DLife.v) | A DRAFT of the life of a stream that may be given a dictionary. Added 2026-12-28 |
 | [`DLifeMeets.v`](DLifeMeets.v) | The function's life is one the draft permits; the window is granted once at most; five runs refused. Added 2026-12-28 |
 | [`life.py`](life.py) | What `inflateEnd` gives back, checked against zlib. Added 2026-12-28 |

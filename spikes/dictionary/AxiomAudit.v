@@ -8,7 +8,7 @@ Require DObligationsRuns.
 Require DBounds DMeets.
 Require DRawMeets DRawRuns.
 Require DLifeMeets.
-Require DKeptBack DKeptBackRaw KeptBackPlain.
+Require DKeptBack DKeptBackRaw KeptBackPlain KeptBackWordings.
 
 Print Assumptions DWholeSame.dstart_is.
 Print Assumptions DWholeSame.ddata_up.
@@ -350,3 +350,8 @@ Print Assumptions DKeptBackRaw.rholds_stands.
 Print Assumptions DKeptBackRaw.rholds_meets.
 Print Assumptions DKeptBackRaw.raw_flushed_data_is_withheld.
 Print Assumptions KeptBackPlain.kept_back_meets.
+
+(* Two wordings of a rule that are false of zlib. *)
+Print Assumptions KeptBackWordings.one_is_whole.
+Print Assumptions KeptBackWordings.one_used_is_not_whole.
+Print Assumptions KeptBackWordings.two_is_whole.

@@ -65,7 +65,8 @@ AWAY  := -Q $(HERE) "" $(DEPS)
 FILES := DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes \
          DStored DAsBlocks DOfRuns DOfZlib DExact DExample DObligations \
          DObligationsRuns DBounds DMeets DRawObligations DRawMeets DRawRuns \
-         DLife DLifeMeets DKeptBack DKeptBackRaw KeptBackPlain
+         DLife DLifeMeets DKeptBack DKeptBackRaw KeptBackPlain \
+         KeptBackWordings
 
 # One script in this many is used by `make trial`.
 SHARE := 8
@@ -158,6 +159,10 @@ LIFE := python3 -B life.py --zlib $(OUT)/dictcalls
 # written when there is room.  Against pristine zlib.
 HELD := python3 -B held.py --zlib $(OUT)/dictcalls
 
+# Two wordings of such a rule that are false of zlib, by streams made
+# by hand.  Against pristine zlib.
+WORDINGS := python3 -B wordings.py --zlib $(OUT)/dictcalls
+
 DTRIAL := python3 -B dtrial.py --zlib $(OUT)/dictcalls --model $(OUT)/dmodel \
 	    $(WRONGS)
 
@@ -176,6 +181,8 @@ trial: programs
 	done
 	$(HELD)
 	$(HELD) --wrong-rule six-bytes-earlier
+	$(WORDINGS)
+	$(WORDINGS) --wrong-rule the-wordings-hold
 	$(DTRIAL) --small --share $(SHARE) --stops 23
 
 trial-all: programs
@@ -193,6 +200,8 @@ trial-all: programs
 	done
 	$(HELD)
 	$(HELD) --wrong-rule six-bytes-earlier
+	$(WORDINGS)
+	$(WORDINGS) --wrong-rule the-wordings-hold
 	$(DTRIAL) --stops 124
 
 clean:

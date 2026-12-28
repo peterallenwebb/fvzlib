@@ -1687,8 +1687,9 @@ What was done with the review's smaller points is in
    that a sync flush was meant to deliver; that is proven of the
    obligations as decided and of both drafts. A rule held of zlib on
    test. It needs a relation for blocks that are not the last, which
-   the trusted text does not have, and two shorter wordings look false
-   of zlib: see `spikes/dictionary/README.md`.
+   the trusted text does not have, and two shorter wordings are false
+   of zlib, each by a stream made by hand and run on it: see
+   `spikes/dictionary/README.md`.
 
 **Closed since this section was last written,** by the owner's
 decision in the night of 2026-12-26: whether the design is fixed, which

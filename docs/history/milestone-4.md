@@ -2414,3 +2414,39 @@ pushed, not merged, and the collaborator has not seen it.
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.** The finding is of what the obligations permit, and not of
   zlib: zlib does what the candidate rule says, every time on test.
+
+**Before morning: the two wordings that looked false of zlib are run,
+and are false.** On the branch `milestone-4-step-7`, as a ninth
+commit. The owner was away. Not pushed, not merged.
+
+- **Why:** the entry before this one says that two shorter wordings of
+  a rule for data kept back "look false of zlib, by the assistant's
+  reasoning, not run". A rule put to the owner should not rest on
+  that.
+- **The first wording:** the bytes used, with an empty last stored
+  block after them, are a whole stream, so its data is written. The
+  assistant made 23 bytes by hand that stop at the head of a last
+  block with codes of its own; in those codes the five bytes of the
+  empty block are 23 bytes of data and an end. `KeptBackWordings.v`
+  proves, on no axiom, that the 28 bytes are a whole stream by the
+  trusted text. Pristine zlib, given the 23 with room and
+  `Z_SYNC_FLUSH`, used them and wrote nothing; given the five, it
+  wrote the 23 bytes and ended.
+- **The second wording:** whatever the bytes used settle is written.
+  Fourteen bytes stop after a length where the distance code has one
+  code. zlib used them with room and wrote seven bytes. Each of the 256
+  bytes that can follow was tried: 128 were refused at once, and after
+  the other 128 the eighth byte was the same. So the eighth byte is
+  settled, on test, and zlib does not write it until the bit comes.
+- **What it means for a rule:** it has to be of blocks that are whole,
+  and neither stream refuses that. It is still not written.
+- **What was said beforehand, and was not so:** nothing. The reasoning
+  held on both.
+- **Checked:** the spike's own build passed on one tree, hashed the
+  same before and after: 350 seconds, 1,736 MB; 333
+  results audited, each on no axiom. The quick checks passed with this
+  entry. The full check passed on the commit before this one, and was
+  not run again.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.** Both streams are right streams, and zlib decodes both.
