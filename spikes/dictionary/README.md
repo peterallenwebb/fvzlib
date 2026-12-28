@@ -51,6 +51,14 @@ out, but for a bound on a caller's loop. It held of zlib, and the
 function is proven to meet both drafts with it. See
 [what a call leaves unread](#what-a-call-leaves-unread).
 
+**A second reader then found one thing more, and it is not closed.** A
+decoder may use all of a stream up to a sync flush, write none of its
+data with room for all of it, and then do nothing. Both drafts let it
+by, and so do the obligations without a dictionary, which the owner
+has decided: each is proven. A rule that would refuse it held of zlib
+on test. It is in no text, and is the owner's to decide. See
+[data kept back](#data-kept-back-in-the-middle-of-a-stream).
+
 ## The question
 
 Step 7 of the [design](../../docs/design/milestone-4.md) is
@@ -1125,6 +1133,99 @@ used. See [the trials](#the-trials).
   than for its matter: the rule with the condition "has not used all"
   taken away is not proven, but the proof stops at its first step.
 
+## Data kept back in the middle of a stream
+
+Found before morning on 2026-12-28 by a second reader that the
+assistant started, with no part in the drafts. **It is not closed.**
+The reader is not the collaborator, and the owner has not read this.
+
+**The run.** After the dictionary a call is given a stream up to a
+sync flush: a block that is not the last, and the empty stored block
+that the flush makes. There is room for all the data, and the flush
+value is `Z_SYNC_FLUSH`. The decoder uses all the bytes, writes
+nothing, and returns `Z_OK`. After that, every call given nothing
+returns `Z_BUF_ERROR`, whatever the room and the flush value. zlib
+writes the data in the first call.
+
+**Proven,** on no axiom:
+
+- **Both drafts are met by it:** `flushed_data_is_withheld` of
+  [`DKeptBack.v`](DKeptBack.v) for a zlib stream, and
+  `raw_flushed_data_is_withheld` of [`DKeptBackRaw.v`](DKeptBackRaw.v)
+  for a raw one. The proofs are the reader's. The assistant built them
+  again, and changed them for the rule on what a call leaves unread,
+  which does not refuse the run: the call leaves nothing unread.
+- **The function writes the data in that call:** `zlib_writes_it` and
+  `raw_zlib_writes_it`.
+- **The obligations without a dictionary are met by the same kind of
+  run:** `kept_back_meets` of [`KeptBackPlain.v`](KeptBackPlain.v), of
+  a zlib stream with no dictionary, the data `aaaaaa` and a sync
+  flush. The reader argued this and did not prove it; the proof is the
+  assistant's. **So the gap is in the text that the owner has decided,
+  and not only in these drafts.** Nothing of `spikes/streamobligations`
+  is changed.
+
+**Why it gets by.** Output that waits, 13, is of a stream all of whose
+data has been used. Where a call stops, 17, is met by a call that uses
+all it was given. What a call leaves unread, 24, is of a call that
+leaves input unread. Nothing says that a call which has used whole
+blocks writes their data when there is room.
+
+**How it differs from what is recorded.** `StillAdmitted.v` of
+`spikes/streamobligations` keeps a run that takes all of a body with no
+room, and the open point is how far a call may read ahead with no room.
+Here there is room. The manual says that in this implementation
+`inflate()` always flushes as much output as possible to the output
+buffer.
+
+**A rule that would refuse it, tried against zlib:**
+[`held.py`](held.py). When the bytes used reach the end of a block
+that a flush has put on a byte, the data up to there is written, if
+there is room. It held of zlib every time: see
+[the trials](#the-trials). **It is not in any text.** Whether it should
+be, and in which, is the owner's to decide: it would be a new
+obligation of the text without a dictionary too.
+
+**What stands in the way of writing it,** as far as the assistant can
+see:
+
+- **The trusted text has no word for it.** It has whole streams, whose
+  last block is marked as the last. A rule of blocks that are not the
+  last needs a relation for them. `block_body` of
+  [`spec/format/Deflate.v`](../../spec/format/Deflate.v) is what it
+  would be made of.
+- **Two shorter wordings look false of zlib.** This is reasoning by
+  the assistant, and neither was run. "The bytes used, with an empty
+  last block after them, are a whole stream" can hold when the bytes
+  used stop inside a block with codes of its own, whose codes read the
+  five bytes of that empty block as literals and an end. And "whatever
+  the bytes used settle is written" fails where the next bit is forced,
+  as with a distance code of one code: the byte is settled and zlib
+  waits for the bit.
+- **The function is not proven to meet it.** It is tested to: the
+  trial compares what each call writes with zlib's.
+
+**The reader believed two more things and did not prove them.**
+
+- **`Gave` records no output and no counters.** So no run can refuse
+  an `inflateSetDictionary` that writes to the output or changes
+  `adler`. The manual says that it does not perform any decompression.
+- **After a dictionary in the middle of a raw stream,** where the raw
+  draft promises nothing, the draft for the life of a stream can ask
+  for the window to be given back more than once. That follows from
+  "once at most" not being a rule of the drafts, which is recorded
+  [above](#the-life-of-a-stream-with-a-dictionary).
+
+**What the reader tried and did not break,** by reading, with no
+proof compiled: each clause of the two drafts against the obligation
+it says again; the phases, with a second dictionary, a dead stream and
+a stream that is over; the calls handed to the text without a
+dictionary; the counters; `DLife.v`; and the draft relations against
+what zlib's window holds.
+
+**No wrong version is made for these three files.** They prove that
+runs are permitted, and the audit prints each result.
+
 ## The trials
 
 **The rules for a call after a dictionary, against zlib.**
@@ -1225,6 +1326,32 @@ Of a raw stream given one dictionary before the first call:
   written, so every such call is in a stored block, 113,978 times.
 - **Not here:** a stream that is wrong before the unread input, of
   which the rule says nothing. None was met.
+
+**A candidate rule, in no text:** [`held.py`](held.py), added
+2026-12-28 for [data kept back](#data-kept-back-in-the-middle-of-a-stream).
+
+- **The streams** have flushes in them, sync and full, which end a
+  block on a byte: zlib streams and raw ones, with a dictionary and
+  without, at three windows and three levels of compression, one of
+  them stored blocks.
+- **The ways of calling:** to each flush with room for everything and
+  then given nothing; with exactly the room for the data; in halves; a
+  byte at a time; with room for three bytes; and in random pieces;
+  with the three flush values. 8,656 scripts and 309,882 calls of zlib
+  after the header and the dictionary.
+- **The candidate held:** at each call that went on with the bytes
+  used at or past a flush, the data up to that flush was written,
+  214,065 times. The room was never filled first: zlib does not use
+  the bytes of a flush while data before it waits.
+- **And more than the candidate:** with room to spare, what was
+  written was what one call of Python's decoder writes of the bytes
+  used, 206,755 times. That decoder is zlib's C called another way, so
+  this says that what zlib writes does not depend on how the calls are
+  cut, and not that it is right.
+- **A rule made wrong breaks the check:** the flush taken as six bytes
+  earlier, 2,657 times.
+- **Not here:** a block that ends in the middle of a byte, which a
+  flush does not make; and windows other than 512 bytes, 4K and 32K.
 
 **What `inflateEnd` gives back:** [`life.py`](life.py), added
 2026-12-28 for [`DLife.v`](DLife.v).
@@ -1749,7 +1876,11 @@ the trial.
 | [`DRawObligations.v`](DRawObligations.v) | A draft of the obligations for a dictionary, for a raw stream given one before the first call. Added 2026-12-28 |
 | [`DRawMeets.v`](DRawMeets.v) | The function meets that draft, and answers. Added 2026-12-28 |
 | [`DRawRuns.v`](DRawRuns.v) | Eighteen runs that the raw draft refuses, each proven. Added 2026-12-28 |
-| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 279 results, each closed |
+| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 330 results, each closed |
+| [`DKeptBack.v`](DKeptBack.v) | A run that the draft still lets by: data kept back in the middle of a zlib stream, with room. Added 2026-12-28 |
+| [`DKeptBackRaw.v`](DKeptBackRaw.v) | The same of a raw stream and the raw draft. Added 2026-12-28 |
+| [`KeptBackPlain.v`](KeptBackPlain.v) | The same with no dictionary: the obligations of `spikes/streamobligations` let it by. Added 2026-12-28 |
+| [`held.py`](held.py) | A candidate rule that would refuse those runs, checked against zlib. In no text. Added 2026-12-28 |
 | [`DLife.v`](DLife.v) | A DRAFT of the life of a stream that may be given a dictionary. Added 2026-12-28 |
 | [`DLifeMeets.v`](DLifeMeets.v) | The function's life is one the draft permits; the window is granted once at most; five runs refused. Added 2026-12-28 |
 | [`life.py`](life.py) | What `inflateEnd` gives back, checked against zlib. Added 2026-12-28 |

@@ -2346,3 +2346,71 @@ collaborator has not seen it.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**Before morning: a second reading by another hand, and what it found:
+data may be kept back in the middle of a stream.** On the branch
+`milestone-4-step-7`, as an eighth commit. The owner was away. Not
+pushed, not merged, and the collaborator has not seen it.
+
+- **The reader.** A second run of a model with no part in the drafts,
+  started by the assistant on `DObligations.v`, `DRawObligations.v`
+  and `DLife.v` as they stood before what a call leaves unread was
+  added. **It is not the collaborator's review.** Its report is model
+  output, and the assistant built its proofs again before relying on
+  them.
+- **One finding, proven.** After the dictionary a call is given a
+  stream up to a sync flush, with room for all the data and
+  `Z_SYNC_FLUSH`. The decoder uses all the bytes, writes nothing and
+  returns `Z_OK`; then, given nothing, it returns `Z_BUF_ERROR` for
+  ever. Both drafts are met. zlib and the function write the data in
+  the first call.
+- **It is not closed by what a call leaves unread,** which was added
+  in the commit before this one: the run leaves nothing unread. The
+  proofs were changed for that rule and still stand.
+- **The obligations without a dictionary are met by the same kind of
+  run.** The reader argued that and did not prove it. The assistant
+  proved it: `KeptBackPlain.v`, a zlib stream of `aaaaaa` and a sync
+  flush. **So this is a gap in the text that the owner has decided,**
+  found by way of the drafts. That text is not changed.
+- **A rule tried against zlib,** as the owner's rule asks before one
+  is proposed: when the bytes used reach the end of a block that a
+  flush has put on a byte, the data up to there is written, if there
+  is room. In 8,656 scripts and 309,882 calls, with a dictionary and
+  without, zlib streams and raw, sync flushes and full: it held
+  214,065 times. With room to spare, what zlib wrote was what one
+  call of Python's decoder writes of the bytes used, 206,755 times;
+  that decoder is zlib's C, so this is of how the calls are cut and
+  not of what is right. The rule made wrong breaks the check 2,657
+  times.
+- **The rule is in no text.** It would be a new obligation of the text
+  without a dictionary, and that is the owner's. Writing it needs a
+  relation for blocks that are not the last. Two shorter wordings look
+  false of zlib, by the assistant's reasoning, not run: one by an
+  empty last block put after the bytes used, and one by what the bytes
+  used settle. And the function is not proven to meet any such rule.
+- **Recorded in the spike:** the three proofs, as runs that are still
+  let by, and the check. 330 results are audited, each on no
+  axiom; 91 wrong versions, none new.
+- **Believed by the reader, and not proven:** no run can refuse an
+  `inflateSetDictionary` that writes output or changes `adler`, since
+  a dictionary given records neither; and after a dictionary in the
+  middle of a raw stream the draft of the life of a stream can ask for
+  the window to be given back more than once.
+- **What the reader tried and did not break,** by reading: the clauses
+  by number, the phases, the calls handed to the text without a
+  dictionary, the counters, `DLife.v`, and the draft relations against
+  zlib's window.
+- **Checked:** the spike's own build passed on one tree, hashed the
+  same before and after: 347 seconds, 1,737 MB, the wrong
+  versions, the audit, the checks of rules against zlib with their
+  wrong rules, and the trial. The quick checks passed with this entry.
+  **The full check was not run again:** only files of
+  `spikes/dictionary` and documents changed, and no other spike reads
+  that one.
+- **Done without asking:** the second reader; the proof of the text
+  without a dictionary; the check of a candidate rule; the files added
+  to the spike.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.** The finding is of what the obligations permit, and not of
+  zlib: zlib does what the candidate rule says, every time on test.

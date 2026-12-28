@@ -1372,10 +1372,22 @@ it.
   wrong each break the check. The function is proven to meet both
   drafts with it, on no axiom, from what `spikes/shortread` proves of
   obligation 24 with no dictionary.
-- **Not done:** the drafts have no bound on a caller's loop. The
-  collaborator has not seen them or the proofs, and the owner has not
-  read them. The one reading by another hand was by a reader that the
-  assistant started.
+- **Data kept back in the middle of a stream: found, and not
+  closed.** A second reader that the assistant started found that a
+  decoder may use all of a stream up to a sync flush, write none of
+  its data with room for all of it, and then do nothing. Both drafts
+  are proven to let it by: `DKeptBack.v` and `DKeptBackRaw.v`. **And
+  so are the obligations of step 2, with no dictionary:**
+  `KeptBackPlain.v`. Obligation 13 is of a stream all of whose data
+  has been used, 17 is met by using all that was given, and 24 is of
+  a call that leaves input unread. A rule that would refuse it, that
+  the data of the blocks used up to a flush is written when there is
+  room, held of zlib 214,065 times on test, with a dictionary and
+  without. It is in no text.
+- **Not done:** the drafts have no bound on a caller's loop, and the
+  gap above is open. The collaborator has not seen them or the
+  proofs, and the owner has not read them. The two readings by
+  another hand were by readers that the assistant started.
 
 **Decided by the owner on 2026-12-27, for the obligations of this
 step,** taking the decisions of
@@ -1668,7 +1680,15 @@ What was done with the review's smaller points is in
    and zlib and the function both do; and whether the life of a
    stream with a dictionary is to stay a relation of its own,
    `DLife.v`, or `lives` is to become it. Without the draft `lives`
-   counts no window for a stream given a dictionary.
+   counts no window for a stream given a dictionary. **And one that
+   reaches the obligations of step 2:** whether the text is to say
+   that a call which has used whole blocks writes their data when
+   there is room. Without it a decoder may keep back, for ever, data
+   that a sync flush was meant to deliver; that is proven of the
+   obligations as decided and of both drafts. A rule held of zlib on
+   test. It needs a relation for blocks that are not the last, which
+   the trusted text does not have, and two shorter wordings look false
+   of zlib: see `spikes/dictionary/README.md`.
 
 **Closed since this section was last written,** by the owner's
 decision in the night of 2026-12-26: whether the design is fixed, which

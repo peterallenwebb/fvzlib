@@ -65,7 +65,7 @@ AWAY  := -Q $(HERE) "" $(DEPS)
 FILES := DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes \
          DStored DAsBlocks DOfRuns DOfZlib DExact DExample DObligations \
          DObligationsRuns DBounds DMeets DRawObligations DRawMeets DRawRuns \
-         DLife DLifeMeets
+         DLife DLifeMeets DKeptBack DKeptBackRaw KeptBackPlain
 
 # One script in this many is used by `make trial`.
 SHARE := 8
@@ -154,6 +154,10 @@ AFTER := python3 -B after.py --zlib $(OUT)/dictcalls
 # What inflateEnd gives back, against pristine zlib.
 LIFE := python3 -B life.py --zlib $(OUT)/dictcalls
 
+# A candidate rule that no draft has: the data of the blocks used is
+# written when there is room.  Against pristine zlib.
+HELD := python3 -B held.py --zlib $(OUT)/dictcalls
+
 DTRIAL := python3 -B dtrial.py --zlib $(OUT)/dictcalls --model $(OUT)/dmodel \
 	    $(WRONGS)
 
@@ -170,6 +174,8 @@ trial: programs
 	@for w in $(WRONG_LIFE); do \
 	  $(LIFE) --wrong-rule $$w || exit 1; \
 	done
+	$(HELD)
+	$(HELD) --wrong-rule six-bytes-earlier
 	$(DTRIAL) --small --share $(SHARE) --stops 23
 
 trial-all: programs
@@ -185,6 +191,8 @@ trial-all: programs
 	@for w in $(WRONG_LIFE); do \
 	  $(LIFE) --wrong-rule $$w || exit 1; \
 	done
+	$(HELD)
+	$(HELD) --wrong-rule six-bytes-earlier
 	$(DTRIAL) --stops 124
 
 clean:

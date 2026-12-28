@@ -8,6 +8,7 @@ Require DObligationsRuns.
 Require DBounds DMeets.
 Require DRawMeets DRawRuns.
 Require DLifeMeets.
+Require DKeptBack DKeptBackRaw KeptBackPlain.
 
 Print Assumptions DWholeSame.dstart_is.
 Print Assumptions DWholeSame.ddata_up.
@@ -295,3 +296,57 @@ Print Assumptions DExample.empty_is_a_body.
 Print Assumptions DObligationsRuns.input_left_with_nothing_settled.
 Print Assumptions DRawRuns.an_empty_stream.
 Print Assumptions DRawRuns.raw_input_left_with_nothing_settled.
+
+(* Data kept back in the middle of a stream: runs that the drafts, and the
+   text without a dictionary, still let by. *)
+Print Assumptions DKeptBack.frun_druns.
+Print Assumptions DKeptBack.frun_dmeets.
+Print Assumptions DKeptBack.snoc_split.
+Print Assumptions DKeptBack.prefix_split.
+Print Assumptions DKeptBack.dmeets_snoc.
+Print Assumptions DKeptBack.d_at_the_last.
+Print Assumptions DKeptBack.stands_app.
+Print Assumptions DKeptBack.may_withhold.
+Print Assumptions DKeptBack.withheld_counts.
+Print Assumptions DKeptBack.may_stall.
+Print Assumptions DKeptBack.goes_stalled.
+Print Assumptions DKeptBack.stalls_for_ever.
+Print Assumptions DKeptBack.pre_is_the_function's.
+Print Assumptions DKeptBack.pre_meets.
+Print Assumptions DKeptBack.pre_stands.
+Print Assumptions DKeptBack.dict_bytes.
+Print Assumptions DKeptBack.pre_bytes.
+Print Assumptions DKeptBack.of_the_function.
+Print Assumptions DKeptBack.end_rule.
+Print Assumptions DKeptBack.whole_body.
+Print Assumptions DKeptBack.deflate_full.
+Print Assumptions DKeptBack.not_all_in.
+Print Assumptions DKeptBack.zlib_writes_it.
+Print Assumptions DKeptBack.rule_1.
+Print Assumptions DKeptBack.what_it_answers.
+Print Assumptions DKeptBack.holds_rule.
+Print Assumptions DKeptBack.holds_stands.
+Print Assumptions DKeptBack.holds_meets.
+Print Assumptions DKeptBack.flushed_data_is_withheld.
+Print Assumptions DKeptBackRaw.frun_rmeets.
+Print Assumptions DKeptBackRaw.rmeets_snoc.
+Print Assumptions DKeptBackRaw.r_at_the_last.
+Print Assumptions DKeptBackRaw.rstands_app.
+Print Assumptions DKeptBackRaw.raw_may_withhold.
+Print Assumptions DKeptBackRaw.rwithheld_counts.
+Print Assumptions DKeptBackRaw.raw_may_stall.
+Print Assumptions DKeptBackRaw.rgoes_stalled.
+Print Assumptions DKeptBackRaw.rstalls_for_ever.
+Print Assumptions DKeptBackRaw.rpre_meets.
+Print Assumptions DKeptBackRaw.rpre_stands.
+Print Assumptions DKeptBackRaw.xyz_bytes.
+Print Assumptions DKeptBackRaw.r_of_the_function.
+Print Assumptions DKeptBackRaw.r_whole.
+Print Assumptions DKeptBackRaw.r_not_all_in.
+Print Assumptions DKeptBackRaw.raw_zlib_writes_it.
+Print Assumptions DKeptBackRaw.r_rule_1.
+Print Assumptions DKeptBackRaw.rholds_rule.
+Print Assumptions DKeptBackRaw.rholds_stands.
+Print Assumptions DKeptBackRaw.rholds_meets.
+Print Assumptions DKeptBackRaw.raw_flushed_data_is_withheld.
+Print Assumptions KeptBackPlain.kept_back_meets.
