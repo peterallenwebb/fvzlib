@@ -187,6 +187,16 @@ Proof.
                  Dc A ABg ltac:(rewrite Hd0; exact Nw) Pos Dcall).
         rewrite Hd, Hd0, Mt. apply app_nil_r. }
       destruct (InflateStream.how c); [exact Dr | exact Dr | exact I].
+    + (* what a call leaves unread *)
+      intros G Lt. rewrite Hr in G. apply ret_goes_on in G.
+      destruct stop; cbn [zs] in G; destruct G as [G|G]; try discriminate G.
+      * exfalso.
+        assert (X : InflateStream.used a = length (InflateStream.given c))
+          by (unfold call_fast in Cf; eapply wants_takes_all; eassumption).
+        lia.
+      * apply settled_raw; [exact ABh|]. rewrite <- Hd, app_assoc.
+        exact (settles_on h ABh (shaped_fast cs0, length h) U0
+                 (InflateStream.given c) (InflateStream.room c) _ _ _ Dc Dcall).
   - intro E. rewrite Hr in E. apply ret_end in E.
     destruct stop; try discriminate E.
     destruct (at_raw_call _ _ _ _ _ _ _ _ At0 Hs) as [_ [_ [K _]]].

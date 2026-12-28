@@ -2290,3 +2290,59 @@ away. Not pushed, not merged, and the collaborator has not seen it.
   found.** The driver is built with the address and undefined-
   behaviour sanitizers, and a block given back twice or never would
   have been reported by them as well as by the check.
+
+**Before morning: what a call leaves unread, obligation 24, in both
+drafts for a dictionary.** On the branch `milestone-4-step-7`, as a
+seventh commit. The owner was away. Not pushed, not merged, and the
+collaborator has not seen it.
+
+- **Why:** the table of the entry before this one showed three things
+  of the text without a dictionary that the drafts did not say. The
+  life of a stream was drafted then. Of the other two, 24 is a rule of
+  what a call does, and the bound of 1,032 is kept apart there too.
+  Without 24 a decoder could meet both drafts and, given the rest of a
+  stream with no room, use none of it; zlib reads on until it has a
+  byte to write.
+- **Tried against zlib first,** as the owner's rule asks, and by a
+  decoder that is not zlib's C. At each call after the dictionary that
+  went on with input unread, Python's decoder was given the dictionary
+  and the bytes used. Of a zlib stream the bytes used alone gave the
+  next byte of the data 71,000 times, and the stream stood in a
+  stored block, where the next byte of input is the next byte of the
+  data, 43,480 times; of a raw stream, 113,978 and
+  44,070. No call broke it.
+- **Streams of stored blocks were added for a zlib stream,** since the
+  check had none and the second way would not have been met:
+  3,024 scripts and 332,187 calls, counted apart, so
+  that the counts recorded before stand as they were. Every other
+  rule of a zlib stream held on them too.
+- **The rule,** the same clause in `DObligations.v` and
+  `DRawObligations.v`: `next_settled_by`, which is `next_settled` of
+  `InflateStream.v` with the streams after the dictionary for its
+  streams. `InflateStream.v` is not changed.
+- **The function is proven to meet both drafts with it,** on no
+  axiom. A call that stops for want of room has settled the next byte
+  as the decoder of Milestone 2 decodes the dictionary's stored blocks
+  and then the bytes used, by what `spikes/shortread` proves of 24;
+  the check value never stops for want of room; and what that decoder
+  settles, the drafts' relations settle.
+- **A run is proven refused for each kind of stream,** and five wrong
+  versions each stop a proof. In all: 91 wrong versions, and
+  279 results audited, each on no axiom.
+- **Limits.** That a caller's loop ends is still not said after a
+  dictionary. The rule is of the next byte only. Two of the five
+  wrong versions stop a proof at its first step, for its form. The
+  owner has not read the rule, and no one else has read it at all.
+- **Checked:** the spike's own build passed on one tree, hashed the
+  same before and after: 320 seconds, 1,735 MB, all 91
+  wrong versions failing as they should, the audit, the checks of
+  rules against zlib with their wrong rules, and the trial. The quick
+  checks passed with this entry. **The full check was not run again:**
+  only files of `spikes/dictionary` and documents changed, and no
+  other spike reads that one.
+- **Done without asking:** the rule in both drafts; the streams added
+  to the check; the proofs, the runs, the wrong versions and the
+  documents.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**

@@ -27,6 +27,7 @@ Require Import Whole WholeFacts WholeExact.
 Require Import DWhole DHistory DData DStream DAnswers.
 Require InflateStream.
 Require Import DStored DAsBlocks DOfRuns DOfZlib.
+Require CallSettles.
 Import ListNotations.
 
 (** ** Where a refused stream stands *)
@@ -626,4 +627,46 @@ Proof.
       rewrite X in D. exact (No _ _ _ D).
     + destruct (two_after dict _ _ _ _ _ _ ABd En A E) as [_ [Ed _]].
       exact (Nw Ed).
+Qed.
+
+(** ** What a call leaves unread
+
+    For obligation 24 after a dictionary. *)
+
+(** The check value never stops for want of room. *)
+Lemma check_part_not_full (c : dshaped) got given room before stop
+    (w' : dwrapped) taken room' :
+  check_part ddata c got given room before = Some (stop, w', taken, room') ->
+  stop <> ZFull.
+Proof.
+  unfold check_part, fill. cbv beta iota zeta.
+  destruct (length (got ++ firstn (4 - length got) given) <? 4);
+    [|destruct (msb_first (got ++ firstn (4 - length got) given)
+                =? update 1 (ddata c))%Z];
+    intro H; injection H as <- _ _ _; discriminate.
+Qed.
+
+(** A call of the function for a zlib stream after its dictionary that
+    stops for want of room has settled the next byte. *)
+Lemma wrapped_settles dict (w : dwrapped) U given room (w' : dwrapped)
+    taken room' :
+  all_bytes dict ->
+  xplace dict w U ->
+  dwrapped_call w given room = Some (ZFull, w', taken, room') ->
+  CallSettles.settled zlib_checks
+    ((as_blocks dict ++ U) ++ firstn taken given) (dict ++ ddata (snd w')).
+Proof.
+  intros ABd P H.
+  destruct w as [p c]. unfold xplace in P. cbn [fst snd] in *.
+  unfold dwrapped_call, wrapped_call in H.
+  destruct p as [got|got|id| |got| |]; cbn [is_bad] in P;
+    try (exfalso; exact P); try discriminate H.
+  - unfold dplace in P. cbn [fst snd] in P. unfold data_part in H.
+    destruct (dcall c given room) as [[[[st cd'] tk] rm]|] eqn:C;
+      [|discriminate H].
+    destruct st; try discriminate H.
+    + exfalso. exact (check_part_not_full _ _ _ _ _ _ _ _ _ H eq_refl).
+    + injection H as <- <- _. cbn [snd].
+      exact (settles_on dict ABd c U given room cd' tk rm P C).
+  - exfalso. exact (check_part_not_full _ _ _ _ _ _ _ _ _ H eq_refl).
 Qed.

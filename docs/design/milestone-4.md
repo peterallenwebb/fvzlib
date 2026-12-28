@@ -1363,8 +1363,16 @@ it.
   held, and three rules made wrong each break the check. The function
   is proven to meet it, on no axiom, and with no dictionary given it
   is proven to say what `lives` says.
-- **Not done:** the drafts have nothing of what a call leaves unread
-  (obligation 24) and no bound on a caller's loop. The
+- **What a call leaves unread, obligation 24,** before morning, in
+  both drafts: the clause of `InflateStream.v` said of the streams
+  after the dictionary. Tried against zlib first, by a decoder that is
+  not zlib's C: it held at every call that went on with input unread,
+  71,000 and 43,480 times of a zlib stream by its two ways
+  and 113,978 and 44,070 of a raw one, and two rules made
+  wrong each break the check. The function is proven to meet both
+  drafts with it, on no axiom, from what `spikes/shortread` proves of
+  obligation 24 with no dictionary.
+- **Not done:** the drafts have no bound on a caller's loop. The
   collaborator has not seen them or the proofs, and the owner has not
   read them. The one reading by another hand was by a reader that the
   assistant started.
@@ -1480,7 +1488,7 @@ trusted text against the Rocq. The retrospective.
    is proven to meet the draft, as made stronger the same night. A
    draft for a raw stream given one dictionary before the first call
    is there too, and the function is proven to meet it. Both have
-   the counters since, and obligations 13, 21 and 22. A draft for
+   the counters since, and obligations 13, 21, 22 and 24. A draft for
    the life of such a stream is there, and the function is proven to
    meet it. The owner has not read the drafts, and the collaborator
    has not seen them.

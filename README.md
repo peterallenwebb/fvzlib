@@ -2803,6 +2803,15 @@ does with part of a stream and part of the room.
       wherever a stream stands, and the function is proven to meet it
       for both kinds of stream. With no dictionary given it is proven
       to say what the text without one says.
+    - **What a call leaves unread, obligation 24, in both drafts.**
+      The drafts had left it out, so a decoder could meet them and
+      stop short of zlib after a dictionary. The rule is the one of
+      the text without a dictionary, said of the streams after the
+      dictionary. It held of zlib at every call that went on with
+      input unread, for both kinds of stream, with zlib streams of
+      stored blocks added for it; and the function is proven to meet
+      both drafts with it. What the drafts still leave out of that
+      text is a bound on a caller's loop.
 - **Step 5, the test call by call, was done in the night of
   2026-12-27,** while the owner was away, on the branch
   `milestone-4-step-5`:

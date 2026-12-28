@@ -562,6 +562,31 @@ VERSIONS = {
         "  druns (dstart k) t s -> windows_granted t <= 1.\n",
         "  druns (dstart k) t s -> windows_granted t <= 0.\n",
         "one_window_at_most", "Cannot find witness"),
+    "unread-input-settles-whatever-was-used": (
+        "DObligations",
+        "  (ret a = Z_OK \\/ ret a = Z_BUF_ERROR -> used a < length (given c) ->\n     next_settled_by (body_after h) U W).\n",
+        "  (ret a = Z_OK \\/ ret a = Z_BUF_ERROR ->\n     next_settled_by (body_after h) U W).\n",
+        "data_rule", "No product even after head-reduction", "DMeets"),
+    "raw-unread-input-settles-whatever-was-used": (
+        "DRawObligations",
+        "  (ret a = Z_OK \\/ ret a = Z_BUF_ERROR -> used a < length (given c) ->\n     next_settled_by (raw_after_dict h) U W).\n",
+        "  (ret a = Z_OK \\/ ret a = Z_BUF_ERROR ->\n     next_settled_by (raw_after_dict h) U W).\n",
+        "raw_data_rule", "No product even after head-reduction", "DRawMeets"),
+    "the-next-byte-is-one-byte-always": (
+        "DObligations",
+        "  (exists b, forall more data, stream (I ++ more) data ->\n     nth_error data (length O) = Some b) \\/\n  (forall more data, stream (I ++ more) data ->\n     exists b, hd_error more = Some b /\\ nth_error data (length O) = Some b).\n",
+        "  (exists b, forall more data, stream (I ++ more) data ->\n     nth_error data (length O) = Some b).\n",
+        "settled_raw", "Not an inductive goal with 2 constructors", "DMeets"),
+    "a-call-that-wants-input-settles": (
+        "DExact",
+        "  dwrapped_call w given room = Some (ZFull, w', taken, room') ->\n  CallSettles.settled zlib_checks\n",
+        "  dwrapped_call w given room = Some (ZWants, w', taken, room') ->\n  CallSettles.settled zlib_checks\n",
+        "wrapped_settles", "cannot unify"),
+    "the-function-settles-when-it-wants-input": (
+        "DAsBlocks",
+        "    dcall cd given room = Some (RFull, cd', taken, room') ->\n    CallSettles.settled zlib_checks\n",
+        "    dcall cd given room = Some (RWants, cd', taken, room') ->\n    CallSettles.settled zlib_checks\n",
+        "settles_on", "cannot unify \"RWants\" and \"RFull\""),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

@@ -138,7 +138,14 @@ Definition in_raw_data (h U0 W0 : list Z) (c : call) (a : answer) : Prop :=
       forall data, raw_after_dict h U0 data ->
         W0 <> data -> 0 < room c -> written a <> []
   | Finish => True
-  end.
+  end /\
+  (** What a call leaves unread, as obligation 24.  A call that returns
+      [Z_OK] or [Z_BUF_ERROR] and has not used all it was given has read
+      as far as a byte that it must write: the next byte of the data is
+      settled by what has been used.  Added on 2026-12-28; tried
+      against zlib first. *)
+  (ret a = Z_OK \/ ret a = Z_BUF_ERROR -> used a < length (given c) ->
+     next_settled_by (raw_after_dict h) U W).
 
 (** ** The counters after the dictionary, as obligation 10
 
@@ -206,7 +213,6 @@ Definition rmeets (t : list did) : Prop :=
       stream.  As in [InflateStream.v], for Deflate data that is wrong
       the promises are those of the bytes before it, and the bounds.
     - [adler], of which nothing is said for a raw stream.
-    - What a call leaves unread, obligation 24 of [InflateStream.v].
     - Progress over a run of calls: that a caller's loop ends.
     - The life of the stream: that [inflateEnd] gives back the window
       that [inflateSetDictionary] asked for.  [lives] of

@@ -34,6 +34,15 @@ check is refused when it can be; and a check that is cut short is
 waited for, with all the data written.  They are obligations 13, 21 and
 22 of the text without a dictionary.
 
+And what a call leaves unread, obligation 24 of that text, with zlib
+streams of stored blocks added for it, counted apart as "stored:": a call that
+returns Z_OK or Z_BUF_ERROR with input unread has read as far as a byte
+that it must write.  It is tried by a decoder that is not zlib's C,
+Python's, given the dictionary and the bytes used: either it writes a
+byte more than zlib has, and the same byte as the data has; or it
+writes just what zlib has, and whatever byte is put next it writes that
+byte next, which is how the stream stands in a stored block.
+
 It uses the scripts' form and the program of rules.py."""
 import argparse
 import collections
@@ -49,14 +58,18 @@ WRONG_RULES = ("stops-short", "the-end-takes-what-follows", "a-wrong-check-ends"
                "the-header-not-counted", "adler-with-the-dictionary",
                "raw-the-dictionary-counted",
                "a-short-check-is-refused", "a-wrong-check-needs-no-room",
-               "writes-with-no-room", "raw-writes-with-no-room")
+               "writes-with-no-room", "raw-writes-with-no-room",
+               "unread-settled-a-byte-earlier", "raw-unread-nothing-waits")
 WRONG = ""
 
 count = collections.Counter()
 broken = []
+# Put before the name of each rule: "stored: " for the streams of stored blocks.
+PREFIX = ""
 
 
 def law(name, holds, script, why=""):
+    name = PREFIX + name
     count[name] += 1
     if not holds:
         count[name + " BROKEN"] += 1
@@ -90,16 +103,20 @@ def ways(left, data_len, r):
     return w
 
 
-def make_scripts():
+def make_scripts(level=9):
+    """Level 0, stored blocks, is for obligation 24: a call that stops in one."""
     scripts = []
+    stored = "" if level else "/stored"
     for cw in range(9, 16):
         size = 1 << cw
         for ds in (3, 300, size + 300):
             for n in (0, 1, 60, 3000):
-                r = random.Random(f"a{cw}/{ds}/{n}")
+                if stored and n < 60:
+                    continue
+                r = random.Random(f"a{cw}/{ds}/{n}{stored}")
                 d = R.text(ds, r)
                 data = R.from_dictionary(d, n, r)
-                c = zlib.compressobj(9, zlib.DEFLATED, cw, zdict=d)
+                c = zlib.compressobj(level, zlib.DEFLATED, cw, zdict=d)
                 z = c.compress(data) + c.flush()
                 assert z[1] & 0x20
                 junk = bytes(r.randrange(256) for _ in range(50))
@@ -114,7 +131,9 @@ def make_scripts():
                                 continue
                             # after the stream is over: inflate, a dictionary, inflate
                             tail = [("i", 10, 10, "n"), ("d", d), ("i", 10, 10, "f"), ("i", 0, 0, "s")]
-                            s = R.Script(f"a{cw}/d{ds}/n{n}/{vname}/b{bits}/{way}", "zlib", stream,
+                            if stored and bits != 15:
+                                continue
+                            s = R.Script(f"a{cw}/d{ds}/n{n}{stored}/{vname}/b{bits}/{way}", "zlib", stream,
                                          [("i", len(stream), n + 64, "n"), ("d", d)] + ops + tail,
                                          bits=bits)
                             s.expect = dict(data=data, zend=len(z), right=right)
@@ -194,7 +213,7 @@ def check(s, answers, got):
             law("the rest of the stream given, with room, whatever follows it: Z_STREAM_END, and none of what follows is used",
                 ret == 1 and pos == end and written == len(data), s, why)
             if offered > zend - before_pos:
-                count["   of those, with other bytes after the stream in what was given"] += 1
+                count[PREFIX + "   of those, with other bytes after the stream in what was given"] += 1
         if ret == 1:
             law("the end: all the stream used and all the data written",
                 pos == zend and written == len(data) and right, s, why)
@@ -388,6 +407,57 @@ def check_raw(s, answers, got):
     law("raw: a right stream ends, and a wrong one is refused", over == (1 if right else -3), s, f"{over}")
 
 
+def decoded(d, used):
+    """What a decoder given the dictionary and then the bytes used writes;
+    None if they begin no stream."""
+    o = zlib.decompressobj(-15, zdict=d) if d else zlib.decompressobj(-15)
+    try:
+        return o.decompress(used)
+    except zlib.error:
+        return None
+
+
+def check_unread(s, answers):
+    """Obligation 24 after a dictionary, for a zlib stream and a raw one."""
+    raw = s.kind == "raw"
+    d = s.ops[0][1] if raw else s.ops[1][1]
+    start = 0 if raw else 6          # the header and the dictionary's identifier
+    name = "raw: 24" if raw else "24"
+    data, right = s.expect["data"], s.expect["right"]
+    pos, written, taken = 0, 0, False
+    for op, ans in zip(s.ops, answers):
+        if op[0] == "d":
+            if taken or ans[1] != 0:
+                return               # refused, or given again: nothing is said here
+            taken = True
+            continue
+        offered = min(op[1], len(s.stream) - pos)
+        ret, used, wrote = ans[1], ans[2], ans[3]
+        pos += used
+        written += wrote
+        if not taken or ret not in (0, -5) or used >= offered:
+            continue
+        so_far = s.stream[start:pos]
+        if WRONG == "unread-settled-a-byte-earlier":
+            so_far = so_far[:-1]
+        out = decoded(d, so_far)
+        why = f"{op} {ans}, used to {pos}, {written} written"
+        if out is None:
+            count[f"{PREFIX}{name}: input unread, and what was used begins no stream: nothing is said"] += 1
+            continue
+        if len(out) > written and WRONG != "raw-unread-nothing-waits":
+            law(f"{name}: input unread: the bytes used alone give the next byte of the data",
+                (not right) or out[written] == data[written], s, why)
+        else:
+            nxt = s.stream[pos]
+            ok = len(out) == written
+            for x in (nxt, nxt ^ 0xff, nxt ^ 0x5a):
+                o2 = decoded(d, so_far + bytes([x]))
+                ok = ok and o2 is not None and o2 == out + bytes([x])
+            law(f"{name}: input unread, in a stored block: the next byte of input is the next byte of the data",
+                ok, s, why + f", the decoder writes {len(out)}")
+
+
 def main():
     global WRONG
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -397,23 +467,34 @@ def main():
     args = parser.parse_args()
     WRONG = args.wrong_rule or ""
     raw = WRONG.startswith("raw-")
+    global PREFIX
     scripts = [] if raw else make_scripts()
-    for s in scripts:
+    # the streams of stored blocks: for obligation 24, and with every rule as it is
+    stored = make_scripts(level=0) if WRONG in ("", "unread-settled-a-byte-earlier") else []
+    for s in scripts + stored:
         s.expect["dict"] = s.ops[1][1]
     more = make_request_scripts(scripts)
     raws = make_raw_scripts() if raw or not WRONG else []
-    outs = R.run_all(args.zlib, [s.line() for s in scripts + more + raws])
-    assert len(outs) == len(scripts) + len(more) + len(raws)
-    calls = 0
-    for s, o in zip(scripts + more + raws, outs):
+    outs = R.run_all(args.zlib, [s.line() for s in scripts + more + raws + stored])
+    assert len(outs) == len(scripts) + len(more) + len(raws) + len(stored)
+    calls, stored_calls, first_stored = 0, 0, len(scripts) + len(more) + len(raws)
+    for i, (s, o) in enumerate(zip(scripts + more + raws + stored, outs)):
         assert o.split()[0] == s.name
         answers, got = R.parse(o)
-        calls += len(s.ops)
+        if i < first_stored:
+            calls += len(s.ops)
+        else:
+            PREFIX = "stored: "
+            stored_calls += len(s.ops)
         if s.kind == "raw":
             check_raw(s, answers, got)
+            if s.expect["memory"] and len(answers) == len(s.ops):
+                check_unread(s, answers)
         else:
             if "/asked-twice" not in s.name and "/no-memory" not in s.name:
                 check(s, answers, got)
+                if "dict" in s.expect and len(answers) == len(s.ops):
+                    check_unread(s, answers)
             check_counters(s, answers, got)
     if args.wrong_rule:
         if broken:
@@ -430,6 +511,8 @@ def main():
         print("after: ERROR broken:", b[:400])
     if broken:
         return 1
+    print(f"after: and {len(stored)} scripts of a zlib stream of stored blocks, {stored_calls} calls of zlib, "
+          f"counted apart as \"stored:\"")
     print(f"after: passed: every rule held, in {len(scripts) + len(more) + len(raws)} scripts and {calls} calls of zlib")
     return 0
 

@@ -11,6 +11,7 @@
 From Stdlib Require Import List ZArith Lia Bool PeanoNat.
 From fvzlib.format Require Import Bytes Adler32.
 Require InflateStream.
+Require DWhole.
 Require Import DAnswers DStream DObligations DRawObligations.
 Import ListNotations.
 Import InflateStream.
@@ -273,7 +274,44 @@ Proof.
   intro M.
   apply (r_at_the_last [gives; a_raw_byte_of_room]) in M; [|rbytes_given].
   rewrite raw_gone_one_byte in M. destruct M as [M _].
-  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ M]]]]]]]]]]]].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]]]]].
   refine (M the_data the_stream _ _ _);
     [discriminate | cbn; lia | reflexivity].
+Qed.
+
+(** ** What a call leaves unread
+
+    Obligation 24.  After the dictionary a stream may also stand for
+    nothing: a block with fixed codes that holds nothing. *)
+Lemma an_empty_stream : raw_after_dict xyz [3; 0]%Z [].
+Proof.
+  unfold raw_after_dict.
+  destruct (DWhole.set_dictionary (DWhole.dstart InflateStream.Raw) xyz true)
+    as [[[r asked] s2]|] eqn:E2; [|vm_compute in E2; discriminate].
+  pose proof E2 as C2. vm_compute in C2. injection C2 as <- <- <-.
+  match type of E2 with _ = Some (_, _, ?s) =>
+    destruct (DWhole.dwhole_call s (all_at_once [3; 0]%Z))
+      as [[a2 s3]|] eqn:E3; [|vm_compute in E3; discriminate]
+  end.
+  pose proof E3 as C3. vm_compute in C3. injection C3 as <- <-.
+  pose proof (ran_one _ (all_at_once [3; 0]%Z) _ _ (or_intror eq_refl) E3) as R2.
+  assert (AB : all_bytes [3; 0]%Z)
+    by (repeat (constructor; [unfold is_byte; lia|]); constructor).
+  exact (a_raw_run_with_its_dictionary _ _ _ _ _ _ _ E2 R2 AB).
+Qed.
+
+(** The stream is given with no room, and the call does nothing.  It
+    has left input unread and has not read as far as a byte that it
+    must write.  zlib reads the head of the stored block and stops in
+    it. *)
+Example raw_input_left_with_nothing_settled :
+  ~ rmeets [gives; rtakes abc_then_six_back 0 No_flush Z_BUF_ERROR 0 []].
+Proof.
+  intro M. apply (the_raw_rule (rtakes abc_then_six_back 0 No_flush Z_BUF_ERROR 0 [])) in M;
+    [|rbytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ M]]]]]]]]]]]]].
+  destruct (M (or_intror eq_refl) ltac:(cbn; lia)) as [[b S]|S].
+  - specialize (S [3; 0]%Z [] an_empty_stream). cbn in S. discriminate S.
+  - destruct (S [3; 0]%Z [] an_empty_stream) as [b [_ N]].
+    cbn in N. discriminate N.
 Qed.

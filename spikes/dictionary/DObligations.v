@@ -97,6 +97,21 @@ Definition next (p : phase) (d : did) : phase :=
   | _, _ => p
   end.
 
+(** ** The next byte of the data is settled
+
+    As [next_settled] of [InflateStream.v], with [stream] for the
+    streams of that text.  [next_settled_by stream I O]: with [I] used
+    and [O] written, the next byte of the data is known, in one of two
+    ways, each said of every stream that begins with [I].  It is one
+    byte, the same in every such stream.  Or in every such stream there
+    is a byte after [I], and that byte is the next byte of the data. *)
+Definition next_settled_by (stream : list Z -> list Z -> Prop)
+    (I O : list Z) : Prop :=
+  (exists b, forall more data, stream (I ++ more) data ->
+     nth_error data (length O) = Some b) \/
+  (forall more data, stream (I ++ more) data ->
+     exists b, hd_error more = Some b /\ nth_error data (length O) = Some b).
+
 (** ** A call of [inflate] after a dictionary is taken
 
     [h] stands before the data.  [U0] and [W0] are what the calls since
@@ -190,7 +205,15 @@ Definition in_the_data (h U0 W0 : list Z) (c : call) (a : answer) : Prop :=
       forall data after, data_after h U0 data after ->
         W0 <> data -> 0 < room c -> written a <> []
   | Finish => True
-  end.
+  end /\
+  (** What a call leaves unread, as obligation 24.  A call that returns
+      [Z_OK] or [Z_BUF_ERROR] and has not used all it was given has read
+      as far as a byte that it must write: the next byte of the data is
+      settled by what has been used.  Added on 2026-12-28, after the
+      obligations of the text without a dictionary were gone through by
+      number; tried against zlib first. *)
+  (ret a = Z_OK \/ ret a = Z_BUF_ERROR -> used a < length (given c) ->
+     next_settled_by (body_after h) U W).
 
 (** ** The counters after a dictionary is taken, as obligation 10
 
@@ -277,7 +300,6 @@ Definition dmeets (t : list did) : Prop :=
 
 (** ** What this does not say
 
-    - What a call leaves unread, obligation 24 of [InflateStream.v].
     - Progress over a run of calls: that a caller's loop ends.
     - The life of the stream: that [inflateEnd] gives back the window
       that [inflateSetDictionary] asked for.  [lives] of

@@ -50,3 +50,23 @@ Proof.
     symmetry. apply firstn_all2. lia. }
   rewrite <- X. exact A.
 Qed.
+
+(** Another stream after the same dictionary: a block with fixed codes
+    that holds nothing, and the Adler-32 of no data.  It stands for no
+    data.  For the run of [DObligationsRuns.v] that leaves input unread
+    with nothing settled. *)
+Definition empty_body : list Z := [3; 0; 0; 0; 0; 1]%Z.
+
+Theorem empty_is_a_body : body_after example_dict empty_body [].
+Proof.
+  assert (E : exists c' rm,
+            dwrapped_call
+              (ZBody, (seed shaped_start_f example_dict, length example_dict))
+              empty_body 64
+            = Some (ZDone, (ZEnd, c'), 6, rm) /\ ddata c' = []).
+  { vm_compute. eexists. eexists. split; reflexivity. }
+  destruct E as [c' [rm [E Ed]]]. rewrite <- Ed.
+  apply the_body_after_a_dictionary.
+  - eapply w_call; [exact E|]. apply w_none.
+  - unfold empty_body. repeat constructor; lia.
+Qed.

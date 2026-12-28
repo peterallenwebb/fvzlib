@@ -45,6 +45,12 @@ for, which nothing said. It held of zlib, and the function is proven
 to meet it. See
 [the life of a stream](#the-life-of-a-stream-with-a-dictionary).
 
+**And what a call leaves unread, obligation 24, in both drafts:** the
+last of the obligations without a dictionary that the drafts had left
+out, but for a bound on a caller's loop. It held of zlib, and the
+function is proven to meet both drafts with it. See
+[what a call leaves unread](#what-a-call-leaves-unread).
+
 ## The question
 
 Step 7 of the [design](../../docs/design/milestone-4.md) is
@@ -553,8 +559,9 @@ length:
   obligations would ask of the data; the phases of a stream, D0 to D5
   and D7, are not in them.
 - **Progress is only that a call answers.** Nothing here says that a
-  call does something, or bounds the calls: the caller's loop and
-  obligation 24 are not carried over.
+  call does something, or bounds the calls: the caller's loop is not
+  carried over. Obligation 24 has been since: see
+  [what a call leaves unread](#what-a-call-leaves-unread).
 - **A zlib stream is taken from after its dictionary.** What is proven
   of the whole stream from its first byte is still only its end.
 - **One dictionary,** and for a raw stream one given before the first
@@ -754,8 +761,7 @@ rule says nothing.
   inference above. The rules it states were, as
   [`rules.py`](rules.py) and [`after.py`](after.py) have them.
   Nothing checks that the Rocq says what those check.
-- **Not in it:** what a call leaves unread, which is obligation 24;
-  that a caller's loop ends; a window smaller than 32K;
+- **Not in it:** that a caller's loop ends; a window smaller than 32K;
   and that all the
   bytes used, from the first of the header, are a zlib stream that
   names the dictionary. When two are taken `h` is both, and the
@@ -867,8 +873,10 @@ run that the draft permits.
   stream** is not constrained, beyond the bounds. The obligations
   without a dictionary leave the same, on purpose.
 - **Not in it:** `adler`, of which nothing is said for a raw stream;
-  what a call leaves unread; that a caller's loop ends; a window
-  smaller than 32K. The counters are in it since: see
+  that a caller's loop ends; a window smaller than 32K. What a call
+  leaves unread is in it since: see
+  [what a call leaves unread](#what-a-call-leaves-unread). The
+  counters are in it since: see
   [the counters](#the-counters-in-both-drafts). That `inflateEnd`
   gives back the window is in a draft of its own, for both kinds: see
   [the life of a stream](#the-life-of-a-stream-with-a-dictionary).
@@ -1056,6 +1064,67 @@ window refused. See [the trials](#the-trials).
 - **Whether `lives` itself should become this** is the owner's to
   say. The text without a dictionary is unchanged.
 
+## What a call leaves unread
+
+Added before morning on 2026-12-28, while the owner was away. **No
+review has seen it, and the owner has not read it.**
+
+**The gap.** Obligation 24 of `spikes/streamobligations` says that a
+call which goes on and leaves input unread has read as far as a byte
+that it must write. Both drafts for a dictionary listed it as left
+out. So a decoder could meet them and stop short of zlib after a
+dictionary: with no room, use nothing of what it was given, where zlib
+reads on until it has a byte to write.
+
+**The rule,** the same clause in both drafts. A call after the
+dictionary that returns `Z_OK` or `Z_BUF_ERROR` and has not used all it
+was given: the next byte of the data is settled by what has been used.
+"Settled" is `next_settled_by` of [`DObligations.v`](DObligations.v),
+which is `next_settled` of the text without a dictionary with the
+streams after the dictionary for its streams: `body_after` for a zlib
+stream, `raw_after_dict` for a raw one. Either the byte is the same in
+every stream that begins with the bytes used; or in every such stream
+a byte follows them and is itself the next byte of the data, which is
+how a stream stands in a stored block.
+
+**Tried against zlib first,** in [`after.py`](after.py), by a decoder
+that is not zlib's C: Python's, given the dictionary and the bytes
+used. See [the trials](#the-trials).
+
+**Proven,** on no axiom:
+
+- **The function meets both drafts with the rule:** `data_rule` of
+  [`DMeets.v`](DMeets.v) and `raw_data_rule` of
+  [`DRawMeets.v`](DRawMeets.v), and so the theorems that stand on
+  them.
+- **How.** A call of the function for the data that stops for want of
+  room has settled the next byte, as the decoder of Milestone 2
+  decodes the dictionary's stored blocks and then the bytes used:
+  `settles_on` of [`DAsBlocks.v`](DAsBlocks.v), from what
+  `spikes/shortread` proves of obligation 24 with no dictionary. The
+  check value of a zlib stream never stops for want of room:
+  `wrapped_settles` of [`DExact.v`](DExact.v). And what that decoder
+  settles, the drafts' relations settle: `settled_body` and
+  `settled_raw`.
+- **A run is proven refused, for each kind of stream:** the rest of
+  the stream given with no room, and nothing used. After the
+  dictionary a stream may stand for the example's data or for none, so
+  nothing is settled.
+- **Five wrong versions** each stop a proof.
+
+**Limits.**
+
+- **It is one more rule of what is always done, and not a bound.**
+  That a caller's loop ends is still not said after a dictionary.
+- **The test is of the first byte only,** as the rule is: nothing is
+  said of how far past it a call reads. That is open without a
+  dictionary too.
+- **The second way was met only in stored blocks,** on test. The rule
+  does not name stored blocks.
+- **Two of the five wrong versions fail for the proof's form** more
+  than for its matter: the rule with the condition "has not used all"
+  taken away is not proven, but the proof stops at its first step.
+
 ## The trials
 
 **The rules for a call after a dictionary, against zlib.**
@@ -1135,6 +1204,27 @@ Of a raw stream given one dictionary before the first call:
 - **Not here:** a window of 256 bytes; and a dictionary given at any
   other time, of which the draft promises nothing. `rules.py` has
   those.
+
+**What a call leaves unread,** obligation 24, in `after.py` since
+2026-12-28.
+
+- **How it is tried.** At each call after the dictionary that returns
+  `Z_OK` or `Z_BUF_ERROR` with input unread, Python's decoder is given
+  the dictionary and the bytes used so far. Either it writes at least
+  a byte more than zlib has written, and that byte is the data's; or
+  it writes just what zlib has, and whatever byte is put next, of
+  three tried, it writes that byte next.
+- **Streams of stored blocks were added for it,** for a zlib stream:
+  3,024 scripts and 332,187 calls, counted apart. Every
+  other rule of a zlib stream was run on them too, and held.
+- **It held.** Of a zlib stream: the bytes used alone gave the next
+  byte 71,000 times, and the stream stood in a stored block
+  43,480 times. Of a raw stream: 113,978 and 44,070.
+- **Two rules made wrong each break the check:** the byte is settled
+  a byte of input earlier, 114,480 times; and nothing waits to be
+  written, so every such call is in a stored block, 113,978 times.
+- **Not here:** a stream that is wrong before the unread input, of
+  which the rule says nothing. None was met.
 
 **What `inflateEnd` gives back:** [`life.py`](life.py), added
 2026-12-28 for [`DLife.v`](DLife.v).
@@ -1405,7 +1495,7 @@ wording. That is step 7's work, and the owner's reading.
 
 ## Wrong versions
 
-`wrong.py` makes 86 wrong versions, each one change, and
+`wrong.py` makes 91 wrong versions, each one change, and
 each has to stop a named proof with a named error:
 
 - seven changes to the function, each stopping a proof in `DRules.v`
@@ -1488,7 +1578,12 @@ each has to stop a named proof with a named error:
 - five for the life of a stream: a window granted to
   `inflateSetDictionary` said not to count; the window said to be
   kept; the state said to be given back twice; the function said to
-  give back the state alone; and no window said ever to be granted.
+  give back the state alone; and no window said ever to be granted;
+- five for what a call leaves unread: the next byte said to be
+  settled whatever was used, for each kind of stream; the next byte
+  said to be one byte always, with no stored block; and a call that
+  wants input said to settle it, in the wrapper and in the function
+  for the data.
 
 ## Limits
 
@@ -1645,7 +1740,7 @@ the trial.
 | [`dvariants.py`](dvariants.py) | Wrong versions of the function, for the trial to tell |
 | [`wrong.py`](wrong.py) | Wrong versions that have to stop a proof |
 | [`DObligations.v`](DObligations.v) | A draft of the obligations for a dictionary, for a zlib stream. Added 2026-12-28 |
-| [`DObligationsRuns.v`](DObligationsRuns.v) | Twenty-eight runs that the draft refuses, each proven. Added 2026-12-28 |
+| [`DObligationsRuns.v`](DObligationsRuns.v) | Twenty-nine runs that the draft refuses, each proven. Added 2026-12-28 |
 | [`DBounds.v`](DBounds.v) | The bounds of a call after a dictionary, and where it stops. Added 2026-12-28 |
 | [`DExact.v`](DExact.v) | After a dictionary: no byte past the end, the data whatever the check, and a stream with bytes after it. Added 2026-12-28 |
 | [`DExample.v`](DExample.v) | A small stream after a dictionary, for the runs. Added 2026-12-28 |
@@ -1653,8 +1748,8 @@ the trial.
 | [`after.py`](after.py) | The rules for a call after a dictionary, checked against zlib, for a zlib stream and for a raw one. Added 2026-12-28 |
 | [`DRawObligations.v`](DRawObligations.v) | A draft of the obligations for a dictionary, for a raw stream given one before the first call. Added 2026-12-28 |
 | [`DRawMeets.v`](DRawMeets.v) | The function meets that draft, and answers. Added 2026-12-28 |
-| [`DRawRuns.v`](DRawRuns.v) | Seventeen runs that the raw draft refuses, each proven. Added 2026-12-28 |
-| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 269 results, each closed |
+| [`DRawRuns.v`](DRawRuns.v) | Eighteen runs that the raw draft refuses, each proven. Added 2026-12-28 |
+| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 279 results, each closed |
 | [`DLife.v`](DLife.v) | A DRAFT of the life of a stream that may be given a dictionary. Added 2026-12-28 |
 | [`DLifeMeets.v`](DLifeMeets.v) | The function's life is one the draft permits; the window is granted once at most; five runs refused. Added 2026-12-28 |
 | [`life.py`](life.py) | What `inflateEnd` gives back, checked against zlib. Added 2026-12-28 |

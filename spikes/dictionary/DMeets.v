@@ -53,6 +53,7 @@ Require Import Whole WholeFacts WholeBytes.
 Require Import DWhole DWholeSame DRules DHistory DData DStream DAnswers.
 Require InflateStream.
 Require Import DStored DAsBlocks DOfRuns DOfZlib DBounds DExact DObligations.
+Require CallSettles.
 Import ListNotations.
 
 (** ** What is done, by the function *)
@@ -381,6 +382,52 @@ Proof.
 Qed.
 
 (** ** What a call of [inflate] promises once a dictionary is taken *)
+(** ** What the decoder settles, the drafts' relations settle
+
+    For obligation 24 after a dictionary.  The function settles the
+    next byte as the decoder of Milestone 2 decodes the dictionary's
+    blocks and then the bytes used; so it is settled in every stream
+    after the dictionary, by the draft relations. *)
+Lemma nth_after {A : Type} (d data O : list A) b :
+  nth_error (d ++ data) (length (d ++ O)) = b -> nth_error data (length O) = b.
+Proof.
+  intros <-. rewrite length_app.
+  rewrite nth_error_app2; [|apply Nat.le_add_r].
+  f_equal. lia.
+Qed.
+
+Lemma settled_raw d U W :
+  all_bytes d ->
+  CallSettles.settled zlib_checks (as_blocks d ++ U) (d ++ W) ->
+  next_settled_by (deflate_after zlib_1_4 d) U W.
+Proof.
+  intros AB [[b S]|S]; [left; exists b|right]; intros more data A;
+    pose proof (after_decoded d (U ++ more) data AB A) as Dc;
+    rewrite app_assoc in Dc.
+  - exact (nth_after _ _ _ _ (S _ _ _ Dc)).
+  - destruct (S _ _ _ Dc) as [b [Hd N]]. exists b.
+    split; [exact Hd | exact (nth_after _ _ _ _ N)].
+Qed.
+
+Lemma settled_body d U W :
+  all_bytes d ->
+  CallSettles.settled zlib_checks (as_blocks d ++ U) (d ++ W) ->
+  next_settled_by (body_after d) U W.
+Proof.
+  intros AB S.
+  assert (D : forall more data, body_after d (U ++ more) data ->
+            exists u, inflate_as zlib_checks ((as_blocks d ++ U) ++ more)
+                      = Decoded (d ++ data) u).
+  { intros more data [compressed [trailer [E [A [Bt _]]]]].
+    pose proof (after_decoded_more d compressed data trailer AB Bt A) as Dc.
+    rewrite <- !app_assoc in *. rewrite <- E in Dc. eexists. exact Dc. }
+  destruct S as [[b S]|S]; [left; exists b|right]; intros more data B;
+    destruct (D more data B) as [u Dc].
+  - exact (nth_after _ _ _ _ (S _ _ _ Dc)).
+  - destruct (S _ _ _ Dc) as [b [Hd N]]. exists b.
+    split; [exact Hd | exact (nth_after _ _ _ _ N)].
+Qed.
+
 Theorem data_rule h s U0 W0 c a s1 :
   all_bytes h -> all_bytes U0 -> all_bytes (InflateStream.given c) ->
   after_dict h s U0 W0 -> dmade s = true ->
@@ -514,6 +561,14 @@ Proof.
                ltac:(rewrite Edx; exact Nw) Pos E).
       rewrite Dd1, Edx, Mt. apply app_nil_r. }
     destruct (InflateStream.how c); [exact Dr | exact Dr | exact I].
+  - (* what a call leaves unread *)
+    intros G Lt. rewrite Hr' in G. apply ret_goes_on in G.
+    destruct G as [-> | ->].
+    + exfalso. pose proof (dwrapped_wants _ _ _ _ _ _ Wp E) as X.
+      rewrite Hu in Lt. lia.
+    + apply settled_body; [exact Bh|].
+      rewrite Hu, <- Dd1, app_assoc.
+      exact (wrapped_settles h w U0 _ _ w1 tk rm Bh Px E).
 Qed.
 
 (** ** Over: after the end, or after a refusal *)

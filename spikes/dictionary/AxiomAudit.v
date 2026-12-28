@@ -283,3 +283,15 @@ Print Assumptions DLifeMeets.the_state_is_kept.
 Print Assumptions DLifeMeets.not_ended.
 Print Assumptions DLifeMeets.a_zlib_window_given_back.
 Print Assumptions DLifeMeets.a_zlib_window_is_kept.
+
+(* What a call leaves unread, obligation 24 after a dictionary. *)
+Print Assumptions DAsBlocks.settles_on.
+Print Assumptions DExact.check_part_not_full.
+Print Assumptions DExact.wrapped_settles.
+Print Assumptions DMeets.nth_after.
+Print Assumptions DMeets.settled_raw.
+Print Assumptions DMeets.settled_body.
+Print Assumptions DExample.empty_is_a_body.
+Print Assumptions DObligationsRuns.input_left_with_nothing_settled.
+Print Assumptions DRawRuns.an_empty_stream.
+Print Assumptions DRawRuns.raw_input_left_with_nothing_settled.

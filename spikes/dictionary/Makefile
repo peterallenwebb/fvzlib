@@ -80,7 +80,8 @@ WRONG_AFTER := stops-short the-end-takes-what-follows a-wrong-check-ends \
                raw-no-window-asked the-header-not-counted \
                adler-with-the-dictionary raw-the-dictionary-counted \
                a-short-check-is-refused a-wrong-check-needs-no-room \
-               writes-with-no-room raw-writes-with-no-room
+               writes-with-no-room raw-writes-with-no-room \
+               unread-settled-a-byte-earlier raw-unread-nothing-waits
 
 # The rules that life.py can make wrong, by name.
 WRONG_LIFE := only-inflate-asks the-window-is-kept state-first

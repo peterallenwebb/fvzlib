@@ -468,10 +468,33 @@ Proof.
   apply (at_the_last (taken_ ++ [a_byte_of_room])) in M; [|bytes_given].
   rewrite gone_one_byte in M. destruct M as [M _].
   destruct M
-    as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ M]]]]]]]]]]]]]]]].
+    as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]]]]]]]]].
   assert (Da : data_after abcdef (firstn 6 example_body) example_data []).
   { exists (firstn 6 example_body). split; [reflexivity|].
     split; [exact example_is_data | constructor]. }
   refine (M example_data [] Da _ _ _);
     [discriminate | cbn; lia | reflexivity].
+Qed.
+
+(** ** What a call leaves unread
+
+    Obligation 24, which the draft did not say after a dictionary until
+    the obligations of the text without one were gone through by
+    number.
+
+    The rest of the stream is given with no room, and the call does
+    nothing.  It has left input unread and has not read as far as a
+    byte that it must write: after the dictionary a stream may stand
+    for [defabc], as this one does, or for nothing, as [empty_body]
+    does.  zlib reads on until it has a byte to write. *)
+Example input_left_with_nothing_settled :
+  ~ dmeets (taken_ ++ [takes example_body 0 No_flush Z_BUF_ERROR 0 []]).
+Proof.
+  intro M. apply the_data_rule in M; [|bytes_given].
+  destruct M
+    as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ M]]]]]]]]]]]]]]]]].
+  destruct (M (or_intror eq_refl) ltac:(cbn; lia)) as [[b S]|S].
+  - specialize (S empty_body [] empty_is_a_body). cbn in S. discriminate S.
+  - destruct (S empty_body [] empty_is_a_body) as [b [_ N]].
+    cbn in N. discriminate N.
 Qed.

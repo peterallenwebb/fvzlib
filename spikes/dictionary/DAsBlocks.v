@@ -20,6 +20,7 @@ Require Import DWhole DHistory DData.
 Require InflateStream CaseFacts.
 Require Import DStored.
 Require WholeExact.
+Require CallSettles.
 Import ListNotations.
 
 (** ** The block, by the trusted text *)
@@ -423,6 +424,35 @@ Section Dictionary.
       now rewrite skipn_app, skipn_all, Nat.sub_diag.
     - specialize (Gr eq_refl).
       apply (f_equal (@length Z)) in X. rewrite !length_skipn in X. lia.
+  Qed.
+
+  (** **A call that stops for want of room has settled the next
+      byte,** as the decoder of Milestone 2 decodes the dictionary's
+      blocks and then the bytes taken.  From obligation 24 as
+      [spikes/shortread] proves it of the function with no dictionary. *)
+  Theorem settles_on cd T given room cd' taken room' :
+    dcalls (seed shaped_start_f d, length d) [] cd T ->
+    dcall cd given room = Some (RFull, cd', taken, room') ->
+    CallSettles.settled zlib_checks
+      ((as_blocks d ++ T) ++ firstn taken given) (d ++ ddata cd').
+  Proof.
+    intros H C.
+    destruct (after_dictionary d cd T d_bytes H) as [c [-> [At Ed]]].
+    unfold dcall in C. cbn [fst snd] in C. rewrite call_fast_same in C.
+    destruct (call_slow zlib_checks as_zlib true c given room)
+      as [[[[s1 c1] t1] rm1]|] eqn:E; [|discriminate C].
+    cbn [option_map answer_shaped_fast] in C. inversion C; subst.
+    destruct (call_extends _ _ _ _ _ _ _ _ _ _ E) as [m1 E1].
+    assert (X : d ++ ddata (shaped_fast c1, length d) = data_s c1).
+    { unfold ddata in *. cbn [fst snd] in *.
+      rewrite data_f_same, E1, Ed, <- app_assoc.
+      now rewrite skipn_app, skipn_all, Nat.sub_diag. }
+    rewrite X.
+    destruct At as [Tk|[_ Dm]].
+    - exact (CallSettles.full_settles zlib_checks zlib_1_4 zlib_checks_follow
+               zlib_checks_cover zlib_unambiguous true _ _ _ _ _ _ _ Tk E).
+    - left. exists 0%Z. intros more dd u Dc. exfalso.
+      rewrite <- app_assoc in Dc. exact (Dm _ _ _ Dc).
   Qed.
 
   (** **Every call answers.** *)
