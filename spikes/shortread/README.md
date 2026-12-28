@@ -1534,7 +1534,8 @@ the next section.
 
 Added in the night of 2026-12-26, on the branch
 `milestone-4-ob24-function`. `CallSettles.v`, 504 lines that are not
-comment. **No review has seen it, and the owner has not read it.**
+comment. **The review of 2026-12-27 accepted the proof, with two
+corrections that are made. The owner has not read it.**
 
 **What is proven.** Obligation 24 says that a call that goes on with
 input left has settled the next byte of the data: in every stream that
@@ -1554,12 +1555,16 @@ began at the start:
   from any state the calls can have reached.
 
 **How.** With zlib's rules the function with room stops for want of
-room in three places and no others, `go_room_full`:
+room in three cases and no others, `go_room_full`. They are the
+proof's cases, not zlib's states. In zlib's C a call waits for room in
+three states: `COPY`, in a stored block; `MATCH`, at a copy; and `LIT`,
+at a literal. A literal that waits and a copy within reach that waits
+are both the first row.
 
 | Where it stopped | Why the next byte is settled |
 |---|---|
 | Data waits to be written | The function writes only the start of the data of any stream that begins with what it took, `room_written_is_right`. What waits is part of that start, so its first byte is next in every such stream |
-| A copy from too far back was passed over | No stream begins with the bytes taken, so there is nothing to show. A call of the decided shape refuses here, so this stop is never seen from outside |
+| A copy from too far back was read with no room left, and waits to be refused | No stream begins with the bytes taken, so there is nothing to show. **This stop is seen from outside:** the call returns `Z_OK` with the copy's bytes used, and the next call that has room refuses |
 | In a stored block, with nothing waiting and no room | The bits left of a stored block are whole bytes, `reads_aligned`, and each is a byte of data, `byte_read`. So in every stream that begins with the bytes taken there is a next byte of input, and it is the next byte of data |
 
 `state_settles` is the three together, of a state. `full_settles`
@@ -1594,8 +1599,8 @@ first byte of the data said to be the one settled.
   have reached. There is no relation of raw calls from the start to
   state it with.
 - **The copy passed over holds for no stream at all,** so that row
-  proves nothing of zlib. It is there because the function with room,
-  taken alone, can stop so.
+  proves nothing of zlib. The stop itself is zlib's: see
+  [what the review of 2026-12-27 found](#what-the-review-of-2026-12-27-found).
 
 ## Limits
 
@@ -1836,6 +1841,34 @@ stand.
   more bits come.
 - **That the zlib wrapper and its check were not met,** in a list of
   this file that was not brought into step when they were built.
+
+## What the review of 2026-12-27 found
+
+The collaborator reviewed the branch `milestone-4-ob24-function` at
+commit `accbf9f`, with the three branches above it. The owner gave the
+review with the words "Unless you have any serious objections, accept
+the decisions as my own". Of this branch it says: accept the proof,
+and correct two things. Both are corrected here.
+
+- **A copy from too far back that waits is seen from outside.** The
+  table above said a call of the decided shape refuses there, "so this
+  stop is never seen from outside". That was wrong. A copy read when no
+  room is left is not tested until a call has room. Raw
+  `00 03 00 fc ff 61 62 63 03 92 00`, with room for three and then for
+  one: zlib returns `Z_OK` with ten bytes used and three written, and
+  then `Z_DATA_ERROR` with nothing used or written. The function, with
+  the return values of the branch `milestone-4-whole-call`, answers the
+  same. The assistant ran both, with the programs of that branch. The
+  proof does not change: no stream begins with those ten bytes, so
+  obligation 24 asks nothing there.
+- **The stored example's check value was wrong.** `of_stored` in
+  `CallSettles.v` ended `04 00 01 02`. The Adler-32 of `wxyz` is
+  `04 b4 01 e3`. zlib and the function both refuse the first and take
+  the second, with room for four. The examples made with it stop
+  before the check value, so they stood, and stand unchanged with the
+  right bytes.
+- **The three rows are the proof's cases.** In C a call waits for room
+  at `COPY`, `MATCH` and `LIT`. The table now says so.
 
 ## Files
 
