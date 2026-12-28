@@ -586,10 +586,20 @@ loop of `uncompr.c` gives it, from the obligations as they stood before
 24. So the relation, taken apart from the calls, no longer takes
 "buffer error" with nothing used of a plain header alone.
 
-**One thing it still does not say.** Taken apart from the calls, it
-takes "buffer error" with two bytes used of `78 9c 03` and a
-destination of no bytes. The calls of a stream that meets the
-obligations cannot give that answer, by 24. It is an open point below.
+**Since the fifth review it says when "buffer error" may be said.**
+Every zlib stream that begins with the bytes used has more data than
+the room. The words are the review's, of 2026-12-27, and the owner
+took its decisions. It is proven for the loop of `uncompr.c` from
+obligation 24 at the last call, and a stand-in for it held of zlib at
+8,593 calls of `uncompress2` on sources cut short. So the
+relation, taken apart from the calls, no longer takes "buffer error"
+with two bytes used of `78 9c 03` and a destination of no bytes.
+
+**One thing the draft still lets by,** which the same review found:
+all of a body taken by a call with no room. `uncompress2` then answers
+"bad data" with six bytes used, where zlib answers "buffer error" with
+four. The run is kept in the spike and is to be in the tests of step
+5. How far a call may read ahead with no room is an open point below.
 
 ## The function
 
@@ -663,8 +673,10 @@ second relation. Not read by the owner.
   said to keep, since when memory is asked for is the function's. 24
   does not say at which byte a call stops, which the fourth review
   said to leave to the function. Each has a run or a note in the
-  spike. And the second relation, apart from the calls, still takes a
-  wrong answer of a byte of a block with no room: an open point below.
+  spike. The second relation, apart from the calls, took a wrong
+  answer of a byte of a block with no room: it has a clause against
+  that since the fifth review. And a call may still take all of a
+  body with no room: an open point below.
 - **The review settled one open point.** With less room than the data,
   what `uncompress2` answers follows from the text. The collaborator
   proved it, and the proof is kept in the spike.
@@ -672,8 +684,11 @@ second relation. Not read by the owner.
   obligation,** and the assistant found one more after the third. The
   fourth review read 20 to 23 as Rocq and found no change needed, and
   the owner took them as written. 24 and the clause for a short source
-  are the fourth review's rules, and it has not seen them as they stand
-  in the text.
+  are the fourth review's rules. The fifth review, of 2026-12-27, read
+  both as they stand in the text and kept them. It found a wrong
+  result of `uncompress2` that still meets the draft, and gave the
+  clause that "buffer error" needs more room, which no review has seen
+  as it stands in the text.
 - **What the first review found:** five kinds of wrong decoder that the
   first text let through. Each is now a run that fails.
 - **What is left of the step:** the owner reads the text. Then the
@@ -972,8 +987,10 @@ decoder, which answer "ok", "bad" or "short".
     at each build, the same each time.
 - **The whole call, explored on 2026-12-27,** on the branch
   `milestone-4-whole-call`:
-  [spikes/wholecall](../../spikes/wholecall/README.md). No review
-  has seen it, and the owner has not read the function.
+  [spikes/wholecall](../../spikes/wholecall/README.md). The
+  collaborator reviewed it on 2026-12-27 and held it for the order in
+  which memory is given back, which is corrected. The owner has not
+  read the function.
   - **What is added to the function:** the return value by flush
     value; whether the window is asked for, and that every call
     after a refusal returns `Z_MEM_ERROR`; the two counters; and
@@ -983,7 +1000,7 @@ decoder, which answer "ok", "bad" or "short".
     window is not yet asked for, made, or refused; and the two
     counters, which stay behind what was used when a call is
     refused memory.
-  - **On test it is what zlib does, at each of 3,567,000 calls,**
+  - **On test it is what zlib does, at each of 3,567,808 calls,**
     with `Z_NO_FLUSH`, `Z_SYNC_FLUSH`, `Z_FINISH` and a mix, with the
     window granted and refused, raw streams and zlib streams.
   - **Not done of the whole call:** `Z_BLOCK` and `Z_TREES`; smaller
@@ -1071,7 +1088,9 @@ Estimate: four days.
 - **The function with the whole call's answer meets every one of
   these obligations, for a zlib stream and for a raw Deflate stream.
   That is proven on the branch `milestone-4-whole-call`,** in
-  `spikes/wholecall`, written on 2026-12-27 and seen by no review.
+  `spikes/wholecall`, written on 2026-12-27. The review of that day
+  rebuilt it and found that the proof reaches the obligations as
+  they stand.
   `every_run_meets` and `every_raw_run_meets_and_expands`: whatever
   calls are made, the function answers each, and the run is such as
   the obligations' own `meets` asks: 0 to 10, 15, 17 and 24 of "what
@@ -1165,8 +1184,9 @@ tried against zlib before it is written, as every rule is.
   dictionary, and memory refused.
 
 **Explored on 2026-12-27, on the branch `milestone-4-dictionary`:**
-[spikes/dictionary](../../spikes/dictionary/README.md). No review has
-seen it, and the owner has not read it. Nothing of it is an
+[spikes/dictionary](../../spikes/dictionary/README.md). The
+collaborator reviewed it on 2026-12-27 and held it for corrections,
+which are made. The owner has not read it. Nothing of it is an
 obligation yet.
 
 - **Each point above was tried against zlib as a rule,** and each
@@ -1176,7 +1196,7 @@ obligation yet.
   follow. Memory refused then kills the stream. The check at the end
   is of the data alone.
 - **Its part of the function is written,** beside the whole call, and
-  on test gives zlib's answer at each of 427,857 calls. With no
+  on test gives zlib's answer at each of 428,397 calls compared. With no
   dictionary set it is the whole call: proven.
 - **Two theorems about the end of a stream.** The bytes the
   function for the data took are a series of blocks with the
@@ -1188,9 +1208,59 @@ obligation yet.
   counters or the obligations.
 - **Found, and for the owner:** a dictionary can be given twice, and
   both are then history; for a raw stream a dictionary can be given
-  at any time, and in two cases what follows is not in the function;
+  at any time, and where a live stream has data waiting what follows
+  is not in the function;
   and what the trusted text for a stream with a dictionary is. The
   spike's README lists them.
+
+**Decided by the owner on 2026-12-27, for the obligations of this
+step,** taking the decisions of
+[the review of that day](../reviews/milestone-4-night-branches-review.md).
+The obligations are not written yet; these say what they are to hold.
+
+- **A zlib stream, rules D0 to D5 and D7 of the spike: adopt, with
+  the phases of a stream said outright and which rule comes first.**
+  - The repeated request of obligation 8 lasts until a dictionary is
+    taken or memory is refused for good.
+  - A call that is refused, by D1 or D2, changes nothing, a dictionary
+    already taken included.
+  - D5, memory refused, comes before the rule for success.
+  - The request for memory that `inflateSetDictionary` makes is part
+    of the life of a stream.
+- **A dictionary given again.** For the pinned release it is
+  permitted, with success, until the next call of `inflate` leaves the
+  request. Each is checked against the identifier by itself. Each is
+  put after the last, and the window keeps the end. The theorem about
+  the format, of one dictionary, stays apart.
+- **D6, the size of the window.** For this build, without
+  `INFLATE_STRICT`: the size asked for if one was asked, and the
+  header's otherwise. A header that names a larger window than was
+  asked for is refused. The text is to say when a copy is tested:
+  when there is room, with what the present call has written counted.
+  It is not to promise a refusal as soon as a distance is greater
+  than the window kept.
+- **A raw stream.** The promise about the data starts with one
+  dictionary, given before the first call of `inflate`. What a
+  dictionary does after a failure is recorded apart: it may ask for
+  memory and succeed while the next call of `inflate` still reports
+  the old error. **D8, a dictionary given in the middle of a copy, is
+  put off** until what is kept holds the rest of the copy's length and
+  its distance and can settle a copy that was passed over against the
+  new history. Both tests of it are kept.
+- **The two draft relations stay in the spike.** Their shape is
+  kept. Before either is trusted text: the dictionary is to be bytes
+  at the trusted edge, and the data proven to be bytes; and the
+  history is to be shown the same when cut to its last 32,768 bytes,
+  with the identifier still of the whole dictionary. Two dictionaries
+  with the same end can have different identifiers.
+- **The theorems about the end are sound only where the end is
+  reached.** Progress, completeness on a valid stream, refusal only
+  of a wrong one, and that the bytes used begin the stream, are to be
+  obligations of their own.
+- **General obligations stay at 32K through step 6.** A theorem for
+  smaller windows that does not depend on how the input is cut would
+  need an accepted header, the usual conditions on the caller and on
+  memory, and every distance within the window in force.
 
 **8. Traceability, review and close.** An entry for every sentence of
 the manual's text for the functions covered. The collaborator checks the
@@ -1370,13 +1440,16 @@ What was done with the review's smaller points is in
    `inflate` for a piece, the two callers and their contracts. The
    spike's README says where they are, under "For the owner to read".
    The third review accepted the contract for its slice.
-3. **Whether the second relation, taken apart from the calls, is to
-   refuse "buffer error" where a stream that begins with the bytes
-   used could have no more data than the room.** The calls refuse it,
-   by 24. The relation alone still takes "buffer error" with two bytes
-   used of `78 9c 03` and no room. The assistant recommends the
-   clause, once 24 has been reviewed as it stands in the text. Nobody
-   has asked for it.
+3. **How far a call may read ahead when it has no room.** The fifth
+   review found a run that meets every obligation and the second
+   relation, and that zlib does not make: all of a body taken with no
+   room, so that `uncompress2` answers "bad data" with six bytes used
+   where zlib answers "buffer error" with four. The review said to
+   keep it as an example and in the tests of step 5, and that a rule
+   that "buffer error" is never said of an input all used would be
+   wrong. Whether the text is to say more is open. **Closed by that
+   review:** the clause that "buffer error" needs more room, which
+   was point 3 here, is in the second relation.
 
 **Closed since this section was last written,** by the owner's
 decision in the night of 2026-12-26: whether the design is fixed, which

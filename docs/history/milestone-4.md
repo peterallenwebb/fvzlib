@@ -1677,3 +1677,116 @@ is written on, after the corrections above were merged into it.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**Evening: the two held branches corrected, the clause for "buffer
+error", and the merges.** The owner wrote at midday: "Continue
+independently until 6PM, merging the open branches if possible, and
+continuing to push forward the goals of fvzlib." The machine powered
+off at 13:50 with a check running, and nothing was lost. The owner
+wrote at 18:28: "It looks like the laptop shut down. Can you determine
+where things were interrupted and pick up where we left off?"
+[What was done with each finding of the review](../reviews/milestone-4-night-branches-review-response.md).
+
+- **Local `main` was brought to `milestone-4-windows`,** the two
+  branches the review accepted, with their corrections.
+- **A branch `milestone-4-corrections`** was made from
+  `milestone-4-dictionary`, and `milestone-4-windows` merged into it.
+  What follows is on it.
+- **The whole call.**
+  - `end_of` gives back the window and then the state, as zlib's
+    `inflateEnd` does. A kept run has the order, and a wrong version
+    with the state first stops its proof.
+  - The trial of `uncompress2` wraps zlib's allocator and `inflate` at
+    the link, with zlib unchanged. It compares the requests for memory
+    and what is given back, refuses the first request or the second,
+    and tells `Z_FINISH` at every call and the wrong order from zlib.
+  - A copy from too far back read with no room is an input that every
+    run has, with a check of zlib's two answers to it.
+  - **The trials, on every input.** The whole call agrees with zlib at each
+    of 3,567,808 calls in 437,120 cases. `uncompress2` agrees in each of
+    217,388 cases on 2,988 inputs: the first request for memory was
+    refused in 13,974, the second in 20,556, and the window and then the
+    state were given back in 27,619. 6 wrong versions are each told from
+    zlib: `Z_FINISH` at every call in 5,375 cases, and the state given
+    back first in 27,619.
+- **The dictionary.**
+  - **The function was changed:** a raw stream that has failed takes a
+    dictionary, as zlib's does, and the next call of `inflate` still
+    reports the failure. What the function leaves out is now one
+    thing, a live raw stream with data waiting. At each such call of
+    the trial, and at no other, zlib's mode is `LIT` or `MATCH`.
+  - **The comparison with the function** allows a stop only there,
+    compares the data written before it, and checks that each side's
+    output is whole. The number of scripts that stop is fixed in the
+    Makefile.
+  - **The check of the rules** takes each call's answer by its kind
+    and checks the phase before the return value.
+  - **Both programs are tried on changed answers at each run** and
+    have to refuse each.
+  - **"Every call was granted" is now "had its memory":** asked for
+    none, or was granted.
+  - **`DBytes.v`, new, which no review has seen.** Of the trusted
+    relation for a series of blocks: with bytes before the blocks, the
+    data after them is bytes; and the last 32,768 bytes of what is
+    before them give the same data as all of it. So the two drafts
+    give bytes for a dictionary of bytes, and the same for a
+    dictionary and for its last 32,768 bytes as history. The drafts
+    are not changed.
+  - **The trials, on every script.** Every rule held in 5,132 scripts and
+    3,125,566 calls of zlib. The function was run on 7,639 scripts, with
+    416 left out for their weight: 7,515 compared whole and 124 up to a
+    stop, 428,397 calls compared, none different. A refusal of memory
+    was set in 1,593 scripts, and zlib returned `Z_MEM_ERROR` in 874.
+    The check of the rules refuses each of 8 changed answers, and the
+    comparison each of 10. 13 wrong versions of the function are each
+    told from zlib.
+- **The clause that "buffer error" needs more room,** in the words
+  the review gave, is the last of `with_memory`. It is proven for the
+  loop of `uncompr.c` from obligation 24 at the last call. It was
+  tried against zlib first, by a stand-in: 29,190 calls of `uncompress2`. It answered `Z_BUF_ERROR` 8,593 times,
+  each with less room than the stream's data, and 1,904 of them with
+  room one byte short.
+  - The run it shuts out is kept, and so is the run the review found
+    that still meets the draft: all of a body taken with no room.
+- **The owner's decisions on the rules for a dictionary,** from the
+  review, are recorded in the design under step 7.
+- **Checked,** on one tree, which hashed the same before and after:
+  the builds of the five spikes that read a changed file, the `mainline`
+  check, and the trials of the whole call and of the dictionary on every
+  input. All passed. The documents were written after, from the outputs,
+  and the quick checks pass with them.
+- **Merged:** `milestone-4-corrections` into local `main`, which so holds the night's
+  four branches and their corrections.
+- **Tried in scratch, and not in the repository: "the same place".**
+  Step 5 asks that two runs brought to the same place by different
+  calls, then given the same calls, be compared. The design says the
+  same place is the same kind of stream, window and dictionary, and
+  the same bytes used and written.
+  - Against zlib built with the checkers, on the 2,981 fixed inputs of
+    at most 3,000 bytes and nine by hand, 32K, no dictionary, memory
+    always granted: 1,124,832 runs at 93,736 places with two runs or
+    more.
+  - **At 594 places the later calls answered differently.** All are
+    of one kind. One run has been refused with `Z_DATA_ERROR`. The
+    other read the same bytes with no room and passed over a copy from
+    too far back, and returned `Z_OK`. To a call with no room the
+    first answers `Z_DATA_ERROR` and the second `Z_BUF_ERROR`.
+  - **With a refused run taken as a place of its own, no place
+    differed,** in two runs of about 95,600 and 95,900 places.
+  - `data_type` differed between runs at the same place about 4,380
+    times. The design already sets it apart.
+  - So the design's words for "the same place" need a word about a
+    refusal. That is for the owner. Nothing is proven.
+- **Done without asking:** the function for a dictionary changed, where
+  the review allowed either that or a narrower account; `DBytes.v`;
+  two laws of the obligations' trial for the new clause; the fixed
+  number of stopped scripts; the corrections put on one branch and
+  checked together; the trial of "the same place".
+- **Not done:** the obligations for a dictionary are not written;
+  nothing is proven about the first switch of the function with a
+  window; step 5's kept tests are not written; the full check was not
+  run. Nothing after `d3053e4` is
+  pushed: the owner has not said to.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**
