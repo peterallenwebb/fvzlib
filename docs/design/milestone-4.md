@@ -57,6 +57,12 @@ Step 4 has a function that runs and agrees with zlib call by call, for
 raw streams and zlib streams with the 32K window and `Z_NO_FLUSH`: it
 is not yet the function of the milestone. Steps 5 to 8 are not begun.
 
+**Step 5 was done in the night of 2026-12-27,** while the owner was
+away, on the branch `milestone-4-step-5`. Step 5 below, exit criteria
+3 and 4 and the open points say what was found. No review has seen it.
+Steps 4, 6 and 7 are explored in spikes, as each says below; the
+"where the steps stand" above is of 2026-12-26.
+
 - [The review of the plan](../reviews/milestone-4-plan-review.md).
 - [The review of the first text of the obligations](../reviews/milestone-4-obligations-review.md).
 - [The review of the branch](../reviews/milestone-4-branch-review.md), and [what was done with it](../reviews/milestone-4-branch-review-response.md).
@@ -70,6 +76,7 @@ is not yet the function of the milestone. Steps 5 to 8 are not begun.
 - [The function with a smaller window, as a spike](../../spikes/windows/README.md), on a branch.
 - [The whole call, as a spike](../../spikes/wholecall/README.md), on a branch.
 - [A dictionary, as a spike](../../spikes/dictionary/README.md), on a branch.
+- [The test of step 5, as a spike](../../spikes/callbycall/README.md), on a branch.
 - [The record, day by day](../history/milestone-4.md).
 
 ## The rule it is written under
@@ -1070,6 +1077,69 @@ value, counters, and what was asked of the allocator.
 
 Estimate: four days.
 
+**Done in the night of 2026-12-27, on the branch
+`milestone-4-step-5`:**
+[spikes/callbycall](../../spikes/callbycall/README.md). The owner was
+away. No review has seen it, and the owner has not read it.
+
+- **The function is one function.** Before this the whole call, with
+  the flush value, the memory and the counters, was of the 32K window;
+  and the function with a smaller window had neither. The spike puts
+  the first around the second and changes neither. **Asked for 32K it
+  is proven to be the whole call of `spikes/wholecall`, call for
+  call,** on no axiom. So the theorems of step 6 are about the
+  function the test runs. At a smaller window nothing ties the two.
+- **The set is numbered: set 1.** 4,209 inputs,
+  327,566 cases, 2,784,461 calls. The spike keeps the number,
+  what makes the inputs, the ways of cutting, the fields, the windows,
+  the allocator's answers, the kept runs and what is planted, with a
+  SHA-256 of the inputs and of the cases. The test makes the set at
+  each run and fails unless it is the set of that number. **The cases
+  themselves are not kept as a file:** they are about 1.3 GB of
+  text.
+- **On every case of the set the function gives what zlib gives,** at
+  each call: the return value, the bytes used and written, the bytes
+  asked of the allocator, `total_in`, `total_out` and `adler`; and for
+  each case the data and what `inflateEnd` gives back. zlib is built
+  with the checkers, and again plainly.
+- **Each case that the list above names is in it,** as a kept run with
+  zlib's answers written out: the pending copy; the two streams of F1
+  paused a byte either side of where zlib's answer changes; a distance
+  too far back with exact room; the runs of `aa` of the fifth trial,
+  where what is asked of the allocator depends on how the calls are
+  cut; and the run of open point 3. **The allocator's answer is drawn
+  for each call of each case:** every request granted, every one
+  refused, or a mix.
+- **Inputs with header windows from 256 bytes to 32K** are made for
+  it, by zlib's own deflate and by hand.
+- **`data_type` and `msg` are recorded,** and are the same in the two
+  builds of zlib.
+- **Planted differences are caught:** one in each of the nine fields
+  compared, each reported by its case, call and field, and nothing
+  else. 13 wrong versions of the function are each told
+  from zlib.
+- **Which window a zlib stream has, found:** the one asked for; with
+  nought asked for, the header's. **A header that names a larger
+  window than was asked for is refused at the header,** with
+  `Z_DATA_ERROR` and the two bytes used. The function says so.
+- **The limit of a minute:** 10.5 seconds for all
+  2,986 fixed inputs of at most 3,000 bytes, each whole
+  in one call.
+- **"The same place" was tried directly, against zlib, and as worded
+  above it does not decide what follows.** At 594 of
+  93,736 places with two runs or more, the later calls
+  differ. All are of one kind: one run was refused with
+  `Z_DATA_ERROR`; the other read the same bytes with no room and
+  passed over a copy from too far back. To a call with no room the
+  first answers `Z_DATA_ERROR` and the second `Z_BUF_ERROR`. **With a
+  refused run taken as a place of its own, no place differs,** of
+  95,624. This is at 32K, with no dictionary and every
+  request granted, and nothing is proven. **The words above need a
+  word about a refusal: that is for the owner.**
+- **Not in it:** a dictionary set, which is step 7's; and
+  `inflateInit2` refused its state, which the trial of `uncompress2`
+  in `spikes/wholecall` has.
+
 **6. The theorems.**
 
 - The function meets every obligation of the text as agreed: now 0 to
@@ -1289,9 +1359,16 @@ trusted text against the Rocq. The retrospective.
    call of the numbered set of step 5: its inputs, its cuttings, its
    fields, its windows and its allocator's answers. Given each fixed
    input whole, the extracted function takes less than a minute for
-   all of them.
+   all of them. **Of set 1, in the night of 2026-12-27, in
+   `spikes/callbycall` on a branch:** 327,566 cases,
+   2,784,461 calls, none different; and 10.5
+   seconds. No review has seen the set or the function. **Whether
+   this is met is the owner's to say.**
 4. The test catches each difference planted in that set, and reports
-   what was planted and nothing else.
+   what was planted and nothing else. **Of set 1:** nine are
+   planted, one in each field compared, and the test reports those
+   nine and nothing else. **Whether this is met is the owner's to
+   say.**
 5. The function is proven to meet every obligation of the agreed
    text, 0 to 10, 13 and 15 to 24 as it now stands, and those on the
    life of a stream.
@@ -1450,6 +1527,24 @@ What was done with the review's smaller points is in
    wrong. Whether the text is to say more is open. **Closed by that
    review:** the clause that "buffer error" needs more room, which
    was point 3 here, is in the second relation.
+
+4. **Whether exit criteria 3 and 4 are met by set 1** of
+   `spikes/callbycall`, which no review has seen.
+5. **How the numbered set is kept.** Step 5 says "kept in the
+   repository". The spike keeps what makes the cases and a SHA-256 of
+   them, and makes them at each run: as a file they are
+   about 1.3 GB.
+6. **The words for "the same place".** As step 5 has them, zlib does
+   not keep the hypothesis: a run that was refused and a run that
+   passed over the same copy for want of room stand at the same bytes
+   used and written, and answer a call with no room differently.
+   Either the place includes whether a call has refused, or the
+   hypothesis is of streams that are not refused. And whether the
+   milestone needs the hypothesis: the assistant's reading is that it
+   does not, since the same end however it is cut is proven without
+   it.
+7. **The reading of `spikes/callbycall/AnyWindow.v`,** if the function
+   is to be kept as the whole call around the function with a window.
 
 **Closed since this section was last written,** by the owner's
 decision in the night of 2026-12-26: whether the design is fixed, which

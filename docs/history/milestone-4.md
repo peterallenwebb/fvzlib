@@ -1790,3 +1790,78 @@ where things were interrupted and pick up where we left off?"
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**Late evening: the full check, and the push.** The assistant asked
+whether to push local `main` once the full check passed. The owner:
+"Push after full check".
+
+- **The full check passed on `19142ce`:** 6,581 seconds, and the
+  tree hashed the same before and after.
+- **Pushed:** the twelve commits up to `19142ce`. Before the push the
+  commits were read for a path on the owner's machine, an email, and
+  anything about a fault in zlib: none.
+- **The `mainline` run on the remote passed.**
+
+**The night, on a branch: step 5, the test call by call.** The owner:
+"I'll be away until about 8AM. Until then, continue to make progress
+independently as effectively as possible." The branch is
+`milestone-4-step-5`, made from `main` at `19142ce`. It is not pushed
+and not merged: no review has seen it.
+
+- **Read first:** step 5 of the design, exit criteria 3 and 4, the
+  owner's decisions on `data_type` and `msg`, and the review of
+  2026-12-27, which asked step 5 to keep one run.
+- **The riskiest part first: whether the two functions go together.**
+  The whole call of `spikes/wholecall` is of the 32K window; the
+  function of `spikes/windows` has smaller windows and neither the
+  flush value nor the memory. `AnyWindow.v` puts the first around the
+  second, changing neither. On its first run, of 17,094 cases at
+  every window, flush value and answer of the allocator, no case
+  differed from zlib. The assistant had expected a difference.
+- **Then that it is still the function that was proven.**
+  `run_any_15_from_start`: asked for 32K it is the whole call of
+  `spikes/wholecall`, call for call. 23 results, on no
+  axiom. 9 wrong versions each stop the proof named.
+- **The set, numbered 1:** 4,209 inputs, 327,566 cases,
+  2,784,461 calls. Kept as what makes it and a SHA-256, in
+  `SET.json`; the test fails if what it makes is another set.
+- **On every case the function gives what zlib gives.** The test on
+  every case took 42 minutes. The build's own run is
+  of one case in 16, with the kept runs and the planted differences
+  always in it.
+- **Nine planted differences are each reported, and nothing else.**
+  13 wrong versions of the function are each told from
+  zlib.
+- **Given each fixed input whole: 10.5 seconds for
+  2,986.** The first timing was 178 seconds. The cause
+  was the test, which gave each call room for four million bytes: the
+  function's room is a number counted out one by one.
+- **"The same place" is now a check in the tree,** `place.py`, run at
+  each build: 1,124,832 runs of zlib. As the design words it, the
+  later calls differ at 594 of 93,736
+  places; with a refused run apart, at none of
+  95,624. The scratch trial of the evening found the
+  same.
+- **One of zlib's kept answers was written wrong by the assistant,**
+  from a sweep: for a stream of F1 paused at 256 bytes, nine bytes
+  used by the first call where zlib uses seven. The test refused it.
+- **Memory.** The first build of the spike held 4,800 MB, over the
+  4,000 MB above which a spike has to be named as heavy. The check of
+  "the same place" kept every run's calls and data. It now keeps of
+  each run whether a call refused and a SHA-256 of the data, and runs
+  its cases in batches: 2,359 MB, and the same counts.
+- **Checked,** on one tree, which hashed the same before and after:
+  the full check, `make full`, passed in 6,753 seconds, with this spike's own build in it (469 seconds). The tree it ran on also held the additions to `spikes/dictionary` that are on the next branch; this spike reads none of them, and they are not in this commit. The test on every case of the set was run apart, before the README was written from it. The documents were written from the outputs, and the
+  quick checks pass with them.
+- **Done without asking:** the branch; the spike, its place in the
+  list of spikes and in the ignore file; the shape of the function;
+  the set and how it is kept; the kept runs chosen; and the change to
+  the sentence "Next" in the main README, which still named step 4.
+- **For the owner:** whether exit criteria 3 and 4 are met by set 1;
+  how the set is kept; the words for "the same place"; the reading of
+  `AnyWindow.v`. They are in the design, under "Open, for the owner".
+- **Not done:** a dictionary in the test, which is step 7's;
+  `inflateInit2` refused; a proof of anything at a smaller window.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**

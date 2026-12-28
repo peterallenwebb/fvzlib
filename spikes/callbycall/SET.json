@@ -1,0 +1,143 @@
+{
+ "number": 1,
+ "inputs": {
+  "count": 4209,
+  "sha256": "5293de326fcff177c9e99ddc2133e4a9f03b3b24bd5cfda17207ac7a678326ff"
+ },
+ "cases": {
+  "count": 327566,
+  "calls": 2784461,
+  "sha256": "961be62f386d6c72f00d614d67939c6a28613fa8032421dac8adce8c374eb6a0"
+ },
+ "compared": {
+  "each call": [
+   "ret",
+   "used",
+   "written",
+   "asked",
+   "total_in",
+   "total_out",
+   "adler"
+  ],
+  "each case": [
+   "data",
+   "given_back"
+  ]
+ },
+ "recorded": [
+  "data_type",
+  "msg"
+ ],
+ "windows": {
+  "raw": [
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ],
+  "zlib": [
+   0,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "flush": [
+  "Z_NO_FLUSH",
+  "Z_SYNC_FLUSH",
+  "Z_FINISH"
+ ],
+ "allocator": [
+  "grants",
+  "refuses"
+ ],
+ "kept": [
+  "kept/pending_copy",
+  "kept/far_copy_exact_room",
+  "kept/far_copy_exact_room_finish",
+  "kept/aa_all_ten",
+  "kept/aa_nine_refused",
+  "kept/aa_nine_finish",
+  "kept/raw_end_asks",
+  "kept/raw_end_finish",
+  "kept/no_read_ahead",
+  "kept/header_larger",
+  "kept/header_own",
+  "kept/changed_unused",
+  "kept/f1_beyond_256",
+  "kept/f1_beyond_257",
+  "kept/f1_review_256",
+  "kept/f1_review_257"
+ ],
+ "planted": [
+  {
+   "case": "zlib/zlib_four_values_level_9_first_3@15/8sg",
+   "call": 4,
+   "field": "ret"
+  },
+  {
+   "case": "zlib/w10-d1025-b1025-l5-n258@h10@10/2sg",
+   "call": 3,
+   "field": "used"
+  },
+  {
+   "case": "raw/w9-d512-b512-l5-n3@8/6sr",
+   "call": 4,
+   "field": "written"
+  },
+  {
+   "case": "zlib/zlib_ten_bytes_level_6_first_4@0/11mg",
+   "call": 4,
+   "field": "asked"
+  },
+  {
+   "case": "zlib/zlib_ten_bytes_level_5_first_2@12/12mr",
+   "call": 2,
+   "field": "total_in"
+  },
+  {
+   "case": "zlib/zlib_hello_level_5_first_10@12/7nr",
+   "call": 1,
+   "field": "total_out"
+  },
+  {
+   "case": "zlib/zlib-L1000-v9-b15@11/4fg",
+   "call": 3,
+   "field": "adler"
+  },
+  {
+   "case": "zlib/zlib_ten_bytes_level_0_first_13@15/13fg",
+   "call": 0,
+   "field": "data"
+  },
+  {
+   "case": "raw/zlib_text_first_101@15/9ng",
+   "call": 0,
+   "field": "given_back"
+  }
+ ],
+ "wrong versions": [
+  "asked-for-ignored",
+  "asks-for-32k",
+  "asks-twice",
+  "both-off",
+  "end-asks",
+  "finish-asks",
+  "raw-adler-one",
+  "raw-end-quiet",
+  "raw-window-doubled",
+  "refusal-forgotten",
+  "refused-counts",
+  "waiting-off",
+  "window-kept"
+ ]
+}
