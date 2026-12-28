@@ -1865,3 +1865,63 @@ and not merged: no review has seen it.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+## 2026-12-28
+
+**After midnight, on a second branch: a dictionary, for step 7.** The
+owner was away. The branch is `milestone-4-step-7`, made from
+`milestone-4-step-5`. It is not pushed and not merged: no review has
+seen it.
+
+- **Read first:** step 7 of the design, exit criterion 9, and the
+  owner's decisions of 2026-12-27 for the obligations of the step:
+  "Progress, completeness on a valid stream, refusal only of a wrong
+  one, and that the bytes used begin the stream, are to be obligations
+  of their own."
+- **The least clear part first: whether what is proven of a stream can
+  be had for a stream with a dictionary without proving it again.**
+  The proofs of steps 4 and 6 stand on an invariant of the function
+  that begins at the start of a stream. A dictionary sets the function
+  somewhere else.
+- **Found: a dictionary is stored blocks.** Blocks that hold the
+  dictionary, none the last, of 255 bytes at most, read from the start
+  of a raw stream, leave the function exactly where
+  `inflateSetDictionary` does. So the invariant holds there with those
+  blocks as the bytes taken, for a dictionary of any length. And by
+  the trusted text, the blocks before a stream stand for the
+  dictionary before its data.
+- **From that, proven on no axiom,** of the function for the data and
+  then of the whole call's answers, for a zlib stream after its
+  dictionary and a raw stream given one first: what is written begins
+  the data; a refusal is only of bytes that begin no stream; a whole
+  stream with room comes to `Z_STREAM_END`, all used and the data
+  written; and every call answers. The end for a stream supposes the
+  window is made, which a dictionary taken makes it.
+- **Four files,** `DStored.v`, `DAsBlocks.v`, `DOfRuns.v` and
+  `DOfZlib.v`. Twelve wrong versions each stop the proof named: 35 in
+  all.
+- **A first draft of the obligations for a dictionary,**
+  `DObligations.v`, for a zlib stream, as the owner decided they are
+  to hold. Eight runs that break a rule are each proven refused, in
+  `DObligationsRuns.v`. **The function is not proven to meet it.** The
+  assistant looked at what that needs: one invariant that ties the
+  draft's four phases to the function's state, and about six facts of
+  the function not yet stated, among them that the function stands at
+  a request only when the last call returned "needs a dictionary", and
+  that no window is made before a request; and the bounds of a call
+  after a dictionary, which are not proven. It was not begun.
+- **151 results are audited,** each on no axiom.
+- **Two lemmas were first left out of the audit,** `body_step` and
+  `body_calls`: the audit holds every name that begins `body_` to be
+  one of a C function's proofs. The build refused, and they were
+  added.
+- **Checked:** the full check, `make full`, passed in 6,753 seconds on one tree, hashed the same before and after, with this spike's build in it: 194 seconds, 690 MB, all 35 wrong versions failing, and the trials and the rules passing against zlib. That check ran before the README's sentence on what is not proven was corrected, which changed no proof. The documents were written from the outputs, and
+  the quick checks pass with them.
+- **Done without asking:** the branch; the four files and the device
+  of stored blocks; the draft of the obligations and its place in the
+  spike; the eight runs.
+- **For the owner:** the draft's shape, and whether the device is
+  acceptable. In the design, under "Open, for the owner".
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**

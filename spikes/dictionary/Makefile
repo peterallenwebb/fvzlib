@@ -61,7 +61,8 @@ DEPS  := -Q $(HERE)/../wholecall "" -Q $(HERE)/../shortread "" \
          -Q $(HERE)/$(ROOT)/spec/format fvzlib.format \
          -Q $(HERE)/$(ROOT)/spec/api fvzlib.api
 AWAY  := -Q $(HERE) "" $(DEPS)
-FILES := DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes
+FILES := DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes \
+         DStored DAsBlocks DOfRuns DOfZlib DObligations DObligationsRuns
 
 # One script in this many is used by `make trial`.
 SHARE := 8

@@ -3,6 +3,8 @@
     [audit/allowed-axioms.txt]. *)
 
 Require DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes.
+Require DStored DAsBlocks DOfRuns DOfZlib.
+Require DObligationsRuns.
 
 Print Assumptions DWholeSame.dstart_is.
 Print Assumptions DWholeSame.ddata_up.
@@ -123,3 +125,40 @@ Print Assumptions DBytes.deflate_after_bytes.
 Print Assumptions DBytes.deflate_after_last.
 Print Assumptions DBytes.body_after_last.
 Print Assumptions DBytes.stream_after_bytes.
+Print Assumptions DStored.reads_stored.
+Print Assumptions DStored.reads_blocks.
+Print Assumptions DStored.took_blocks.
+Print Assumptions DStored.abc_read.
+Print Assumptions DStored.three_hundred_read.
+Print Assumptions DStored.abc_a_byte_short.
+Print Assumptions DAsBlocks.after_as_block.
+Print Assumptions DAsBlocks.after_decoded_more.
+Print Assumptions DAsBlocks.after_dictionary.
+Print Assumptions DAsBlocks.written_begins.
+Print Assumptions DAsBlocks.refusal_is_sound.
+Print Assumptions DAsBlocks.comes_to_end.
+Print Assumptions DAsBlocks.comes_to_end_more.
+Print Assumptions DAsBlocks.taken_within.
+Print Assumptions DAsBlocks.always_answers.
+Print Assumptions DOfRuns.body_step.
+Print Assumptions DOfRuns.body_calls.
+Print Assumptions DOfRuns.zlib_written_is_right.
+Print Assumptions DOfRuns.raw_written_is_right.
+Print Assumptions DOfRuns.raw_refusal_is_sound.
+Print Assumptions DOfRuns.raw_comes_to_end.
+Print Assumptions DOfRuns.dictionary_makes_window.
+Print Assumptions DOfRuns.window_stays.
+Print Assumptions DOfZlib.two_after.
+Print Assumptions DOfZlib.bstep.
+Print Assumptions DOfZlib.zlib_refusal_is_sound.
+Print Assumptions DOfZlib.wrapped_to_end.
+Print Assumptions DOfZlib.zlib_comes_to_end.
+Print Assumptions DObligationsRuns.taken_before_a_request.
+Print Assumptions DObligationsRuns.another_dictionary_taken.
+Print Assumptions DObligationsRuns.does_not_ask_again.
+Print Assumptions DObligationsRuns.the_right_one_refused.
+Print Assumptions DObligationsRuns.taken_without_memory.
+Print Assumptions DObligationsRuns.goes_on_when_dead.
+Print Assumptions DObligationsRuns.asks_after_one_is_taken.
+Print Assumptions DObligationsRuns.taken_after_it_went_on.
+Print Assumptions DObligationsRuns.refused_changes_nothing.

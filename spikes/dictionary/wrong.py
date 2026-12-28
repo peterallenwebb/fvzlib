@@ -175,6 +175,85 @@ VERSIONS = {
         "  deflate_after rd before bytes data -> all_bytes before -> all_bytes data.\n",
         "  deflate_after rd before bytes data -> all_bytes data.\n",
         "deflate_after_bytes", "No product even after head-reduction"),
+    # The stored block's second length is the length again, not its
+    # complement.
+    "the-length-not-complemented": (
+        "DStored",
+        "   Z.of_nat (255 - n mod 256); Z.of_nat (255 - n / 256)] ++ d.\n",
+        "   Z.of_nat (n mod 256); Z.of_nat (n / 256)] ++ d.\n",
+        "reads_stored", "Unable to unify"),
+    # The blocks of three bytes are said to be read with seven bytes
+    # used.
+    "a-block-read-a-byte-short": (
+        "DStored",
+        "  after_blocks abc 3 = Some (RWants, seed shaped_start_f abc, 8, 0).\n",
+        "  after_blocks abc 3 = Some (RWants, seed shaped_start_f abc, 7, 0).\n",
+        "abc_read", "Unable to unify"),
+    # The blocks of any numbers at all are said to make a stream.
+    "the-blocks-of-any-numbers": (
+        "DAsBlocks",
+        "  all_bytes d ->\n  deflate_after zlib_1_4 d bytes data ->\n"
+        "  zlib_deflate (as_blocks d ++ bytes) (d ++ data).\n",
+        "  deflate_after zlib_1_4 d bytes data ->\n"
+        "  zlib_deflate (as_blocks d ++ bytes) (d ++ data).\n",
+        "after_as_block", "No product even after head-reduction"),
+    # A stream is said to come to its end whatever the room.
+    "an-end-without-room": (
+        "DAsBlocks",
+        "    length data <= length (ddata cd) + room ->\n    exists cd' taken room',\n",
+        "    exists cd' taken room',\n",
+        "comes_to_end", "No product even after head-reduction"),
+    # A call that stops for more input is said to show a wrong stream.
+    "a-stop-for-input-is-a-refusal": (
+        "DAsBlocks",
+        "    dcall cd given room = Some (RRefused, cd', taken, room') ->\n    ~ deflate_after",
+        "    dcall cd given room = Some (RWants, cd', taken, room') ->\n    ~ deflate_after",
+        "refusal_is_sound", "while it is expected to have type"),
+    # The function is said always to stop short of the end of a stream.
+    "takes-less-than-the-stream": (
+        "DAsBlocks",
+        "    length (as_blocks d) + length T <= u.\n",
+        "    length (as_blocks d) + length T < u.\n",
+        "taken_within", "Cannot solve this goal"),
+    # What is written is said to be all the data, at any call.
+    "what-is-written-is-all-the-data": (
+        "DOfRuns",
+        "  body_after dict (U ++ more) data ->\n  exists rest, data = W ++ rest.\n",
+        "  body_after dict (U ++ more) data ->\n  data = W.\n",
+        "zlib_written_is_right", "Not the right number of missing arguments"),
+    # A raw stream is said to end with no memory asked for, whether or
+    # not the window is made.
+    "a-raw-end-with-no-window": (
+        "DOfRuns",
+        "  raw_after dict s U W -> dmade s = true ->\n",
+        "  raw_after dict s U W ->\n",
+        "raw_comes_to_end", "No product even after head-reduction"),
+    # Two streams are said to be one, with any numbers before them.
+    "two-streams-of-any-dictionary": (
+        "DOfZlib",
+        "  all_bytes dict ->\n  deflate_after zlib_1_4 dict a da -> deflate_after zlib_1_4 dict b db ->\n",
+        "  deflate_after zlib_1_4 dict a da -> deflate_after zlib_1_4 dict b db ->\n",
+        "two_after", "No product even after head-reduction"),
+    # "Buffer error" is said to show a wrong stream.
+    "buffer-error-is-a-refusal": (
+        "DOfZlib",
+        "  InflateStream.ret a = InflateStream.Z_DATA_ERROR ->\n  ~ body_after dict\n",
+        "  InflateStream.ret a = InflateStream.Z_BUF_ERROR ->\n  ~ body_after dict\n",
+        "zlib_refusal_is_sound", "Unable to apply lemma"),
+    # A zlib stream is said to end with no memory asked for, whether or
+    # not the window is made.
+    "a-zlib-end-with-no-window": (
+        "DOfZlib",
+        "  after_dict dict s U W -> all_bytes U -> dmade s = true ->\n",
+        "  after_dict dict s U W -> all_bytes U ->\n",
+        "zlib_comes_to_end", "No product even after head-reduction"),
+    # The call that ends the stream is said to use a byte more than it
+    # was given.
+    "an-end-with-a-byte-over": (
+        "DOfZlib",
+        "    dwrapped_call w given room = Some (ZDone, w', length given, room') /\\\n",
+        "    dwrapped_call w given room = Some (ZDone, w', S (length given), room') /\\\n",
+        "wrapped_to_end", "Cannot find witness"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

@@ -1283,6 +1283,31 @@ obligation yet.
   and what the trusted text for a stream with a dictionary is. The
   spike's README lists them.
 
+**Added in the night to 2026-12-28, on the branch
+`milestone-4-step-7`,** while the owner was away. No review has seen
+it.
+
+- **A dictionary is stored blocks, to the function: proven.** Blocks
+  that hold the dictionary, read from the start of a raw stream, leave
+  the function where `inflateSetDictionary` does. So the invariant
+  that steps 4 and 6 stand on holds after a dictionary, of any length.
+- **Three of the four promises the owner asked to be obligations of
+  their own are proven of the whole call's answers,** on no axiom, for
+  a zlib stream after its dictionary and for a raw stream given one
+  first: what is written begins the data; a refusal is only of bytes
+  that begin no stream with that dictionary; and a whole stream, given
+  with room for its data, comes to `Z_STREAM_END`. Progress is proven
+  only as "every call answers".
+- **A first draft of the obligations,** for a zlib stream:
+  `spikes/dictionary/DObligations.v`. Where a stream stands is said
+  outright: open, asked, going or dead. It has D0 to D5, D7 by how a
+  refused call moves nothing, and the three promises above with "an
+  end is an end". Eight runs that break a rule are each proven
+  refused.
+- **Not done:** the function is not proven to meet the draft as one
+  theorem over a run; the draft has no raw stream, no counters and no
+  progress; and no review has seen it.
+
 **Decided by the owner on 2026-12-27, for the obligations of this
 step,** taking the decisions of
 [the review of that day](../reviews/milestone-4-night-branches-review.md).
@@ -1387,7 +1412,11 @@ trusted text against the Rocq. The retrospective.
    second relation, with the two lengths those of the calls, for
    lengths that fit an `unsigned`.
 9. `inflateSetDictionary` has its obligations, its tests and its
-   theorems, and the examples that step 7 names pass.
+   theorems, and the examples that step 7 names pass. **Open.** The
+   tests and the examples are in `spikes/dictionary`. A first draft of
+   the obligations for a zlib stream is there since 2026-12-28, with
+   theorems for what is written, a refusal and the end. The function
+   is not proven to meet the draft, and the owner has not read it.
 10. Every sentence of the manual's text for the functions covered has
     an entry, and the axiom audit passes.
 
@@ -1545,6 +1574,12 @@ What was done with the review's smaller points is in
    it.
 7. **The reading of `spikes/callbycall/AnyWindow.v`,** if the function
    is to be kept as the whole call around the function with a window.
+8. **The draft of the obligations for a dictionary,**
+   `spikes/dictionary/DObligations.v`: whether its shape is the one
+   wanted, with where a stream stands said outright as four phases;
+   and whether proving with a dictionary as stored blocks is
+   acceptable. The stored blocks are a device of the proofs: no
+   statement names them.
 
 **Closed since this section was last written,** by the owner's
 decision in the night of 2026-12-26: whether the design is fixed, which
