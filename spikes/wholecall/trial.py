@@ -34,8 +34,10 @@ POLICIES = ("n", "s", "f", "mixed")
 # a header that names a dictionary, with bytes after it; a small zlib
 # stream, and the same with a wrong check value; a raw stream whose
 # data is one literal and a copy of twenty; a stored block; and two
-# bytes that are no header.
+# bytes that are no header.  And a raw stream of a stored block of abc
+# and a copy from six back, further than the data: see FAR_COPY.
 ALWAYS = [
+    ("raw", "always_far_copy", "000300fcff616263039200"),
     ("zlib", "always_dictionary", "78bb0102030400"),
     ("zlib", "always_aa", "789c4b4c0400012500c3"),
     ("zlib", "always_aa_wrong_check", "789c4b4c0400012500c4"),
@@ -43,6 +45,15 @@ ALWAYS = [
     ("zlib", "always_stored", "789c010300fcff616263024d0127"),
     ("zlib", "always_no_header", "00004b"),
 ]
+
+
+# A copy from too far back, read by a call that is left no room, is not
+# refused by that call.  The stop is seen from outside: the call
+# returns Z_OK with ten bytes used and three written, and the next call
+# with room returns Z_DATA_ERROR and does nothing.  The case is the
+# stream whole with room for three bytes, then with room.  zlib's
+# answers to it are kept here, and the trial fails if zlib gives others.
+FAR_COPY = ("always_far_copy/1n0", ["0:10:3:", "-3:0:0:"])
 
 
 def read(path, share, longest):
@@ -160,6 +171,19 @@ def main():
     (args.out / "model.txt").write_text("\n".join(ours) + "\n")
     if len(theirs) != len(cases) or len(ours) != len(cases):
         sys.exit("trial: ERROR a program did not answer every case")
+    kept = False
+    for case, a, b in zip(cases, theirs, ours):
+        name = case.split()[0]
+        if a.split()[:1] != [name] or b.split()[:1] != [name]:
+            sys.exit(f"trial: ERROR an answer is not the case's: {name}")
+        if name == FAR_COPY[0]:
+            kept = True
+            for want, got in zip(FAR_COPY[1], a.split()[1:]):
+                if not got.startswith(want):
+                    sys.exit(f"trial: ERROR the kept run of a far copy: zlib "
+                             f"answers {got}, not {want}")
+    if not kept:
+        sys.exit("trial: ERROR the kept run of a far copy is not among the cases")
 
     different = 0
     count = collections.Counter()
@@ -231,6 +255,9 @@ def main():
     for spec in args.wrong:
         name, program = spec.split("=", 1)
         got = in_parts(program, few, parts)
+        if len(got) != len(few):
+            sys.exit(f"trial: ERROR the wrong version {name} did not answer "
+                     "every case")
         differ = sum(1 for a, b in zip(few_zlib, got) if a != b)
         print(f"trial: wrong version {name}: differs from zlib in {differ} "
               f"of {len(few)} cases")

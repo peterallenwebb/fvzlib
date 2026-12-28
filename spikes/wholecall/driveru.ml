@@ -2,15 +2,19 @@
    Rocq, and print what it gives as ucalls.c prints it for zlib's
    uncompress2.
 
-   Standard input, one case to a line, three words: a name; the source
-   in hexadecimal (`-` for none); and the room.  The destination has
-   that many bytes, each a5 before the call.  The allocator grants
-   everything, as the default allocator of zlib's uncompress2 does when
-   memory is not short.
+   Standard input, one case to a line, four words: a name; the source
+   in hexadecimal (`-` for none); the room; and which request for
+   memory the allocator refuses, counted from one, or 0 for none.  The
+   destination has that many bytes of room, each a5 before the call.
+   The first request is the state's.  The second is the window's, and a
+   stream whose window was refused asks for nothing more.
 
    For each case one line: the name; the result; the destination's
-   length after; the source's length after; and the destination's bytes
-   after, all of them, in hexadecimal (`-` for none). *)
+   length after; the source's length after; how many requests for
+   memory the stream's life has; what its end gave back, in order, a
+   letter for each, S for the state and W for the window (`-` for
+   nothing); and the destination's bytes after, all of them, in
+   hexadecimal (`-` for none). *)
 open Datatypes
 open BinNums
 
@@ -71,20 +75,51 @@ let () =
       let line = String.trim (input_line stdin) in
       if line <> "" then
         match String.split_on_char ' ' line with
-        | [ name; hex; room ] ->
+        | [ name; hex; room; refuse ] ->
             let room = int_of_string room in
+            let refuse = int_of_string refuse in
+            if refuse < 0 || refuse > 2 then die name "the request refused is 0, 1 or 2";
             let source = coq_list_of_hex name hex in
             (match
-               WholeUncompress.uncompress2_fn source (nat_of_int room) Coq_true
-                 (fun _ -> Coq_true)
+               WholeUncompress.uncompress2_fn source (nat_of_int room)
+                 (if refuse = 1 then Coq_false else Coq_true)
+                 (fun _ -> if refuse = 2 then Coq_false else Coq_true)
                  (filled Coq_nil room)
              with
              | None -> die name "the program gave no answer"
-             | Some (Coq_pair (Coq_pair (Coq_pair (Coq_pair (_, result), dest), dl), sl)) ->
+             | Some (Coq_pair (Coq_pair (Coq_pair (Coq_pair (life, result), dest), dl), sl)) ->
                  let out = Buffer.create 256 in
+                 (* one request for the state, and one for each call
+                    that asked for the window *)
+                 let rec asked n = function
+                   | Coq_nil -> n
+                   | Coq_cons (Coq_pair (_, a), rest) ->
+                       asked
+                         (match a.InflateStream.asked with
+                          | Coq_true -> n + 1
+                          | Coq_false -> n)
+                         rest
+                 in
+                 let requests = asked 1 life.InflateStream.calls in
+                 let back = Buffer.create 4 in
+                 (match life.InflateStream.ended with
+                  | Some (Coq_pair (_, pieces)) ->
+                      let rec each = function
+                        | Coq_nil -> ()
+                        | Coq_cons (p, rest) ->
+                            Buffer.add_char back
+                              (match p with
+                               | InflateStream.The_state -> 'S'
+                               | InflateStream.The_window -> 'W');
+                            each rest
+                      in
+                      each pieces
+                  | None -> ());
+                 if Buffer.length back = 0 then Buffer.add_char back '-';
                  Buffer.add_string out
-                   (Printf.sprintf "%s %d %d %d " name (int_of_z result)
-                      (int_of_nat dl) (int_of_nat sl));
+                   (Printf.sprintf "%s %d %d %d %d %s " name (int_of_z result)
+                      (int_of_nat dl) (int_of_nat sl) requests
+                      (Buffer.contents back));
                  let rec each n = function
                    | Coq_nil -> n
                    | Coq_cons (z, rest) ->
@@ -93,6 +128,6 @@ let () =
                  in
                  if each 0 dest = 0 then Buffer.add_char out '-';
                  print_endline (Buffer.contents out))
-        | _ -> die "?" "a case is three words"
+        | _ -> die "?" "a case is four words"
     done
   with End_of_file -> ()

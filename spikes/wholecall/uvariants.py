@@ -7,10 +7,12 @@ the Rocq, because the Rocq file would not compile with it: its proofs
 would stop, as wrong.py shows of three such changes.  The trial has to
 tell each from zlib.
 
-One change that the trial does not tell is not here: Z_FINISH at every
-call in place of Z_NO_FLUSH.  With every request for memory granted it
-gave the same result, lengths and bytes as zlib's uncompress2 in every
-case tried.
+Two of them change nothing in the result, the lengths or the bytes in
+any case tried: Z_FINISH at every call in place of Z_NO_FLUSH, and the
+state given back before the window.  The trial tells them by what
+uncompress2 asks of the allocator and gives back to it: with Z_FINISH a
+stream cut short makes one request and not two, and zlib gives the
+window back first.
 
 Usage: uvariants.py --built DIRECTORY --out DIRECTORY
        DIRECTORY of --built holds the program as it was compiled, and
@@ -36,6 +38,13 @@ VARIANTS = {
     # the destination after is only what was written
     "only-what-was-written": (
         "(app wrote (skipn (length wrote) dest0))", "wrote"),
+    # every call is given Z_FINISH
+    "finish-at-every-call": (
+        "S.how = S.No_flush;", "S.how = S.Finish;"),
+    # inflateEnd gives the state back before the window
+    "the-state-given-back-first": (
+        "Coq_cons (S.The_window, (Coq_cons (S.The_state, Coq_nil)))",
+        "Coq_cons (S.The_state, (Coq_cons (S.The_window, Coq_nil)))"),
 }
 
 

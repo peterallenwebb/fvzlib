@@ -5,6 +5,12 @@
 owner has not read it. Nothing here is trusted text, and nothing is
 about zlib's C.**
 
+**The collaborator reviewed the branch on 2026-12-27 and held it for
+one correction: the function gave back the state before the window,
+and zlib gives back the window first.** That is corrected here, with
+the trial changed so that it tells the two apart. See
+[what the review found](#what-the-review-of-2026-12-27-found).
+
 ## The question
 
 The function of step 4 ([`../shortread`](../shortread/)) says how a
@@ -38,8 +44,8 @@ a raw Deflate stream where that is said. Each theorem is on no axiom.
   [`Whole.v`](Whole.v) adds the flush value, the window's memory and
   the counters to the function of step 4, and answers in the
   obligations' own record. Against the checker-built zlib:
-  436,976 cases of calls on 2,988 inputs,
-  3,567,000 calls, and no case differs.
+  437,120 cases of calls on 2,989 inputs,
+  3,567,808 calls, and no case differs.
 - **Every run of the function meets the draft obligations.**
   `every_run_meets` in [`WholeMeets.v`](WholeMeets.v): whatever calls
   are made, the function answers each one, and the events are such as
@@ -65,7 +71,7 @@ a raw Deflate stream where that is said. Each theorem is on no axiom.
   `uncompress2`.
 - **That program gives what zlib's `uncompress2` gives, in every case
   tried:** the result, both lengths, and every byte of the
-  destination, in 136,192 cases on 2,988 inputs.
+  destination, in 217,388 cases on 2,988 inputs.
 - **All of this but `uncompress2` holds of a raw Deflate stream as
   well.** `every_raw_run_meets_and_expands` in
   [`WholeRaw.v`](WholeRaw.v): whatever calls are made of a raw stream,
@@ -125,7 +131,10 @@ One call:
   or if it took nothing and wrote nothing, and `Z_OK` otherwise.
   `Z_SYNC_FLUSH` is as `Z_NO_FLUSH`.
 - **Whether it asks for the window.** Only while the window is not yet
-  asked for, and only a call that wrote something.
+  asked for, and only a call that wrote something. **This is the first
+  request alone.** Once the window is made, zlib's later calls update
+  it and ask the allocator for nothing, and the function says nothing
+  of the update.
   - A call that goes on asks, unless the flush value is `Z_FINISH` and
     the stream is at its check value.
   - The call that ends a zlib stream does not ask.
@@ -134,12 +143,20 @@ One call:
   - A call that refuses, or that requests a dictionary, does not ask.
 - **If the allocator refuses,** the call returns `Z_MEM_ERROR`. What it
   used and wrote is reported, since zlib's pointers have moved. The
-  counters and `adler` stay as they were.
+  counters and `adler` stay as they were: zlib returns before it brings
+  them up to date. So what the call reports as used and written can be
+  more than nothing while those fields stay behind.
 - **The counters** otherwise grow by what was used and written.
 - **`adler`.** For a zlib stream, the Adler-32 of the data the counters
   count, which is 1 before any data. At a request for a dictionary,
   the identifier. For a raw stream, nought: zlib leaves the field as
   the caller set it, and the trial's caller sets it to nought.
+
+**What it is of, and no more:** a window of 32K, no dictionary set, the
+three flush values `Z_NO_FLUSH`, `Z_SYNC_FLUSH` and `Z_FINISH`, and
+lengths that fit the machine's `unsigned`. The trial shows agreement
+with zlib for the fields and the cases it compares, and for nothing
+else.
 
 ## The trial against zlib
 
@@ -155,9 +172,10 @@ used, the bytes written, whether memory was asked for, `total_in`,
   output are in blocks of exactly their size. `inflateEnd` must return
   `Z_OK` and leave nothing allocated.
 - **The inputs** are the differential test's raw Deflate inputs and
-  zlib streams, none longer than 3,000 bytes, and six inputs
+  zlib streams, none longer than 3,000 bytes, and seven inputs
   that every run has, so that a share of the inputs still has a
-  dictionary request.
+  dictionary request, and a copy from too far back that is read with
+  no room.
 - **The ways of calling** each input: whole with room to spare; room
   for exactly the data; one byte of room short, then one byte; no room,
   then room, then none; half the room, then all; all but the last few
@@ -166,25 +184,25 @@ used, the bytes written, whether memory was asked for, `total_in`,
 - **Each way** with `Z_NO_FLUSH`, with `Z_SYNC_FLUSH`, with `Z_FINISH`
   and with a mix, and with the window granted and refused.
 
-On every input (`make trial-all`, 22 minutes here):
+On every input (`make trial-all`, 17 minutes here):
 
 | | |
 |---|---|
-| inputs | 2,988: 1,856 raw, 1,132 zlib streams |
-| cases of calls | 436,976 |
-| calls of zlib | 3,567,000 |
+| inputs | 2,989: 1,857 raw, 1,132 zlib streams |
+| cases of calls | 437,120 |
+| calls of zlib | 3,567,808 |
 | cases that differ | 0 |
-| calls that asked for the window | 332,709 |
-| of them with `Z_NO_FLUSH`, `Z_SYNC_FLUSH`, `Z_FINISH` | 115,260, 114,939, 102,510 |
-| calls refused the window | 166,338 |
-| calls after a refusal | 1,115,403 |
+| calls that asked for the window | 332,837 |
+| of them with `Z_NO_FLUSH`, `Z_SYNC_FLUSH`, `Z_FINISH` | 115,303, 114,982, 102,552 |
+| calls refused the window | 166,402 |
+| calls after a refusal | 1,115,683 |
 | calls that ended the stream and asked | 3,970 |
-| `Z_BUF_ERROR` with something done | 469,721 |
-| `Z_OK`, `Z_STREAM_END`, `Z_NEED_DICT` | 928,816, 164,122, 3,624 |
-| `Z_DATA_ERROR`, `Z_MEM_ERROR`, `Z_BUF_ERROR` | 229,918, 1,281,741, 958,779 |
+| `Z_BUF_ERROR` with something done | 469,773 |
+| `Z_OK`, `Z_STREAM_END`, `Z_NEED_DICT` | 928,920, 164,122, 3,624 |
+| `Z_DATA_ERROR`, `Z_MEM_ERROR`, `Z_BUF_ERROR` | 230,210, 1,282,085, 958,847 |
 
 The build's own run (`make`) takes one input in 8:
-55,696 cases, 455,720 calls, none different.
+55,840 cases, 456,528 calls, none different.
 
 **The trial has to tell wrong functions from zlib.**
 [`variants.py`](variants.py) builds 9 wrong versions of the
@@ -194,23 +212,38 @@ of the cases and fails unless it differs from zlib. On every input:
 | wrong version | cases that differ |
 |---|---|
 | `finish-asks` | 119 of 6,000 |
-| `raw-end-quiet` | 124 of 6,000 |
-| `end-asks` | 98 of 6,000 |
-| `refused-counts` | 2,284 of 6,000 |
+| `raw-end-quiet` | 126 of 6,000 |
+| `end-asks` | 101 of 6,000 |
+| `refused-counts` | 2,285 of 6,000 |
 | `finish-ok` | 1,444 of 6,000 |
 | `sync-is-finish` | 1,507 of 6,000 |
-| `refusal-forgotten` | 2,302 of 6,000 |
-| `asks-twice` | 1,520 of 6,000 |
-| `raw-adler-one` | 3,789 of 6,000 |
+| `refusal-forgotten` | 2,303 of 6,000 |
+| `asks-twice` | 1,518 of 6,000 |
+| `raw-adler-one` | 3,790 of 6,000 |
 
 The trial also fails if its cases never show one of the six return
 values, a request for the window under each flush value, a refusal, a
 call after a refusal, a request by the call that ends a stream, or
 `Z_BUF_ERROR` with something done.
 
+**Three checks are new since the review of 2026-12-27.**
+
+- **A copy from too far back, read with no room.** The seventh input
+  is a raw stream of three stored bytes and then a copy from further
+  back than the data goes. Given whole with room for exactly the three
+  bytes, zlib returns `Z_OK` with ten bytes used, and refuses at the
+  next call, which has room. The trial fails unless both sides give
+  those two answers. This is the refusal that the proof of obligation
+  24 has as put off.
+- **Every line of output is for the case it was asked of.** The trial
+  fails if a side's lines are not as many as the cases, or a line's
+  name is not its case's.
+- **Each wrong version is run on as many cases as it is counted
+  over.**
+
 ## What is proven
 
-121 results on no axiom, in 5,095 lines of Rocq.
+121 results on no axiom, in 5,098 lines of Rocq.
 
 **The statement.** [`WholeMeets.v`](WholeMeets.v), `every_run_meets`:
 
@@ -449,8 +482,11 @@ and a copy of twenty more:
 [`WholeUncompress.v`](WholeUncompress.v).
 
 - **`inflateEnd`** is `end_of`, a function of what the function
-  keeps: it returns `Z_OK` and gives back the state, and the window if
-  the window was made.
+  keeps: it returns `Z_OK` and gives back the window first, if the
+  window was made, and then the state. That is zlib's order. **Until
+  the review of 2026-12-27 it gave back the state first,** and the
+  draft's `lives`, which asks only what is given back and not in what
+  order, took either.
 - **`life_lives`:** any calls of the function, ended that way, are a
   life the draft's `lives` accepts, of a zlib stream or of a raw one. It rests on `ran_granted`: the
   calls were granted the window once if it is made, and not at all
@@ -483,11 +519,12 @@ stream whose data is `aa`:
 | the stream | 2 | refuses the state | `Z_MEM_ERROR` | lengths as they were | |
 | the two bytes of a header | 0 | grants all | `Z_DATA_ERROR` | 0 | 2 |
 
-The third is computed from the function and not run against zlib:
-zlib's `uncompress2` uses the allocator of the C library, which the
-trial below cannot make refuse. It agrees with what a review of the
+The third is run against zlib as well, since the review of
+2026-12-27: the trial below refuses the window's request, and zlib's
+`uncompress2` gives the same. It agrees with what a review of the
 obligations found of `inflate` given the nine bytes with the window
-refused.
+refused. Each kept run says what is given back as well. For the nine
+bytes with all granted, it is the window and then the state.
 
 ### The trial against zlib's `uncompress2`
 
@@ -497,10 +534,19 @@ calls zlib's `uncompress2`, and [`driveru.ml`](driveru.ml) runs the
 program, which Rocq writes out of `WholeUncompress.v`
 ([`ExtractU.v`](ExtractU.v)).
 
-- **A case** is a source and a destination's room. The destination's
-  bytes are all `a5` before the call. Both sides give the result, the
-  two lengths after, and every byte of the destination after. All of
+- **A case** is a source, a destination's room, and which request for
+  memory is refused: none, the first, which is for the state, or the
+  second, which is for the window. The destination's bytes are all
+  `a5` before the call. Both sides give the result, the two lengths
+  after, how many requests for memory were made, what was given back
+  and in what order, and every byte of the destination after. All of
   it has to be the same.
+- **zlib's allocator is watched from outside.** `uncompress2` uses the
+  allocator of zlib's own `zcalloc` and `zcfree`. The linker is told
+  to put the trial's functions in their place (`--wrap`), and in the
+  place of `inflate`, so that the trial counts the requests, refuses
+  the one it chooses, and sees what is given back. zlib's source and
+  its built library are not changed. This is the review's way.
 - **The sources** are made from the differential test's inputs: each
   whole; cut short by one, four and five bytes and somewhere else; its
   first two bytes and its first byte; nothing; with a byte after it;
@@ -514,34 +560,57 @@ program, which Rocq writes out of `WholeUncompress.v`
 | | Every input | The spike's own build, one input in eight |
 |---|---|---|
 | Inputs | 2,988 | 379 |
-| Cases | 136,192 | 17,306 |
+| Cases | 217,388 | 27,632 |
 | Cases different | 0 | 0 |
-| Result `Z_OK` | 1,607 | 226 |
-| Result `Z_DATA_ERROR` | 116,141 | 14,730 |
-| Result `Z_BUF_ERROR` | 18,444 | 2,350 |
-| A data error with data written | 15,751 | 1,936 |
+| Result `Z_OK` | 2,542 | 348 |
+| Result `Z_DATA_ERROR` | 157,990 | 20,086 |
+| Result `Z_BUF_ERROR` | 22,326 | 2,846 |
+| A data error with data written | 15,919 | 1,957 |
 | A buffer error with data written | 12,962 | 1,654 |
-| `Z_OK` with the room just enough | 523 | 72 |
-| `Z_OK` with source left | 1,234 | 151 |
-| No room | 28,993 | 3,694 |
+| `Z_OK` with the room just enough | 828 | 111 |
+| `Z_OK` with source left | 1,806 | 201 |
+| No room | 46,259 | 5,896 |
+| Result `Z_MEM_ERROR` | 34,530 | 4,352 |
+| Cases with the first request to be refused | 13,974 | 1,769 |
+| Cases with the second request to be refused | 67,222 | 8,557 |
+| Memory refused at the first request | 13,974 | 1,769 |
+| Memory refused at the second request | 20,556 | 2,583 |
+| One request for memory, and two | 169,213, 48,175 | 21,588, 6,044 |
+| Given back: the state alone | 175,795 | 22,402 |
+| Given back: the window, then the state | 27,619 | 3,461 |
+| Given back: nothing | 13,974 | 1,769 |
+
+**A refusal that is set is not always a refusal that happens.** A case
+with the second request to be refused has memory refused only if the
+call asks for the window. The table gives both counts, as the review
+asked: the earlier text counted refusals from what was set.
 
 **It has to tell wrong programs from zlib.** [`uvariants.py`](uvariants.py)
-makes four, each one change to what Rocq wrote out: the whole source
+makes six, each one change to what Rocq wrote out: the whole source
 given again at every call; the source's length after as all of it; the
-last call's return value as the result; and the destination after as
-only what was written. Each differs from zlib in thousands of cases.
+last call's return value as the result; the destination after as only
+what was written; `Z_FINISH` at every call in place of `Z_NO_FLUSH`;
+and the state given back before the window. On every input:
 
-**One change it does not tell: `Z_FINISH` at every call in place of
-`Z_NO_FLUSH`.** With every request for memory granted, it gave the same
-result, lengths and bytes as zlib's `uncompress2` in each of 17,306
-cases, in a run in scratch. So the trial does not show that the
-pattern's flush value is the one `uncompr.c` uses; the draft's
-`uncompress2_calls`, which the program is proven to meet, says
-`Z_NO_FLUSH`, from the code as read.
+| wrong version | cases that differ |
+|---|---|
+| `the-whole-source-again` | 43,748 of 217,388 |
+| `all-the-source-used` | 119,870 of 217,388 |
+| `the-last-return` | 63,663 of 217,388 |
+| `only-what-was-written` | 131,852 of 217,388 |
+| `finish-at-every-call` | 5,375 of 217,388 |
+| `the-state-given-back-first` | 27,619 of 217,388 |
+
+**`Z_FINISH` at every call is now told.** Before the review of
+2026-12-27 it was not: with every request for memory granted it gives
+the same result, lengths and bytes as zlib's `uncompress2`. It differs
+in the requests for memory: with `Z_NO_FLUSH`, a source that is cut
+short asks for the window, and with `Z_FINISH` at the check value it
+does not. The review found this.
 
 ## Wrong versions
 
-`wrong.py` makes 30 wrong versions, each one change, and
+`wrong.py` makes 32 wrong versions, each one change, and
 each has to stop a named proof with a named error:
 
 - seven changes to the function, each stopping a proof in
@@ -560,21 +629,31 @@ each has to stop a named proof with a named error:
   most;
 - two to the caller's loop: a caller that may give nothing while
   input is left; and a call fewer allowed for each byte;
-- three to `uncompress2`: a window given back that was not made; the
-  whole source given at every call; and a call too few allowed;
-- four to the proof for a raw stream: 1,031 for each byte; a byte
-  taken after the end; the end after a refusal; and a refusal of the
-  data named "the stream has ended".
+- four to `uncompress2`: a window given back that was not made; the
+  state given back before the window; the whole source given at every
+  call; and a call too few allowed;
+- five to the proof for a raw stream: 1,031 for each byte; a byte
+  taken after the end; the end after a refusal; a refusal of the
+  data named "the stream has ended"; and, in the function, the end of
+  a raw stream answered as a refusal. For that one the files between
+  the function and the proof are each built again, so that a file
+  built before the change cannot stand for a failure. The review gave
+  this one.
 
 ## Limits
 
 - **`uncompress2` is of a zlib stream only,** as zlib's is.
-- **No wrong version of the function stops the proof for a raw
-  stream.** The four wrong versions for it change what a lemma says.
-  The script builds one changed file against the others as built, and
-  a change to the function would need two files built again.
+- **One wrong version of the function stops the proof for a raw
+  stream,** the review's. The other four for it change what a lemma
+  says.
+- **The draft's `lives` does not ask in what order memory is given
+  back.** So the proof that the life of a stream `lives` took the
+  wrong order, and takes the right one. The order is held by a kept
+  run and by the trial against zlib, not by the draft.
+- **The loop's theorems are of where the calls end.** They say nothing
+  of what is kept between calls on the way, nor of the allocator.
 - **The function is a function in Rocq. That it is zlib's is on test
-  only.** The trial is of 2,988 inputs, none longer than
+  only.** The trial is of 2,989 inputs, none longer than
   3,000 bytes. Nothing here is about zlib's C.
 - **The texts met are drafts.** The owner has not read the obligations
   in Rocq, nor the life of a stream, nor the second relation; and 22,
@@ -585,9 +664,9 @@ each has to stop a named proof with a named error:
   of the obligations found such gaps before.
 - **`uncompress2` here is a program in Rocq,** written from
   `uncompr.c` as read. That it gives what zlib's `uncompress2` gives
-  is on test only, with every request for memory granted, and nothing
-  ties it to the C. Lengths are those that fit an `unsigned`, as the
-  draft's are.
+  is on test only, with every request for memory granted and with
+  the first or the second refused, and nothing ties it to the C.
+  Lengths are those that fit an `unsigned`, as the draft's are.
 - **The caller's loop is one kind of caller:** the one of the
   obligations spike's `follows`. A caller that waits for input to
   arrive, or uses `Z_FINISH`, is another.
@@ -603,8 +682,33 @@ each has to stop a named proof with a named error:
 - **The allocator is modelled as one answer for a call,** and one for
   the state. A call asks at most once. `inflateInit2` and `inflateEnd`
   are no more than what the draft's life of a stream says of them.
-- **The owner has not read `Whole.v`,** and no review has seen any of
-  this.
+- **The owner has not read `Whole.v`.** The collaborator's review of
+  2026-12-27 saw the branch as it was before these corrections, and
+  has not seen the corrections.
+
+## What the review of 2026-12-27 found
+
+The collaborator reviewed the branch before any merge. The review is
+[`docs/reviews/milestone-4-night-branches-review.md`](../../docs/reviews/milestone-4-night-branches-review.md).
+The owner took its decisions as the owner's own. For this branch it
+said: hold for a correction to the model.
+
+| What the review found | What was done |
+|---|---|
+| **The function gives memory back in the wrong order.** zlib's `inflateEnd` gives back the window and then the state. The function gave the state first, and the proof that the life `lives` took either | `end_of` gives the window first. A kept run has the order. A wrong version with the state first stops the proof of that run |
+| **The `uncompress2` trial could not see the allocator,** so the order, and the flush value, went untold | The trial watches zlib's allocator by the linker's `--wrap`, the review's way. It compares the requests and what is given back, refuses the first or the second request, and tells `Z_FINISH` at every call and the state given back first |
+| **Refusals were counted from what was set,** not from what zlib did | Both are counted and shown |
+| **A wrong version for the raw proof could pass on a file built before the change** | The review's wrong version is added, and the files between are built again |
+| **A copy from too far back that is read with no room is not in the trial by name** | The seventh input, with a check of its two answers |
+| **A side's output was not checked to be for the cases asked** | The names and the number of lines are checked, for zlib, for the function and for each wrong version |
+| **The account of the function needs its limits said:** the first request and not the update of a window; counters behind at a refused request; a raw stream's `adler` from nought; 32K, no dictionary, the three flush values, lengths of the machine; the loop's theorems say nothing of states on the way or of the allocator | Said above, in the function's account and in the limits |
+
+The review rebuilt the proofs and found the rules of `inflate` read
+correctly within that configuration. It advised, for step 6, to keep
+the shared statements, factor out the common lemmas on data, on what
+is reached and on progress, keep separate proofs for a raw and a
+wrapped call, and keep the tests from end to end. That is not done
+here.
 
 ## What was said beforehand that was not so
 
@@ -634,6 +738,16 @@ each has to stop a named proof with a named error:
   at the check value, and one wrong version went untold. The function
   and zlib did not differ in any case. The sample is now taken by a
   fixed seed.
+
+- **The assistant had `inflateEnd` give back the state and then the
+  window.** zlib gives back the window first. The draft's `lives`
+  takes either, so the proof did not show it, and the trial then did
+  not watch the allocator. The review of 2026-12-27 found it.
+- **The assistant wrote that the trial cannot make the allocator of
+  `uncompress2` refuse.** It can, with the linker's `--wrap`, which
+  changes nothing of zlib. The review showed how.
+- **The assistant wrote that `Z_FINISH` at every call cannot be told
+  from zlib's `uncompress2`.** It is told by the requests for memory.
 
 ## Files
 
@@ -669,7 +783,7 @@ tools/in-container.sh make spike-wholecall
 ```
 
 It builds `../streamobligations` and `../shortread` first, and takes
-about 8 minutes after them. `make differential` at the top must
+about 4 minutes after them. `make differential` at the top must
 have run, for pristine zlib and the inputs. The whole trial:
 
 ```

@@ -65,7 +65,8 @@ SHARE := 8
 # The wrong versions of uncompress2 as a program that uvariants.py
 # builds, by name.
 UVARIANTS := the-whole-source-again all-the-source-used the-last-return \
-             only-what-was-written
+             only-what-was-written finish-at-every-call \
+             the-state-given-back-first
 UWRONGS := $(foreach v,$(UVARIANTS),--wrong $(v)=$(OUT)/uvariants/$(v)/umodel)
 
 # The wrong versions of the function that variants.py builds, by name.
@@ -126,7 +127,8 @@ programs: needs
 	@nm $(CHECKED)/uncompr.o | grep -q __asan_ \
 	  || { echo "wholecall: ERROR uncompr.o of zlib was built without the address checker"; \
 	       exit 1; }
-	$(CC) $(CFLAGS) ucalls.c $(CHECKED)/libz.a -o $(OUT)/zucalls
+	$(CC) $(CFLAGS) ucalls.c $(CHECKED)/libz.a \
+	    -Wl,--wrap=zcalloc,--wrap=zcfree,--wrap=inflate -o $(OUT)/zucalls
 	rm -rf $(OUT)/uextract $(OUT)/uvariants
 	mkdir -p $(OUT)/uextract
 	cp ExtractU.v $(OUT)/uextract

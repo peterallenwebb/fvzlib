@@ -71,7 +71,10 @@ Qed.
     gives back the state, and the window if it was made. *)
 Definition end_of (s : whole) : Z * list S.piece :=
   (S.Z_OK,
-   S.The_state :: match win s with Made => [S.The_window] | _ => [] end).
+   match win s with
+   | Made => [S.The_window; S.The_state]
+   | _ => [S.The_state]
+   end).
 
 (** The life of a stream that was set up, called, and ended. *)
 Definition life_of (es : list S.event) (s : whole) : S.life :=
@@ -236,7 +239,7 @@ Example a_stream_cut_short :
   exists l,
     uncompress2_fn (firstn 9 aa_stream) 2 true always [9; 9]%Z
     = Some (l, Uncompress.Z_DATA_ERROR, [97; 97]%Z, 2, 9) /\
-    what_ended l = Some (S.Z_OK, [S.The_state; S.The_window]).
+    what_ended l = Some (S.Z_OK, [S.The_window; S.The_state]).
 Proof. eexists. split; [vm_compute; reflexivity | reflexivity]. Qed.
 
 (** The same with the window refused: [Z_MEM_ERROR], and the two

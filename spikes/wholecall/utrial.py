@@ -1,8 +1,10 @@
 """Run uncompress2 as a program over the function against zlib's
 uncompress2, case by case.
 
-A case is a source and a destination's room.  For each, zlib's
-uncompress2 and the program each give a result, the two lengths after,
+A case is a source, a destination's room, and which request for
+memory the allocator refuses, if any.  For each, zlib's uncompress2 and
+the program each give a result, the two lengths after, how many
+requests for memory were made, what was given back and in what order,
 and the destination's bytes after.  All of it has to be the same.
 
 The sources are made from the differential test's inputs, raw streams
@@ -11,7 +13,9 @@ somewhere else; its first two bytes and its first byte; nothing; with a
 byte after it; and with one byte changed.  A raw stream is no zlib
 stream, so those are sources uncompress2 refuses.  The rooms are none,
 one byte, two, and around the length of the data: a byte too few, just
-enough, a byte more and 64 more.
+enough, a byte more and 64 more.  The first request for memory, which
+is for the state, is refused for each source whole; the second, which
+is for the window, for each source whole and cut short.
 
 Each wrong version of the program has to differ from zlib somewhere: a
 trial that could not tell them would not be telling the program from
@@ -102,8 +106,15 @@ def cases_for(kind, name, digits, rng):
     length = data_length(digits)
     rooms = sorted({0, 1, 2, max(0, length - 1), length, length + 1,
                     length + 64})
-    return [f"{kind}/{name}/{what}/{room} {source or '-'} {room}"
-            for what, source in sources for room in rooms]
+    out = [f"{kind}/{name}/{what}/{room} {source or '-'} {room} 0"
+           for what, source in sources for room in rooms]
+    for what, source in sources:
+        refusals = ((1, 2) if what == "whole"
+                    else (2,) if what.startswith(("less", "cut")) else ())
+        for refuse in refusals:
+            out += [f"{kind}/{name}/{what}/{room}/m{refuse} {source or '-'} "
+                    f"{room} {refuse}" for room in rooms]
+    return out
 
 
 def main():
@@ -138,6 +149,10 @@ def main():
     (args.out / "umodel.txt").write_text("\n".join(ours) + "\n")
     if len(theirs) != len(cases) or len(ours) != len(cases):
         sys.exit("utrial: ERROR a program did not answer every case")
+    for case, a, b in zip(cases, theirs, ours):
+        name = case.split()[0]
+        if a.split()[:1] != [name] or b.split()[:1] != [name]:
+            sys.exit(f"utrial: ERROR an answer is not the case's: {name}")
 
     different = 0
     count = collections.Counter()
@@ -147,8 +162,15 @@ def main():
             if different <= 5:
                 print(f"utrial: DIFFERENT {case[:200]}\n  zlib:  {a[:300]}\n"
                       f"  model: {b[:300]}")
-        _, result, dest_len, source_len, _ = a.split()
+        _, result, dest_len, source_len, requests, back, _ = a.split()
         room = int(case.split()[2])
+        refuse = case.split()[3]
+        count[f"requests for memory: {requests}"] += 1
+        count[f"given back: {back}"] += 1
+        if refuse != "0":
+            count[f"cases with request {refuse} to be refused"] += 1
+        if result == "-4":
+            count[f"memory refused at request {requests}"] += 1
         given = 0 if case.split()[1] == "-" else len(case.split()[1]) // 2
         count[f"result {result}"] += 1
         if result == "-5" and dest_len != "0":
@@ -173,7 +195,11 @@ def main():
     for key in ("result 0", "result -3", "result -5",
                 "a buffer error with data written",
                 "a data error with data written", "Z_OK with source left",
-                "Z_OK with the room just enough", "no room"):
+                "Z_OK with the room just enough", "no room",
+                "result -4", "requests for memory: 1",
+                "requests for memory: 2", "given back: -", "given back: S",
+                "given back: WS", "memory refused at request 1",
+                "memory refused at request 2"):
         if count[key] == 0:
             sys.exit(f"utrial: ERROR no case of: {key}")
 

@@ -9,7 +9,10 @@ reason, such as a change that does not parse, is not counted as refused.
 
 Where the change is to a definition and the proof is in another file,
 the version names that file as well.  Then the changed file has to
-compile, and the file with the proof has to fail.
+compile, and the file with the proof has to fail.  Where other files
+stand between the two, the version names them too, in order, and each
+is compiled again and has to compile: so the file with the proof fails
+on the change, and not on a compiled file that is out of date.
 
 The script's working is that of spikes/shortread's.  The versions are
 this spike's.
@@ -27,7 +30,7 @@ import sys
 
 # name: (file changed, text before, text after, the proof it must fail
 # in, a part of the error it must give), or with a sixth part, the file
-# that proof is in
+# that proof is in, or with a seventh, the files between the two
 VERSIONS = {
     # With Z_FINISH a call that goes on is said to return Z_OK when it
     # has done something.  Obligation 9 forbids it.
@@ -179,9 +182,29 @@ VERSIONS = {
     # inflateEnd gives the window back whether or not it was made.
     "a-window-given-back-that-was-not-made": (
         "WholeUncompress",
-        "   S.The_state :: match win s with Made => [S.The_window] | _ => [] end).\n",
-        "   S.The_state :: [S.The_window]).\n",
+        "   | _ => [S.The_state]\n   end).\n",
+        "   | _ => [S.The_window; S.The_state]\n   end).\n",
         "life_lives", "Unable to unify"),
+    # inflateEnd gives the state back before the window.  zlib gives the
+    # window back first.  `lives` counts the pieces and not their order,
+    # so no theorem stops: the kept run does, and the trial against
+    # zlib's uncompress2 tells it.
+    "the-state-given-back-first": (
+        "WholeUncompress",
+        "   | Made => [S.The_window; S.The_state]\n",
+        "   | Made => [S.The_state; S.The_window]\n",
+        "a_stream_cut_short", "Unable to unify"),
+    # A raw stream that comes to its end is said to be refused.  The
+    # proofs of the zlib stream compile with it, and the raw stream's
+    # stops.
+    "a-raw-end-refused": (
+        "Whole",
+        "                | RDone => ZDone\n",
+        "                | RDone => ZRefused\n",
+        "whole_call_r", "Not an inductive goal with 2 constructors",
+        "WholeRaw",
+        ("WholeFacts", "WholeWritten", "WholeHeader", "WholeEnd",
+         "WholeExact", "WholeBytes", "WholeExpands", "WholeMeets")),
     # The loop gives the whole source at every call.
     "the-whole-source-at-every-call": (
         "WholeUncompress",
@@ -239,6 +262,7 @@ def deeper(flags):
 def one(name, version, flags):
     changed, before, after, proof, expect = version[:5]
     fails = version[5] if len(version) > 5 else changed
+    between = version[6] if len(version) > 6 else ()
     here = pathlib.Path(".")
     where = here / "wrong" / name
     if where.exists():
@@ -253,14 +277,15 @@ def one(name, version, flags):
     text = text.replace(before, after)
     (where / (changed + ".v")).write_text(text)
     if fails != changed:
-        done = subprocess.run(["rocq", "compile"] + deeper(flags)
-                              + [changed + ".v"], cwd=where,
-                              capture_output=True, text=True)
-        if done.returncode != 0:
-            tail = " / ".join((done.stdout + done.stderr).strip()
-                              .splitlines()[-3:])
-            return (f"wrong: ERROR {name}: {changed}.v itself does not "
-                    f"compile: {tail}")
+        for unit in (changed,) + tuple(between):
+            done = subprocess.run(["rocq", "compile"] + deeper(flags)
+                                  + [unit + ".v"], cwd=where,
+                                  capture_output=True, text=True)
+            if done.returncode != 0:
+                tail = " / ".join((done.stdout + done.stderr).strip()
+                                  .splitlines()[-3:])
+                return (f"wrong: ERROR {name}: {unit}.v itself does not "
+                        f"compile: {tail}")
         text = (where / (fails + ".v")).read_text()
     done = subprocess.run(["rocq", "compile"] + deeper(flags)
                           + [fails + ".v"], cwd=where,
