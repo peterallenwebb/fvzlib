@@ -537,6 +537,31 @@ VERSIONS = {
         "    ddata cd <> data -> 0 < room ->\n    dcall cd given room = Some (stop, cd', taken, room') ->\n    ddata cd' <> ddata cd.\n",
         "    ddata cd <> data ->\n    dcall cd given room = Some (stop, cd', taken, room') ->\n    ddata cd' <> ddata cd.\n",
         "writes_on", "while it is expected to have type \"0 < room\""),
+    "the-window-of-a-dictionary-is-not-counted": (
+        "DLife",
+        "  | Gave _ granted _ asked => asked && granted\n",
+        "  | Gave _ _ _ _ => false\n",
+        "does_made", "one_if (dmade s) + one_if false", "DLifeMeets"),
+    "the-window-is-kept": (
+        "DLife",
+        "         length (filter is_window freed) = windows_granted (ddone l)\n",
+        "         length (filter is_window freed) = 0\n",
+        "the_function_lives", "length (filter InflateStream.is_window (gives_back s)) = 0", "DLifeMeets"),
+    "the-state-is-given-back-twice": (
+        "DLife",
+        "         length (filter is_state freed) = 1 /\\\n",
+        "         length (filter is_state freed) = 2 /\\\n",
+        "the_function_lives", "length (filter InflateStream.is_state (gives_back s)) = 2", "DLifeMeets"),
+    "the-function-keeps-the-window": (
+        "DLifeMeets",
+        "  if dmade s then [InflateStream.The_window; InflateStream.The_state]\n",
+        "  if dmade s then [InflateStream.The_state]\n",
+        "gives_back_counts", "Cannot find witness"),
+    "no-window-is-ever-granted": (
+        "DLifeMeets",
+        "  druns (dstart k) t s -> windows_granted t <= 1.\n",
+        "  druns (dstart k) t s -> windows_granted t <= 0.\n",
+        "one_window_at_most", "Cannot find witness"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

@@ -64,7 +64,8 @@ DEPS  := -Q $(HERE)/../wholecall "" -Q $(HERE)/../shortread "" \
 AWAY  := -Q $(HERE) "" $(DEPS)
 FILES := DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes \
          DStored DAsBlocks DOfRuns DOfZlib DExact DExample DObligations \
-         DObligationsRuns DBounds DMeets DRawObligations DRawMeets DRawRuns
+         DObligationsRuns DBounds DMeets DRawObligations DRawMeets DRawRuns \
+         DLife DLifeMeets
 
 # One script in this many is used by `make trial`.
 SHARE := 8
@@ -80,6 +81,9 @@ WRONG_AFTER := stops-short the-end-takes-what-follows a-wrong-check-ends \
                adler-with-the-dictionary raw-the-dictionary-counted \
                a-short-check-is-refused a-wrong-check-needs-no-room \
                writes-with-no-room raw-writes-with-no-room
+
+# The rules that life.py can make wrong, by name.
+WRONG_LIFE := only-inflate-asks the-window-is-kept state-first
 
 # The wrong versions of the function that dvariants.py builds, by name.
 VARIANTS := the-dictionary-in-the-check only-the-last-dictionary \
@@ -146,6 +150,9 @@ RULES := python3 -B rules.py --zlib $(OUT)/dictcalls
 # zlib: all of it each time, since it takes seconds.
 AFTER := python3 -B after.py --zlib $(OUT)/dictcalls
 
+# What inflateEnd gives back, against pristine zlib.
+LIFE := python3 -B life.py --zlib $(OUT)/dictcalls
+
 DTRIAL := python3 -B dtrial.py --zlib $(OUT)/dictcalls --model $(OUT)/dmodel \
 	    $(WRONGS)
 
@@ -158,6 +165,10 @@ trial: programs
 	@for w in $(WRONG_AFTER); do \
 	  $(AFTER) --wrong-rule $$w || exit 1; \
 	done
+	$(LIFE)
+	@for w in $(WRONG_LIFE); do \
+	  $(LIFE) --wrong-rule $$w || exit 1; \
+	done
 	$(DTRIAL) --small --share $(SHARE) --stops 23
 
 trial-all: programs
@@ -168,6 +179,10 @@ trial-all: programs
 	$(AFTER)
 	@for w in $(WRONG_AFTER); do \
 	  $(AFTER) --wrong-rule $$w || exit 1; \
+	done
+	$(LIFE)
+	@for w in $(WRONG_LIFE); do \
+	  $(LIFE) --wrong-rule $$w || exit 1; \
 	done
 	$(DTRIAL) --stops 124
 

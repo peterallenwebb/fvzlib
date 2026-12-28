@@ -1353,9 +1353,18 @@ it.
   stream and 1,374,401 calls, each rule held, and 13 rules
   made wrong each break the check. The function is proven to meet both
   drafts as they stand, on no axiom.
+- **The life of a stream with a dictionary,** before morning:
+  `spikes/dictionary/DLife.v`. The reader's last finding was that
+  nothing says `inflateEnd` gives back the window that
+  `inflateSetDictionary` asked for. The draft says of both kinds of
+  stream what `lives` says without a dictionary, counting a window
+  granted to either function. Tried against zlib first, in 164,228
+  scripts ended wherever a stream stands, with requests refused: it
+  held, and three rules made wrong each break the check. The function
+  is proven to meet it, on no axiom, and with no dictionary given it
+  is proven to say what `lives` says.
 - **Not done:** the drafts have nothing of what a call leaves unread
-  (obligation 24), no bound on a caller's loop, and nothing of the
-  window that `inflateSetDictionary` asks for being given back. The
+  (obligation 24) and no bound on a caller's loop. The
   collaborator has not seen them or the proofs, and the owner has not
   read them. The one reading by another hand was by a reader that the
   assistant started.
@@ -1471,8 +1480,10 @@ trusted text against the Rocq. The retrospective.
    is proven to meet the draft, as made stronger the same night. A
    draft for a raw stream given one dictionary before the first call
    is there too, and the function is proven to meet it. Both have
-   the counters since, and obligations 13, 21 and 22. The owner has
-   not read the drafts, and the collaborator has not seen them.
+   the counters since, and obligations 13, 21 and 22. A draft for
+   the life of such a stream is there, and the function is proven to
+   meet it. The owner has not read the drafts, and the collaborator
+   has not seen them.
 10. Every sentence of the manual's text for the functions covered has
     an entry, and the axiom audit passes.
 
@@ -1646,9 +1657,10 @@ What was done with the review's smaller points is in
    puts off every dictionary in the middle, which is wider. **And two
    smaller points:** whether output that waits must be written with
    `Z_FINISH` too, which the text without a dictionary does not say
-   and zlib and the function both do; and where the life of a stream
-   with a dictionary is to be said, since `lives` counts no window for
-   it.
+   and zlib and the function both do; and whether the life of a
+   stream with a dictionary is to stay a relation of its own,
+   `DLife.v`, or `lives` is to become it. Without the draft `lives`
+   counts no window for a stream given a dictionary.
 
 **Closed since this section was last written,** by the owner's
 decision in the night of 2026-12-26: whether the design is fixed, which

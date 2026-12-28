@@ -279,11 +279,11 @@ Definition dmeets (t : list did) : Prop :=
 
     - What a call leaves unread, obligation 24 of [InflateStream.v].
     - Progress over a run of calls: that a caller's loop ends.
-    - The life of the stream.  The window is asked for by
-      [inflateSetDictionary], and nothing here says that [inflateEnd]
-      gives it back.  [lives] of [InflateStream.v] counts the windows
-      granted to calls of [inflate], and after a dictionary there is
-      none.
+    - The life of the stream: that [inflateEnd] gives back the window
+      that [inflateSetDictionary] asked for.  [lives] of
+      [InflateStream.v] counts the windows granted to calls of
+      [inflate], and after a dictionary there is none.  A draft for it
+      is in [DLife.v], which stands on this text.
     - A raw stream.  [DRawObligations.v] is a draft for one.
     - A window smaller than 32K.
     - That the whole of what was used, from the first byte of the

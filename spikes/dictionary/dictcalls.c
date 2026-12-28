@@ -14,6 +14,16 @@
    d:RET:REQUESTS:ADLER:WAITS, where REQUESTS is how many requests for
    memory the call made.  Then all the data written, in hexadecimal.
 
+   With `--end` as its one argument, one more word comes before the
+   data when inflateInit2 returned Z_OK: e:RET:EARLY:FREED:LEFT:REQUESTS.
+   RET is what inflateEnd returned.  EARLY is `early` if anything was
+   given back to the allocator before inflateEnd, and `-` if not.  FREED
+   is what inflateEnd gave back, in order: `s` for the first block the
+   allocator granted, which is the state; `w` for the second, which is
+   the window; `x` for a later one; `?` for a block that is not held;
+   `-` for nothing.  LEFT is how many granted blocks are still held.
+   REQUESTS is how many requests for memory inflateEnd made.
+
    WAITS is `w` when the dictionary is given to a raw stream that
    stands at a literal or a copy that is not yet written out, and `-`
    otherwise.  It is read from zlib's own state before the call, the
@@ -29,14 +39,35 @@
 #include "inflate.h"
 
 static long requests, refuse_at;
+static int report_end;
+
+/* The blocks the allocator has granted, in order, and whether each is
+   still held.  A stream asks for two at most; more is reported. */
+#define HELD_MAX 8
+static void *held[HELD_MAX];
+static int held_n, held_live[HELD_MAX];
+static char freed[4 * HELD_MAX];
+static int freed_n;
 
 static voidpf alloc(voidpf opaque, uInt items, uInt size) {
     (void)opaque;
     requests++;
     if (requests == refuse_at) return Z_NULL;
-    return malloc((size_t)items * size);
+    void *p = malloc((size_t)items * size);
+    if (p && held_n < HELD_MAX) { held[held_n] = p; held_live[held_n] = 1; held_n++; }
+    return p;
 }
-static void release(voidpf opaque, voidpf p) { (void)opaque; free(p); }
+/* `s` for the first block granted, which is the state; `w` for the
+   second, which is the window; `x` for a later one; `?` for a block
+   that is not held: one never granted, or one given back before. */
+static void release(voidpf opaque, voidpf p) {
+    (void)opaque;
+    char c = '?';
+    for (int i = 0; i < held_n; i++)
+        if (held[i] == p && held_live[i]) { held_live[i] = 0; c = i == 0 ? 's' : i == 1 ? 'w' : 'x'; break; }
+    if (freed_n < (int)sizeof freed - 1) freed[freed_n++] = c;
+    if (c != '?') free(p);
+}
 
 static void die(const char *name, const char *what) {
     fprintf(stderr, "dictcalls: %s: %s\n", name, what);
@@ -60,7 +91,8 @@ static unsigned char *bytes_of(const char *name, const char *hex, size_t *n) {
     return block;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    report_end = argc > 1 && strcmp(argv[1], "--end") == 0;
     char *line = NULL;
     size_t cap = 0;
     while (getline(&line, &cap, stdin) > 0) {
@@ -76,6 +108,8 @@ int main(void) {
         unsigned char *stream = bytes_of(name, hex, &n);
         refuse_at = strtol(refuse, NULL, 10);
         requests = 0;
+        held_n = 0;
+        freed_n = 0;
         z_stream z;
         memset(&z, 0, sizeof z);
         z.zalloc = alloc;
@@ -127,7 +161,17 @@ int main(void) {
                     free(out);
                 }
             }
-            inflateEnd(&z);
+            int before_end = freed_n;
+            long asked_before_end = requests;
+            ret = inflateEnd(&z);
+            if (report_end) {
+                int left = 0;
+                for (int i = 0; i < held_n; i++) left += held_live[i];
+                freed[freed_n] = 0;
+                printf(" e:%d:%s:%s:%d:%ld", ret, before_end ? "early" : "-",
+                       freed_n > before_end ? freed + before_end : "-", left,
+                       requests - asked_before_end);
+            }
         }
         printf(" ");
         if (data_len == 0) printf("-");

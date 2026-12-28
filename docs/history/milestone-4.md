@@ -2221,3 +2221,72 @@ pushed, not merged, and the collaborator has not seen it.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**Before morning: every obligation checked against the drafts by a
+table, and a draft for the life of a stream with a dictionary.** On
+the branch `milestone-4-step-7`, as a sixth commit. The owner was
+away. Not pushed, not merged, and the collaborator has not seen it.
+
+- **Why a table:** two readings had each found the drafts wanting, and
+  each time for obligations of the text without a dictionary that were
+  not said again. So the assistant went through that text by number,
+  0 to 24 and the life of a stream, and looked for each in the two
+  drafts.
+- **What the table showed.** Each obligation that applies after a
+  dictionary is in the drafts, but three: what a call leaves unread,
+  24, which both drafts list as left out; the bound of 1,032, which is
+  kept apart from the obligations there too; and the life of a stream,
+  which the reader had found. Before the request the drafts hand the
+  calls to the text without a dictionary whole, so 18, 19, 20 and 23
+  are there by that.
+- **The life of a stream.** `lives` counts the windows granted to
+  calls of `inflate`. With a dictionary `inflateSetDictionary` asks,
+  and `lives` would have the window kept.
+- **Tried against zlib first,** as the owner's rule asks. The driver's
+  allocator now keeps what it grants and, with `--end`, reports what
+  `inflateEnd` gave back. In 164,228 scripts and 4,128,614 calls,
+  streams ended wherever they stand and with requests refused:
+  `inflateEnd` returned `Z_OK` and gave back the state once and the
+  window once if it was granted and not otherwise, whichever function
+  asked. `lives` read of these calls breaks the check 105,432
+  times.
+- **The draft,** `spikes/dictionary/DLife.v`: one relation for both
+  kinds of stream, counting a window granted to either function.
+- **The function is proven to meet it,** on no axiom, for both kinds:
+  `DLifeMeets.v`. The window is proven granted once at most. With no
+  dictionary given the draft is proven to say what `lives` says. Five
+  runs are proven refused, the leak among them, and five wrong
+  versions each stop a proof.
+- **In all:** 86 wrong versions, and 269 results
+  audited, each on no axiom.
+- **What was said beforehand, and was not so:** the entry before this
+  one, and the commit before this one, say that the window is "not
+  closed". It is closed as far as a draft and a proof of the function
+  go. And the new check as first written held 4,107 MB in one
+  process, over the 4,000 MB that a spike may hold unless the Makefile
+  names it as heavy, and the spike's build failed for that alone. The
+  check now runs its scripts a thousand at a time and keeps no
+  answers; the scripts and the counts are the same.
+- **Limits.** The order of what is given back is not in the draft:
+  zlib gave back the window first every time. What the function gives
+  back is not compared with zlib directly, since it is not in the
+  extracted function: it is tied by the trial's comparison of each
+  call's request for memory, and by the test of zlib's `inflateEnd`.
+  A stream that is never ended is refused, as by `lives`. The owner
+  has not read the draft and no one else has read it at all: the
+  reader started in the night saw none of this.
+- **Checked:** the spike's own build passed on one tree, hashed the
+  same before and after: 298 seconds, 1,540 MB, all 86
+  wrong versions failing as they should, the audit, the three checks
+  of rules against zlib, and the trial. The quick checks passed with
+  this entry. **The full check was not run again:** only files of
+  `spikes/dictionary` and documents changed, and no other spike reads
+  that one.
+- **Done without asking:** the table; the change to the driver, whose
+  output without `--end` is as before; the draft; the new check; the
+  wrong versions and the documents.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.** The driver is built with the address and undefined-
+  behaviour sanitizers, and a block given back twice or never would
+  have been reported by them as well as by the check.

@@ -39,6 +39,12 @@ the assistant: it is not the collaborator's review. See
 [the counters](#the-counters-in-both-drafts) and
 [a read by another hand](#a-read-by-another-hand-and-what-is-always-done).
 
+**And a draft for the life of a stream with a dictionary:** that
+`inflateEnd` gives back the window that `inflateSetDictionary` asked
+for, which nothing said. It held of zlib, and the function is proven
+to meet it. See
+[the life of a stream](#the-life-of-a-stream-with-a-dictionary).
+
 ## The question
 
 Step 7 of the [design](../../docs/design/milestone-4.md) is
@@ -749,8 +755,7 @@ rule says nothing.
   [`rules.py`](rules.py) and [`after.py`](after.py) have them.
   Nothing checks that the Rocq says what those check.
 - **Not in it:** what a call leaves unread, which is obligation 24;
-  that a caller's loop ends; that `inflateEnd` gives back the window
-  that `inflateSetDictionary` asked for; a window smaller than 32K;
+  that a caller's loop ends; a window smaller than 32K;
   and that all the
   bytes used, from the first of the header, are a zlib stream that
   names the dictionary. When two are taken `h` is both, and the
@@ -862,10 +867,11 @@ run that the draft permits.
   stream** is not constrained, beyond the bounds. The obligations
   without a dictionary leave the same, on purpose.
 - **Not in it:** `adler`, of which nothing is said for a raw stream;
-  what a call leaves unread; that a caller's loop ends; that
-  `inflateEnd` gives back the window; a window smaller than 32K. The
-  counters are in it since: see
-  [the counters](#the-counters-in-both-drafts).
+  what a call leaves unread; that a caller's loop ends; a window
+  smaller than 32K. The counters are in it since: see
+  [the counters](#the-counters-in-both-drafts). That `inflateEnd`
+  gives back the window is in a draft of its own, for both kinds: see
+  [the life of a stream](#the-life-of-a-stream-with-a-dictionary).
 - **Nothing here is of zlib's C,** and `deflate_after` is a draft.
 
 ## The counters, in both drafts
@@ -938,8 +944,9 @@ left out three of what is *always done*:
 The sixth is not a run. Nothing in either draft says that `inflateEnd`
 gives back the window that `inflateSetDictionary` asked for; and
 `lives` of `spikes/streamobligations` counts the windows granted to
-calls of `inflate`, of which there is none after a dictionary. **That
-is not closed.** Both drafts now list it as not said.
+calls of `inflate`, of which there is none after a dictionary. **It
+was closed before morning, by a draft of its own:** see
+[the life of a stream](#the-life-of-a-stream-with-a-dictionary).
 
 **What was done.**
 
@@ -976,6 +983,78 @@ is not closed.** Both drafts now list it as not said.
 - **The reader's wording was not taken as given.** The rules are 13,
   21 and 22 of `InflateStream.v`, which the owner has decided; the
   reader's proposals agreed with them.
+
+## The life of a stream with a dictionary
+
+Added before morning on 2026-12-28, while the owner was away. **No
+review has seen it, and the owner has not read it.** It closes the
+sixth finding of [the read by another hand](#a-read-by-another-hand-and-what-is-always-done).
+
+**The gap.** `lives` of `spikes/streamobligations` says that
+`inflateEnd` gives back the state once, and the window once if a call
+of `inflate` was granted it. With a dictionary the window is asked for
+by `inflateSetDictionary`, and no call of `inflate` asks. So of such a
+stream `lives` said nothing; read as it stands, it would have the
+window kept.
+
+**The draft,** [`DLife.v`](DLife.v), 40 lines of text. From
+`inflateInit2` to `inflateEnd`, with calls of `inflate` and of
+`inflateSetDictionary` between, in any order:
+
+- if the request of `inflateInit2` is refused, nothing is done to the
+  stream and there is nothing to end;
+- if it is granted, what is done is as the draft for that kind of
+  stream has it, and `inflateEnd` returns `Z_OK` and gives back the
+  state once, and the window once for each time it was granted,
+  whichever of the two functions asked.
+
+One relation serves both kinds of stream: `dlives` for a zlib stream
+and `rlives` for a raw one.
+
+**Tried against zlib first:** [`life.py`](life.py). The driver's
+allocator now keeps the blocks it has granted, and with `--end`
+reports which of them `inflateEnd` gave back, in order, and how many
+are left. The scripts are those of the two other checks and streams
+with no dictionary; then each again ended early, so that streams are
+ended wherever they stand; then each again with a request for the
+window refused. See [the trials](#the-trials).
+
+**Proven,** on no axiom, in [`DLifeMeets.v`](DLifeMeets.v):
+
+- **The function's life is one the draft permits,** for both kinds:
+  `the_function_lives` and `the_raw_function_lives`. Here `inflateEnd`
+  is `gives_back`, a function of what the function keeps: the window
+  and the state if the window is made, the state alone if not.
+- **The window is granted once at most,** in whatever is done to a
+  stream: `one_window_at_most`.
+- **With no dictionary given, the draft says what `lives` says:**
+  `with_no_dictionary_it_lives`. So it does not change what was
+  decided of a stream that is given none.
+- **Five runs are proven refused:** the window kept, which is the
+  leak, for each kind of stream; the window given back twice; the
+  state kept; and a stream that is not ended. And the right run is
+  proven permitted, for each kind.
+- **Five wrong versions** each stop a proof.
+
+**Limits.**
+
+- **The order is not said.** zlib gave back the window before the
+  state every time on test. `lives` does not say an order either. The
+  function gives back the window first.
+- **`gives_back` is not compared with zlib directly.** It is not in
+  the extracted function. What ties it to zlib is a chain: the trial
+  compares each call's request for memory with zlib's; the window is
+  proven made when it is granted and only then; and zlib gave back
+  the window when it was granted and only then, on test.
+- **"Once at most" is of the function, and of zlib on test.** It is
+  not a rule of the draft: after a dictionary given in the middle of a
+  raw stream the raw draft promises nothing, so it cannot follow from
+  the drafts.
+- **A stream that is never ended is refused by the draft,** as by
+  `lives`: it says what a whole life is, and not what a caller who
+  stops early may rely on.
+- **Whether `lives` itself should become this** is the owner's to
+  say. The text without a dictionary is unchanged.
 
 ## The trials
 
@@ -1056,6 +1135,31 @@ Of a raw stream given one dictionary before the first call:
 - **Not here:** a window of 256 bytes; and a dictionary given at any
   other time, of which the draft promises nothing. `rules.py` has
   those.
+
+**What `inflateEnd` gives back:** [`life.py`](life.py), added
+2026-12-28 for [`DLife.v`](DLife.v).
+
+- **The scripts:** those of `rules.py` and `after.py`; streams with no
+  dictionary, so that `inflate` asks for the window; each again cut off
+  after some of its calls; each again with the second request for
+  memory refused, and one in four with the third. 164,228 scripts and
+  4,128,614 calls of zlib.
+- **Every rule held.** `inflateEnd` returned `Z_OK`, asked for no
+  memory, and gave back the state once and the window once if it was
+  granted and not otherwise; nothing was given back before it, and
+  nothing granted was left after it. The window was granted to
+  `inflateSetDictionary` in 105,432 scripts and to `inflate` in
+  384; a request for it was refused in 54,798.
+- **Also so on test, and not in the draft:** no call asked for memory
+  more than once; the window was granted once at most in a life; and
+  the window was given back before the state, 105,816 times of
+  105,816.
+- **Three rules made wrong each break the check:** only a window
+  granted to `inflate` is given back, which is `lives` read of these
+  calls, 105,432 times; the window is kept, 105,816 times; the
+  state is given back first, 105,816 times.
+- **Not here:** `inflateInit2` refused, where there is no stream to
+  end; and a stream ended twice.
 
 **The rules against zlib.** [`rules.py`](rules.py) makes the scripts,
 runs them on pristine zlib built with the address and
@@ -1301,7 +1405,7 @@ wording. That is step 7's work, and the owner's reading.
 
 ## Wrong versions
 
-`wrong.py` makes 81 wrong versions, each one change, and
+`wrong.py` makes 86 wrong versions, each one change, and
 each has to stop a named proof with a named error:
 
 - seven changes to the function, each stopping a proof in `DRules.v`
@@ -1380,7 +1484,11 @@ each has to stop a named proof with a named error:
 - five for what is always done: a wrong check said to be refused
   whatever the room; a check that is cut short said to end the stream;
   output said to be written with no room, for each kind of stream; and
-  the function for the data said to write with no room.
+  the function for the data said to write with no room;
+- five for the life of a stream: a window granted to
+  `inflateSetDictionary` said not to count; the window said to be
+  kept; the state said to be given back twice; the function said to
+  give back the state alone; and no window said ever to be granted.
 
 ## Limits
 
@@ -1531,7 +1639,7 @@ the trial.
 | [`DOfRuns.v`](DOfRuns.v) | The same of the whole call's answers: what is written is right; and of a raw stream, a refusal and the end. Added 2026-12-28 |
 | [`DOfZlib.v`](DOfZlib.v) | Of a zlib stream after its dictionary: a refusal, and the end. Added 2026-12-28 |
 | [`rules.py`](rules.py) | The scripts, and the rules checked against zlib |
-| [`dictcalls.c`](dictcalls.c) | A script of calls, run on zlib |
+| [`dictcalls.c`](dictcalls.c) | A script of calls, run on zlib. With `--end`, what `inflateEnd` gave back |
 | [`ExtractD.v`](ExtractD.v), [`driverd.ml`](driverd.ml) | The function written out as a program that runs a script |
 | [`dtrial.py`](dtrial.py) | The trial of the function against zlib |
 | [`dvariants.py`](dvariants.py) | Wrong versions of the function, for the trial to tell |
@@ -1546,7 +1654,10 @@ the trial.
 | [`DRawObligations.v`](DRawObligations.v) | A draft of the obligations for a dictionary, for a raw stream given one before the first call. Added 2026-12-28 |
 | [`DRawMeets.v`](DRawMeets.v) | The function meets that draft, and answers. Added 2026-12-28 |
 | [`DRawRuns.v`](DRawRuns.v) | Seventeen runs that the raw draft refuses, each proven. Added 2026-12-28 |
-| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 247 results, each closed |
+| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 269 results, each closed |
+| [`DLife.v`](DLife.v) | A DRAFT of the life of a stream that may be given a dictionary. Added 2026-12-28 |
+| [`DLifeMeets.v`](DLifeMeets.v) | The function's life is one the draft permits; the window is granted once at most; five runs refused. Added 2026-12-28 |
+| [`life.py`](life.py) | What `inflateEnd` gives back, checked against zlib. Added 2026-12-28 |
 
 ## Building
 
@@ -1556,8 +1667,9 @@ tools/in-container.sh make spike-dictionary
 
 It builds `../streamobligations`, `../shortread` and `../wholecall`
 first, and takes about 5 minutes after them. `make differential` at
-the top must have run, for pristine zlib. The two trials on every
-script, about 9 minutes:
+the top must have run, for pristine zlib. The trials on every script
+took about 9 minutes before the check of `inflateEnd` was added, and
+have not been timed since:
 
 ```
 tools/in-container.sh make -C spikes/dictionary trial-all DEPS_BUILT=1

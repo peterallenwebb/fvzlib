@@ -7,6 +7,7 @@ Require DStored DAsBlocks DOfRuns DOfZlib DExact DExample.
 Require DObligationsRuns.
 Require DBounds DMeets.
 Require DRawMeets DRawRuns.
+Require DLifeMeets.
 
 Print Assumptions DWholeSame.dstart_is.
 Print Assumptions DWholeSame.ddata_up.
@@ -260,3 +261,25 @@ Print Assumptions DObligationsRuns.gone_one_byte.
 Print Assumptions DObligationsRuns.output_that_waits_is_not_written.
 Print Assumptions DRawRuns.raw_gone_one_byte.
 Print Assumptions DRawRuns.raw_output_that_waits_is_not_written.
+Print Assumptions DLifeMeets.with_window_made.
+Print Assumptions DLifeMeets.does_made.
+Print Assumptions DLifeMeets.windows_cons.
+Print Assumptions DLifeMeets.runs_made.
+Print Assumptions DLifeMeets.start_not_made.
+Print Assumptions DLifeMeets.one_window_at_most.
+Print Assumptions DLifeMeets.gives_back_counts.
+Print Assumptions DLifeMeets.the_function_lives.
+Print Assumptions DLifeMeets.the_raw_function_lives.
+Print Assumptions DLifeMeets.no_life_lives.
+Print Assumptions DLifeMeets.windows_of_calls.
+Print Assumptions DLifeMeets.none_taken_only.
+Print Assumptions DLifeMeets.plain_only.
+Print Assumptions DLifeMeets.with_no_dictionary_it_lives.
+Print Assumptions DLifeMeets.the_window_given_back.
+Print Assumptions DLifeMeets.ended_refused.
+Print Assumptions DLifeMeets.the_window_is_kept.
+Print Assumptions DLifeMeets.the_window_twice.
+Print Assumptions DLifeMeets.the_state_is_kept.
+Print Assumptions DLifeMeets.not_ended.
+Print Assumptions DLifeMeets.a_zlib_window_given_back.
+Print Assumptions DLifeMeets.a_zlib_window_is_kept.
