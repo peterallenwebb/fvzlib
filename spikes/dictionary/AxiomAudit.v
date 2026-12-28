@@ -3,7 +3,7 @@
     [audit/allowed-axioms.txt]. *)
 
 Require DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes.
-Require DStored DAsBlocks DOfRuns DOfZlib.
+Require DStored DAsBlocks DOfRuns DOfZlib DExact DExample.
 Require DObligationsRuns.
 Require DBounds DMeets.
 
@@ -163,12 +163,39 @@ Print Assumptions DObligationsRuns.goes_on_when_dead.
 Print Assumptions DObligationsRuns.asks_after_one_is_taken.
 Print Assumptions DObligationsRuns.taken_after_it_went_on.
 Print Assumptions DObligationsRuns.refused_changes_nothing.
+Print Assumptions DObligationsRuns.goes_on_after_the_end.
+Print Assumptions DObligationsRuns.goes_on_after_a_refusal.
+Print Assumptions DObligationsRuns.taken_after_the_end.
+Print Assumptions DObligationsRuns.ok_with_finish.
+Print Assumptions DObligationsRuns.ok_with_nothing_done.
+Print Assumptions DObligationsRuns.buffer_error_with_a_byte_used.
+Print Assumptions DObligationsRuns.stops_with_input_and_room.
+Print Assumptions DObligationsRuns.refused_for_a_byte_after_it.
+Print Assumptions DObligationsRuns.a_byte_past_the_end.
+Print Assumptions DObligationsRuns.other_data_with_a_wrong_check.
+Print Assumptions DObligationsRuns.the_check_before_the_data.
 Print Assumptions DBounds.dwrapped_room.
 Print Assumptions DBounds.dwrapped_takes.
 Print Assumptions DBounds.dwrapped_bytes.
+Print Assumptions DBounds.dwrapped_full.
+Print Assumptions DBounds.dwrapped_wants.
+Print Assumptions DExact.xstep.
+Print Assumptions DExact.x_written.
+Print Assumptions DExact.x_check.
+Print Assumptions DExact.x_never_past.
+Print Assumptions DExact.zlib_never_past.
+Print Assumptions DExact.zlib_data_whatever_the_check.
+Print Assumptions DExact.zlib_check_comes_last.
+Print Assumptions DExact.wrapped_to_end_more.
+Print Assumptions DExact.zlib_comes_to_end_more.
+Print Assumptions DExample.example_is_a_body.
+Print Assumptions DExample.example_is_data.
 Print Assumptions DMeets.asked_stop.
 Print Assumptions DMeets.open_call.
 Print Assumptions DMeets.data_rule.
+Print Assumptions DMeets.ret_by_flush.
+Print Assumptions DMeets.over_call.
+Print Assumptions DMeets.goes_agrees.
 Print Assumptions DMeets.step_agrees.
 Print Assumptions DMeets.step_rule.
 Print Assumptions DMeets.the_function_meets_the_draft.

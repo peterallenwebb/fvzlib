@@ -1312,9 +1312,31 @@ it.
   to be proven besides: that the function comes to a request only by a
   call that returns "needs a dictionary"; that the window is not made
   at a request; and the bounds of a call after a dictionary.
-- **Not done:** the draft has no raw stream, no counters and no
-  progress; no review has seen it or the proof; and no review has
-  looked for a wrong decoder that meets it.
+- **The draft was then made stronger,** the same night. The
+  assistant read it for a wrong decoder that meets it, as each review
+  has read the obligations without a dictionary, and found five kinds:
+  - after `Z_STREAM_END`, or after `Z_DATA_ERROR`, a call goes on;
+  - a whole right stream with a byte after it is refused, with that
+    byte used;
+  - the check is wrong, and other data is written in the call that
+    refuses;
+  - `Z_OK` with `Z_FINISH`, or with nothing done;
+  - a call stops with input and room left.
+
+  Each is refused by obligations 4, 8, 9, 12, 15 or 17 of
+  `spikes/streamobligations`, which the draft had not said again after
+  a dictionary. It now has a fifth phase, *over*, and those rules.
+  Each was tried against zlib first, as step 7 asks:
+  `spikes/dictionary/after.py`, 13,314 scripts and 401,829 calls, each
+  rule held, and three rules made wrong each break the check. The
+  function is proven to meet the stronger draft, on no axiom, with
+  what that needed in `spikes/dictionary/DExact.v`. Eleven more runs
+  are proven refused.
+- **Not done:** the draft has no raw stream, no counters, nothing of
+  what a call leaves unread (obligation 24), and no bound on a
+  caller's loop; no review has seen it or the proofs; and the only
+  reading for a wrong decoder that meets it was by the one who wrote
+  it.
 
 **Decided by the owner on 2026-12-27, for the obligations of this
 step,** taking the decisions of
@@ -1424,8 +1446,9 @@ trusted text against the Rocq. The retrospective.
    tests and the examples are in `spikes/dictionary`. A first draft of
    the obligations for a zlib stream is there since 2026-12-28, with
    theorems for what is written, a refusal and the end. The function
-   is proven to meet the draft. The owner has not read the draft, it
-   has no raw stream, and no review has seen it.
+   is proven to meet the draft, as made stronger the same night. The
+   owner has not read the draft, it has no raw stream, and no review
+   has seen it.
 10. Every sentence of the manual's text for the functions covered has
     an entry, and the axiom audit passes.
 
@@ -1585,11 +1608,14 @@ What was done with the review's smaller points is in
    is to be kept as the whole call around the function with a window.
 8. **The draft of the obligations for a dictionary,**
    `spikes/dictionary/DObligations.v`: whether its shape is the one
-   wanted, with where a stream stands said outright as four phases;
+   wanted, with where a stream stands said outright as five phases;
    and whether proving with a dictionary as stored blocks is
    acceptable. The stored blocks are a device of the proofs: no
    statement names them. The function is proven to meet the draft as
-   it stands, so a change to the draft is a change to that proof.
+   it stands, so a change to the draft is a change to that proof. The
+   draft now stands on a second draft relation, `data_after` of
+   `DStream.v`: the Deflate data, then whatever bytes follow. That is
+   for the owner's reading too.
 
 **Closed since this section was last written,** by the owner's
 decision in the night of 2026-12-26: whether the design is fixed, which

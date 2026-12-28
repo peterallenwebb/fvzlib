@@ -114,6 +114,62 @@ Proof.
     eapply wants_takes_all; eassumption.
 Qed.
 
+(** **A call that stops for want of room has filled the room.** *)
+Theorem dwrapped_full dict w U given room w' taken room' :
+  body_of (zc dict) w U ->
+  dwrapped_call w given room = Some (ZFull, w', taken, room') ->
+  exists more, data_f (fst (snd w')) = data_f (fst (snd w)) ++ more /\
+               length more = room.
+Proof.
+  intros B H. destruct (stands_slow _ _ _ B) as [cs [E _]].
+  assert (Ck : forall c got gv rm before (w1 : dwrapped) t rm',
+             check_part ddata c got gv rm before
+             <> Some (ZFull, w1, t, rm')).
+  { intros c got gv rm before w1 t rm'. unfold check_part.
+    destruct (fill 4 got gv) as [g n].
+    destruct (length g <? 4); [|destruct (_ =? _)%Z]; discriminate. }
+  destruct w as [p c]. cbn [snd fst] in *. subst c.
+  unfold dwrapped_call, wrapped_call in H.
+  destruct p as [got|got|id| |got| |];
+    try (exfalso; destruct B as [Tb [more [_ [_ F]]]]; exact F).
+  - unfold data_part in H.
+    destruct (dcall (shaped_fast cs, length dict) given room)
+      as [[[[s c'] tk] rm]|] eqn:Ec; [|discriminate].
+    destruct (dcall_slow _ _ _ _ _ _ _ _ Ec) as [cs' [-> Hs]].
+    destruct (call_extends _ _ _ _ _ _ _ _ _ _ Hs) as [m Em].
+    destruct (call_room _ _ _ _ _ _ _ _ _ _ Hs) as [A [_ Fu]].
+    destruct s.
+    + exfalso. exact (Ck _ _ _ _ _ _ _ _ H).
+    + discriminate H.
+    + discriminate H.
+    + inversion H; subst. exists m. cbn [fst snd]. rewrite !data_f_same.
+      split; [exact Em|]. rewrite Em, length_app, (Fu eq_refl) in A. lia.
+  - exfalso. exact (Ck _ _ _ _ _ _ _ _ H).
+  - discriminate H.
+  - discriminate H.
+Qed.
+
+(** **A call that stops for want of input has taken all it was
+    given.** *)
+Theorem dwrapped_wants (w : dwrapped) given room w' taken room' :
+  well_placed (fst w) ->
+  dwrapped_call w given room = Some (ZWants, w', taken, room') ->
+  taken = length given.
+Proof.
+  destruct w as [p c]. cbn [fst]. unfold dwrapped_call.
+  apply wrapped_wants_takes_all; unfold dcall.
+  - intros c0 gv rm st c1 tk rm'.
+    destruct (call_fast zlib_checks as_zlib true (fst c0) gv rm)
+      as [[[[s2 c2] t2] r2]|] eqn:E; [|discriminate].
+    intro X; inversion X; subst; unfold call_fast in E.
+    eapply takes_what_it_was_given; eassumption.
+  - intros c0 gv rm c1 tk rm'.
+    destruct (call_fast zlib_checks as_zlib true (fst c0) gv rm)
+      as [[[[s2 c2] t2] r2]|] eqn:E; [|discriminate].
+    intro X; inversion X; subst; unfold call_fast in E.
+    eapply wants_takes_all; eassumption.
+Qed.
+
 (** **What is held is bytes,** if the dictionary is. *)
 Theorem dwrapped_bytes dict w U :
   all_bytes dict -> body_of (zc dict) w U ->

@@ -1977,3 +1977,84 @@ away. Not pushed, not merged, and no review has seen it.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**Later still: the draft is found wanting by the one who wrote it, and
+made stronger.** On the branch `milestone-4-step-7`, as a third
+commit. The owner was away. Not pushed, not merged, and no review has
+seen it.
+
+- **What was said beforehand, and was not so:** the entry above and
+  the documents of that commit say that no review has looked for a
+  wrong decoder that meets the draft. That was so. The assistant then
+  looked, as each review of the obligations without a dictionary has,
+  and the draft as committed let five kinds by:
+  - after `Z_STREAM_END`, or after `Z_DATA_ERROR`, a call that uses a
+    byte and writes one;
+  - a whole right stream given with a byte after it, refused with
+    that byte used;
+  - a wrong check, and other data written in the call that refuses;
+  - `Z_OK` with `Z_FINISH`, or with nothing used and nothing written;
+  - a call that stops with input and room left.
+- **Why it let them by:** each is refused without a dictionary by
+  obligations 4, 8, 9, 12, 15 or 17 of `spikes/streamobligations`, and
+  the draft did not say them again of a call after a dictionary. Its
+  rule that nothing wrong is written speaks only while some stream
+  begins with the bytes used; past the end, or with a wrong check,
+  none does.
+- **The order was wrong.** The function was proven to meet the draft
+  before the draft was read for what it lets by. The reading is the
+  cheaper of the two and comes first.
+- **Each added rule was tried against zlib before it went into the
+  text,** as step 7 asks: `spikes/dictionary/after.py`. Zlib streams
+  with a dictionary at each window the compressor makes, 512 bytes to
+  32K; as they are, with bytes after them, with themselves after
+  them, and with a wrong check; `inflateInit2` given the stream's
+  window, 32K and 0. Every rule held, in 13,314 scripts and 401,829
+  calls. Three rules made wrong each break the check. **Not in it:** a
+  window of 256 bytes, a raw stream, and memory refused.
+- **The draft, `DObligations.v`, now has** a fifth phase, *over*, in
+  which every call of `inflate` returns the same and does nothing and
+  a dictionary is a stream error; and of a call after a dictionary:
+  never past the end; the return value by flush value; the data
+  whatever the check, and the check last; where a call stops; and a
+  whole stream comes to its end whatever follows it, with none of
+  what follows used.
+- **A second draft relation, `data_after`,** in `DStream.v`: the
+  Deflate data after a dictionary, then any bytes. The rule about the
+  data whatever the check is stated with it.
+- **The function is proven to meet the stronger draft,** on no axiom:
+  `the_function_meets_the_draft`, as before. New for it, in
+  `DExact.v`: what a refused stream is, either refused Deflate data or
+  a check that is not the data's; from that, no byte past the end, the
+  data whatever the check, and the check last; and a whole stream with
+  other bytes after it comes to its end. In `DBounds.v`: a call that
+  stops for room has filled it, and one that stops for input has taken
+  all it was given.
+- **Eleven more runs are proven refused,** nineteen in all, in
+  `DObligationsRuns.v`. Those of a stream use ten bytes after the
+  dictionary `abcdef`, in `DExample.v`, shown to be a stream by
+  running the function inside the proof.
+- **Thirteen wrong versions were added,** 59 in all. Nine change the
+  stronger text to something the function does not do. Four change
+  what `DExact.v` and `DBounds.v` say.
+- **189 results are audited,** each on no axiom.
+- **Limits.** The reading was by the one who wrote the draft, so it is
+  not a second pair of eyes, and what else the draft lets by is not
+  known. The owner has not read the draft or `data_after`. Nothing
+  checks that the Rocq text says what `after.py` checks of zlib. The
+  theorem is of the function, at the 32K window, for a zlib stream.
+  Still not in the draft: the counters and `adler` after a dictionary,
+  what a call leaves unread, a bound on a caller's loop, and a raw
+  stream.
+- **Checked:** the spike's own build passed on one tree, hashed the
+  same before and after: 204 seconds, 728 MB, all 59 wrong versions
+  failing as they should, the audit, the rules, the new check of the
+  rules after a dictionary, and the trial against zlib. The quick
+  checks passed with this entry. **The full check was not run again:**
+  only files of `spikes/dictionary` and documents changed, and no
+  other spike reads that one.
+- **Done without asking:** the stronger draft and `data_after`; the
+  three new files; the runs, the wrong versions and the documents.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**

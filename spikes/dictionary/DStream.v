@@ -34,6 +34,17 @@ Definition body_after (dict bytes data : list Z) : Prop :=
     length trailer = 4%nat /\
     msb_first trailer = adler32 data.
 
+(** All the Deflate data that follows the header is in the bytes: they
+    are a whole Deflate stream with the dictionary before it, which
+    stands for [data], and then [after], which is where the check goes.
+    Nothing is said of [after] but that it is bytes: the check may be
+    missing, cut short or wrong.  As [data_in] of [InflateStream.v]. *)
+Definition data_after (dict bytes data after : list Z) : Prop :=
+  exists compressed : list Z,
+    bytes = compressed ++ after /\
+    deflate_after zlib_1_4 dict compressed data /\
+    all_bytes after.
+
 (** [bytes] is a zlib stream that names the dictionary [dict], and
     with it stands for [data]. *)
 Definition zlib_stream_after (dict bytes data : list Z) : Prop :=

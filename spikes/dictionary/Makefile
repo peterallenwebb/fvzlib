@@ -15,7 +15,8 @@
 #                check the axioms; and run the two trials without the
 #                longest data and dictionaries: the rules against
 #                pristine zlib, with the wrong rules that the check has
-#                to break on; and the function against pristine zlib on
+#                to break on; the rules for a call after a dictionary,
+#                likewise; and the function against pristine zlib on
 #                one script in eight, with the wrong versions that the
 #                trial has to tell from zlib
 #   make wrong   the wrong versions that have to stop a proof, alone
@@ -62,8 +63,8 @@ DEPS  := -Q $(HERE)/../wholecall "" -Q $(HERE)/../shortread "" \
          -Q $(HERE)/$(ROOT)/spec/api fvzlib.api
 AWAY  := -Q $(HERE) "" $(DEPS)
 FILES := DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes \
-         DStored DAsBlocks DOfRuns DOfZlib DObligations DObligationsRuns \
-         DBounds DMeets
+         DStored DAsBlocks DOfRuns DOfZlib DExact DExample DObligations \
+         DObligationsRuns DBounds DMeets
 
 # One script in this many is used by `make trial`.
 SHARE := 8
@@ -71,6 +72,9 @@ SHARE := 8
 # The rules that rules.py can make wrong, by name.
 WRONG_RULES := adler-with-dictionary last-dictionary-only wrong-is-final \
                header-window
+
+# The rules that after.py can make wrong, by name.
+WRONG_AFTER := stops-short the-end-takes-what-follows a-wrong-check-ends
 
 # The wrong versions of the function that dvariants.py builds, by name.
 VARIANTS := the-dictionary-in-the-check only-the-last-dictionary \
@@ -133,6 +137,10 @@ programs: needs
 
 RULES := python3 -B rules.py --zlib $(OUT)/dictcalls
 
+# The rules for a call after a dictionary is taken, against pristine
+# zlib: all of it each time, since it takes seconds.
+AFTER := python3 -B after.py --zlib $(OUT)/dictcalls
+
 DTRIAL := python3 -B dtrial.py --zlib $(OUT)/dictcalls --model $(OUT)/dmodel \
 	    $(WRONGS)
 
@@ -141,12 +149,20 @@ trial: programs
 	@for w in $(WRONG_RULES); do \
 	  $(RULES) --small --wrong-rule $$w || exit 1; \
 	done
+	$(AFTER)
+	@for w in $(WRONG_AFTER); do \
+	  $(AFTER) --wrong-rule $$w || exit 1; \
+	done
 	$(DTRIAL) --small --share $(SHARE) --stops 23
 
 trial-all: programs
 	$(RULES)
 	@for w in $(WRONG_RULES); do \
 	  $(RULES) --wrong-rule $$w || exit 1; \
+	done
+	$(AFTER)
+	@for w in $(WRONG_AFTER); do \
+	  $(AFTER) --wrong-rule $$w || exit 1; \
 	done
 	$(DTRIAL) --stops 124
 

@@ -323,6 +323,85 @@ VERSIONS = {
         "               length more <= room.\n",
         "               length more < room.\n",
         "dwrapped_room", "length more < room"),
+    # --- the rules that the obligations without a dictionary have ---
+    # After the end, a call of inflate is said to use a byte.
+    "after-the-end-a-call-uses-a-byte": (
+        "DObligations",
+        "      ret a = r0 /\\ used a = 0 /\\ written a = [] /\\ asked a = false\n",
+        "      ret a = r0 /\\ used a = 1 /\\ written a = [] /\\ asked a = false\n",
+        "step_rule", "InflateStream.used a = 1", "DMeets"),
+    # After the end, a dictionary is said to be taken.
+    "after-the-end-a-dictionary-is-taken": (
+        "DObligations",
+        "  | Over _, Gave _ _ r asked => r = Z_STREAM_ERROR /\\ asked = false\n",
+        "  | Over _, Gave _ _ r asked => r = Z_OK /\\ asked = false\n",
+        "step_rule", "Unable to unify", "DMeets"),
+    # With Z_FINISH a call is said never to return Z_BUF_ERROR.
+    "finish-never-returns-buffer-error": (
+        "DObligations",
+        "  | Finish => ret a <> Z_OK\n",
+        "  | Finish => ret a <> Z_BUF_ERROR\n",
+        "data_rule", "while it is expected to have type", "DMeets"),
+    # Z_OK is said to come only with input used.
+    "ok-only-with-input-used": (
+        "DObligations",
+        "      (ret a = Z_OK -> 0 < used a \\/ written a <> []) /\\\n",
+        "      (ret a = Z_OK -> 0 < used a) /\\\n",
+        "data_rule", "while it is expected to have type", "DMeets"),
+    # What has been used is said never to be a whole stream.
+    "never-a-whole-stream": (
+        "DObligations",
+        "  (forall n data, n <= length U -> body_after h (firstn n U) data ->\n     n = length U) /\\\n",
+        "  (forall n data, n <= length U -> body_after h (firstn n U) data ->\n     n < length U) /\\\n",
+        "data_rule", "n < length (U0 ++ firstn (InflateStream.used a) (InflateStream.given c))", "DMeets"),
+    # Only three bytes of the check are said to be used.
+    "three-bytes-of-the-check": (
+        "DObligations",
+        "     (after <> [] -> W = data) /\\ length after <= 4) /\\\n",
+        "     (after <> [] -> W = data) /\\ length after <= 3) /\\\n",
+        "data_rule", "length after <= 3", "DMeets"),
+    # Whatever the check, all the data is said to be written at once.
+    "all-the-data-whatever-the-check": (
+        "DObligations",
+        "  (forall more data after, data_after h (U ++ more) data after ->\n     exists rest, data = W ++ rest) /\\\n",
+        "  (forall more data after, data_after h (U ++ more) data after ->\n     data = W) /\\\n",
+        "data_rule", "data = W0 ++ InflateStream.written a", "DMeets"),
+    # A call is said to stop only when it has used all it was given.
+    "a-call-stops-only-for-input": (
+        "DObligations",
+        "     used a = length (given c) \\/ length (written a) = room c) /\\\n",
+        "     used a = length (given c)) /\\\n",
+        "data_rule", "Not an inductive goal with 2 constructors", "DMeets"),
+    # The call that ends a stream is said to use what follows it too.
+    "what-follows-the-stream-is-used": (
+        "DObligations",
+        "     ret a = Z_STREAM_END /\\ used a = length rest /\\ W = data).\n",
+        "     ret a = Z_STREAM_END /\\ used a = length (given c) /\\ W = data).\n",
+        "data_rule", "InflateStream.used a = length (InflateStream.given c)", "DMeets"),
+    # No more than three bytes of the check are said to be used.
+    "the-function-stops-short-of-the-check": (
+        "DExact",
+        "  (after <> [] -> ddata (snd w) = data) /\\ length after <= 4.\n",
+        "  (after <> [] -> ddata (snd w) = data) /\\ length after < 4.\n",
+        "x_check", "Cannot find witness"),
+    # The call that ends a stream is said to take what follows it too.
+    "an-end-that-takes-what-follows": (
+        "DExact",
+        "    = Some (ZDone, w', length rest, room') /\\\n",
+        "    = Some (ZDone, w', length (rest ++ extra), room') /\\\n",
+        "wrapped_to_end_more", "Cannot find witness"),
+    # A stream is said to be refused for its check with three bytes of it.
+    "a-check-refused-at-three-bytes": (
+        "DExact",
+        "     U = Tb ++ got /\\ length got = 4 /\\\n",
+        "     U = Tb ++ got /\\ length got = 3 /\\\n",
+        "xstep", "length (firstn t (skipn tk given)) = 3"),
+    # A call that stops for want of room is said to leave some.
+    "a-full-call-leaves-room": (
+        "DBounds",
+        "               length more = room.\n",
+        "               length more < room.\n",
+        "dwrapped_full", "Cannot find witness"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

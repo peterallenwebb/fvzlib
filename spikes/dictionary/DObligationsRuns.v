@@ -3,11 +3,15 @@
     A DRAFT.  Each is a way a decoder could break one of the rules for
     a dictionary, as a run of things done to a zlib stream, and a proof
     that [dmeets] does not hold of it.  They show that the text says
-    something; they do not show that it says enough. *)
+    something; they do not show that it says enough.
+
+    The first eight are of the rules for [inflateSetDictionary].  The
+    eleven after them are of the rules for a call of [inflate] after a
+    dictionary is taken, which the draft as first written let by. *)
 From Stdlib Require Import List ZArith Lia Bool PeanoNat.
 From fvzlib.format Require Import Bytes Adler32.
 Require InflateStream.
-Require Import DStream DObligations.
+Require Import DStream DObligations DExample.
 Import ListNotations.
 Import InflateStream.
 
@@ -137,3 +141,161 @@ Qed.
 Example refused_changes_nothing :
   stands [asks; Gave [97%Z] true Z_DATA_ERROR false] = stands [asks].
 Proof. vm_compute. reflexivity. Qed.
+
+(** ** After a dictionary is taken: the rules that the obligations
+    without a dictionary have, said again
+
+    The stream is that of [DExample.v]: after the dictionary [abcdef],
+    ten bytes that stand for [defabc]. *)
+Definition takes (given : list Z) (rm : nat) (f : flush) (r : Z) (n : nat)
+    (w : list Z) : did :=
+  Inflated {| given := given; room := rm; how := f; granted := true |}
+    {| ret := r; used := n; written := w; asked := false;
+       total_in := 0; total_out := 0; adler := 0 |}.
+
+Definition taken_ : list did := [asks; Gave abcdef true Z_OK true].
+
+(** The whole stream in one call. *)
+Definition ends : did :=
+  takes example_body 64 No_flush Z_STREAM_END 10 example_data.
+
+(** A call that refuses. *)
+Definition refuses : did := takes [7%Z] 64 No_flush Z_DATA_ERROR 1 [].
+
+Example ended : stands (taken_ ++ [ends]) = Over Z_STREAM_END.
+Proof. vm_compute. reflexivity. Qed.
+
+Example refused : stands (taken_ ++ [refuses]) = Over Z_DATA_ERROR.
+Proof. vm_compute. reflexivity. Qed.
+
+(** Over.  After the end, a call that uses a byte and writes one. *)
+Example goes_on_after_the_end :
+  ~ dmeets (taken_ ++ [ends; takes [0%Z] 64 No_flush Z_OK 1 [65%Z]]).
+Proof.
+  intro M. apply (at_the_last (taken_ ++ [ends])) in M; [|bytes_given].
+  rewrite ended in M. cbn in M. destruct M as [M _]. discriminate M.
+Qed.
+
+(** Over.  After a refusal, a call that goes on. *)
+Example goes_on_after_a_refusal :
+  ~ dmeets (taken_ ++ [refuses; takes [0%Z] 64 No_flush Z_OK 1 [65%Z]]).
+Proof.
+  intro M. apply (at_the_last (taken_ ++ [refuses])) in M; [|bytes_given].
+  rewrite refused in M. cbn in M. destruct M as [M _]. discriminate M.
+Qed.
+
+(** Over.  After the end, a dictionary that is taken. *)
+Example taken_after_the_end :
+  ~ dmeets (taken_ ++ [ends; Gave abcdef true Z_OK false]).
+Proof.
+  intro M. apply (at_the_last (taken_ ++ [ends])) in M; [|bytes_given].
+  rewrite ended in M. cbn in M. destruct M as [M _]. discriminate M.
+Qed.
+
+(** The rule for one call after the dictionary is taken. *)
+Lemma the_data_rule d :
+  dmeets (taken_ ++ [d]) ->
+  (forall d', In d' (taken_ ++ [d]) -> given_bytes d') ->
+  match d with
+  | Inflated c a => in_the_data abcdef [] [] c a
+  | Gave _ _ _ _ => True
+  end.
+Proof.
+  intros M B. apply (at_the_last taken_) in M; [|exact B].
+  unfold taken_ in M. rewrite one_taken in M. destruct d; [exact M | exact I].
+Qed.
+
+(** The flush value.  [Z_OK] with [Z_FINISH]. *)
+Example ok_with_finish :
+  ~ dmeets (taken_ ++ [takes [] 64 Finish Z_OK 0 []]).
+Proof.
+  intro M. apply the_data_rule in M; [|bytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]].
+  cbn in M. exact (M eq_refl).
+Qed.
+
+(** The flush value.  [Z_OK] with nothing used and nothing written. *)
+Example ok_with_nothing_done :
+  ~ dmeets (taken_ ++ [takes [] 64 No_flush Z_OK 0 []]).
+Proof.
+  intro M. apply the_data_rule in M; [|bytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]].
+  cbn in M. destruct M as [M _]. destruct (M eq_refl) as [X|X];
+    [lia | exact (X eq_refl)].
+Qed.
+
+(** The flush value.  [Z_BUF_ERROR] with a byte used. *)
+Example buffer_error_with_a_byte_used :
+  ~ dmeets (taken_ ++ [takes [3%Z] 64 No_flush Z_BUF_ERROR 1 []]).
+Proof.
+  intro M. apply the_data_rule in M; [|bytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]].
+  cbn in M. destruct M as [_ M]. destruct (M eq_refl) as [X _].
+  discriminate X.
+Qed.
+
+(** Where a call stops.  [Z_OK] with input left and room left. *)
+Example stops_with_input_and_room :
+  ~ dmeets (taken_ ++ [takes [3%Z; 162%Z] 64 No_flush Z_OK 1 []]).
+Proof.
+  intro M. apply the_data_rule in M; [|bytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]]]]].
+  cbn in M. destruct (M (or_introl eq_refl)) as [X|X]; discriminate X.
+Qed.
+
+(** A whole stream with a byte after it, and room: refused. *)
+Example refused_for_a_byte_after_it :
+  ~ dmeets (taken_ ++ [takes (example_body ++ [0%Z]) 64 No_flush
+                         Z_DATA_ERROR 11 []]).
+Proof.
+  intro M. apply the_data_rule in M; [|bytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ M]]]]]]]]]]]]].
+  destruct (M example_body [0%Z] example_data eq_refl example_is_a_body
+              ltac:(cbn; lia)) as [X _].
+  discriminate X.
+Qed.
+
+(** Never past the end.  The stream ends, with the byte after it used
+    as well. *)
+Example a_byte_past_the_end :
+  ~ dmeets (taken_ ++ [takes (example_body ++ [0%Z]) 64 No_flush
+                         Z_STREAM_END 11 example_data]).
+Proof.
+  intro M. apply the_data_rule in M; [|bytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]].
+  pose proof (M 10 example_data ltac:(cbn; lia) example_is_a_body) as X.
+  discriminate X.
+Qed.
+
+(** The data whatever the check.  The check is wrong, and other data is
+    written with the refusal. *)
+Example other_data_with_a_wrong_check :
+  ~ dmeets (taken_ ++ [takes (firstn 6 example_body ++ [0; 0; 0; 0]%Z) 64
+                         No_flush Z_DATA_ERROR 10
+                         [98; 98; 98; 98; 98; 98]%Z]).
+Proof.
+  intro M. apply the_data_rule in M; [|bytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]]].
+  assert (Da : data_after abcdef
+                 (firstn 6 example_body ++ [0; 0; 0; 0]%Z) example_data
+                 [0; 0; 0; 0]%Z).
+  { exists (firstn 6 example_body). split; [reflexivity|].
+    split; [exact example_is_data | repeat constructor; lia]. }
+  destruct (M [] example_data [0; 0; 0; 0]%Z Da) as [rest X].
+  discriminate X.
+Qed.
+
+(** The check comes last.  All the stream's bytes are used, the check
+    with them, and half the data is written. *)
+Example the_check_before_the_data :
+  ~ dmeets (taken_ ++ [takes example_body 3 No_flush Z_OK 10
+                         [100; 101; 102]%Z]).
+Proof.
+  intro M. apply the_data_rule in M; [|bytes_given].
+  destruct M as [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [M _]]]]]]]]]]]].
+  assert (Da : data_after abcdef example_body example_data [8; 57; 2; 86]%Z).
+  { exists (firstn 6 example_body). split; [reflexivity|].
+    split; [exact example_is_data | repeat constructor; lia]. }
+  destruct (M example_data [8; 57; 2; 86]%Z Da) as [X _].
+  specialize (X ltac:(discriminate)). discriminate X.
+Qed.

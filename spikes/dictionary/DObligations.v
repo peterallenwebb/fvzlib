@@ -10,11 +10,20 @@
     an end is an end, that a refusal is only of a wrong stream, and that
     a whole stream comes to its end.
 
+    Made stronger later the same night, after the assistant read it for
+    wrong decoders that meet it and found some.  Of a call of [inflate]
+    after a dictionary is taken it now says again what [InflateStream.v]
+    says of any call, in its obligations 4, 8, 9, 12, 15 and 17: what is
+    over stays over; no byte is used past the end; the return value by
+    flush value; the data whatever the check; where a call stops; and a
+    whole stream comes to its end whatever follows it.
+
     What it stands on.  [InflateStream.v], for a call of [inflate] and
-    its answer.  And [body_after] of [DStream.v], which is itself a
-    draft: the bytes after the six of the header are a Deflate stream
-    that with the dictionary before it stands for the data, and then
-    the check of the data.
+    its answer.  And two relations of [DStream.v], which are themselves
+    drafts.  [body_after]: the bytes after the six of the header are a
+    Deflate stream that with the dictionary before it stands for the
+    data, and then the check of the data.  [data_after]: the same
+    Deflate stream, and then any bytes.
 
     What it does not say is listed at the end. *)
 From Stdlib Require Import List ZArith Lia Bool PeanoNat.
@@ -45,12 +54,25 @@ Inductive did : Type :=
     - [Going h U W]: [inflate] has gone on, with [h] before the data.
       [U] is what the calls since have used and [W] what they have
       written.
+    - [Over r]: a call of [inflate] after the dictionary returned [r],
+      which is [Z_STREAM_END] or [Z_DATA_ERROR].
     - [Dead]: memory was refused while a dictionary was taken. *)
 Inductive phase : Type :=
 | Open
 | Asked (id : Z) (have : option (list Z))
 | Going (h U W : list Z)
+| Over (r : Z)
 | Dead.
+
+(** A return value after which nothing more happens, once a dictionary
+    is taken. *)
+Definition is_over (z : Z) : bool :=
+  ((z =? Z_STREAM_END) || (z =? Z_DATA_ERROR))%Z.
+
+(** Where a stream stands after a call of [inflate] in the data. *)
+Definition goes (h U W : list Z) (c : call) (a : answer) : phase :=
+  if is_over (ret a) then Over (ret a)
+  else Going h (U ++ taken (c, a)) (W ++ written a).
 
 (** Where it stands next.  A call of [inflateSetDictionary] moves it
     only at a request, and only with a dictionary whose Adler-32 is the
@@ -61,7 +83,7 @@ Definition next (p : phase) (d : did) : phase :=
   match p, d with
   | Open, Inflated c a =>
       if (ret a =? Z_NEED_DICT)%Z then Asked (adler a) None else Open
-  | Asked id (Some h), Inflated c a => Going h (taken (c, a)) (written a)
+  | Asked id (Some h), Inflated c a => goes h [] [] c a
   | Asked id have, Gave dict granted _ _ =>
       if (adler32 dict =? id)%Z then
         match have with
@@ -69,7 +91,7 @@ Definition next (p : phase) (d : did) : phase :=
         | Some h => Asked id (Some (h ++ dict))
         end
       else p
-  | Going h U W, Inflated c a => Going h (U ++ taken (c, a)) (W ++ written a)
+  | Going h U W, Inflated c a => goes h U W c a
   | _, _ => p
   end.
 
@@ -97,11 +119,39 @@ Definition in_the_data (h U0 W0 : list Z) (c : call) (a : answer) : Prop :=
   (ret a = Z_STREAM_END -> body_after h U W) /\
   (** A refusal is only of a wrong stream. *)
   (ret a = Z_DATA_ERROR -> forall more data, ~ body_after h (U ++ more) data) /\
-  (** A whole stream comes to its end: all of it given, with room for
-      all its data. *)
-  (forall data, body_after h (U0 ++ given c) data ->
+  (** Never past the end, as obligation 4.  If what has been used
+      begins with a whole stream after [h], it is that stream and no
+      more. *)
+  (forall n data, n <= length U -> body_after h (firstn n U) data ->
+     n = length U) /\
+  (** The return value, by flush value, as obligation 9. *)
+  match how c with
+  | Finish => ret a <> Z_OK
+  | No_flush | Sync_flush =>
+      (ret a = Z_OK -> 0 < used a \/ written a <> []) /\
+      (ret a = Z_BUF_ERROR -> used a = 0 /\ written a = [])
+  end /\
+  (** The data and the check, as obligation 15.  What has been written
+      begins the data, whatever comes where the check goes.  And if all
+      the Deflate data is in what has been used: no byte of the check
+      is used before all the data is written, and no more than the four
+      bytes of the check are used. *)
+  (forall more data after, data_after h (U ++ more) data after ->
+     exists rest, data = W ++ rest) /\
+  (forall data after, data_after h U data after ->
+     (after <> [] -> W = data) /\ length after <= 4) /\
+  (** Where a call stops, as obligation 17.  A call that returns [Z_OK]
+      or [Z_BUF_ERROR] has used all it was given or filled all the
+      room. *)
+  (ret a = Z_OK \/ ret a = Z_BUF_ERROR ->
+     used a = length (given c) \/ length (written a) = room c) /\
+  (** A whole stream comes to its end: the rest of it given, with room
+      for all its data, whatever bytes follow it in what is given.  And
+      none of those is used. *)
+  (forall rest extra data, given c = rest ++ extra ->
+     body_after h (U0 ++ rest) data ->
      length data <= length W0 + room c ->
-     ret a = Z_STREAM_END /\ used a = length (given c) /\ W = data).
+     ret a = Z_STREAM_END /\ used a = length rest /\ W = data).
 
 (** ** What is promised of one thing done, where the stream stands *)
 Definition rule (p : phase) (d : did) : Prop :=
@@ -132,6 +182,12 @@ Definition rule (p : phase) (d : did) : Prop :=
   | Dead, Inflated c a =>
       ret a = Z_MEM_ERROR /\ used a = 0 /\ written a = [] /\ asked a = false
   | Dead, Gave _ _ r asked => r = Z_STREAM_ERROR /\ asked = false
+  (** What is over stays over, as obligation 8.  Every call of
+      [inflate] returns the same and does nothing, and no dictionary is
+      taken. *)
+  | Over r0, Inflated c a =>
+      ret a = r0 /\ used a = 0 /\ written a = [] /\ asked a = false
+  | Over _, Gave _ _ r asked => r = Z_STREAM_ERROR /\ asked = false
   end.
 
 (** ** A run *)
@@ -166,7 +222,8 @@ Definition dmeets (t : list did) : Prop :=
 (** ** What this does not say
 
     - The counters and [adler] after a dictionary is taken.
-    - Progress: that a call with input and room does something.
+    - What a call leaves unread, obligation 24 of [InflateStream.v].
+    - Progress over a run of calls: that a caller's loop ends.
     - A raw stream.
     - A window smaller than 32K.
     - That the whole of what was used, from the first byte of the
