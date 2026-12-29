@@ -216,7 +216,7 @@ neither draft.
 | **"The same place": the 93,736 are groups; say what was observed** | Said, with the review's words and its two runs that show why every request must be granted |
 | **Adding cases makes a new set number** | Said |
 | **For every place a request can be refused, make each run again with its first request refused** | **Done on 2026-12-29,** on the branch `milestone-4-delivers`: each case of set 1 whose answers were drawn as granted or as a mix, again with every request refused. 245,608 cases, none different. It is beside the set, which keeps its number |
-| **Compare the window's size and what is given back on their own. Check the window asked for at the edge** | **Not done.** In the spike's limits |
+| **Compare the window's size and what is given back on their own. Check the window asked for at the edge** | **Done on 2026-12-29,** on the branch `milestone-4-delivers`: each row is checked by the case alone, in zlib's rows and in the function's, and zlib alone is asked which window settings it takes. `AnyWindow.v` still takes any number: nothing in Rocq says which are taken |
 
 ## What the assistant had said that was not so
 
@@ -255,10 +255,11 @@ neither draft.
   the start,** which the owner's decision puts off.
 - **A contract for what `inflateSetDictionary` leaves of the stream's
   fields.** It is the C contract's to say.
-- **Of step 5's wider test of refusals:** the window's size and what
-  is given back compared on their own, and the window asked for at
-  the edge. The runs made again with every request refused were done
-  on 2026-12-29, on a branch.
+- **Step 5's wider test of refusals was done on 2026-12-29, on a
+  branch:** the runs made again with every request refused, the
+  window's size and what is given back checked on their own, and the
+  window at the edge. What is left of it is in Rocq: `AnyWindow.v`
+  takes any number for the window.
 - **The owner has not read** the obligations in Rocq, the drafts for a
   dictionary, or the functions.
 

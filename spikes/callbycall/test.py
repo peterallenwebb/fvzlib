@@ -52,7 +52,11 @@ The test also fails:
     data, takes a minute or more for all of them;
   - if, in a case with every request refused, zlib makes a second
     request, or a call after the refusal does anything but return
-    Z_MEM_ERROR.
+    Z_MEM_ERROR;
+  - if, in a row of zlib or of the function, a request is not for the
+    window's size as the case gives it, a second window is made, or
+    what is given back is not a window exactly when one was granted
+    (own_window: it reads nothing the function's driver makes).
 
 Usage: test.py --zlib PROGRAM --zlib-plain PROGRAM --model PROGRAM
                --out DIRECTORY --raw FILE --wrapped FILE --crafted FILE
@@ -173,6 +177,14 @@ NEED = ["ret 0", "ret 1", "ret 2", "ret -3", "ret -4", "ret -5",
 NEED += [f"asked for {1 << b} bytes" for b in range(8, 16)]
 NEED += [f"cases {kind} {b}" for kind in ("raw", "zlib") for b in range(8, 16)]
 NEED += ["cases zlib 0", "given back S", "given back WS"]
+# The window at the edge: a request at each window of each kind, with a
+# header's window below the window asked for and the same as it, and a
+# header refused for a window one bit above.
+NEED += [f"asked, raw at {b}" for b in range(8, 16)]
+NEED += [f"asked, zlib at {b}" for b in [0] + list(range(8, 16))]
+NEED += ["asked, the header's window below the window asked for",
+         "asked, the header's window the same as the window asked for",
+         "a header refused for a window one bit above the window asked for"]
 
 
 def header_window(digits):
@@ -430,6 +442,61 @@ def refused_once_checks():
     granted = "c raw 15 00 1:1:n:g,1:1:n:r,1:1:n:r"
     if refused_once([granted], [wrong[0]]) != (None, 0, 0):
         sys.exit("test: ERROR refused_once reads a case that grants")
+
+
+def own_window(case, row):
+    """Of a case and a row of answers for it, from the case alone: None
+    if every request the row shows is for the window's size, which is 2
+    to the bits asked for, or for a zlib stream at 0, 2 to the bits its
+    header names; if no second window is made; and if what is given
+    back is WS exactly when a request was granted, and S otherwise.  Or
+    what is wrong.  It reads nothing the function's driver makes."""
+    name, kind, bits, digits, calls = case.split()
+    bits = int(bits)
+    size = 1 << (bits if bits else header_window(digits))
+    words = row.split()
+    made = False
+    for call, answer in zip(calls.split(","), words[1:-2]):
+        asked = int(answer.split(":")[3])
+        if asked:
+            if asked != size:
+                return (f"a call of {name} asked for {asked} bytes, and "
+                        f"the window is {size}")
+            if call.split(":")[3] == "g":
+                if made:
+                    return f"{name} was granted a second window"
+                made = True
+    if words[-1] != ("WS" if made else "S"):
+        return (f"{name} gives back {words[-1]}, and a window was "
+                f"{'made' if made else 'not made'}")
+    return None
+
+
+def own_window_checks():
+    """The check of own_window, on rows made right and made wrong."""
+    tail = ":0:0:1 - "
+    raw = "c raw 9 00 1:1:n:g,1:1:n:g"
+    refused = "c raw 9 00 1:1:n:r,1:1:n:g"
+    named = "c zlib 0 2853 1:1:n:g,1:1:n:g"      # the header names 1K
+    under = "c zlib 12 2853 1:1:n:g,1:1:n:g"     # 1K named, 4K asked for
+    right = [(raw, f"c 0:1:0:512{tail[:6]} 0:1:0:0{tail}WS"),
+             (raw, f"c 0:1:0:0{tail[:6]} 0:1:0:0{tail}S"),
+             (refused, f"c -4:1:0:512{tail[:6]} -4:0:0:0{tail}S"),
+             (named, f"c 0:1:0:1024{tail[:6]} 0:1:0:0{tail}WS"),
+             (under, f"c 0:1:0:4096{tail[:6]} 0:1:0:0{tail}WS")]
+    wrong = [(raw, f"c 0:1:0:1024{tail[:6]} 0:1:0:0{tail}WS"),
+             (raw, f"c 0:1:0:512{tail[:6]} 0:1:0:0{tail}S"),
+             (raw, f"c 0:1:0:0{tail[:6]} 0:1:0:0{tail}WS"),
+             (raw, f"c 0:1:0:512{tail[:6]} 0:1:0:512{tail}WS"),
+             (refused, f"c -4:1:0:512{tail[:6]} -4:0:0:0{tail}WS"),
+             (named, f"c 0:1:0:32768{tail[:6]} 0:1:0:0{tail}WS"),
+             (under, f"c 0:1:0:1024{tail[:6]} 0:1:0:0{tail}WS")]
+    for case, row in right:
+        if own_window(case, row) is not None:
+            sys.exit(f"test: ERROR own_window refuses a right row: {row}")
+    for case, row in wrong:
+        if own_window(case, row) is None:
+            sys.exit(f"test: ERROR own_window lets a wrong row by: {row}")
 
 
 def differences(theirs, ours):
@@ -718,6 +785,15 @@ def main():
           f"come to a request and {asked_never} to none; none comes to "
           f"two, and each call after the refusal returns Z_MEM_ERROR "
           f"having used, written and asked nothing")
+    own_window_checks()
+    for who, rows in (("zlib", theirs), ("the function", ours)):
+        for case, row in zip(some, rows):
+            problem = own_window(case, row)
+            if problem:
+                sys.exit(f"test: ERROR in the rows of {who}, {problem}")
+    print(f"test: in zlib's rows and in the function's, by the case alone: "
+          f"each request is for the window's size, no second window is "
+          f"made, and a window is given back exactly when one was granted")
     count = collections.Counter()
     endings = collections.defaultdict(set)
     messages = collections.Counter()
@@ -755,6 +831,12 @@ def main():
             if asked != "0":
                 count[f"asked, flush {c[2]}"] += 1
                 count[f"asked for {asked} bytes"] += 1
+                count[f"asked, {kind} at {bits}"] += 1
+                if kind == "zlib" and bits != "0":
+                    count["asked, the header's window "
+                          + ("below" if header_window(digits) < int(bits)
+                             else "the same as")
+                          + " the window asked for"] += 1
                 if ret == "-4":
                     count["refused the window"] += 1
                     refused_window = True
@@ -764,6 +846,9 @@ def main():
                 count["Z_BUF_ERROR with something done"] += 1
             if ret == "-3" and msg == "invalid_window_size":
                 count["a header refused for its window"] += 1
+                if header_window(digits) == int(bits) + 1:
+                    count["a header refused for a window one bit above "
+                          "the window asked for"] += 1
             if ret == "1":
                 state = "ended"
             elif ret == "-3":

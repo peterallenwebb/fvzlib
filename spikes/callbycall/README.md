@@ -388,9 +388,67 @@ they are run again as they are.
   15,450 cases and 131,661 calls, none different.
 - **Limits.** The cases are the set's, and so are the calls after the
   refusal. `inflateInit2` is still always granted its state. The
-  timing of whole inputs is not part of this run. What the review
-  said of the window's size, of what is given back, and of the window
-  asked for at the edge is under "Limits", and is not done.
+  timing of whole inputs is not part of this run.
+
+## The window's size and what is given back, on their own; the window at the edge
+
+**Added on 2026-12-29, while the owner was away, on the branch
+`milestone-4-delivers`. No review has seen it.** The sixth review said
+two things of the window that were left not done. The window's size
+and the names of what is given back are made by the function's driver,
+and warrant comparisons of their own. And the window asked for should
+be one that is taken, at the edge.
+
+- **Each row is now checked by the case alone,** zlib's and the
+  function's apart (`own_window` in `test.py`). A request has to be
+  for the window's size: 2 to the bits the case asks for, or at 0, 2
+  to the bits the header names. No second window may be made. What is
+  given back has to be the window and the state exactly when a request
+  was granted, and the state alone otherwise. The check reads nothing
+  the driver makes. **It holds of every row of set 1,** 327,566
+  cases, in both, and of every row of the cases refused again.
+  133,552 cases of set 1 give back a window and 194,014 do not.
+- **The check is tried at each run** on five rows made right and seven
+  made wrong: a size doubled, a window made and not given back, one
+  given back that was never made, a second window, a window given
+  back after a refusal, 32K where the header names 1K, and the
+  header's size where 4K was asked for.
+- **Tried beforehand on zlib's saved rows, with rules made wrong.**
+  The rule held of all 327,566. "The header's size always" failed in
+  12,777 rows, "32K always" in 124,102, "given back whenever asked"
+  in 80,138, "never given back" in 133,552. That trial is not in the
+  tree.
+- **The cases now have to show a request at each window of each
+  kind.** In set 1 the requests of a raw stream at 8 to 15 bits are
+  12,469, 15,078, 14,856, 12,839, 11,742, 10,030, 9,535 and 45,410.
+  Those of a zlib stream at 0 and at 8 to 15 are 34,590, 2,329, 4,503,
+  4,740, 4,610, 3,378, 2,292, 2,255 and 23,034. With the header's
+  window below the window asked for there are 12,777, and with the
+  same, 34,364. A header is refused for a window one bit above the one
+  asked for in 154,649 calls, of 423,206 that refuse a header for its
+  window: these two count calls, and a call after the refusal answers
+  the same.
+- **`edge.c` asks zlib alone which settings it takes.** Of the
+  settings from -17 to 15, `inflateInit2` takes 17: -15 to -8 for raw
+  Deflate, and 0 and 8 to 15 for a zlib stream. It refuses the rest
+  with `Z_STREAM_ERROR`. The window then asked for is 2 to the bits
+  set; at 0, the window the header names; with a header one bit below,
+  still 2 to the bits set; with a header one bit above, the stream is
+  refused and nothing is asked. So the cases ask for every setting
+  zlib takes for these two kinds, and no other. Run with one expected
+  answer made wrong, the program has to fail, and does.
+- **Limits.**
+  - **`AnyWindow.v` still takes any number for the window.** Nothing
+    in Rocq says which are taken. What is shown is that the test never
+    gives it another, and that zlib takes no other.
+  - **Settings above 15 are for gzip** and are not looked at.
+  - **The check by the case alone is a check of the rows.** It says
+    nothing of when a request is made: that is compared with zlib, as
+    before.
+  - **The driver still makes both.** The size is the function's
+    `window_bytes` read after the call, and the names are the
+    function's `window_made` read at the end. Neither is an answer of
+    the function's own.
 
 ## What the minute is of
 
@@ -554,9 +612,9 @@ At 32K the function is `Call.v`'s whatever they are, which
 - **The window's size and the names of what is given back are made by
   the function's driver,** `driver.ml`, and compared with zlib's as
   part of each row. The review said they warrant comparisons of their
-  own. **Not done.** Nor is a check that the window asked for is one
-  the function takes: every case asks for 8 to 15, or 0 for a zlib
-  stream.
+  own. **Done on 2026-12-29:** each row is checked by the case alone,
+  and zlib is asked which windows it takes. See "The window's size
+  and what is given back, on their own". The driver still makes both.
 - **`AnyWindow.v` gives no theorem for a window smaller than 32K.** It
   is tested there, and proven only where 15 is asked for.
 - **A row that is short is now an error.** Since 2026-12-28 the test
@@ -575,8 +633,7 @@ At 32K the function is `Call.v`'s whatever they are, which
   processors.
 - **One target and one configuration of zlib.**
 - **It adds to the full check:** about 10 minutes,
-  measured once, on 2026-12-29, with a few short compiles on the
-  machine besides.
+  measured once, on 2026-12-29.
   It was about 7 before the share of the cases refused again was
   part of `make`.
 - **The owner has read none of this.**
@@ -622,7 +679,7 @@ is with it. Of this spike:
 | **Adding cases makes a new set number** | Said under the answer |
 | **Keep what makes the cases, the fixed inputs and the hashes; do not keep 1.3 GB of cases** | It is so kept. The owner's point 2 below is closed by it |
 | **For every place a request can be refused, make each run again with its first request refused** | **Done on 2026-12-29,** on a branch: 245,608 cases, none different. "Each case again, with every request refused" |
-| **Compare the window's size and what is given back on their own. Check the window asked for at the edge** | **Not done.** Said in the limits |
+| **Compare the window's size and what is given back on their own. Check the window asked for at the edge** | **Done on 2026-12-29,** on a branch: each row checked by the case alone, in zlib's rows and the function's; `edge.c`. "The window's size and what is given back, on their own" |
 
 ## For the owner
 
@@ -658,6 +715,7 @@ is with it. Of this spike:
 | `AxiomAudit.v` | What the results rest on |
 | `Extract.v`, `driver.ml` | The function written out as a program for the test |
 | `calls.c` | zlib's side of the test |
+| `edge.c` | Which window settings zlib takes, and the window it then asks for |
 | `test.py` | The set, the comparison, the kept runs, what is planted; and the cases again with every request refused |
 | `SET.json` | The set's number and what it is of |
 | `variants.py` | Wrong versions of the function, for the test |

@@ -2864,3 +2864,59 @@ pushed. No review has seen it.
 - **No file of the specification changed.**
 - **In this run no zlib crash, out-of-bounds access, hang or sanitizer
   report was found.**
+
+**Before morning: the window's size and what is given back, checked on
+their own, and the window at the edge.** The owner was still away. On
+the branch `milestone-4-delivers`, as its fourth commit, not merged
+and not pushed. No review has seen it.
+
+- **Why this.** It is the rest of what the sixth review asked of step
+  5's test: "Window size and release labels synthesized by the driver
+  warrant their own comparisons", and "Ensure valid bit settings at
+  the boundary." The response listed both as not done.
+- **How the review's words were read is the assistant's.** "Their own
+  comparisons": a check of each row that reads nothing the driver
+  makes. "Valid bit settings at the boundary": which settings zlib
+  takes, and that the cases ask for those and no others. The
+  collaborator may have meant more.
+- **Each row is checked by the case alone,** zlib's and the
+  function's apart. A request is for 2 to the bits the case asks for,
+  or at 0 for 2 to the bits the header names; no second window is
+  made; a window is given back exactly when one was granted. **It
+  holds of every row of set 1,** 327,566 cases and 2,784,461
+  calls, and of the 245,624 cases refused again.
+- **The rule was tried first on zlib's saved rows,** in scratch, with
+  the rule made wrong four ways: each wrong rule fails in 12,777 rows
+  or more. The check in the tree is tried at each run on five rows
+  made right and seven made wrong.
+- **The cases have to show more.** A request at each window of each
+  kind; a request with the header's window below the one asked for,
+  and the same as it; a header refused for a window one bit above.
+  Set 1 shows each: 12,777 requests, 34,364 requests and 154,649
+  calls of the last three. The set is not changed.
+- **`edge.c`, of zlib alone.** Of the settings from -17 to 15
+  `inflateInit2` takes -15 to -8, 0, and 8 to 15, and refuses the
+  rest. The window then asked for is 2 to the bits set, or at 0 the
+  header's. With one expected answer made wrong the program fails.
+- **Limits.**
+  - **`AnyWindow.v` still takes any number for the window,** and
+    nothing in Rocq says which are taken.
+  - **The driver still makes the size and the names,** from the
+    function's `window_bytes` and `window_made`.
+  - **Settings above 15, for gzip, are not looked at.**
+- **Done without asking:** the check, the counts, `edge.c`, its place
+  in the Makefile, and the paragraphs in the spike's README, the
+  design under step 5 and the response to the review. **Set 1,
+  `SET.json` and the owner's decision on exit criteria 3 and 4 are
+  untouched.**
+- **Checked:** on the tree with the changes to `test.py`, the
+  `Makefile` and `edge.c`, the same before and after: the spike's own
+  build (607 seconds), the test on every case of set 1
+  (2,561 seconds), every case refused again (1,281 seconds),
+  and `make mainline` (887 seconds). The documents were written
+  after, from the outputs, and the quick checks were then run on the
+  tree with them. **The full check was not run:** no other spike and
+  no tool reads this spike.
+- **No file of the specification changed.**
+- **In this work no zlib crash, out-of-bounds access, hang or
+  sanitizer report was found.**

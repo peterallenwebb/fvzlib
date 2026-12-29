@@ -8,8 +8,9 @@
 #   make         compile the proofs and the kept runs; check that the
 #                wrong versions fail; check the axioms; run one case in
 #                sixteen of the set, and the kept runs, through two
-#                builds of pristine zlib and the function; and try "the
-#                same place" against zlib on every input
+#                builds of pristine zlib and the function; try "the
+#                same place" against zlib on every input; and ask zlib
+#                which window settings it takes (edge.c)
 #   make wrong   the wrong versions that have to stop a proof, alone
 #   make test    the test on one case in sixteen, and "the same place",
 #                alone
@@ -140,6 +141,7 @@ programs: needs
 	$(CC) -O2 -Wall -Wextra -Werror -I $(PLAIN) calls.c $(PLAIN)/libz.a \
 	    -o $(OUT)/zcalls-plain
 	$(CC) $(CFLAGS) place.c $(CHECKED)/libz.a -o $(OUT)/zplace
+	$(CC) $(CFLAGS) edge.c $(CHECKED)/libz.a -o $(OUT)/zedge
 	$(CC) $(CFLAGS) ../windows/made.c $(CHECKED)/libz.a -o $(OUT)/made
 	python3 -B ../windows/craft.py > $(OUT)/crafted.txt
 	$(OUT)/made raw > $(OUT)/made-raw.txt
@@ -154,11 +156,17 @@ TEST := python3 -B test.py --zlib $(OUT)/zcalls \
 PLACE := python3 -B place.py --zlib $(OUT)/zplace --raw $(RAW_GIVEN) \
 	    --wrapped $(ZLIB_GIVEN)
 
+# The window at the edge, of zlib alone; and the same with one expected
+# answer made wrong, which has to fail.
+EDGE := $(OUT)/zedge && { ! $(OUT)/zedge wrong > /dev/null \
+	    || { echo "callbycall: ERROR edge passes with a wrong answer expected"; exit 1; }; }
+
 test: programs
 	$(TEST) --out $(OUT)/test --share $(SHARE) --wrong-cases $(WRONG_CASES)
 	$(TEST) --out $(OUT)/again-test --refused-again --share $(SHARE) \
 	    --wrong-cases $(WRONG_CASES)
 	$(PLACE)
+	$(EDGE)
 
 test-refused: programs
 	$(TEST) --out $(OUT)/again --refused-again
@@ -166,6 +174,7 @@ test-refused: programs
 test-all: programs
 	$(TEST) --out $(OUT)/all
 	$(PLACE)
+	$(EDGE)
 
 new-set: programs
 	$(TEST) --out $(OUT)/test --new-set

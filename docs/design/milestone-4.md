@@ -1173,6 +1173,14 @@ away. No review has seen it, and the owner has not read it.
   the set and not part of it:** the set keeps its number, and exit
   criteria 3 and 4 are not of this run. It is on the branch
   `milestone-4-delivers`, and no review has seen it.
+- **Since 2026-12-29 each row is also checked by the case alone,**
+  zlib's and the function's apart: each request is for the window's
+  size, no second window is made, and a window is given back exactly
+  when one was granted. The review asked for it, since the function's
+  driver makes the size and the names. It holds of every row of set
+  1. And zlib alone is asked which window settings it takes: -15 to
+  -8, 0, and 8 to 15, which are the ones the cases ask for. On the
+  same branch; no review has seen it.
 - **Inputs with header windows from 256 bytes to 32K** are made for
   it, by zlib's own deflate and by hand.
 - **`data_type` and `msg` are recorded,** and are the same in the two
