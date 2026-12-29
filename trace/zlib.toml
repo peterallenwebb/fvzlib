@@ -47,8 +47,10 @@
 #   9 Appendix: Sample code                                  The sample code is transcribed as a definition in
 #                                                            spec/format/Adler32.v.
 #
-# The manual's text for inflate, inflateInit and the other functions of
-# the streaming interface belongs to a later milestone.
+# The manual's text for inflateInit, inflate, inflateEnd, inflateInit2 and
+# inflateSetDictionary is traced in trace/inflate.toml, since 2026-12-29.
+# The manual's text for the other functions of the streaming interface
+# belongs to no milestone yet.
 
 schema = 1
 

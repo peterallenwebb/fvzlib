@@ -10,6 +10,7 @@ Require DRawMeets DRawRuns.
 Require DLifeMeets.
 Require DKeptBack DKeptBackRaw KeptBackPlain KeptBackWordings.
 Require KeptBackRules.
+Require DDelivers.
 
 Print Assumptions DWholeSame.dstart_is.
 Print Assumptions DWholeSame.ddata_up.
@@ -388,9 +389,38 @@ Print Assumptions DRawRuns.free_and_the_dictionary_counted.
 Print Assumptions DRawRuns.free_and_asks_for_a_dictionary.
 Print Assumptions DRawRuns.plain_and_brought_back.
 Print Assumptions KeptBackRules.plain_cut.
+Print Assumptions KeptBackRules.plain_header.
 Print Assumptions KeptBackRules.the_plain_run_is_refused.
 Print Assumptions KeptBackRules.wrapped_cut.
 Print Assumptions KeptBackRules.the_zlib_run_is_refused.
 Print Assumptions KeptBackRules.raw_cut.
 Print Assumptions KeptBackRules.the_raw_run_is_refused.
 Print Assumptions KeptBackRules.zlib's_answer_writes_the_block.
+
+(** The two rules for data that may not be kept back, of everything
+    done to a stream with a dictionary. *)
+Print Assumptions DDelivers.front_stored.
+Print Assumptions DDelivers.front_blocks.
+Print Assumptions DDelivers.bits_whole.
+Print Assumptions DDelivers.through_front.
+Print Assumptions DDelivers.stored_front.
+Print Assumptions DDelivers.agree_after.
+Print Assumptions DDelivers.both_after.
+Print Assumptions DDelivers.from_dboth.
+Print Assumptions DDelivers.seen_blocks.
+Print Assumptions DDelivers.slow_calls_seen.
+Print Assumptions DDelivers.seen_after.
+Print Assumptions DDelivers.slow_call_delivers.
+Print Assumptions DDelivers.dboth_weaken.
+Print Assumptions DDelivers.slow_calls_then.
+Print Assumptions DDelivers.raw_delivers_rule.
+Print Assumptions DDelivers.ddata_shaped.
+Print Assumptions DDelivers.dseen_step.
+Print Assumptions DDelivers.dseen_start.
+Print Assumptions DDelivers.wcalls_dseen.
+Print Assumptions DDelivers.delivers_rule.
+Print Assumptions DDelivers.no_dictionary_set_delivers.
+Print Assumptions DDelivers.step_delivers.
+Print Assumptions DDelivers.the_function_delivers.
+Print Assumptions DDelivers.rstep_delivers.
+Print Assumptions DDelivers.the_function_delivers_raw.

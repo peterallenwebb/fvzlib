@@ -11,6 +11,12 @@ and zlib gives back the window first.** That is corrected here, with
 the trial changed so that it tells the two apart. See
 [what the review found](#what-the-review-of-2026-12-27-found).
 
+**Added in the night of 2026-12-28, on the branch
+`milestone-4-delivers`, while the owner was away: the function is
+proven to keep back no data that rules 25 and 26 say it must write.**
+No review has seen it. See
+[data that may not be kept back](#data-that-may-not-be-kept-back).
+
 ## The question
 
 The function of step 4 ([`../shortread`](../shortread/)) says how a
@@ -243,7 +249,7 @@ call after a refusal, a request by the call that ends a stream, or
 
 ## What is proven
 
-121 results on no axiom, in 5,098 lines of Rocq.
+156 results on no axiom, in 6,604 lines of Rocq, every file counted.
 
 **The statement.** [`WholeMeets.v`](WholeMeets.v), `every_run_meets`:
 
@@ -285,7 +291,7 @@ shows it never does, from step 4's `reachable_calls_always_answer`.
 | 10, the counters | the invariant |
 | 15, the data and the check | new: `WholeExact.v` |
 | 17, where a call stops | step 4 |
-| 24, what a call leaves unread | step 4, on the branch `milestone-4-ob24-function` |
+| 24, what a call leaves unread | step 4: `../shortread/CallSettles.v` |
 
 **"What is always done"**, `whole_call_always_done`:
 
@@ -608,9 +614,83 @@ in the requests for memory: with `Z_NO_FLUSH`, a source that is cut
 short asks for the window, and with `Z_FINISH` at the check value it
 does not. The review found this.
 
+## Data that may not be kept back
+
+**Added in the night of 2026-12-28, on the branch
+`milestone-4-delivers`, while the owner was away. No review has seen
+it.**
+
+Rules 25 and 26 are drafts beside the obligations, in
+[`../streamobligations/Delivered.v`](../streamobligations/Delivered.v):
+a call that goes on has written the data of the whole blocks it has
+used, and of a stored block so far, or it has filled its room. The
+sixth review gave them, and the owner decided on 2026-12-28 that they
+become obligations. Until this night the function was not proven to
+meet them.
+
+**The statement.** [`WholeDelivers.v`](WholeDelivers.v), `run_delivers`:
+
+```
+Theorem run_delivers k cs es :
+  run (start k) cs = Some es -> D.delivers k es.
+```
+
+- `k` is a zlib stream or a raw one, and `cs` is any list of calls.
+- `D.delivers` is `delivers` of `Delivered.v`, as it stands there now.
+- As in `meets`, what is said of a call is said if it and the calls
+  before it were given bytes.
+
+**The proof found the draft false of zlib, and the draft is
+corrected.** As first written, rule 25 took every byte after the first
+two of a zlib stream for Deflate data. After a header that names a
+dictionary the next four bytes are the dictionary's identifier. zlib
+uses them and writes nothing, and so does the function. Three bytes of
+an identifier can be, read as Deflate, a whole block of one byte. The
+correction and the run of zlib that shows it are in
+[`../streamobligations`](../streamobligations/README.md).
+
+**How it is proven.**
+
+- **Two readings of the same bits are in a line**
+  ([`DeliversItems.v`](DeliversItems.v), `reads_order`): one of them
+  is the beginning of the other. So where the format's own relation
+  says the bits used hold whole blocks, the function's reading of
+  those bits has passed them, or stopped inside them.
+- **What the function has read, said in full**
+  ([`DeliversSeen.v`](DeliversSeen.v), `seen`). Step 4's invariant,
+  `took2`, says nothing once a copy from too far back has been passed
+  over for want of room. `seen` says it then too: the bits of the
+  bytes taken have been read up to the place and the data that are
+  kept. It holds at the start, and every call that is not refused
+  keeps it.
+- **One call of the function for the data**
+  ([`DeliversData.v`](DeliversData.v), `data_delivers`). A call that
+  stops for want of input has written all the data it has read, and
+  the item where it stopped is not whole in the bits it has: so no
+  reading of those bits reaches more data than is written. A call that
+  stops for want of room has filled the room.
+- **The wrapper of a zlib stream, place by place**
+  ([`DeliversZlib.v`](DeliversZlib.v), `slow_delivers`): in the
+  header nothing is promised; in the data it is the call above; at the
+  check value all the data is written.
+- **The whole call and a run** (`WholeDelivers.v`). A call that is
+  refused memory does not go on, so the rules say nothing of it.
+
+**What this does not show.**
+
+- **Nothing of a stream with a dictionary:** that is
+  [`../dictionary/DDelivers.v`](../dictionary/DDelivers.v), which
+  stands on this.
+- **Nothing of data inside a block with codes that is not whole.** The
+  rules do not speak of it.
+- **The rules are drafts.** They are not clauses of `meets`, the owner
+  has not read them, and no review has seen the correction.
+- **That zlib does this is on test only:** `held.py` of
+  `../dictionary`.
+
 ## Wrong versions
 
-`wrong.py` makes 32 wrong versions, each one change, and
+`wrong.py` makes 38 wrong versions, each one change, and
 each has to stop a named proof with a named error:
 
 - seven changes to the function, each stopping a proof in
@@ -638,7 +718,12 @@ each has to stop a named proof with a named error:
   a raw stream answered as a refusal. For that one the files between
   the function and the proof are each built again, so that a file
   built before the change cannot stand for a failure. The review gave
-  this one.
+  this one;
+- six to the proof that no data is kept back: a header that asks for
+  a dictionary taken for a plain one; `Z_BUF_ERROR` taken for a call
+  that does not go on; the identifier's bytes read as Deflate; more
+  data written than was read; a refused call said to keep its place;
+  and a stored block with a byte still to come said to be read.
 
 ## Limits
 
@@ -765,6 +850,11 @@ here.
 | [`WholeLoop.v`](WholeLoop.v) | The caller's loop as a program, and that it stops |
 | [`WholeUncompress.v`](WholeUncompress.v) | The life of a stream, and `uncompress2` as a program |
 | [`WholeRaw.v`](WholeRaw.v) | A raw Deflate stream: every run meets the obligations and the bound |
+| [`DeliversItems.v`](DeliversItems.v) | Two readings of the same bits are in a line; what the function's reading holds of whole blocks, and of a stored block so far |
+| [`DeliversSeen.v`](DeliversSeen.v) | `seen`: what has been read of the bytes taken, also after a copy from too far back is passed over |
+| [`DeliversData.v`](DeliversData.v) | One call for the data keeps back nothing that rules 25 and 26 name |
+| [`DeliversZlib.v`](DeliversZlib.v) | The same of the wrapper of a zlib stream, place by place |
+| [`WholeDelivers.v`](WholeDelivers.v) | The whole call and a run: `run_delivers`, for a zlib stream and a raw one |
 | [`Extract.v`](Extract.v), [`driver.ml`](driver.ml) | The function written out as a program for the trial |
 | [`calls.c`](calls.c) | The same calls, of zlib |
 | [`trial.py`](trial.py) | The trial |

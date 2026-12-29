@@ -2,9 +2,16 @@
 
     A DRAFT.  Not trusted reading: the owner has not read it in Rocq.
     It is kept apart from [meets] of [InflateStream.v], which is the
-    owner's decided text, because the function written out from Rocq
-    is not yet proven to meet it.  Until it is, exit criterion 1 of the
-    design of Milestone 4 stays open.
+    owner's decided text.
+
+    The function written out from Rocq is proven to meet it, for a
+    zlib stream and for a raw one: [WholeDelivers.v] of
+    [spikes/wholecall]; and with a dictionary, as [KeptBackRules.v]
+    says it there: [DDelivers.v] of [spikes/dictionary].
+
+    The proof found that the text as first written was false of zlib,
+    and it was corrected the same night: see [deflate_part] below.  The
+    owner has not read the correction.
 
     Where it comes from.  A reader with no part in the drafts found on
     2026-12-28 that a decoder could use the bytes of whole blocks, write
@@ -31,7 +38,7 @@
     of data inside a block with codes that is not whole: there zlib may
     keep back what it has not yet decoded, and how much is not said. *)
 From Stdlib Require Import ZArith List Bool Lia.
-From fvzlib.format Require Import Bytes Deflate DeflateZlib.
+From fvzlib.format Require Import Bytes Deflate DeflateZlib ZlibStream.
 Require Import InflateStream.
 Import ListNotations.
 
@@ -98,25 +105,39 @@ Definition stored_delivered (H U O : list Z) (c : call) (a : answer) : Prop :=
 (** A call that goes on. *)
 Definition goes_on (a : answer) : Prop := ret a = Z_OK \/ ret a = Z_BUF_ERROR.
 
-(** The Deflate bytes of what a stream has used.  A zlib stream's
-    header is its first two bytes; a header that asks for a dictionary
-    is answered [Z_NEED_DICT], and no call after it goes on. *)
-Definition deflate_of (k : kind) (U : list Z) : list Z :=
-  match k with Zlib_wrapped => skipn 2 U | Raw => U end.
+(** The Deflate bytes of what a stream has used.  A raw stream is
+    Deflate from its first byte.  A zlib stream's Deflate bytes come
+    after its header of two bytes, when that header asks for no
+    dictionary.  When it asks for one, the bytes after it are the
+    dictionary's identifier and not Deflate, and nothing is said here:
+    the rules for a stream with a dictionary say it,
+    [KeptBackRules.v] of [spikes/dictionary].
+
+    As first written, on 2026-12-28, this took off the two bytes
+    whatever the header said.  That was false of zlib: see
+    [an_identifier_is_not_deflate] of [DeliveredRuns.v]. *)
+Definition deflate_part (k : kind) (U B : list Z) : Prop :=
+  match k with
+  | Raw => B = U
+  | Zlib_wrapped =>
+      exists cmf flg, zlib_header cmf flg false /\ U = cmf :: flg :: B
+  end.
 
 (** [delivers k t]: every call of the run that goes on has kept back
-    no data that 25 or 26 says is to be written. *)
+    no data that 25 or 26 says is to be written.  As in [meets], it is
+    said where what the calls were given is bytes. *)
 Definition delivers (k : kind) (t : list event) : Prop :=
-  forall h c a rest, t = h ++ (c, a) :: rest -> goes_on a ->
-    delivered [] (deflate_of k (all_used (h ++ [(c, a)])))
-      (all_written (h ++ [(c, a)])) c a /\
-    stored_delivered [] (deflate_of k (all_used (h ++ [(c, a)])))
-      (all_written (h ++ [(c, a)])) c a.
+  forall h c a rest B, t = h ++ (c, a) :: rest ->
+    (forall e', In e' (h ++ [(c, a)]) -> all_bytes (given (fst e'))) ->
+    goes_on a ->
+    deflate_part k (all_used (h ++ [(c, a)])) B ->
+    delivered [] B (all_written (h ++ [(c, a)])) c a /\
+    stored_delivered [] B (all_written (h ++ [(c, a)])) c a.
 
 (** ** What this does not say
 
-    - That the function written out from Rocq does this.  It is tried
-      against zlib, and against nothing else.
+    - Anything of the bytes after a header that asks for a dictionary,
+      before the dictionary is given.
     - Anything of data inside a block with codes that is not whole.
       zlib writes most of it; which bytes it may keep back is not said.
     - Anything of a call that ends the stream or refuses it.  The end

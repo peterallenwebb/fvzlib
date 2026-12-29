@@ -26,7 +26,12 @@ state = "closed"
 
 [[work]]
 name = "the streaming model"
-what = "Calling inflate piece by piece, and preset dictionaries.  docs/design/milestone-2.md names it as the milestone after Milestone 2.  By the decision of 2026-12-19 it comes after Milestone 3, docs/design/milestone-3.md.  It is not specified yet."
+what = "Calling inflate piece by piece, and preset dictionaries.  It is Milestone 4, docs/design/milestone-4.md, whose design the owner fixed on 2026-12-26.  Not closed."
+state = "open"
+
+[[work]]
+name = "the C proofs of inflate"
+what = "Contracts for zlib's inflateInit2, inflate, inflateEnd and inflateSetDictionary as C, and their proofs against the streaming model.  docs/design/milestone-4.md puts them in the milestones after Milestone 4.  It is not specified yet."
 state = "later"
 
 [[work]]

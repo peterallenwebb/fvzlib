@@ -73,10 +73,11 @@ Steps 4, 6 and 7 are explored in spikes, as each says below; the
 - [The obligations in Rocq, as a spike](../../spikes/streamobligations/README.md).
 - [The proof of two calls, as a spike](../../spikes/twocalls/README.md).
 - [Taking up a short read, as a spike](../../spikes/shortread/README.md).
-- [The function with a smaller window, as a spike](../../spikes/windows/README.md), on a branch.
-- [The whole call, as a spike](../../spikes/wholecall/README.md), on a branch.
-- [A dictionary, as a spike](../../spikes/dictionary/README.md), on a branch.
-- [The test of step 5, as a spike](../../spikes/callbycall/README.md), on a branch.
+- [The review of steps 5 and 7](../reviews/milestone-4-steps-5-7-review.md), and [what was done with it](../reviews/milestone-4-steps-5-7-review-response.md).
+- [The function with a smaller window, as a spike](../../spikes/windows/README.md).
+- [The whole call, as a spike](../../spikes/wholecall/README.md).
+- [A dictionary, as a spike](../../spikes/dictionary/README.md).
+- [The test of step 5, as a spike](../../spikes/callbycall/README.md).
 - [The record, day by day](../history/milestone-4.md).
 
 ## The rule it is written under
@@ -495,16 +496,34 @@ makes a call write the data of blocks it has used, with room for it,
 and gave the two rules. The owner decided that they become
 obligations. They are of a call that goes on, with any flush value.
 
-- **25. Whole blocks.** If the bytes used hold whole blocks that are
-  not the last, the data of those blocks is written, as far as there
-  is room.
+- **25. Whole blocks.** If the bytes used begin with whole blocks,
+  the data of those blocks is written, as far as there is room. The
+  stream's last block may be among them: a call that has used it and
+  goes on is waiting for the check.
 - **26. A stored block so far.** If after whole blocks the bytes used
   hold the head of a stored block and some of its bytes, those bytes
   are data and are written, as far as there is room.
-- **They are not yet in `meets`,** and the function is not proven to
-  meet them: see exit criterion 1. They say what the format's blocks
-  are with `block_body` of the trusted text, and add nothing to that
-  text.
+- **They are not yet in `meets`:** see exit criterion 1. They say
+  what the format's blocks are with `block_body` of the trusted text,
+  and add nothing to that text.
+- **The function is proven to meet them, since the night of
+  2026-12-28:** `run_delivers` of `spikes/wholecall/WholeDelivers.v`,
+  for a zlib stream and a raw one, and `spikes/dictionary/DDelivers.v`
+  with a dictionary. Done while the owner was away, on the branch
+  `milestone-4-delivers`. No review has seen it.
+- **The proof found 25 false of zlib as the assistant first wrote
+  it, and it is corrected.** It took every byte after the first two
+  of a zlib stream for Deflate data. After a header that names a
+  dictionary the next four bytes are the identifier, and three of
+  them can be, read as Deflate, a whole block of one byte. zlib
+  writes nothing there, and is right to. **The Deflate bytes of a
+  zlib stream are now those after a header that names no
+  dictionary.** After one that does, the rules say nothing until the
+  dictionary is given, and from there they are said in
+  `spikes/dictionary/KeptBackRules.v`. A run of zlib that shows the
+  fault is kept in `spikes/streamobligations`, proven refused by the
+  first wording and let by the corrected one.
+- **As in `meets`, they are said of calls that were given bytes.**
 
 ### How much can be written
 
@@ -1182,11 +1201,12 @@ away. No review has seen it, and the owner has not read it.
 **6. The theorems.**
 
 - The function meets every obligation of the text as agreed: now 0 to
-  10, 13, and 15 to 24. **25 and 26, decided on 2026-12-28, are not
-  proven of it.** **24 is new. A proof that the function
-  meets it at every call is on the branch `milestone-4-ob24-function`,**
+  10, 13, and 15 to 24. **25 and 26, decided on 2026-12-28, are drafts
+  beside the text, and are proven of it since the night of
+  2026-12-28:** see step 2. **24 is new. A proof that the function
+  meets it at every call is**
   in `spikes/shortread/CallSettles.v`, written in the night of
-  2026-12-26 and seen by no review. Before that this item said that
+  2026-12-26. Before that this item said that
   how hard it would be was not known, and that the work was expected
   where bytes taken and bits read are not the same thing. A call of
   the function stops with input left in three places: data that waits
@@ -1197,7 +1217,7 @@ away. No review has seen it, and the owner has not read it.
   new fact is that the bits left of a stored block are whole bytes.
 - **The function with the whole call's answer meets every one of
   these obligations, for a zlib stream and for a raw Deflate stream.
-  That is proven on the branch `milestone-4-whole-call`,** in
+  That is proven** in
   `spikes/wholecall`, written on 2026-12-27. The review of that day
   rebuilt it and found that the proof reaches the obligations as
   they stand.
@@ -1441,7 +1461,12 @@ is with it.
   drafts let by is proven refused by them, for a zlib stream with a
   dictionary, a raw one, and a stream with none. Tried against zlib
   first: 841,669 checks of 25 and 705,212 of 26, none broken.
-  **The function is not proven to meet them.**
+  The function was not proven to meet them then. **It is, since the
+  night of 2026-12-28,** with a dictionary and without:
+  `the_function_delivers` and `the_function_delivers_raw` of
+  `spikes/dictionary/DDelivers.v`. No review has seen that. The two
+  drafts after a dictionary now say, as `dmeets` and `rmeets` do,
+  that the stream was given bytes.
 - **The review found a second such decoder:** given two of the four
   bytes of a stored block, with room, it writes nothing. Rule 25
   alone lets it by, and the result of `uncompress2` shows it. Rule 26
@@ -1524,6 +1549,42 @@ The obligations are not written yet; these say what they are to hold.
 the manual's text for the functions covered. The collaborator checks the
 trusted text against the Rocq. The retrospective.
 
+- **The entries are written, as pending:** `trace/inflate.toml`, by
+  the assistant in the night of 2026-12-28, while the owner was away.
+  See exit criterion 10. This is the reading that step 2 recorded as
+  not done.
+- **What the reading found.**
+  - **Two runs of bad Deflate data that the drafts let by:** open
+    point 10.
+  - **Sentences that the drafts leave to the function, on purpose:**
+    how much is written inside a block with codes; when the window is
+    asked for, and that `Z_FINISH` avoids it when the stream ends.
+  - **Sentences about a call made wrongly,** which the drafts do not
+    describe: `Z_STREAM_ERROR` and `Z_VERSION_ERROR`. They wait for
+    contracts for the C, with the sentences about the fields as C
+    values. Five entries wait for that work, which is listed in
+    `trace/waits.toml` as later.
+  - **Five places where the manual says less, or other, than zlib
+    does.** In each the drafts say what zlib does, or leave it to the
+    function.
+    - The window is said to be put off "to the first call of
+      inflate". zlib asks in no call that has written nothing: in
+      the run `aa_header_split` the first call is given one byte and
+      asks for nothing.
+    - With `Z_FINISH`, if the stream does not end, "a sliding window
+      will be allocated". zlib asks for none when all that is missing
+      is part of the check: the run `aa_nine_no_window`.
+    - `Z_BUF_ERROR` with `Z_FINISH` is said to be for want of room.
+      zlib returns it for want of input too.
+    - `inflateSetDictionary` is not said to return `Z_MEM_ERROR`.
+      zlib returns it when the window is refused.
+    - `adler` is said to be the Adler-32 "of all output produced so
+      far". At a memory error zlib has written bytes that neither
+      `total_out` nor `adler` counts, which obligation 10 has said
+      since the first review.
+  - **None of the five is a fault in zlib's code.** Whether any is
+    worth a note to zlib's maintainers is for the owner.
+
 ## Exit criteria
 
 1. The obligations, the life of a stream and the second relation for
@@ -1538,10 +1599,16 @@ trusted text against the Rocq. The retrospective.
    it, and the function is proven to meet it. **The sixth review, of
    2026-12-28, found two more:** one that keeps back the data of whole
    blocks, and one that keeps back the bytes of a stored block.
-   Rules 25 and 26 refuse them and are drafts in `Delivered.v`. They
-   are not in `meets`, the function is not proven to meet them, no
-   review has seen them as they stand there, and the owner has not
-   read the text.
+   Rules 25 and 26 refuse them and are drafts in `Delivered.v`. **The
+   function is proven to meet both, since the night of 2026-12-28,**
+   and that proof found 25 false of zlib as first written; it is
+   corrected. They are not in `meets`, no review has seen them as
+   they stand there or the correction, and the owner has not read the
+   text. **On the list of what is let by on purpose there are two
+   runs more, since that night, in `BadData.v`:** a decoder that never
+   reports bad Deflate data, and one that writes bytes of its own
+   after it. Both follow from decisions 1 and 7 below. The owner has
+   not seen the runs: open point 10.
 2. The two-call proof of step 3 is done, or what stood in its way is
    recorded. **Done on 2026-12-26 for the slice of step 3,** and after
    the review with a second room for output as well as a second input
@@ -1566,7 +1633,8 @@ trusted text against the Rocq. The retrospective.
 5. The function is proven to meet every obligation of the agreed
    text, 0 to 10, 13 and 15 to 24 as it now stands, and those on the
    life of a stream. **25 and 26 are to be among them** once they are
-   in the text.
+   in the text. They are proven of the function as drafts, since the
+   night of 2026-12-28.
 6. **Streaming progress:** the caller's loop, as a program over the
    function, is proven to reach a stop, with its bound, for a stream
    and for any other finite input. Its answer tells a real stop from
@@ -1596,11 +1664,19 @@ trusted text against the Rocq. The retrospective.
    the window is granted once at most; a raw stream given a
    dictionary at another time keeps its bounds, its counters and its
    memory; 13 is of every flush value; and 25 and 26 are to be said
-   after a dictionary too. Those are done but the last, which is a
-   draft the function is not proven to meet. The owner has not read
-   the drafts.
+   after a dictionary too. Those are done. The last is a draft, and
+   the function is proven to meet it since the night of 2026-12-28,
+   which no review has seen. The owner has not read the drafts.
 10. Every sentence of the manual's text for the functions covered has
-    an entry, and the axiom audit passes.
+    an entry, and the axiom audit passes. **Begun in the night of
+    2026-12-28:** each of the 97 sentences for the five functions has
+    an entry, in `trace/inflate.toml`, and the check that the entries
+    reproduce the text passes. **None is covered yet.** 62 are
+    pending, each with the draft obligation that speaks to it, and 35
+    are not covered, each with the reason. The entries are the
+    assistant's reading, and no review has seen them. They are to be
+    given the names that cover them when the drafts become trusted
+    text.
 
 ## What is not promised
 
@@ -1770,8 +1846,9 @@ What was done with the review's smaller points is in
    stream with a dictionary stays a relation of its own, with one
    window at most; and a call that has used whole blocks writes their
    data when there is room, which is rules 25 and 26. **Still open:**
-   the owner's reading of the drafts, and the proof that the function
-   meets 25 and 26. As it was put:
+   the owner's reading of the drafts. The proof that the function
+   meets 25 and 26 was open too, and was done in the night of
+   2026-12-28. As it was put:
    `spikes/dictionary/DObligations.v`: whether its shape is the one
    wanted, with where a stream stands said outright as five phases;
    and whether proving with a dictionary as stored blocks is
@@ -1800,6 +1877,39 @@ What was done with the review's smaller points is in
    the trusted text does not have, and two shorter wordings are false
    of zlib, each by a stream made by hand and run on it: see
    `spikes/dictionary/README.md`.
+9. **The correction to rule 25, and when 25 and 26 go into the
+   text.** In the night of 2026-12-28 the assistant found its wording
+   of 25 false of zlib after a header that asks for a dictionary, and
+   corrected it: step 2 says how. The correction changes a draft that
+   the owner had decided is to become an obligation, and neither the
+   owner nor a review has seen it. With it the function is proven to
+   meet 25 and 26, with a dictionary and without. **For the owner:**
+   whether the correction stands; and whether 25 and 26 now become
+   clauses of `meets`, and of the two drafts for a dictionary. The
+   proofs that the function meets each are apart today and would be
+   joined.
+10. **Two runs of bad Deflate data that the text lets by.** Written
+    out by the assistant in the night of 2026-12-28, in `BadData.v` of
+    the obligations spike. The bytes are a plain header and a block
+    of the type the format keeps back, which zlib refuses at once.
+    One decoder uses them and whatever follows, and answers `Z_OK` for
+    ever: nothing in the text says bad Deflate data must be reported.
+    The other uses them and writes two bytes of its own: once no
+    stream begins with what was used, nothing in the text says what
+    may be written. Both meet every obligation, 25 and 26, the bound
+    and the life of a stream. **They follow from the decisions
+    recorded below:** when an error is reported is the function's to
+    say, and for Deflate data that is itself bad the function says
+    the rest. The runs were not before the owner then. **For the
+    owner:** whether both are meant. The assistant recommends keeping
+    both on purpose. A rule for the first has to say how soon, and
+    zlib is late: a run of zlib is kept that returns `Z_OK` having
+    used four bytes that no stream begins with, which is proven, and
+    refuses six bytes later. So "a call that goes on has used the
+    beginning of a stream" is false of zlib. A rule for the second
+    needs a relation for the data of a stream that is not whole,
+    which is what the function is. No rule for either has been tried
+    against zlib.
 
 **Closed since this section was last written,** by the owner's
 decision in the night of 2026-12-26: whether the design is fixed, which

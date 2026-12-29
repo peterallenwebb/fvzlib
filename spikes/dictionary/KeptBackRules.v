@@ -15,11 +15,20 @@
     dictionary say a stream stands, and the three refusals are proven.
     The refusals are the review's proofs.
 
-    What is not here: that the function written out from Rocq meets
-    the two rules.  They are tried against zlib, by [held.py]. *)
+    Before a dictionary is taken, and where none is, the rules are
+    [delivers] of [Delivered.v].  It was corrected on the night of
+    2026-12-28: it now says nothing of the bytes after a header that
+    asks for a dictionary, which are its identifier and not Deflate.
+    As first written it was false of zlib there.
+
+    The function written out from Rocq is proven to meet the two
+    rules: [DDelivers.v], and where no dictionary is given
+    [WholeDelivers.v] of [spikes/wholecall].  They are tried against
+    zlib, by [held.py]. *)
 From Stdlib Require Import ZArith List Bool Lia.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode DeflateDecodeFacts.
 From fvzlib.format Require Import DeflateZlib DeflateZlibFacts.
+From fvzlib.format Require Import ZlibStream ZlibDecodeFacts.
 Require InflateStream Delivered.
 Require KeptBackPlain DKeptBack DKeptBackRaw.
 Require Import DObligations DRawObligations.
@@ -47,9 +56,13 @@ Definition delivered_at (p : phase) (d : did) : Prop :=
 
 (** [ddelivers t]: of all that was done to one zlib stream.  Before
     any dictionary is taken, the calls are a run of [InflateStream.v],
-    and [delivers] is said of them. *)
+    and [delivers] is said of them.  As in [dmeets], what is promised
+    of a thing done is promised if it and the things done before it
+    were given bytes. *)
 Definition ddelivers (t : list did) : Prop :=
-  (forall h d rest, t = h ++ d :: rest -> delivered_at (stands h) d) /\
+  (forall h d rest, t = h ++ d :: rest ->
+     (forall d', In d' (h ++ [d]) -> given_bytes d') ->
+     delivered_at (stands h) d) /\
   (forall h rest, t = h ++ rest -> none_taken (stands h) ->
      delivers Zlib_wrapped (calls_of h)).
 
@@ -61,7 +74,9 @@ Definition rdelivered_at (p : rphase) (d : did) : Prop :=
   end.
 
 Definition rdelivers (t : list did) : Prop :=
-  (forall h d rest, t = h ++ d :: rest -> rdelivered_at (rstands h) d) /\
+  (forall h d rest, t = h ++ d :: rest ->
+     (forall d', In d' (h ++ [d]) -> given_bytes d') ->
+     rdelivered_at (rstands h) d) /\
   (forall h rest, t = h ++ rest -> plain (rstands h) ->
      delivers Raw (calls_of h)).
 
@@ -90,12 +105,25 @@ Example plain_cut :
     (first_tail [] plain_body).
 Proof. first_fixed (@nil Z) plain_body six. Qed.
 
+(** The run's header asks for no dictionary: so what follows it is
+    Deflate, and [delivers] speaks of it. *)
+Lemma plain_header : zlib_header 120 156 false.
+Proof.
+  apply header_ok_iff; [unfold is_byte; lia | unfold is_byte; lia|].
+  split; vm_compute; reflexivity.
+Qed.
+
 Theorem the_plain_run_is_refused :
   ~ delivers Zlib_wrapped [KeptBackPlain.holds_back; KeptBackPlain.stalls].
 Proof.
   intro Dl.
   destruct (Dl [] (fst KeptBackPlain.holds_back) (snd KeptBackPlain.holds_back)
-              [KeptBackPlain.stalls] eq_refl (or_introl eq_refl)) as [E _].
+              [KeptBackPlain.stalls] plain_body eq_refl
+              ltac:(intros e' [<-|[]]; cbn; repeat constructor;
+                    unfold is_byte; lia)
+              (or_introl eq_refl)
+              (ex_intro _ 120%Z (ex_intro _ 156%Z (conj plain_header eq_refl))))
+    as [E _].
   destruct (E _ _ plain_cut) as [_ [L|L]]; cbn in L; lia.
 Qed.
 
@@ -110,6 +138,10 @@ Theorem the_zlib_run_is_refused rest :
   ~ ddelivers (DKeptBack.pre ++ DKeptBack.holds :: rest).
 Proof.
   intros [Dl _]. specialize (Dl DKeptBack.pre DKeptBack.holds rest eq_refl).
+  assert (B : forall d', In d' (DKeptBack.pre ++ [DKeptBack.holds]) ->
+                         given_bytes d').
+  { intros d' [<-|[<-|[<-|[]]]]; cbn; repeat constructor; unfold is_byte; lia. }
+  specialize (Dl B).
   rewrite DKeptBack.pre_stands in Dl.
   destruct (Dl (or_introl eq_refl)) as [E _].
   destruct (E _ _ wrapped_cut) as [_ [L|L]]; cbn in L; lia.
@@ -126,6 +158,10 @@ Theorem the_raw_run_is_refused rest :
   ~ rdelivers (DKeptBackRaw.rpre ++ DKeptBackRaw.rholds :: rest).
 Proof.
   intros [Dl _]. specialize (Dl DKeptBackRaw.rpre DKeptBackRaw.rholds rest eq_refl).
+  assert (B : forall d', In d' (DKeptBackRaw.rpre ++ [DKeptBackRaw.rholds]) ->
+                         given_bytes d').
+  { intros d' [<-|[<-|[]]]; cbn; repeat constructor; unfold is_byte; lia. }
+  specialize (Dl B).
   rewrite DKeptBackRaw.rpre_stands in Dl.
   destruct (Dl (or_introl eq_refl)) as [E _].
   destruct (E _ _ raw_cut) as [_ [L|L]]; cbn in L; lia.

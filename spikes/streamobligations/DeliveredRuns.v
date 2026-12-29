@@ -18,7 +18,7 @@ From fvzlib.format Require Import Bytes Adler32 Deflate DeflateDecode
 From fvzlib.format Require Import DeflateZlib DeflateZlibFacts ZlibStream.
 From fvzlib.format Require Import ZlibDecode ZlibDecodeFacts ZlibTests.
 From fvzlib.api Require Uncompress.
-Require Import InflateStream InflateLoop CaseFacts Cases Uncompress2
+Require Import InflateStream InflateLoop CaseRuns CaseFacts Cases Uncompress2
   Uncompress2Calls UncompressPattern Delivered.
 Import ListNotations.
 
@@ -135,13 +135,124 @@ Theorem a_stored_block_so_far_refuses_it :
   ~ stored_delivered [] (skipn 2 partial) [] (fst holds_back) (snd holds_back).
 Proof. intro E. destruct (E _ two_stored) as [_ [L|L]]; cbn in L; lia. Qed.
 
+(** The header of [partial] asks for no dictionary. *)
+Lemma plain_header : zlib_header 120 156 false.
+Proof.
+  apply header_ok_iff; [unfold is_byte; lia | unfold is_byte; lia|].
+  split; vm_compute; reflexivity.
+Qed.
+
 Theorem partial_stored_does_not_deliver :
   ~ delivers Zlib_wrapped [holds_back; stalls].
 Proof.
   intro Dl.
-  destruct (Dl [] (fst holds_back) (snd holds_back) [stalls] eq_refl
-              (or_introl eq_refl)) as [_ S].
+  destruct (Dl [] (fst holds_back) (snd holds_back) [stalls]
+              (skipn 2 partial) eq_refl
+              ltac:(intros e' [<-|[]]; cbn; repeat constructor;
+                    unfold is_byte; lia)
+              (or_introl eq_refl)
+              (ex_intro _ 120%Z (ex_intro _ 156%Z (conj plain_header eq_refl))))
+    as [_ S].
   exact (a_stored_block_so_far_refuses_it S).
+Qed.
+
+(** ** A header that asks for a dictionary, and three bytes of its identifier
+
+    Found on 2026-12-28, at night, by trying to prove that the function
+    written out from Rocq meets the two rules.
+
+    The bytes [75; 4; 0] are, as Deflate, a whole block of one byte of
+    data.  Here they come after a header that asks for a dictionary:
+    they are the first three bytes of its identifier.  zlib 1.4, given
+    the five bytes and room for 64, uses them all, writes nothing and
+    returns [Z_OK]: the run [identifier_block] of [CaseRuns.v], which a
+    program writes from what zlib did.
+
+    The two rules as first written took the bytes after the first two
+    for Deflate, whatever the header said.  So they said that this call
+    kept back a byte of data, and they were false of zlib.  [delivers]
+    now says nothing of bytes after a header that asks for a
+    dictionary. *)
+Definition delivers_as_first_written (k : kind) (t : list event) : Prop :=
+  forall h c a rest, t = h ++ (c, a) :: rest -> goes_on a ->
+    let B := match k with
+             | Zlib_wrapped => skipn 2 (all_used (h ++ [(c, a)]))
+             | Raw => all_used (h ++ [(c, a)])
+             end in
+    delivered [] B (all_written (h ++ [(c, a)])) c a /\
+    stored_delivered [] B (all_written (h ++ [(c, a)])) c a.
+
+(** zlib's run meets the obligations. *)
+Theorem identifier_block_meets : meets Zlib_wrapped identifier_block.
+Proof.
+  apply meets_by_each. cbn [each_from].
+  split; [split | exact I].
+  - never.
+    + wrote_nothing.
+    + within.
+    + (* 15: the header asks for a dictionary, so no Deflate data is said
+         to be in what was used *)
+      intros _.
+      split; [intros more data after (c & f & comp & Heq & Hh & _)
+             |intros data after (c & f & comp & Heq & Hh & _)];
+        exfalso; cbn in Heq; injection Heq as <- <- _;
+        exact (header_one_flag _ _ header_dictionary Hh).
+  - always.
+    split; [short18 | split; [header19 header_dictionary | split; [part20|]]].
+    intros Hg.
+    split; [end_not_in_hand (@nil Z) [120; 187; 75; 4; 0]%Z
+           | split; [|no_data_yet]].
+    (* 21 and 22: the same, by the header *)
+    intros _. split.
+    + intros n data after (c0 & f0 & comp & Heq & Hh & _). exfalso.
+      destruct n as [|[|n]]; cbn in Heq; try discriminate Heq.
+      injection Heq as <- <- _.
+      exact (header_one_flag _ _ header_dictionary Hh).
+    + intros data after (c0 & f0 & comp & Heq & Hh & _). exfalso.
+      cbn in Heq. injection Heq as <- <- _.
+      exact (header_one_flag _ _ header_dictionary Hh).
+Qed.
+
+(** The three bytes, read as Deflate, are a whole block of one byte. *)
+Example the_identifier_as_a_block :
+  through_block (bits_of_bytes [75; 4; 0]%Z) [] ([] ++ [97]%Z)
+    (skipn 18 (bits_of_bytes [75; 4; 0]%Z)).
+Proof.
+  change (through_block
+            (true :: number_bits 2 1 ++ skipn 3 (bits_of_bytes [75; 4; 0]%Z))
+            [] ([] ++ [97]%Z) (skipn 18 (bits_of_bytes [75; 4; 0]%Z))).
+  apply cut_here.
+  eapply decode_block_body_ok; [exact zlib_checks_follow|].
+  vm_compute. reflexivity.
+Qed.
+
+(** **The rules as first written refuse what zlib does.** *)
+Theorem an_identifier_is_not_deflate :
+  ~ delivers_as_first_written Zlib_wrapped identifier_block.
+Proof.
+  intro Dl.
+  destruct (Dl [] _ _ [] eq_refl (or_introl eq_refl)) as [E _].
+  destruct (E _ _ the_identifier_as_a_block) as [_ [L|L]]; cbn in L; lia.
+Qed.
+
+(** **As they are now, they say nothing of that call:** its header asks
+    for a dictionary. *)
+Theorem nothing_is_said_of_an_identifier B :
+  ~ deflate_part Zlib_wrapped (all_used identifier_block) B.
+Proof.
+  intros [cmf [flg [Hh E]]]. vm_compute in E. injection E as <- <- _.
+  apply header_ok_iff in Hh; [|unfold is_byte; lia | unfold is_byte; lia].
+  destruct Hh as [_ F]. vm_compute in F. discriminate F.
+Qed.
+
+Theorem zlib's_run_delivers : delivers Zlib_wrapped identifier_block.
+Proof.
+  intros h c a rest B E _ _ P. exfalso.
+  unfold identifier_block in E.
+  destruct h as [|e h]; cbn [app] in E.
+  - injection E as <- <- _.
+    exact (nothing_is_said_of_an_identifier B P).
+  - injection E as _ E. destruct h; discriminate E.
 Qed.
 
 (** ** What it would let [uncompress2] do

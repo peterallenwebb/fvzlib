@@ -619,6 +619,36 @@ VERSIONS = {
         "    dcall cd given room = Some (RFull, cd', taken, room') ->\n    CallSettles.settled zlib_checks\n",
         "    dcall cd given room = Some (RWants, cd', taken, room') ->\n    CallSettles.settled zlib_checks\n",
         "settles_on", "cannot unify \"RWants\" and \"RFull\""),
+    # The two rules for data that may not be kept back, proven of the
+    # function: DDelivers.v.
+    #
+    # The dictionary is not put before the data: what the function holds
+    # is taken for the data alone.
+    "the-dictionary-taken-for-data": (
+        "DDelivers",
+        "  all_bytes h -> both (as_blocks h ++ B) (h ++ W) full -> dboth h B W full.\n",
+        "  all_bytes h -> both (as_blocks h ++ B) W full -> dboth h B W full.\n",
+        "both_after", "while it is expected to have type"),
+    # A call that fills its room is said to write a byte more than the
+    # room.
+    "a-full-call-writes-a-byte-more": (
+        "DDelivers",
+        "     (length (ddata (snd w')) = length (ddata (snd w)) + room)).\n",
+        "     (length (ddata (snd w')) = length (ddata (snd w)) + room + 1)).\n",
+        "dseen_step", "Cannot find witness"),
+    # A stream that was refused is said to keep what has been read.
+    "a-refused-stream-keeps-its-place": (
+        "DDelivers",
+        "  (snd c = false -> seen c T) -> snd c' = false -> seen c' T'.\n",
+        "  (snd c = false -> seen c T) -> seen c' T'.\n",
+        "slow_calls_seen", "No product even after head-reduction"),
+    # A stored block of the dictionary is let be longer than a stored
+    # block can be.
+    "a-stored-block-too-long": (
+        "DDelivers",
+        "    all_bytes d -> length d < 256 * 256 -> Nat.divide 8 (length tail) ->\n    P tail (out ++ d) -> P (bits_of_bytes (stored d) ++ tail) out.\n",
+        "    all_bytes d -> length d < 256 * 256 * 2 -> Nat.divide 8 (length tail) ->\n    P tail (out ++ d) -> P (bits_of_bytes (stored d) ++ tail) out.\n",
+        "front_stored", "while it is expected to have type"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

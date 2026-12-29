@@ -1,0 +1,727 @@
+# Traceability for the streaming interface: the manual's text for
+# inflateInit, inflate, inflateEnd, inflateInit2 and inflateSetDictionary.
+# They are the five functions that docs/design/milestone-4.md names.
+#
+# Every sentence of the source passages below has an entry.  The entries of a
+# passage, joined in order, must reproduce the passage exactly, apart from
+# line breaks and spacing.  tools/check_trace.py enforces this.  An item of
+# a list is an entry of its own.
+#
+# The format of this file, and the meaning of each status, are described at
+# the head of trace/adler32.toml.
+#
+# This file was begun on 2026-12-29, in Milestone 4, by the assistant, while
+# the owner was away.  No entry here is covered yet.  What speaks to
+# each sentence is a draft, in spikes/streamobligations and
+# spikes/dictionary, and no draft is trusted text until the owner has read
+# it.  So each entry is pending or not-covered.
+#
+#   pending      waits for "the streaming model", which is Milestone 4, or
+#                for "the C proofs of inflate", which come after it.  The
+#                note names the draft obligation that speaks to the
+#                sentence, by its number in
+#                spikes/streamobligations/InflateStream.v, and says what
+#                the draft leaves out.  Rules 25 and 26 are drafts beside
+#                that file, in Delivered.v.  "lives" is the life of a
+#                stream, in the same file as the obligations.
+#   not-covered  advice to the application, or about something that
+#                Milestone 4 promises nothing about: gzip, Z_BLOCK,
+#                Z_TREES, data_type, msg.
+#
+# The notes are the assistant's reading.  No review has seen them, and the
+# owner has not.  When the drafts become trusted text each pending entry is
+# to be given the names that cover it, or the reason nothing does.
+
+schema = 1
+
+[sources.zlib_h]
+title = "zlib manual, zlib.h"
+upstream_path = "zlib.h"
+release = "1.4"
+commit = "99623ef7097352da7993ba614161fd6a311e046e"
+sha256 = "2c404dcaa08709c2a129aea18f3dad4fb5acc5cb52ef12b6223bf8e78c195801"
+strip = []
+
+[[passage]]
+id = "zlib.h-inflateInit"
+source = "zlib_h"
+where = "inflateInit"
+before = "/* ZEXTERN int ZEXPORT inflateInit(z_streamp strm);"
+after = "*/ ZEXTERN int ZEXPORT inflate(z_streamp strm, int flush);"
+
+  [[passage.sentence]]
+  text = "Initializes the internal stream state for decompression."
+  sha256 = "64a3658ddf4c0150e041d4ad22bb09b7d79b11dc1e316f06d30994f7da2f4b07"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: lives, the life of a stream. It begins with inflateInit2, which asks the allocator once, for the state. By zlib's code inflateInit is inflateInit2 with windowBits 15, the stream the draft is written for."
+
+  [[passage.sentence]]
+  text = "The fields next_in, avail_in, zalloc, zfree and opaque must be initialized before by the caller."
+  sha256 = "9089473679ca1abce4c3eefa439083b83d5861fa118b9063305aa85767bf5a86"
+  status = "pending"
+  waits_for = "the C proofs of inflate"
+  note = "A duty of the caller. The model has the allocator only as its answers, granted or refused. That the fields are set is for the precondition of a contract for the C."
+
+  [[passage.sentence]]
+  text = "In the current version of inflate, the provided input is not read or consumed."
+  sha256 = "c6699a97cb36142fdcf4cc685b0968888527fe5e7b9baf0d8d655e230b936f9c"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: lives. The life gives inflateInit2 no input: only the calls of inflate use bytes."
+
+  [[passage.sentence]]
+  text = "The allocation of a sliding window will be deferred to the first call of inflate (if the decompression does not complete on the first call)."
+  sha256 = "ce177fc25c9c42148ec87acdefc2ecd028b7a5138b8d51830fc109f5aee2b4d3"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligation 7. inflate asks for memory at most once in the life of a stream, for the window, and only in a call that has written something. The draft does not say it is the first call, and with zlib it need not be: a call given only part of a header writes nothing and asks for nothing, by obligation 20. When memory is asked for is left to the function, by the owner's decision of 2026-12-26."
+
+  [[passage.sentence]]
+  text = "If zalloc and zfree are set to Z_NULL, inflateInit updates them to use default allocation functions."
+  sha256 = "88cb6e598cbf9cba8c179b2a429df251b813be522f304ba98c3aadd7282d6236"
+  status = "pending"
+  waits_for = "the C proofs of inflate"
+  note = "Which functions answer is not in the model: the allocator is its answers. For a contract for the C."
+
+  [[passage.sentence]]
+  text = "total_in, total_out, adler, and msg are initialized."
+  sha256 = "62094dd020e1e1733e7c26f063c09765f130d8aac0d289421872931c7a15d294"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligation 10. total_in and total_out count from nothing. For a zlib stream adler is the Adler-32 of what has been written, which is 1 before anything is. Nothing is said of adler for a raw stream. Milestone 4 promises nothing about msg."
+
+  [[passage.sentence]]
+  text = "inflateInit returns Z_OK if success, Z_MEM_ERROR if there was not enough memory, Z_VERSION_ERROR if the zlib library version is incompatible with the version assumed by the caller, or Z_STREAM_ERROR if the parameters are invalid, such as a null pointer to the structure."
+  sha256 = "ce93fcc4bb8d985d686e5d665e0c50283f19c541f52dce1235748fb14a572293"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: lives. Z_OK if the allocator grants the state, Z_MEM_ERROR if it refuses. Z_VERSION_ERROR and Z_STREAM_ERROR answer a call made wrongly, which the draft does not describe: they are for a contract for the C, whose precondition rules such calls out."
+
+  [[passage.sentence]]
+  text = "msg is set to null if there is no error message."
+  sha256 = "3b96c7634815960514d82df8c200de0d0baca27b3372cc9fdbd43c89d9579bfc"
+  status = "not-covered"
+  note = "About msg. Milestone 4 promises nothing about its text: docs/design/milestone-4.md, What is not promised. The differential test records it."
+
+  [[passage.sentence]]
+  text = "inflateInit does not perform any decompression."
+  sha256 = "fcda03afbb4302372e0e0479b5623526768a07ff3e16629c53a3a67c43e422dc"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: lives. The life gives inflateInit2 no input and no output."
+
+  [[passage.sentence]]
+  text = "Actual decompression will be done by inflate()."
+  sha256 = "cd88f279fd916863c272a41ebe7f20b0dab7ba888fdb49630b9a5dcd684ecfbf"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: meets, which is what the calls of inflate do."
+
+  [[passage.sentence]]
+  text = "So next_in, and avail_in, next_out, and avail_out are unused and unchanged."
+  sha256 = "079639e1b7b23b0f9fa3942a442ebc67dbb0b0807106badedc31cf2590d0a2bc"
+  status = "pending"
+  waits_for = "the C proofs of inflate"
+  note = "About the fields as C values. In the model inflateInit2 uses nothing and writes nothing. That the four fields are left as they were is for a contract for the C."
+
+  [[passage.sentence]]
+  text = "The current implementation of inflateInit() does not process any header information -- that is deferred until inflate() is called."
+  sha256 = "a0102f9236ed163e94cfa5603e6a98cb014d47b9098ba7c7eeb48176b90b38ad"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligations 18, 19, 20 and 23 say what is done with a header, and each is of a call of inflate. The life gives inflateInit2 no input."
+
+
+[[passage]]
+id = "zlib.h-inflate"
+source = "zlib_h"
+where = "inflate"
+before = "ZEXTERN int ZEXPORT inflate(z_streamp strm, int flush); /*"
+after = "*/ ZEXTERN int ZEXPORT inflateEnd(z_streamp strm);"
+
+  [[passage.sentence]]
+  text = "inflate decompresses as much data as possible, and stops when the input buffer becomes empty or the output buffer becomes full."
+  sha256 = "b8b347ece4afeda70620d38589d0e3688aea0b0531e908b37981178aea2b82ac"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligation 17. A call that returns Z_OK or Z_BUF_ERROR used all it was given or filled all the room. How much is as much as possible is said in parts: obligations 13, 16, 21, 22 and 24, and the draft rules 25 and 26. Inside a block with codes that is not whole the draft does not say how much is written. The function does."
+
+  [[passage.sentence]]
+  text = "It may introduce some output latency (reading input without producing any output) except when forced to flush."
+  sha256 = "e8db5bb8b38909a3ff76227783a3d028cc974f0bed3d3cec7b20e6a265e8b7c6"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "The draft lets data be kept back inside a block with codes: rules 25 and 26 are of whole blocks and of stored blocks. No obligation is of a flush that is forced: only obligation 9 names the flush value. The manual says below that this implementation always flushes."
+
+  [[passage.sentence]]
+  text = "The detailed semantics are as follows."
+  sha256 = "0577fc23e256fca4257bcc9eafa7c647dc00e2e6e1bcd1018aa1ef6515fbec6e"
+  status = "not-covered"
+  note = "Introduces what follows."
+
+  [[passage.sentence]]
+  text = "inflate performs one or both of the following actions:"
+  sha256 = "f32edd53e251d8778bb064c31240d957ede5baf11e102b6a6e866f54c60bc572"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligation 9. With Z_NO_FLUSH and Z_SYNC_FLUSH, Z_OK means that input was used or output written, and Z_BUF_ERROR that neither was. A call may do neither, as a later sentence allows."
+
+  [[passage.sentence]]
+  text = "- Decompress more input starting at next_in and update next_in and avail_in accordingly."
+  sha256 = "b52c41f041d4d7ae506ce347409ed88f6994540b966a79ded84e04c9869f11f4"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligation 1. What a call uses is the beginning of what it was given, and no more. The model has the bytes given and the count used. next_in and avail_in as C values are for a contract for the C; the contract of step 3 has them for one slice, in spikes/twocalls."
+
+  [[passage.sentence]]
+  text = "If not all input can be processed (because there is not enough room in the output buffer), then next_in and avail_in are updated accordingly, and processing will resume at this point for the next call of inflate()."
+  sha256 = "8fec1958f4107a225ba499f034ba66f0f78414d1ae57c83a174c770b86487f89"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligations 1 and 17, and 24: a call that goes on with input left has settled the next byte of the data. The histories of the draft are of bytes used and not of bytes offered, so the next call goes on from the bytes used."
+
+  [[passage.sentence]]
+  text = "- Generate more output starting at next_out and update next_out and avail_out accordingly."
+  sha256 = "60d0fca5e911de5cc11d6b236079e5dea76a34b2b49ba19f3e2db27a7491f04d"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligation 1. A call writes no more than the room, and what it writes is bytes. Obligation 2: what has been written begins the data of every stream that begins with what was used."
+
+  [[passage.sentence]]
+  text = "inflate() provides as much output as possible, until there is no more input data or no more space in the output buffer (see below about the flush parameter)."
+  sha256 = "19ce394eff66402459944f00f281923e865879576ab086aa27ec485895e456e5"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "As the first sentence of the passage. Draft: obligations 13, 16, 17, 21, 22 and 24, and the draft rules 25 and 26. How much is written inside a block with codes that is not whole is the function's to say."
+
+  [[passage.sentence]]
+  text = "Before the call of inflate(), the application should ensure that at least one of the actions is possible, by providing more input and/or consuming more output, and updating the next_* and avail_* values accordingly."
+  sha256 = "94fb29f7d03e2ca6680ab984de8b529cc0d5ff1d91184f3b2c6fc86b9ca76a5f"
+  status = "not-covered"
+  note = "Advice to the application. The draft says what a call does whatever it is given."
+
+  [[passage.sentence]]
+  text = "If the caller of inflate() does not provide both available input and available output space, it is possible that there will be no progress made."
+  sha256 = "cdad9b1b5a11ed18ac8c708668effc4f0af1f6bd3d1cb17dc948d90cf6549807"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligation 9. With room for nothing a call may still use input: obligations 20 and 23 say that a header is taken, and 24 says what a call that stops has settled."
+
+  [[passage.sentence]]
+  text = "The application can consume the uncompressed output when it wants, for example when the output buffer is full (avail_out == 0), or after each call of inflate()."
+  sha256 = "cadf03a10fad520f28735c06445a6d1035e35da92c8e820d93741dc90bf451f2"
+  status = "not-covered"
+  note = "Advice to the application. In the draft what a call has written is the caller's from then on: the histories are of bytes written."
+
+  [[passage.sentence]]
+  text = "If inflate returns Z_OK and with zero avail_out, it must be called again after making room in the output buffer because there might be more output pending."
+  sha256 = "231fcfc1935dafd0fe2ee49408aa5f63926d514a08d541fbea69bd925b536979"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Advice. What it rests on is obligation 13 of the draft: when all the data is in what was used and some of it is not yet written, a call given room writes something. That a caller's loop so made ends, with exactly the data, is proven from the obligations in InflateLoop.v of the spike."
+
+  [[passage.sentence]]
+  text = "The flush parameter of inflate() can be Z_NO_FLUSH, Z_SYNC_FLUSH, Z_FINISH, Z_BLOCK, or Z_TREES."
+  sha256 = "eaf6ca23ad6c2d173844931c5ac62115e1101cd8b1fbfa9300c57eb674f71310"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "The draft has Z_NO_FLUSH, Z_SYNC_FLUSH and Z_FINISH, by the owner's decision of 2026-12-25. Milestone 4 promises nothing about Z_BLOCK and Z_TREES."
+
+  [[passage.sentence]]
+  text = "Z_SYNC_FLUSH requests that inflate() flush as much output as possible to the output buffer."
+  sha256 = "176bd8a47c748e41a19072dee1527c8aaffc54a1ddb96c86970297ddf9ffffcd"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "The draft says no more of Z_SYNC_FLUSH than of Z_NO_FLUSH: obligation 9 has the two alike, and the other obligations are of every flush value. That is as the manual says of this implementation below."
+
+  [[passage.sentence]]
+  text = "Z_BLOCK requests that inflate() stop if and when it gets to the next deflate block boundary."
+  sha256 = "27a12d3688801d940cb15de39696f7d98a83f415a9f9dd21eeb059dae3040c31"
+  status = "not-covered"
+  note = "About Z_BLOCK. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "When decoding the zlib or gzip format, this will cause inflate() to return immediately after the header and before the first block."
+  sha256 = "a93ce811b92abe3cbefc3c97e9bef0b0c8cc9748f761d502d195542a51432e64"
+  status = "not-covered"
+  note = "About Z_BLOCK. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "When doing a raw inflate, inflate() will go ahead and process the first block, and will return when it gets to the end of that block, or when it runs out of data."
+  sha256 = "c5be5da85b8ca84ee34bf68b328523eea28ababb61e02c9e820ddf2930bcd121"
+  status = "not-covered"
+  note = "About Z_BLOCK. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "The Z_BLOCK option assists in appending to or combining deflate streams."
+  sha256 = "c408840147bb3edf836eb745dae155a45ffca3b5ee79993eecbfdcafe090213c"
+  status = "not-covered"
+  note = "About Z_BLOCK. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "To assist in this, on return inflate() always sets strm->data_type to the number of unused bits in the input taken from strm->next_in, plus 64 if inflate() is currently decoding the last block in the deflate stream, plus 128 if inflate() returned immediately after decoding an end-of-block code or decoding the complete header up to just before the first byte of the deflate stream."
+  sha256 = "b5c7695b27a9cc6b207682c4d45659b8dfee30249fd23e67ea470f61b7f0e16d"
+  status = "not-covered"
+  note = "About data_type. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised. The differential test records it."
+
+  [[passage.sentence]]
+  text = "The end-of-block will not be indicated until all of the uncompressed data from that block has been written to strm->next_out."
+  sha256 = "9b6728376d92529c735cdb55929a5b5259928d72d4017075e32628f1a6bf39dd"
+  status = "not-covered"
+  note = "About data_type. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised. The differential test records it."
+
+  [[passage.sentence]]
+  text = "The number of unused bits may in general be greater than seven, except when bit 7 of data_type is set, in which case the number of unused bits will be less than eight."
+  sha256 = "33ed0e138ac7ab58478da8315ef49740232022429b13d14482bdb12557987833"
+  status = "not-covered"
+  note = "About data_type. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised. The differential test records it."
+
+  [[passage.sentence]]
+  text = "data_type is set as noted here every time inflate() returns for all flush options, and so can be used to determine the amount of currently consumed input in bits."
+  sha256 = "9aadb4377f0153d91eda34c2a21c39692acdb3f3c13dff6cb7510111b09e279a"
+  status = "not-covered"
+  note = "About data_type. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised. The differential test records it."
+
+  [[passage.sentence]]
+  text = "The Z_TREES option behaves as Z_BLOCK does, but it also returns when the end of each deflate block header is reached, before any actual data in that block is decoded."
+  sha256 = "64225934304367c66085e92c21a55770a3221ff9ff81d63b88e9b5fdbc847588"
+  status = "not-covered"
+  note = "About Z_TREES. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "This allows the caller to determine the length of the deflate block header for later use in random access within a deflate block."
+  sha256 = "ab20cd2b737a890c9f062bdd04193fe859b0a3c3693bd96587e69fdbdbdbad9f"
+  status = "not-covered"
+  note = "About Z_TREES. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "256 is added to the value of strm->data_type when inflate() returns immediately after reaching the end of the deflate block header."
+  sha256 = "d979274e40600c182b0cfb5e8407151c948ece012302d9f6d2d7a23a255b05d5"
+  status = "not-covered"
+  note = "About Z_TREES. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised. And about data_type."
+
+  [[passage.sentence]]
+  text = "inflate() should normally be called until it returns Z_STREAM_END or an error."
+  sha256 = "625fa9118c19204e25322714756d21d27393046728ceb3ca1570fb451d02e92a"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Advice. The loop it describes is proven, from the obligations, to end with exactly the data in at most N + M + 1 calls, for a stream of N bytes with M bytes of data: InflateLoop.v of the spike."
+
+  [[passage.sentence]]
+  text = "However if all decompression is to be performed in a single step (a single call of inflate), the parameter flush should be set to Z_FINISH."
+  sha256 = "295dabe0f07ac53267b26a7d9b3b9fdac77db12366cb350fbc3fb1528c4c837b"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligation 16. A call that has the rest of a whole stream in hand, and room for the rest of its data, returns Z_STREAM_END, for every flush value. So one call is enough with Z_NO_FLUSH too, as a later sentence says."
+
+  [[passage.sentence]]
+  text = "In this case all pending input is processed and all pending output is flushed; avail_out must be large enough to hold all of the uncompressed data for the operation to complete."
+  sha256 = "b7f74d226f2a0c86b1ee919198848161bfa1a104dea0aa995ac5cb6f48a60a82"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligations 16 and 9. With Z_FINISH a call returns Z_STREAM_END if the rest of the stream and the room for its data are there. If the end is not reached it returns Z_BUF_ERROR, and never Z_OK."
+
+  [[passage.sentence]]
+  text = "(The size of the uncompressed data may have been saved by the compressor for this purpose.)"
+  sha256 = "5b8940d453405756cb9e487ed15245f4140f1483f4315f52afefef9e9574a66d"
+  status = "not-covered"
+  note = "About the application."
+
+  [[passage.sentence]]
+  text = "The use of Z_FINISH is not required to perform an inflation in one step."
+  sha256 = "bc2960c88587cc9d8241b09518c59a502564eb7b74c793e7309cd985ee97acc4"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligation 16 is of every flush value."
+
+  [[passage.sentence]]
+  text = "However it may be used to inform inflate that a faster approach can be used for the single inflate() call."
+  sha256 = "9e399a54883519775f6678ba2bc288d3d9a956c945e288ade5a63f009f79de4e"
+  status = "not-covered"
+  note = "About speed. The draft says what a call returns, and not how fast."
+
+  [[passage.sentence]]
+  text = "Z_FINISH also informs inflate to not maintain a sliding window if the stream completes, which reduces inflate's memory footprint."
+  sha256 = "80420b1097b6355a600e2456cd5b774453de83124146196d11779f1b5c56912c"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Not promised by the draft. Obligation 7 says when memory may be asked for, and not when it is not: that is left to the function, by the owner's decision of 2026-12-26. Two runs of zlib that are kept show the sentence: raw_all_room asks for the window, and raw_all_room_finish does not."
+
+  [[passage.sentence]]
+  text = "If the stream does not complete, either because not all of the stream is provided or not enough output space is provided, then a sliding window will be allocated and inflate() can be called again to continue the operation as if Z_NO_FLUSH had been used."
+  sha256 = "5ae3d1aae13986572e0c1aa3aa359b1ad5b7b71994f48fd00961d490aac617f9"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligation 9, where Z_BUF_ERROR with Z_FINISH means only that the end was not reached; and obligation 8, by which it is not final, so the stream goes on. That a window is then asked for is not promised, and zlib does not always ask: given all of a stream but the last byte of its check, with Z_FINISH, it asks for none. The run aa_nine_no_window is kept."
+
+  [[passage.sentence]]
+  text = "In this implementation, inflate() always flushes as much output as possible to the output buffer, and always uses the faster approach on the first call."
+  sha256 = "6c6079856f1d87edb97b024a1f4c20f3a6b66c3f6d44203483fea3f331b7fbe5"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "The first half is what obligation 13 and the draft rules 25 and 26 say in part, for every flush value. The second half is about speed."
+
+  [[passage.sentence]]
+  text = "So the effects of the flush parameter in this implementation are on the return value of inflate() as noted below, when inflate() returns early when Z_BLOCK or Z_TREES is used, and when inflate() avoids the allocation of memory for a sliding window when Z_FINISH is used."
+  sha256 = "12b610a4f845e8b4263752f2fdcb99156325a64736c2a76dc95a4543725562c1"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "The draft agrees as far as it goes. Only obligation 9 names the flush value. When the window is asked for is left to the function. Z_BLOCK and Z_TREES are not in the draft."
+
+  [[passage.sentence]]
+  text = "If a preset dictionary is needed after this call (see inflateSetDictionary below), inflate sets strm->adler to the Adler-32 checksum of the dictionary chosen by the compressor and returns Z_NEED_DICT; otherwise it sets strm->adler to the Adler-32 checksum of all output produced so far (that is, total_out bytes) and returns Z_OK, Z_STREAM_END or an error code as described below."
+  sha256 = "986ea36c4ec513a66f1ba31384cb3a16c73c0718f7428e697e9d8141ad147cca"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligations 6 and 18 for Z_NEED_DICT, and 10 for the rest. Obligation 10 is narrower than the sentence in two ways, both as zlib does: it is of a zlib stream only, and at a memory error bytes have been written that neither total_out nor adler counts."
+
+  [[passage.sentence]]
+  text = "At the end of the stream, inflate() checks that its computed Adler-32 checksum is equal to that saved by the compressor and returns Z_STREAM_END only if the checksum is correct."
+  sha256 = "469c19c5c8ee3eec5e822d53a6fd7a7fcfae0b00c312dccb2af6678ed4b726c4"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligation 3. Z_STREAM_END is returned only when what was used is exactly one whole stream, which for a zlib stream includes its check. Obligation 21: a wrong check is refused when it can be."
+
+  [[passage.sentence]]
+  text = "inflate() can decompress and check either zlib-wrapped or gzip-wrapped deflate data."
+  sha256 = "b2908761a817e9f220fbc1850105816c2f50ec18ff1485762afec03ae204ce2a"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "The draft is of a zlib stream and of a raw one. Milestone 4 promises nothing about gzip."
+
+  [[passage.sentence]]
+  text = "The header type is detected automatically, if requested when initializing with inflateInit2()."
+  sha256 = "a73ab9509eb1658b23651ec5128a23bc8a40e1428fa2c908270abeccc5bca42e"
+  status = "not-covered"
+  note = "About gzip. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "Any information contained in the gzip header is not retained unless inflateGetHeader() is used."
+  sha256 = "8cd3e55c162f6e2293449bb47c8f15857a1a2182fe9844a76046b65cf40cf599"
+  status = "not-covered"
+  note = "About gzip. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "When processing gzip-wrapped deflate data, strm->adler32 is set to the CRC-32 of the output produced so far."
+  sha256 = "d33dfaf8005b6f5c9d2232c3286f1695fd9e41a827d07db6840a52787081a0df"
+  status = "not-covered"
+  note = "About gzip. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "The CRC-32 is checked against the gzip trailer, as is the uncompressed length, modulo 2^32."
+  sha256 = "ad602344e7c96ba80487c46a7183d086e4fdd02258171313efd80d231b5db1ba"
+  status = "not-covered"
+  note = "About gzip. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "inflate() returns Z_OK if some progress has been made (more input processed or more output produced), Z_STREAM_END if the end of the compressed data has been reached and all uncompressed output has been produced, Z_NEED_DICT if a preset dictionary is needed at this point, Z_DATA_ERROR if the input data was corrupted (input stream not conforming to the zlib format or incorrect check value, in which case strm->msg points to a string with a more specific error), Z_STREAM_ERROR if the stream structure was inconsistent (for example next_in or next_out was Z_NULL, or the state was inadvertently written over by the application), Z_MEM_ERROR if there was not enough memory, Z_BUF_ERROR if no progress was possible or if there was not enough room in the output buffer when Z_FINISH is used."
+  sha256 = "29b4f3886fea3ffc981159b300dc2a2d17f7dd9ce13d30b4de762da423c66d11"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft. Z_OK: obligation 9. Z_STREAM_END: obligation 3, and 16 for when it must be returned. Z_NEED_DICT: 6 and 18. Z_DATA_ERROR: 5 says it is returned only when no stream begins with what was used, and 19 and 21 say when it must be, for two bytes that are no header and for a wrong check. Nothing in the draft says that bad Deflate data must be reported: BadData.v of the spike, and open point 10 of docs/design/milestone-4.md. Z_MEM_ERROR: 7. Z_BUF_ERROR: 9; with Z_FINISH zlib returns it whenever the end was not reached, for want of input as well as of room. Z_STREAM_ERROR answers a call made wrongly, which the draft does not describe. Milestone 4 promises nothing about msg."
+
+  [[passage.sentence]]
+  text = "Note that Z_BUF_ERROR is not fatal, and inflate() can be called again with more input and more output space to continue decompressing."
+  sha256 = "80efd0de63b1da4ea245bd2112d175482ba993bd04f2241750b2cef6c220cf12"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligation 8 lists what is final, and Z_BUF_ERROR is not among it."
+
+  [[passage.sentence]]
+  text = "If Z_DATA_ERROR is returned, the application may then call inflateSync() to look for a good compression block if a partial recovery of the data is to be attempted."
+  sha256 = "ef6916a1bcf4bae5cefa378f0bc28183c9a3fdf90482c3c45f3d88a3bb4e54b2"
+  status = "not-covered"
+  note = "About inflateSync, which Milestone 4 does not cover. In the draft a data error is final: obligation 8."
+
+
+[[passage]]
+id = "zlib.h-inflateEnd"
+source = "zlib_h"
+where = "inflateEnd"
+before = "ZEXTERN int ZEXPORT inflateEnd(z_streamp strm); /*"
+after = "*/ /* Advanced functions */"
+
+  [[passage.sentence]]
+  text = "All dynamically allocated data structures for this stream are freed."
+  sha256 = "efab13e38f1996d0bb0e63df49388bc7dd830d896baacfc8d4a7fcfc3977f8f1"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: lives. inflateEnd gives back the state once, and the window once if a call was granted it and not otherwise. With a dictionary, as a draft in spikes/dictionary/DLife.v, at most one window is granted."
+
+  [[passage.sentence]]
+  text = "This function discards any unprocessed input and does not flush any pending output."
+  sha256 = "b57904783be4222fe6949c4e055e41aa2c6b01e2a5eca5b55cd4b36e8d5b9f20"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: lives. The life gives inflateEnd no input and no output: only the calls of inflate use and write bytes."
+
+  [[passage.sentence]]
+  text = "inflateEnd returns Z_OK if success, or Z_STREAM_ERROR if the stream state was inconsistent."
+  sha256 = "4fb7046d8f8b7ccc72d1cca8c9fb61f13582683197dace39e4c2c1d93f0158a2"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: lives. Z_OK for a stream that was set up. A stream whose state was refused is not set up, and the life has nothing to end there. Z_STREAM_ERROR answers a call made wrongly, which the draft does not describe."
+
+
+[[passage]]
+id = "zlib.h-inflateInit2"
+source = "zlib_h"
+where = "inflateInit2"
+before = "/* ZEXTERN int ZEXPORT inflateInit2(z_streamp strm, int windowBits);"
+after = "*/ ZEXTERN int ZEXPORT inflateSetDictionary("
+
+  [[passage.sentence]]
+  text = "This is another version of inflateInit with an extra parameter."
+  sha256 = "963805e2bb35f1bbf0ca99933af3a2db22eaafa2cd5fdbc958a52b90652c74b2"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: lives is written of inflateInit2. What the extra parameter chooses is, in the draft, the kind of stream: a zlib stream or a raw one."
+
+  [[passage.sentence]]
+  text = "The fields next_in, avail_in, zalloc, zfree and opaque must be initialized before by the caller."
+  sha256 = "9089473679ca1abce4c3eefa439083b83d5861fa118b9063305aa85767bf5a86"
+  status = "pending"
+  waits_for = "the C proofs of inflate"
+  note = "A duty of the caller. The model has the allocator only as its answers, granted or refused. That the fields are set is for the precondition of a contract for the C."
+
+  [[passage.sentence]]
+  text = "The windowBits parameter is the base two logarithm of the maximum window size (the size of the history buffer)."
+  sha256 = "645294ba886d6e4d786af7f2c643239b4c61233b7f80a9976686190f3dd4a5ea"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "The draft is written for the window of 32K: windowBits 15, or -15 for a raw stream. The function carries smaller windows and the test runs them, and no claim is made for them: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "It should be in the range 8..15 for this version of the library."
+  sha256 = "cc9937b3d0ee283439cccb95c673ff7d6d958845781997e3250503391dc818a6"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "The draft is written for the window of 32K: windowBits 15, or -15 for a raw stream. The function carries smaller windows and the test runs them, and no claim is made for them: docs/design/milestone-4.md, What is not promised. A value outside the range is a call made wrongly."
+
+  [[passage.sentence]]
+  text = "The default value is 15 if inflateInit is used instead."
+  sha256 = "6a432f70beea75e3b99eac174085f5cb45a9a77128a144dbc31f5404bb54ecf1"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "The window the draft is written for."
+
+  [[passage.sentence]]
+  text = "windowBits must be greater than or equal to the windowBits value provided to deflateInit2() while compressing, or it must be equal to 15 if deflateInit2() was not used."
+  sha256 = "5298496054c2ceca24c3a8e797997e8179eb9a25a36d9abf0da08bd6a9a96012"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "With 15 it holds of every stream, since the format allows no window above 32K. For smaller windows no claim is made."
+
+  [[passage.sentence]]
+  text = "If a compressed stream with a larger window size is given as input, inflate() may return with a Z_DATA_ERROR."
+  sha256 = "4d7ab3c75f0216180718e842d26d07734f764953c8d5a9366fc324669900e3b6"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "It cannot happen with the window of 32K: two bytes that name a larger window are no header, which is obligation 19 of the draft. For smaller windows no claim is made; spikes/windows tries them against zlib."
+
+  [[passage.sentence]]
+  text = "windowBits can also be zero to request that inflate use the window size in the zlib header of the compressed stream."
+  sha256 = "e71c437717fe1c3c4a14ac1e437fcc73fdd56ec3bf9470c7688c2eaea451bb23"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Not in the draft. With zero the window is the header's, which may be smaller than 32K, and no claim is made for smaller windows."
+
+  [[passage.sentence]]
+  text = "windowBits can also be -8..-15 for raw inflate."
+  sha256 = "ebf8ca16725cd8ad10df2f367766da66e23ddfb2c5dca127857963ab6a926282"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: the kind Raw, written for -15."
+
+  [[passage.sentence]]
+  text = "In this case, -windowBits determines the window size."
+  sha256 = "7abf0079dec0eb3d073beec4aaaeafe9fa5a2b161d52bcee034682662b9ccab1"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "The draft is written for the window of 32K: windowBits 15, or -15 for a raw stream. The function carries smaller windows and the test runs them, and no claim is made for them: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "inflate() will then process raw deflate data, not looking for a zlib or gzip header, not generating a check value, and not looking for any check values for comparison at the end of the stream."
+  sha256 = "7ec49b360160d319b2d8f7a47a92e47363c1ebde61154f43db49ab0443848adc"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: for a raw stream a whole stream is the Deflate data alone. The obligations of headers and checks, 15 and 18 to 23, are of a zlib stream only, and obligation 10 says nothing of adler for a raw stream."
+
+  [[passage.sentence]]
+  text = "This is for use with other formats that use the deflate compressed data format such as zip."
+  sha256 = "ed6281437afd2cf3dee90dfe4242af85637f4862a60c81f405b14162a13620af"
+  status = "not-covered"
+  note = "About other formats."
+
+  [[passage.sentence]]
+  text = "Those formats provide their own check values."
+  sha256 = "708a108e0b5673dc5172f8794a0c803aba3191749f182e3318e16d2c0a255ab1"
+  status = "not-covered"
+  note = "About other formats."
+
+  [[passage.sentence]]
+  text = "If a custom format is developed using the raw deflate format for compressed data, it is recommended that a check value such as an Adler-32 or a CRC-32 be applied to the uncompressed data as is done in the zlib, gzip, and zip formats."
+  sha256 = "03da5a963e7b41df018bc1997797e885ba2093d0e4581c3fd594ddf900f95244"
+  status = "not-covered"
+  note = "Advice to the designer of a format."
+
+  [[passage.sentence]]
+  text = "For most applications, the zlib format should be used as is."
+  sha256 = "6e3e9faa3773153c6debf4ecb30f642bed95b181ebe16931626678b64250aa64"
+  status = "not-covered"
+  note = "Advice to the application."
+
+  [[passage.sentence]]
+  text = "Note that comments above on the use in deflateInit2() applies to the magnitude of windowBits."
+  sha256 = "7ac35321c77bd300d9307140e9fa3e38388b2fec8ad8a147b2b68efb899b4b85"
+  status = "not-covered"
+  note = "Refers to the text for deflateInit2, which is not traced: compression is later."
+
+  [[passage.sentence]]
+  text = "windowBits can also be greater than 15 for optional gzip decoding."
+  sha256 = "1707f9478d31e9081d287a358f3d5ae20cbee5e4deb41932f2b64226d6225371"
+  status = "not-covered"
+  note = "About gzip. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "Add 32 to windowBits to enable zlib and gzip decoding with automatic header detection, or add 16 to decode only the gzip format (the zlib format will return a Z_DATA_ERROR)."
+  sha256 = "e356993320535570c90282b997c49e4c40eed1c7ef6601927bdd11c152ad215c"
+  status = "not-covered"
+  note = "About gzip. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "If a gzip stream is being decoded, strm->adler is a CRC-32 instead of an Adler-32."
+  sha256 = "e801f4d61b5ccb1a835e8f275ea623b407be46c408db5e0c31579630480fec43"
+  status = "not-covered"
+  note = "About gzip. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "Unlike the gunzip utility and gzread() (see below), inflate() will *not* automatically decode concatenated gzip members."
+  sha256 = "fe8969cce6adb3f9571247625fe339cc76edb77ecff4124f600faf2963dec863"
+  status = "not-covered"
+  note = "About gzip. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "inflate() will return Z_STREAM_END at the end of the gzip member."
+  sha256 = "4648e9d39aea6c5582678bc081a3e6bf273a9cf9dd5110ab1da314449359418f"
+  status = "not-covered"
+  note = "About gzip. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "The state would need to be reset to continue decoding a subsequent gzip member."
+  sha256 = "5626067e257d4ead6810b6631e899d2b706ccf7abeb8f03c8d067376b420a171"
+  status = "not-covered"
+  note = "About gzip. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "This *must* be done if there is more data after a gzip member, in order for the decompression to be compliant with the gzip standard (RFC 1952)."
+  sha256 = "3418cb796549f353acc7d71f9fee3a7b396650b5780f67dccadea55279a8fb52"
+  status = "not-covered"
+  note = "About gzip. Milestone 4 promises nothing about it: docs/design/milestone-4.md, What is not promised."
+
+  [[passage.sentence]]
+  text = "inflateInit2 returns Z_OK if success, Z_MEM_ERROR if there was not enough memory, Z_VERSION_ERROR if the zlib library version is incompatible with the version assumed by the caller, or Z_STREAM_ERROR if the parameters are invalid, such as a null pointer to the structure."
+  sha256 = "2fd6488af17a8a615f30ee9b2afa9c2ebc9c02577f1ff9b980207c2d9d001bdf"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: lives. Z_OK if the allocator grants the state, Z_MEM_ERROR if it refuses. Z_VERSION_ERROR and Z_STREAM_ERROR answer a call made wrongly, which the draft does not describe: they are for a contract for the C, whose precondition rules such calls out."
+
+  [[passage.sentence]]
+  text = "msg is set to null if there is no error message."
+  sha256 = "3b96c7634815960514d82df8c200de0d0baca27b3372cc9fdbd43c89d9579bfc"
+  status = "not-covered"
+  note = "About msg. Milestone 4 promises nothing about its text: docs/design/milestone-4.md, What is not promised. The differential test records it."
+
+  [[passage.sentence]]
+  text = "inflateInit2 does not perform any decompression apart from possibly reading the zlib header if present: actual decompression will be done by inflate()."
+  sha256 = "c5ba5147499080c5cdaddc3d33e1cb10972f5122f56917785f3d43c0291b0a78"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: lives gives inflateInit2 no input, which is what the last sentence of this passage says of the current implementation. The draft is narrower than this sentence allows."
+
+  [[passage.sentence]]
+  text = "(So next_in and avail_in may be modified, but next_out and avail_out are unused and unchanged.)"
+  sha256 = "5ad26f1a33874c2fdce5457e35867ed9aa41a84ad88cb05b0935f8853563cac1"
+  status = "pending"
+  waits_for = "the C proofs of inflate"
+  note = "About the fields as C values. In the model, as in zlib 1.4, inflateInit2 uses nothing and writes nothing."
+
+  [[passage.sentence]]
+  text = "The current implementation of inflateInit2() does not process any header information -- that is deferred until inflate() is called."
+  sha256 = "50392e85457818552af26122105df147c004bb8a05459087d48b8efeb5fb640c"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligations 18, 19, 20 and 23 say what is done with a header, and each is of a call of inflate. The life gives inflateInit2 no input."
+
+
+[[passage]]
+id = "zlib.h-inflateSetDictionary"
+source = "zlib_h"
+where = "inflateSetDictionary"
+before = "ZEXTERN int ZEXPORT inflateSetDictionary(z_streamp strm, const Bytef *dictionary, uInt dictLength); /*"
+after = "*/ ZEXTERN int ZEXPORT inflateGetDictionary("
+
+  [[passage.sentence]]
+  text = "Initializes the decompression dictionary from the given uncompressed byte sequence."
+  sha256 = "ee9c3c99169b6f5b5538bb2114eca92dd13b1b3c8055ddd0341b63436585c49f"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Drafts of step 7, in spikes/dictionary: dmeets for a zlib stream and rmeets for a raw one. After a dictionary is taken, the data promised is that of the stream read with the dictionary before it."
+
+  [[passage.sentence]]
+  text = "This function must be called immediately after a call of inflate, if that call returned Z_NEED_DICT."
+  sha256 = "6b974939a47739d8a24a3140f232d4f75ad196cf918daba9e0ceac0536d90874"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: dmeets says what is done otherwise. Until a dictionary is taken, inflate returns Z_NEED_DICT again and does nothing. A dictionary given where none was asked for is refused with Z_STREAM_ERROR, and no memory is asked for."
+
+  [[passage.sentence]]
+  text = "The dictionary chosen by the compressor can be determined from the Adler-32 value returned by that call of inflate."
+  sha256 = "3e5c76b8b12b6977d7a66f43509455f8e00cc4366b2ca166057c304851d38dfa"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: obligation 6, by which adler holds the identifier; and dmeets, by which a dictionary is taken when its Adler-32 is the identifier."
+
+  [[passage.sentence]]
+  text = "The compressor and decompressor must use exactly the same dictionary (see deflateSetDictionary)."
+  sha256 = "f8cc556953f8f84987ea435b0d20e4434cd690362b7a2114a6c23c6eb3630c6d"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "A duty of the caller, which zlib checks only by the Adler-32. The draft promises the data of the stream read with the dictionary that was given."
+
+  [[passage.sentence]]
+  text = "For raw inflate, this function can be called at any time to set the dictionary."
+  sha256 = "cc6244ba3074f005a03d6b0a137cb55468a24d4bda2a7cec1acd898dfe2636d4"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: rmeets. By the owner's decision of 2026-12-28 the data is promised for one dictionary given before the first call. For one given at another time the draft keeps the bounds, the counters and what is said of memory, and promises nothing of the data."
+
+  [[passage.sentence]]
+  text = "If the provided dictionary is smaller than the window and there is already data in the window, then the provided dictionary will amend what's there."
+  sha256 = "8493c99998446360238eed280c8539afc48b5d4d88f390c1905d2d74fd2c75cd"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Not promised: after a dictionary given to a raw stream at another time than its start, the draft says nothing of the data."
+
+  [[passage.sentence]]
+  text = "The application must insure that the dictionary that was used for compression is provided."
+  sha256 = "801816fd507687e5af27d9da1055c013fed909b700ec83a0847bd73507788e4c"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "A duty of the caller, as the fourth sentence of the passage."
+
+  [[passage.sentence]]
+  text = "inflateSetDictionary returns Z_OK if success, Z_STREAM_ERROR if a parameter is invalid (e.g. dictionary being Z_NULL) or the stream state is inconsistent, Z_DATA_ERROR if the given dictionary doesn't match the expected one (incorrect Adler-32 value)."
+  sha256 = "0fd6d666408bc17edf0c868660663218c32a800940b33c87253a00080b90e264"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "Draft: dmeets, for a zlib stream. Z_OK when the Adler-32 is the identifier; Z_DATA_ERROR when it is not; Z_STREAM_ERROR where no dictionary was asked for. And Z_MEM_ERROR when the window is asked for and refused, which this sentence does not list and zlib returns. A null pointer is a call made wrongly, which the draft does not describe."
+
+  [[passage.sentence]]
+  text = "inflateSetDictionary does not perform any decompression: this will be done by subsequent calls of inflate()."
+  sha256 = "83c1aeeb60d4ca20cd0ba3c8496c6b46abcca4a8173c959ed4f6c8d5a2f9377f"
+  status = "pending"
+  waits_for = "the streaming model"
+  note = "The drafts cannot say it: what is done to a stream is a call of inflate or a dictionary given, and a dictionary given has no bytes used or written. That the function's leaves the counters and adler as they were is proven in spikes/dictionary, and of zlib it is on test."
+

@@ -58,6 +58,17 @@ static struct run runs[] = {
     {"stored_length_no_room", 15, 0, 7, {0x78, 0x9c, 0x01, 0x04, 0x00, 0xfb, 0xff}, 2, {{7, 0, NO}, {0, 0, NO}}},
     {"stored_no_room", 15, 0, 12, {0x78, 0x9c, 0x01, 0x01, 0x00, 0xfe, 0xff, 0x61, 0x00, 0x62, 0x00, 0x62}, 2, {{12, 0, NO}, {12, 0, NO}}},
     {"pending_copy_and_more", -15, 0, 5, {0x73, 0xc4, 0x06, 0x00, 0xff}, 2, {{5, 1, NO}, {5, 63, NO}}},
+    /* a header that names a dictionary, and three bytes of its identifier
+       that are, as Deflate, a whole block of one byte of data */
+    {"identifier_block", 15, 0, 5, {0x78, 0xbb, 0x4b, 0x04, 0x00}, 1, {{5, 64, NO}}},
+    /* a plain header and a block of the type the format keeps back, and
+       five bytes more: zlib refuses at the third byte */
+    {"bad_block_type", 15, 0, 8, {0x78, 0x9c, 0x07, 0x01, 0x02, 0x03, 0x04, 0x05}, 2, {{3, 64, NO}, {5, 64, NO}}},
+    /* a raw block with codes of its own, whose first three lengths of the
+       code for lengths are 1, 1 and 1: one too many.  They are in the
+       first four bytes.  zlib refuses at the tenth, where the lengths end */
+    {"codes_refused_late", -15, 0, 10, {0x05, 0xe0, 0x93, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, 3,
+     {{4, 64, NO}, {5, 64, NO}, {1, 64, NO}}},
     {"aa_bytewise", 15, 0, 10, {0x78, 0x9c, 0x4b, 0x4c, 0x04, 0x00, 0x01, 0x25, 0x00, 0xc3}, 10,
      {{1, 64, NO}, {1, 64, NO}, {1, 64, NO}, {1, 64, NO}, {1, 64, NO}, {1, 64, NO}, {1, 64, NO}, {1, 64, NO}, {1, 64, NO}, {1, 64, NO}}},
 };

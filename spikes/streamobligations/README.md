@@ -34,6 +34,18 @@ value.** The two rules, 25 and 26, are a draft in a file beside the
 text, and are not yet part of what a run must meet. See
 [the sixth review](#the-sixth-review-of-2026-12-28).
 
+**In the night of 2026-12-28 the function was proven to meet 25 and
+26, and the proof found rule 25 false of zlib as first written.** The
+rule is corrected, and a run of zlib that shows the fault is kept. It
+was done on the branch `milestone-4-delivers`, while the owner was
+away, and no review has seen it. See
+[the rule that was false of zlib](#the-rule-that-was-false-of-zlib).
+**The same night two runs of bad Deflate data were written out that
+the text lets by:** a decoder that never reports it, and one that
+writes bytes of its own after it. Both follow from the owner's
+decisions of 2026-12-25, and neither had been shown as a run. See
+[runs that are wrong on purpose](#runs-that-are-wrong-on-purpose).
+
 **Three files here are drafts of text to be trusted. None is accepted.**
 The owner has not read them. The collaborator has reviewed the text
 six times. **The fourth review read 20 to 23 as Rocq and found no
@@ -67,16 +79,17 @@ the collaborator has not seen it as it stands here.** The text goes to
 | `HeaderAlone.v` | The collaborator's proof, changed to read obligation 23 from the text: what `uncompress2` answers of a plain header and nothing more. It now follows from the proof for a short source as well, and is kept as it was | 1 |
 | `Unread.v` | What follows from obligation 24: a call that goes on with input left has not written all the data of any stream that begins with the bytes used. It is read before the proofs about the loop, which use it | 2 |
 | `StillAdmitted.v` | Two runs that the text still lets by, and zlib does not make: all of a body taken with no room, which the fifth review found; and a window asked for at a wrong check | 4 |
-| `Delivered.v` | **Draft, not yet part of the text.** Rules 25 and 26, of data that must have been written: whole blocks, and a stored block so far. The sixth review's, said here by the assistant | definitions only |
-| `DeliveredRuns.v` | The sixth review's run of a stored block: it meets every obligation and rule 25, and rule 26 refuses it. And what it costs a caller of `uncompress2` | 8 |
-| `cases.c` | Runs pristine zlib and writes `CaseRuns.v`, which is not kept in the repository | 27 runs |
+| `Delivered.v` | **Draft, not yet part of the text.** Rules 25 and 26, of data that must have been written: whole blocks, and a stored block so far. The sixth review's, said here by the assistant, and corrected by the assistant in the night of 2026-12-28 | definitions only |
+| `DeliveredRuns.v` | The sixth review's run of a stored block: it meets every obligation and rule 25, and rule 26 refuses it. And what it costs a caller of `uncompress2`. And a run of zlib that rule 25 as first written refuses, and as corrected does not | 14 |
+| `BadData.v` | Two runs of bad Deflate data that the text lets by, and zlib does not make: a decoder that never reports it, and one that writes bytes of its own after it. And zlib's run of the same bytes. And a run of zlib that goes on having used four bytes that no stream begins with, which is proven from the format's text. Written by the assistant in the night of 2026-12-28 | 27 |
+| `cases.c` | Runs pristine zlib and writes `CaseRuns.v`, which is not kept in the repository | 30 runs |
 | `Cases.v`, `CaseFacts.v` | Twenty-six of those runs, and the lives of their streams, each proven to meet the obligations. Two of them from a premise each, which `spikes/shortread/Settles.v` proves | 60 and 23 |
 | `WrongDecoders.v` | Twenty-four runs that are wrong on purpose, each proven to fail | 37 |
 | `trials.c` | Every rule that is not the manual's own words, run as a check against pristine zlib | 57 laws |
-| `AxiomAudit.v` | The 133 results this file rests on, each printed with what it depends on | |
+| `AxiomAudit.v` | The 166 results this file rests on, each printed with what it depends on | |
 
 `make` builds all of it in about a minute. Nothing is admitted. The
-133 results are each closed: they rest on no axiom. Nothing here uses
+166 results are each closed: they rest on no axiom. Nothing here uses
 VST, and nothing here is about zlib's C.
 
 **One other spike reads this one.** Two of the runs of zlib are proven
@@ -130,11 +143,19 @@ an error or "needs a dictionary":
 
 **Data that must have been written** (`delivers` of `Delivered.v`): a
 draft beside the two lists above, not yet part of `meets`. Of a call
-that returns `Z_OK` or `Z_BUF_ERROR`, with any flush value.
+that returns `Z_OK` or `Z_BUF_ERROR`, with any flush value. As in
+`meets`, it is said of a call if that call and those before it were
+given bytes.
+
+**The Deflate bytes used** (`deflate_part`), since the night of
+2026-12-28: for a raw stream, all the bytes used. For a zlib stream,
+the bytes used after a header of two bytes that names no dictionary.
+Where the header names a dictionary, or is not yet whole, or is no
+header, the two rules say nothing.
 
 | | In plain words | Source |
 |---|---|---|
-| 25 | For every run of whole blocks, none of them the last, at the head of the Deflate bytes used so far: their data and all that has been written begin alike, and either all that data is written or the call filled its room | Manual, and code |
+| 25 | For every run of whole blocks at the head of the Deflate bytes used so far, the stream's last block among them or not: their data and all that has been written begin alike, and either all that data is written or the call filled its room | Manual, and code |
 | 26 | The same where the whole blocks are followed by the head of a stored block, with its two lengths agreeing, and some of its bytes: those bytes are data, and are written or the call filled its room | Code |
 
 **How much can be written** (`expands_within`): no more than 1,032 bytes
@@ -414,6 +435,46 @@ codes** until the block is whole: a byte that only the bits to come
 make certain may wait. zlib does write such data as it goes, and the
 function is compared with it call by call.
 
+### The rule that was false of zlib
+
+**Found in the night of 2026-12-28, by the proof that the function
+meets the two rules. No review has seen it.**
+
+- **As first written, rule 25 took every byte after the first two of
+  a zlib stream for Deflate data.** After a header that names a
+  dictionary the next four bytes are the dictionary's identifier.
+- **Three bytes of an identifier can be a whole Deflate block.** The
+  bytes `4b 04 00`, read as Deflate, are a last block with fixed
+  codes that holds one byte, `a`. Rule 25 as first written says of
+  `78 bb 4b 04 00` that a call which uses all five bytes and goes on
+  has written that `a`, or filled its room.
+- **zlib writes nothing there, and is right to.** Given those five
+  bytes and room for 64, pristine zlib 1.4 uses all five, writes
+  nothing and returns `Z_OK`. With `Z_FINISH` it returns
+  `Z_BUF_ERROR`. On the sixth byte it returns `Z_NEED_DICT`.
+- **The run is kept:** `identifier_block` of `cases.c`. In
+  `DeliveredRuns.v` it is proven to meet every obligation
+  (`identifier_block_meets`), to be refused by the rule as first
+  written (`an_identifier_is_not_deflate`), and to be let by the rule
+  as corrected (`zlib's_run_delivers`).
+- **The correction** is `deflate_part` above. After a header that
+  names a dictionary the rules now say nothing until the dictionary
+  is given; from there they are said in
+  `spikes/dictionary/KeptBackRules.v`.
+- **The trial had not caught it.** `held.py` of `spikes/dictionary`
+  checks the two rules against zlib and had passed. It checks them at
+  the calls after the header and the dictionary, where the two
+  wordings say the same; it was written from the rules in plain words
+  and not from the Rocq. `wordings.py` there now makes this run of
+  zlib at every build.
+- **This is a fault of the draft, and of the assistant's wording of
+  it. It is no fault of zlib,** which does what the manual says.
+
+**The function is proven to meet both rules,** as corrected: for a
+zlib stream and a raw one in `spikes/wholecall/WholeDelivers.v`,
+`run_delivers`; and with a dictionary, as `KeptBackRules.v` says them,
+in `spikes/dictionary/DDelivers.v`.
+
 ## What is proven from the obligations, with no decoder in hand
 
 **A header that names a dictionary, in pieces** (`Headers.v`).
@@ -510,6 +571,9 @@ The runs are not written by hand.
 | `pending_copy_and_more` | The raw stream of 21 letters with a byte after it, and room for one: all four bytes of the stream used, one letter written, `Z_OK`, and the byte after the stream left. The next letter is settled, since the whole stream is in what was used. Then the other 20 letters and the end, with that byte still left |
 | `aa_nine_window`, `aa_nine_no_window` | The fourth review's pair. Nine of the ten bytes of the stream of `aa`, room for the two letters, and every request granted, with `Z_NO_FLUSH` and with `Z_FINISH`; then the last byte. Both use the same bytes and write the same letters. `inflateEnd` gives back the window and the state in the first, and the state alone in the second: `same_bytes_another_cleanup` |
 | `no_state` | `inflateInit2` refused: `Z_MEM_ERROR`, nothing to free |
+| `identifier_block` | A header that names a dictionary and three bytes of its identifier: `Z_OK`, all five used, nothing written. Proven in `DeliveredRuns.v`, and not in `Cases.v` |
+| `bad_block_type` | A plain header and a byte that begins a block of the type the format keeps back, `78 9c 07`: `Z_DATA_ERROR` with all three used and nothing written. Then five bytes more: `Z_DATA_ERROR` again, with nothing used. Proven in `BadData.v`, and not in `Cases.v` |
+| `codes_refused_late` | A raw block with codes of its own, whose code for lengths has three lengths of 1 in its first four bytes: one too many. `Z_OK` with four bytes used, `Z_OK` with five more, and `Z_DATA_ERROR` at the tenth byte, where the lengths of that code end. **No stream begins with the first four bytes:** `four_begin_nothing`. Proven in `BadData.v`, and not in `Cases.v` |
 
 **`aa_bytewise` is written out and not proven.** It is a zlib stream
 given a byte at a time. It writes part of the data before the rest of
@@ -578,6 +642,42 @@ each with a proof that the text takes it.
   room for both letters. The run asks for a window, is refused, and
   answers "no memory". zlib asks for nothing there and answers "bad
   data". The third review said to keep this one on purpose.
+
+**Two more are of Deflate data that is bad.** They are in `BadData.v`,
+written by the assistant in the night of 2026-12-28. The bytes are a
+plain header and a byte that begins a block of the type the format
+keeps back: `78 9c 07`. No stream begins with them. zlib uses all
+three, writes nothing and answers "bad data": the run `bad_block_type`.
+
+- `never_reports_accepted`: a decoder that uses the three bytes and
+  answers `Z_OK`, uses five bytes more and answers `Z_OK`, and given
+  nothing answers "buffer error". It never says the data is bad. It
+  meets every obligation, rules 25 and 26, the bound of 1,032 and the
+  life of a stream. **Nothing in the text says that bad Deflate data
+  must be reported.** Obligation 5 says when "bad data" may be
+  answered. 19 and 21 say when it must be: for two bytes that are no
+  header, and for a wrong check after good data.
+- `invents_accepted`: a decoder that uses the three bytes, writes `hi`
+  and answers `Z_OK`. It meets them all too. **Once no stream begins
+  with the bytes used, nothing in the text says what may be written.**
+  Obligations 2 and 15 are of streams that begin with what was used.
+
+**Both follow from two decisions of the owner,** of 2026-12-25. Of
+the plan: "The obligations say an error is never reported of the
+beginning of a stream. The function says exactly when." Of the first
+text: "For Deflate data that is itself bad, the earlier promises and
+the bounds. The function says the rest". The runs were not before the
+owner then. They are here so that what the text lets by on purpose is
+listed with a run, as exit criterion 1 of the design asks, and so
+that the owner can say whether these two are meant.
+
+**Neither is the function's.** The function of step 4 is compared with
+zlib call by call, and `spikes/shortread` proves that it writes only
+what the items it has read stand for. **What either run would cost a
+caller of `uncompress2` is not worked out.** With the first, the loop
+of `uncompr.c` would be given "buffer error" with nothing left, which
+it makes "bad data", as zlib answers; that is the assistant's reading
+of the loop, and is not proven.
 
 ## What was tried against zlib
 
@@ -726,9 +826,14 @@ each flush value, and every pair of first bytes through `uncompress2`.
 - **Each of the six reviews has found a wrong decoder that met every
   obligation,** and the assistant found another after the third. There
   is no reason to think the sixth review's two were the last.
-- **25 and 26 are not part of `meets`,** and the function is not
-  proven to meet them. No review has seen them as they stand here: the
-  review gave them in a file of its own.
+- **25 and 26 are not part of `meets`.** The function is proven to
+  meet them, in other spikes, since the night of 2026-12-28. No review
+  has seen them as they stand here: the review gave them in a file of
+  its own, and the assistant has since corrected what they say of a
+  zlib stream.
+- **25 and 26 say nothing between a header that asks for a dictionary
+  and the dictionary.** Nothing is written there, by zlib or by the
+  function, and obligation 18 says so of the call that asks.
 - **25 and 26 are tried against zlib in another spike,**
   `spikes/dictionary/held.py`, and not by `trials.c`.
 - **24 does not say where a call stops.** A decoder that reads further
@@ -736,10 +841,20 @@ each flush value, and every pair of first bytes through `uncompress2`.
   stream begins with what was used. By the owner's decision of
   2026-12-26 exact timing stays with the function of step 4 and the
   comparison call by call.
+- **Nothing says that bad Deflate data must be reported, or what may
+  be written once no stream begins with the bytes used.** Two runs
+  show it: `never_reports_accepted` and `invents_accepted` of
+  `BadData.v`. They follow from the owner's decisions of 2026-12-25,
+  and the owner has not seen the runs. No rule for either has been
+  tried against zlib. **One that says "a call that goes on has used
+  bytes that begin some stream" is false of zlib.** In the run
+  `codes_refused_late` zlib returns `Z_OK` having used four bytes that
+  hold three lengths no code can have, and no stream begins with
+  those four: `zlib_goes_on_where_no_stream_begins`. It refuses at the
+  tenth byte.
 - **24 is on test by a stand-in only,** as said above. **That the
-  function of step 4 meets it at every call is proven on a branch,**
-  `milestone-4-ob24-function`, in `spikes/shortread/CallSettles.v`,
-  which no review has seen. That the function's stop is zlib's is
+  function of step 4 meets it at every call is proven,** in
+  `spikes/shortread/CallSettles.v`. That the function's stop is zlib's is
   still on test only.
 - **Two runs of zlib rest on a premise here.** They are whole only
   with the short-read spike, which reads this one.
@@ -829,13 +944,23 @@ took the fourth review's answers. A rule stronger than the assistant's
 goes into the text to be tried: it is obligation 24. And the relation
 that stands alone has a clause for a short source.
 
-One thing is for the owner whenever it is taken up.
+Two things are for the owner whenever they are taken up. The second
+is new, of the night of 2026-12-28.
 
 1. **Whether the relation that stands alone is to refuse "buffer
    error" where a stream that begins with the bytes used could have no
    more data than the room.** The calls already refuse it, by 24. The
    assistant recommends the clause, once 24 has been reviewed as it
    stands here.
+2. **Whether the two runs of `BadData.v` are meant.** The text lets a
+   decoder never report bad Deflate data, and lets it write bytes of
+   its own once no stream begins with what was used. Both follow from
+   the decisions of 2026-12-25, which leave them to the function. The
+   assistant recommends keeping both on purpose, as the decisions
+   have it, and saying so beside `asks_on_bad_accepted`: a rule for
+   the first would have to say how soon, and zlib is late by design;
+   a rule for the second needs a relation for the data of a stream
+   that is not whole, which is the function's.
 
 ## For the collaborator: what to check
 
@@ -847,7 +972,8 @@ One thing is for the owner whenever it is taken up.
    two found by the fourth, and one the assistant found after the
    third. One more, the twenty-fourth, is of the second relation by
    itself and is shut out by the clause of 2026-12-27. One limit is
-   kept on purpose and one is open: `StillAdmitted.v`.
+   kept on purpose and one is open: `StillAdmitted.v`. Two more runs
+   that the text lets by, of bad Deflate data, are in `BadData.v`.
 3. 18 and 19: are they true of zlib for every flush value and any room,
    and at a call that follows calls which used part of the header?
 4. 15: is "no more than four bytes after the Deflate data" true where

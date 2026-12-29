@@ -2560,3 +2560,149 @@ are kept.
   found.** Every finding is of the draft text, of the assistant's
   tests or of its documents. zlib does what the new rules say, every
   time on test.
+
+**In the evening: step 7 merged and pushed.** The full check had
+passed on the tree of the review's corrections, and the owner said
+"Yes, commit" and then "Yes, merge and push".
+
+- **`main` is `a19858e`, here and on the remote.** The branch
+  `milestone-4-step-7` went into it with no merge commit. The
+  `mainline` run on it passed.
+- **Said beforehand, and not so:** the assistant told the owner that
+  the branch was four commits ahead of local `main`. It was ten, and
+  eleven commits were pushed.
+
+**In the night: the function is proven to meet rules 25 and 26, and
+the proof found rule 25 false of zlib as it was written.** The owner
+was away, with the words "I will be away until about 9:00AM. Until
+then, make progress on the goals of fvzlib as best you can." The work
+is on the branch `milestone-4-delivers`, not merged and not pushed. No
+review has seen it.
+
+- **Why this first.** It was the riskiest thing left in the
+  milestone: exit criterion 1 was open on it, and nobody knew whether
+  the function met rules that were written after it.
+- **Proven, on no axiom:** whatever calls are made, the function keeps
+  back no data that the two rules say it must write.
+  - **A zlib stream and a raw one, with no dictionary:**
+    `run_delivers` of `spikes/wholecall/WholeDelivers.v`, over four
+    new files there.
+  - **With a dictionary, whatever is done to the stream:**
+    `the_function_delivers` and `the_function_delivers_raw` of
+    `spikes/dictionary/DDelivers.v`. It stands on the first, with the
+    dictionary put in front as stored blocks.
+- **What the proof needed that step 4 did not have.** Step 4's
+  invariant says nothing of what has been read once a copy from too
+  far back is passed over. A new one, `seen`, says it then too. And
+  two readings of the same bits are shown to be in a line, so that
+  what the format's relation says of whole blocks can be said of the
+  function's own reading.
+- **Rule 25 as the assistant had written it was false of zlib.** For
+  a zlib stream it took every byte after the first two for Deflate
+  data. After a header that names a dictionary the next four bytes are
+  the identifier. The bytes `4b 04 00`, read as Deflate, are a whole
+  last block of one byte. Given `78 bb 4b 04 00` with room, pristine
+  zlib 1.4 uses the five bytes, writes nothing and returns `Z_OK`; the
+  rule said it must have written a byte. zlib is right.
+  - **Found by the proof,** which could not be closed at the header.
+  - **The trial had passed.** `held.py` checks the rules at the calls
+    after the header and the dictionary, where the wording was true.
+    It was written from the rules in plain words.
+  - **Corrected:** the Deflate bytes of a zlib stream are those after
+    a header that names no dictionary. After one that does, the rules
+    say nothing until the dictionary is given.
+  - **Kept:** the run of zlib, in `cases.c` of
+    `spikes/streamobligations`; proofs that it meets every obligation,
+    that the first wording refuses it and that the corrected one does
+    not; and the run made again at every build by `wordings.py` of
+    `spikes/dictionary`.
+- **The two rules after a dictionary now say that the stream was
+  given bytes,** as the drafts they stand beside do. They had left it
+  out.
+- **Ten wrong versions of the new proofs each fail in a named proof:**
+  six in `spikes/wholecall` and four in `spikes/dictionary`.
+- **Two runs of bad Deflate data that the text lets by are written
+  out,** in `spikes/streamobligations/BadData.v`. The assistant came on
+  them while reading the manual's sentences about `Z_DATA_ERROR`
+  against the obligations, for step 8.
+  - **The bytes:** a plain header and a block of the type the format
+    keeps back, `78 9c 07`. Pristine zlib 1.4 uses the three, writes
+    nothing and returns `Z_DATA_ERROR`.
+  - **A decoder that never reports it** uses them, and what follows,
+    and returns `Z_OK`; given nothing it returns `Z_BUF_ERROR`.
+  - **A decoder that writes bytes of its own** uses them, writes `hi`
+    and returns `Z_OK`.
+  - **Both meet every obligation,** rules 25 and 26, the bound and the
+    life of a stream: proven.
+  - **Both follow from the owner's decisions of 2026-12-25,** which
+    leave to the function when an error is reported and what is
+    written of Deflate data that is itself bad. Neither had been
+    shown as a run, and exit criterion 1 asks a run for each thing
+    let by on purpose.
+  - **No rule is proposed.** "A call that goes on has used bytes that
+    some stream begins with" is false of zlib. A run of zlib is kept
+    that returns `Z_OK` having used four bytes which hold three code
+    lengths that no code can have, and refuses six bytes later. That
+    no stream begins with those four bytes is proven from the trusted
+    text of the format, and the run is proven to meet the
+    obligations.
+- **Step 8 is begun: the manual's text for the five functions is read
+  sentence by sentence.** The design had it as not done since step 2.
+  - **An entry for each of the 97 sentences,** in a new file,
+    `trace/inflate.toml`. The check that the entries reproduce the
+    manual's text passes.
+  - **None is covered:** the drafts are in spikes, and the check
+    takes names only from the trusted text and the C proofs. 62 are
+    pending, each with the draft obligation that speaks to it and
+    what the draft leaves out. 35 are not covered, each with the
+    reason: advice, or what the milestone promises nothing about.
+  - **`trace/waits.toml` is changed.** "The streaming model" is now
+    open, as Milestone 4, where it said "not specified yet". A new
+    piece of work, "the C proofs of inflate", is listed as later: five
+    sentences about the fields as C values wait for it.
+  - **What the reading found** is in the design under step 8: the two
+    runs above; what the drafts leave to the function on purpose;
+    sentences about a call made wrongly; and five places where the
+    manual says less, or other, than zlib does. None of the five is a
+    fault in zlib's code.
+  - **A count is checked:** the number of entries, which the main
+    README states.
+- **Two sentences that said rule 25 is of blocks "not the last" are
+  corrected,** in the design and in the obligations spike's guide. The
+  Rocq never said so: the stream's last block is among the whole
+  blocks it speaks of.
+- **Limits.**
+  - **25 and 26 are still drafts,** apart from `meets`, `dmeets` and
+    `rmeets`. The owner has not read them, and the correction changes
+    a draft that the owner decided is to become an obligation.
+  - **Nothing is said, or proven, of a raw stream given a dictionary
+    at another time than its start,** nor of data inside a block with
+    codes that is not whole.
+  - **That zlib meets the two rules is on test only.**
+  - **Nothing here is about zlib's C.**
+- **What was said beforehand, and was not so:** that rule 25 "held of
+  zlib" on test, which was true of the rule in plain words and not of
+  the Rocq as written.
+- **Done without asking:** the correction to `Delivered.v`; the bytes
+  condition in `KeptBackRules.v`; the new invariant and the proofs;
+  the new run in `cases.c`; the third wording in `wordings.py`; a new
+  open point for the owner in the design; and then `BadData.v`, two
+  more runs in `cases.c`, and a second open point; and the entries
+  for the manual's text, with the two changes to `trace/waits.toml`
+  and a number added to `audit/numbers.toml`.
+- **Checked:** the full check passed on the final tree, hashed the
+  same before and after: exit 0 in 7,052 seconds, all 36 spikes
+  built. In it `spikes/streamobligations` has 166 results audited
+  and 9,693,075 checks against zlib, none broken;
+  `spikes/wholecall` 156 results and all 38 wrong versions failing
+  as they should; `spikes/dictionary` 390 results, all 100 wrong
+  versions failing, and every trial passing. An earlier full check
+  was stopped by the assistant nine minutes in, to add `BadData.v`
+  and the entries for the manual's text; it showed nothing. This
+  line was written after the full check, from its output, and the
+  quick checks passed on the tree with it.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.** The finding is of the assistant's draft. zlib did what the
+  manual says there. Where the reading found the manual and zlib
+  apart, it is the manual's wording that is loose.

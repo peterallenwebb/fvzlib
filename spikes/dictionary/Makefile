@@ -66,7 +66,7 @@ FILES := DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes \
          DStored DAsBlocks DOfRuns DOfZlib DExact DExample DObligations \
          DObligationsRuns DBounds DMeets DRawObligations DRawMeets DRawRuns \
          DLife DLifeMeets DKeptBack DKeptBackRaw KeptBackPlain \
-         KeptBackWordings KeptBackRules
+         KeptBackWordings KeptBackRules DDelivers
 
 # One script in this many is used by `make trial`.
 SHARE := 8
@@ -174,7 +174,7 @@ FREE := python3 -B free.py --zlib $(OUT)/dictcalls
 # zlib's answers changed by hand: each trial has to refuse them.
 PROBES := python3 -B probes.py --zlib $(OUT)/dictcalls
 
-# Two wordings of such a rule that are false of zlib, by streams made
+# Three wordings of such a rule that are false of zlib, by streams made
 # by hand.  Against pristine zlib.
 WORDINGS := python3 -B wordings.py --zlib $(OUT)/dictcalls
 

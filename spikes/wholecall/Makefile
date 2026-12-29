@@ -57,7 +57,8 @@ DEPS  := -Q $(HERE)/../shortread "" -Q $(HERE)/../streamobligations "" \
 AWAY  := -Q $(HERE) "" $(DEPS)
 FILES := Whole WholeFacts WholeWritten WholeHeader WholeEnd WholeExact \
          WholeBytes WholeExpands WholeMeets WholeRaw WholeLoop \
-         WholeUncompress
+         WholeUncompress DeliversItems DeliversSeen DeliversData \
+         DeliversZlib WholeDelivers
 
 # One input in this many is used by `make trial`.
 SHARE := 8

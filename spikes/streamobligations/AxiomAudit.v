@@ -16,7 +16,8 @@
 
 Require InflateStream InflateLoop Headers CaseRuns CaseFacts Cases
   Uncompress2 Uncompress2Calls UncompressPattern ShortRoom NoExpansion
-  HeaderAlone Unread StillAdmitted WrongDecoders Delivered DeliveredRuns.
+  HeaderAlone Unread StillAdmitted WrongDecoders Delivered DeliveredRuns
+  BadData.
 
 (** A caller's loop, over any calls that meet the obligations. *)
 Print Assumptions InflateLoop.buf_error_nothing_to_do.
@@ -185,5 +186,38 @@ Print Assumptions DeliveredRuns.no_whole_block.
 Print Assumptions DeliveredRuns.whole_blocks_let_it_by.
 Print Assumptions DeliveredRuns.two_stored.
 Print Assumptions DeliveredRuns.a_stored_block_so_far_refuses_it.
+Print Assumptions DeliveredRuns.plain_header.
 Print Assumptions DeliveredRuns.partial_stored_does_not_deliver.
 Print Assumptions DeliveredRuns.nothing_written_is_allowed.
+Print Assumptions DeliveredRuns.identifier_block_meets.
+Print Assumptions DeliveredRuns.the_identifier_as_a_block.
+Print Assumptions DeliveredRuns.an_identifier_is_not_deflate.
+Print Assumptions DeliveredRuns.nothing_is_said_of_an_identifier.
+Print Assumptions DeliveredRuns.zlib's_run_delivers.
+Print Assumptions BadData.bad_block_refused.
+Print Assumptions BadData.no_stream_begins.
+Print Assumptions BadData.no_data_begins.
+Print Assumptions BadData.never_reports_meets.
+Print Assumptions BadData.three_bits.
+Print Assumptions BadData.no_whole_block.
+Print Assumptions BadData.no_stored_block.
+Print Assumptions BadData.bad_delivers.
+Print Assumptions BadData.never_reports_accepted.
+Print Assumptions BadData.invents_meets.
+Print Assumptions BadData.invents_accepted.
+Print Assumptions BadData.what_zlib_answers.
+Print Assumptions BadData.zlib's_run_meets.
+Print Assumptions BadData.zlib's_run_lives.
+Print Assumptions BadData.is_one.
+Print Assumptions BadData.three_ones_not_full.
+Print Assumptions BadData.last_block_inv.
+Print Assumptions BadData.type_two_inv.
+Print Assumptions BadData.dynamic_codes_inv.
+Print Assumptions BadData.no_stream_begins_with_four.
+Print Assumptions BadData.four_begin_nothing.
+Print Assumptions BadData.zlib_goes_on_where_no_stream_begins.
+Print Assumptions BadData.late_not_yet.
+Print Assumptions BadData.late_refused.
+Print Assumptions BadData.what_zlib_answers_late.
+Print Assumptions BadData.late_run_meets.
+Print Assumptions BadData.late_run_lives.

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Two wordings of a rule that are false of zlib, run on pristine zlib.
+"""Three wordings of a rule that are false of zlib, run on pristine zlib.
 
-For KeptBackWordings.v, which says what the two streams are.  This
-makes the same bytes, checks that they are the bytes of that file, and
-runs them on zlib call by call.
+For KeptBackWordings.v, which says what the first two streams are.
+This makes the same bytes, checks that they are the bytes of that file,
+and runs them on zlib call by call.  The third is the wording of
+../streamobligations/Delivered.v as first written, and its stream is
+the run identifier_block of that spike's DeliveredRuns.v.
 
 1. The bytes used, with an empty last stored block after them, are a
    whole stream for 23 bytes of data; and zlib, having used them with
@@ -12,6 +14,11 @@ runs them on zlib call by call.
    that follows is forced; and zlib, having used them with room, has
    written seven.  Each of the 256 bytes that can follow is tried: the
    stream is refused at once, or the eighth byte is the settled one.
+3. The bytes after the first two of a zlib stream are Deflate,
+   whatever its header says.  Here the header asks for a dictionary,
+   and three bytes of the dictionary's identifier are, as Deflate, a
+   whole block of one byte of data; and zlib, having used them with
+   room, has written nothing, and then asks for the dictionary.
 
 It uses the scripts' form and the program of rules.py."""
 import argparse
@@ -80,6 +87,10 @@ lit = canon({97: 1, 256: 2, 257: 2})
 for _ in range(7): w.code(lit[97])
 w.code(lit[257])
 U2 = w.bytes(); rest2 = bytes([0b00000010]); D2 = b"a" * 10
+# 3. A header that asks for a dictionary, and the four bytes of its
+#    identifier.  The first three of those are, as Deflate, a last block
+#    of fixed codes holding one byte, a.
+HEAD3 = bytes([0x78, 0xbb]); ID3 = bytes([0x4b, 0x04, 0x00, 0x00]); D3 = b"a"
 
 
 def in_rocq(name):
@@ -106,6 +117,10 @@ def main():
     for x in range(256):
         scripts.append(R.Script(f"next{x}", "raw", U2 + bytes([x, 0, 0, 0, 0]),
                                 [("i", len(U2), 64, "s"), ("i", 1, 64, "n"), ("i", 4, 64, "n")]))
+    three = len(scripts)
+    for f in "nsf":
+        scripts.append(R.Script(f"three-{f}", "zlib", HEAD3 + ID3,
+                                [("i", 5, 64, f), ("i", 0, 64, f), ("i", 1, 64, "n")]))
     outs = R.run_all(args.zlib, [s.line() for s in scripts])
     res = [(R.parse(o)) for o in outs]
     # 1
@@ -132,6 +147,23 @@ def main():
         law("2: each byte that can follow: refused at once, or the eighth byte of the data is a",
             a[0][3] == 7 and (refused or got[7:8] == b"a"), f"{x}: {a} {got}")
         count["2:    of those, refused at once" if refused else "2:    of those, the eighth byte is a"] += 1
+    # 3
+    import zlib
+    o = zlib.decompressobj(-15)
+    law("3: the first three bytes of the identifier, as Deflate by themselves, are a whole stream for one byte",
+        o.decompress(ID3[:3]) == D3 and o.eof)
+    law("3: the header asks for a dictionary, and is a header",
+        HEAD3[1] & 0x20 and (HEAD3[0] * 256 + HEAD3[1]) % 31 == 0 and HEAD3[0] & 15 == 8)
+    for k, f in enumerate("nsf"):
+        a, got = res[three + k]
+        held = len(D3) if WRONG else 0
+        law("3: the header and three bytes of the identifier, with room: all used, nothing written, "
+            "Z_OK, or Z_BUF_ERROR with Z_FINISH",
+            (a[0][1], a[0][2], a[0][3]) == (-5 if f == "f" else 0, 5, held), f"{f}: {a[0]}")
+        law("3: given nothing more, with room: Z_BUF_ERROR, nothing written",
+            (a[1][1], a[1][2], a[1][3]) == (-5, 0, 0), f"{f}: {a[1]}")
+        law("3: then the last byte of the identifier: Z_NEED_DICT, and nothing written",
+            (a[2][1], a[2][2], a[2][3]) == (2, 1, 0) and got == b"", f"{f}: {a[2]} {got}")
     if args.wrong_rule:
         if broken:
             print(f"wordings: with the wrong rule {args.wrong_rule} the check breaks, "
@@ -145,7 +177,7 @@ def main():
         print("wordings: ERROR broken:", b[:400])
     if broken:
         return 1
-    print(f"wordings: passed: both wordings are false of zlib, in {len(scripts)} scripts")
+    print(f"wordings: passed: the three wordings are false of zlib, in {len(scripts)} scripts")
     return 0
 
 

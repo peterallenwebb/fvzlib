@@ -63,11 +63,19 @@ on test. It is in no text, and is the owner's to decide. See
 correct the tests and bound the window before it is merged. The owner
 took its recommendations as the owner's own. Data kept back is
 decided: two rules refuse it, and are drafts here and in
-`spikes/streamobligations`. **The function is not proven to meet
-them.** The tests are corrected, the window is granted once at most,
+`spikes/streamobligations`. The function was not proven to meet them
+then. The tests are corrected, the window is granted once at most,
 a raw stream keeps its bounds and counters after a later dictionary,
 and output that waits is written with `Z_FINISH` too. See
 [what the review of 2026-12-28 found](#what-the-review-of-2026-12-28-found).
+
+**In the night of 2026-12-28 the function was proven to meet the two
+rules,** for a zlib stream and a raw one, with a dictionary and
+without: [`DDelivers.v`](DDelivers.v). It was done on the branch
+`milestone-4-delivers`, while the owner was away, and no review has
+seen it. The proof found the rule for a stream with no dictionary
+false of zlib as first written, and it is corrected. See
+[the function meets the two rules](#the-function-meets-the-two-rules).
 **What is written below this line of a rule "in no text", of what "no
 review has seen", and of what is "the owner's to decide", is as it
 stood before that review,** but where a paragraph says otherwise.
@@ -1207,9 +1215,12 @@ and [`KeptBackRules.v`](KeptBackRules.v) for a stream with one.
   write the block: `zlib's_answer_writes_the_block`.
 - **Both rules held of zlib,** tried first: see
   [the trials](#the-trials).
-- **Open: the function is not proven to meet 25 or 26.** It is
-  compared with zlib call by call. And the rules are not yet clauses
-  of `dmeets` or `rmeets`: they stand beside them.
+- **The function is proven to meet 25 and 26,** since the night of
+  2026-12-28: see
+  [the function meets the two rules](#the-function-meets-the-two-rules).
+  Before that it was only compared with zlib call by call.
+- **Open: the rules are not yet clauses of `dmeets` or `rmeets`.**
+  They stand beside them.
 - **The plain proof below is of the first call and one empty call
   after it. The two with a dictionary are of any number of empty
   calls.** The review pointed out the difference. One bad first call
@@ -1292,8 +1303,73 @@ see:
     writes the settled byte after the other 128. That the byte is
     settled is on that test, and is not proven.
   - A rule of blocks that are whole is refused by neither.
-- **The function is not proven to meet it.** It is tested to: the
-  trial compares what each call writes with zlib's.
+- **The function was not proven to meet it,** when this was written.
+  It was tested to: the trial compares what each call writes with
+  zlib's.
+
+### The function meets the two rules
+
+**Added in the night of 2026-12-28, on the branch
+`milestone-4-delivers`, while the owner was away. No review has seen
+it.**
+
+**The statements.** [`DDelivers.v`](DDelivers.v):
+
+```
+Theorem the_function_delivers t s :
+  druns (dstart S.Zlib_wrapped) t s -> K.ddelivers t.
+
+Theorem the_function_delivers_raw t s :
+  druns (dstart S.Raw) t s -> K.rdelivers t.
+```
+
+- `druns` is anything done to a stream from its start: calls of
+  `inflate` and of `inflateSetDictionary`, in any order.
+- `K.ddelivers` and `K.rdelivers` are the two rules as
+  [`KeptBackRules.v`](KeptBackRules.v) says them where a stream with
+  a dictionary stands.
+- Before a dictionary is taken, the calls are a run of the function
+  with no dictionary, and the rules are those of
+  `../streamobligations/Delivered.v`. That part is
+  `run_delivers` of [`../wholecall`](../wholecall/README.md).
+
+**The drafts were changed for it, in one way.** `ddelivers` and
+`rdelivers` now say what they say of a thing done if it and the
+things done before it were given bytes. `dmeets` and `rmeets` have
+said so from the start, and the two rules had left it out. Without
+it the rules ask something of a decoder that was handed numbers that
+are not bytes.
+
+**How it is proven.** A dictionary is stored blocks, to the function:
+[a dictionary as stored blocks](#a-dictionary-as-stored-blocks). So
+after a dictionary the function stands where the function with no
+dictionary stands after reading those blocks, and
+`../wholecall`'s invariant, `seen`, holds there of the blocks and the
+bytes used since (`seen_after`). The proof with no dictionary then
+says: the function keeps back nothing of the whole blocks in *the
+dictionary's blocks and the bytes used*. What is left is that whole
+blocks in the bytes used are whole blocks after the dictionary's
+(`through_front`, `stored_front`), and that the data of the
+dictionary's blocks is the dictionary (`both_after`).
+
+**What this does not show.**
+
+- **Nothing of a raw stream given a dictionary at another time than
+  its start.** The rules do not speak of it, by the owner's decision.
+- **Nothing between a header that asks for a dictionary and the
+  dictionary.** Nothing is written there.
+- **The rules are drafts,** and are not clauses of `dmeets` or
+  `rmeets`. The owner has not read them.
+- **That zlib does this is on test only:** `held.py`.
+
+**A third wording that is false of zlib** was found by the proof with
+no dictionary: that every byte after the first two of a zlib stream is
+Deflate data. After a header that asks for a dictionary the next four
+are the identifier, and three of those can be a whole block. It was
+the wording of `Delivered.v` as first written. `wordings.py` now makes
+that run of zlib too, and
+[`../streamobligations`](../streamobligations/README.md#the-rule-that-was-false-of-zlib)
+has the account and the proofs.
 
 **The reader believed two more things and did not prove them. The
 review proved both,** and both are dealt with: the first by a proof
@@ -1793,7 +1869,7 @@ wording. That is step 7's work, and the owner's reading.
 
 ## Wrong versions
 
-`wrong.py` makes 96 wrong versions, each one change, and
+`wrong.py` makes 100 wrong versions, each one change, and
 each has to stop a named proof with a named error:
 
 - seven changes to the function, each stopping a proof in `DRules.v`
@@ -1890,7 +1966,12 @@ each has to stop a named proof with a named error:
   a change to the life of a stream: no window said to be allowed.
   **Three older ones were pointed at the text as it now stands:** the
   two for output with no room, and a dictionary in the middle said to
-  leave the promise standing.
+  leave the promise standing;
+- four for the proof that no data is kept back, of the night of
+  2026-12-28: the dictionary not put before the data; a call that
+  fills its room said to write a byte more than the room; a stream
+  that was refused said to keep what was read; and a stored block of
+  the dictionary let be longer than a stored block can be.
 
 ## Limits
 
@@ -1922,8 +2003,10 @@ each has to stop a named proof with a named error:
   with one argument changed, and with nothing before it is
   `deflate_as`; `zlib_stream_after` is the trusted `zlib_stream_as`
   with the identifier that the trusted `names_dictionary` has.
-- **The function is not proven to meet rules 25 and 26,** of data
-  that must have been written. They are drafts beside the two texts.
+- **Rules 25 and 26, of data that must have been written, are drafts
+  beside the two texts.** The function is proven to meet them. They
+  say nothing of a raw stream given a dictionary at another time than
+  its start.
 - **No draft says what `inflateSetDictionary` leaves of the stream's
   fields.** What is recorded of such a call is its result and whether
   it asked for memory. That it leaves the counters and `adler` is
@@ -2007,7 +2090,8 @@ blocks; keep the relations in the spike.
 | **The plain proof of data kept back is of one empty call after; the two with a dictionary are of any number** | Said under [data kept back](#data-kept-back-in-the-middle-of-a-stream) |
 | **The proofs that the function meets the drafts are of runs that happen; for a raw stream the function is shown to answer only at the first dictionary and before a stream is free.** A bound on a caller's loop is open | A free stream that was refused memory is now shown to answer. The rest stands as a limit |
 
-**Not done:** the proof that the function meets 25 and 26; the two
+**Not done:** the proof that the function meets 25 and 26, which was
+done in the night after; the two
 rules as clauses of `dmeets` and `rmeets`; a bound on a caller's
 loop; that a raw stream which is over stays over after a later
 dictionary; the other direction of "with no dictionary the life is
@@ -2080,6 +2164,12 @@ dictionary, which the owner's decision puts off.
   having tried only rules made wrong. Six answers made wrong passed.
   A rule made wrong tests that the rule is checked; an answer made
   wrong tests that the answer is read.
+- **The assistant wrote rule 25 for a zlib stream so that it was
+  false of zlib,** and `held.py` did not catch it. The rule took every
+  byte after the first two for Deflate data. The trial checks at the
+  calls after the header and the dictionary, where that is so. The
+  proof that the function meets the rule found it, in the night of
+  2026-12-28.
 
 ## Files
 
@@ -2113,16 +2203,17 @@ dictionary, which the owner's decision puts off.
 | [`DRawObligations.v`](DRawObligations.v) | A draft of the obligations for a dictionary, for a raw stream given one before the first call. Added 2026-12-28 |
 | [`DRawMeets.v`](DRawMeets.v) | The function meets that draft, and answers. Added 2026-12-28 |
 | [`DRawRuns.v`](DRawRuns.v) | Twenty-nine runs that the raw draft refuses, each proven. Added 2026-12-28 |
-| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 364 results, each closed |
+| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 390 results, each closed |
 | [`DKeptBack.v`](DKeptBack.v) | A run that the draft still lets by: data kept back in the middle of a zlib stream, with room. Added 2026-12-28 |
 | [`DKeptBackRaw.v`](DKeptBackRaw.v) | The same of a raw stream and the raw draft. Added 2026-12-28 |
 | [`KeptBackPlain.v`](KeptBackPlain.v) | The same with no dictionary: the obligations of `spikes/streamobligations` let it by. Added 2026-12-28 |
 | [`KeptBackRules.v`](KeptBackRules.v) | Rules 25 and 26 said after a dictionary, as drafts; and each of those runs proven refused by 25. Added 2026-12-28, after the review |
+| [`DDelivers.v`](DDelivers.v) | The function meets those rules, whatever is done to a zlib stream or a raw one. Added in the night of 2026-12-28 |
 | [`held.py`](held.py) | Rules 25 and 26, and 13 with every flush value, checked against zlib. Written anew 2026-12-28, after the review |
 | [`free.py`](free.py) | The rules for a raw stream after a dictionary at another time than the start, checked against zlib. Added 2026-12-28, after the review |
 | [`probes.py`](probes.py) | zlib's answers changed in eleven ways, each of which a trial has to refuse. Added 2026-12-28, after the review |
 | [`KeptBackWordings.v`](KeptBackWordings.v) | Two wordings of such a rule that are false of zlib: the two streams. Added 2026-12-28 |
-| [`wordings.py`](wordings.py) | Those two streams, made and run on zlib. Added 2026-12-28 |
+| [`wordings.py`](wordings.py) | Those two streams, made and run on zlib; and a third run, for a wording of `../streamobligations/Delivered.v` that was false. Added 2026-12-28 |
 | [`DLife.v`](DLife.v) | A DRAFT of the life of a stream that may be given a dictionary. Added 2026-12-28 |
 | [`DLifeMeets.v`](DLifeMeets.v) | The function's life is one the draft permits; the window is granted once at most; seven runs refused, and one that the raw rules take. Added 2026-12-28 |
 | [`life.py`](life.py) | What `inflateEnd` gives back, checked against zlib. Added 2026-12-28 |

@@ -11,7 +11,11 @@
     a zlib stream given a byte at a time.  It writes part of the data
     before the rest of the input is seen, and to check that against
     obligation 2 needs a decoder that says what part of a stream decodes
-    to.  That is the function of step 4. *)
+    to.  That is the function of step 4.
+
+    One more is proven in [DeliveredRuns.v], and not here:
+    [identifier_block], a header that asks for a dictionary and three
+    bytes of the identifier. *)
 
 From Stdlib Require Import ZArith List Bool Lia.
 From fvzlib.format Require Import Bytes Adler32 Deflate DeflateDecode.

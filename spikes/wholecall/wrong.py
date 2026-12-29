@@ -244,6 +244,50 @@ VERSIONS = {
         "  | RRefused => ZRefused\n  end.\n",
         "  | RRefused => ZDone\n  end.\n",
         "whole_call_r", "Not convertible"),
+    # The two rules for data that may not be kept back, of
+    # ../streamobligations/Delivered.v.
+    #
+    # A header that asks for a dictionary is taken for one that asks for
+    # none: so the bytes after it would be Deflate.  The rules as first
+    # written took them so, and were false of zlib.
+    "a-header-that-asks-taken-as-plain": (
+        "WholeDelivers",
+        "  is_byte cmf -> is_byte flg -> zlib_header cmf flg false ->\n",
+        "  is_byte cmf -> is_byte flg -> zlib_header cmf flg true ->\n",
+        "header_names_none", "while it is expected to have type"),
+    # A call that returns Z_BUF_ERROR is said not to go on.
+    "a-buffer-error-does-not-go-on": (
+        "WholeDelivers",
+        "Lemma memory_goes_not_on a : S.ret a = S.Z_MEM_ERROR -> ~ D.goes_on a.\n",
+        "Lemma memory_goes_not_on a : S.ret a = S.Z_BUF_ERROR -> ~ D.goes_on a.\n",
+        "memory_goes_not_on", "Not a discriminable equality"),
+    # The bytes after a header that asks for a dictionary are taken for
+    # Deflate, in the function for a zlib stream.
+    "an-identifier-read-as-deflate": (
+        "DeliversZlib",
+        "      fdict_set flg = false -> both B (data_s (snd w')) (stop = ZFull).\n  Proof.\n    intros Calls.\n",
+        "      both B (data_s (snd w')) (stop = ZFull).\n  Proof.\n    intros Calls.\n",
+        "slow_delivers", "while it is expected to have type"),
+    # A call that wants input is said to have written more than the data
+    # read.
+    "more-written-than-read": (
+        "DeliversData",
+        "  length D <= length O.\n",
+        "  length D < length O.\n",
+        "wants_has_all", "Cannot find witness"),
+    # A call that was refused is said to keep what has been read.
+    "a-refused-call-keeps-its-place": (
+        "DeliversSeen",
+        "  stop <> RRefused -> seen c' (T ++ firstn taken given).\n",
+        "  seen c' (T ++ firstn taken given).\n",
+        "seen_kept", "No product even after head-reduction"),
+    # A stored block so far is said to have two bytes or more still to
+    # come.
+    "a-stored-block-with-one-byte-to-come": (
+        "DeliversItems",
+        "  exists last todo, 0 < todo /\\\n",
+        "  exists last todo, 1 < todo /\\\n",
+        "stored_so_far_reads", "Cannot find witness"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

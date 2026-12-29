@@ -97,6 +97,15 @@ file = "trace/zlib.toml"
 pattern = '^\s*status = '
 
 [[number]]
+name = "sentences traced for the manual's text of the five functions of Milestone 4"
+stated = [
+  ["README.md", "all (N) sentences of the manual's text"],
+]
+[number.count]
+file = "trace/inflate.toml"
+pattern = '^\s*status = '
+
+[[number]]
 name = "sentences traced for Adler-32"
 stated = [
   ["README.md", "The (N) sentences about Adler-32"],

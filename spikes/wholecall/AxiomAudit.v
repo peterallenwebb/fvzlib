@@ -3,7 +3,8 @@
     [audit/allowed-axioms.txt]. *)
 
 Require Whole WholeFacts WholeWritten WholeHeader WholeEnd WholeExact
-  WholeBytes WholeExpands WholeMeets WholeLoop WholeUncompress WholeRaw.
+  WholeBytes WholeExpands WholeMeets WholeLoop WholeUncompress WholeRaw
+  DeliversItems DeliversSeen DeliversData DeliversZlib WholeDelivers.
 
 Print Assumptions WholeFacts.go_room_extends.
 Print Assumptions WholeFacts.call_extends.
@@ -126,3 +127,41 @@ Print Assumptions WholeRaw.any_call_answers.
 Print Assumptions WholeRaw.any_call_never_done.
 Print Assumptions WholeRaw.any_call_always_done.
 Print Assumptions WholeRaw.any_ran_expands.
+
+(** Data that may not be kept back: rules 25 and 26 of [Delivered.v],
+    of every run of the function. *)
+Print Assumptions DeliversItems.reads_order.
+Print Assumptions DeliversItems.read_number_bits.
+Print Assumptions DeliversItems.block_reads.
+Print Assumptions DeliversItems.through_reads.
+Print Assumptions DeliversItems.data_bytes_read.
+Print Assumptions DeliversItems.stored_so_far_reads.
+Print Assumptions DeliversSeen.skipn_its_front.
+Print Assumptions DeliversSeen.go_room_far.
+Print Assumptions DeliversSeen.go_room_wants_near.
+Print Assumptions DeliversSeen.seen_start.
+Print Assumptions DeliversSeen.seen_kept.
+Print Assumptions DeliversData.prefixes_agree.
+Print Assumptions DeliversData.both_weaken.
+Print Assumptions DeliversData.seen_agrees.
+Print Assumptions DeliversData.wants_has_all.
+Print Assumptions DeliversData.data_delivers.
+Print Assumptions DeliversZlib.go_room_done.
+Print Assumptions DeliversZlib.done_ended.
+Print Assumptions DeliversZlib.check_delivers.
+Print Assumptions DeliversZlib.check_part_seen.
+Print Assumptions DeliversZlib.data_part_seen.
+Print Assumptions DeliversZlib.id_part_seen.
+Print Assumptions DeliversZlib.head_part_seen.
+Print Assumptions DeliversZlib.call_keeps_seen.
+Print Assumptions DeliversZlib.calls_keep_seen.
+Print Assumptions DeliversZlib.data_part_delivers.
+Print Assumptions DeliversZlib.wrapped_delivers.
+Print Assumptions DeliversZlib.slow_delivers.
+Print Assumptions WholeDelivers.from_both.
+Print Assumptions WholeDelivers.memory_goes_not_on.
+Print Assumptions WholeDelivers.header_names_none.
+Print Assumptions WholeDelivers.whole_call_delivers.
+Print Assumptions WholeDelivers.ran_seen.
+Print Assumptions WholeDelivers.raw_call_delivers.
+Print Assumptions WholeDelivers.run_delivers.
