@@ -2917,6 +2917,12 @@ does with part of a stream and part of the room.
     the nine fields is reported and nothing else is, and
     13 wrong versions of the function are each told from
     zlib.
+  - **Each case of set 1 whose answers were drawn as granted or as a
+    mix was run again with every request for memory refused,** on 2026-12-29, on the
+    branch `milestone-4-delivers`: 245,608 cases and
+    2,087,555 calls, none different. The sixth review asked
+    for it. It is beside set 1, not part of it, and no review has
+    seen it.
   - **Given each fixed input whole it takes 10.7
     seconds for all 2,988,** timed once. The design's limit is a
     minute. The inputs made for the set are not among them.

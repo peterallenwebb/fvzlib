@@ -332,6 +332,66 @@ written, and the bytes asked of the allocator.
 | `asks-for-32k` | A zlib stream's window is asked of the allocator as 32K, whatever its size. | 246 | asked |
 | `window-kept` | inflateEnd is said not to give the window back. | 841 | given back |
 
+## Each case again, with every request refused
+
+**Added on 2026-12-29, while the owner was away, on the branch
+`milestone-4-delivers`. No review has seen it.** The sixth review said
+what the set shows of failures: a refusal is drawn for each case, so a
+request is refused where the draw falls. For every place a request can
+be refused, it said, each run is to be made again with its first
+request refused.
+
+**`make test-refused` does that** (22 minutes here). What it
+runs is not the set, and the set and its number are as they were. It
+is each case of set 1 whose answers were drawn as granted or as a
+mix, again, with every request for memory refused. So the first
+request such a case comes to is refused, wherever it is. Nothing is
+drawn for it. The 16 kept runs go with it as they are. 4,370
+of the cases are a mix that had come out with every answer a refusal:
+they are run again as they are.
+
+| | |
+|---|---|
+| cases of set 1 run again | 245,608 of 327,550 |
+| their calls | 2,087,555 |
+| cases in which zlib and the function differ | 0 |
+| cases that come to a request for the window, which is refused | 160,182 |
+| cases that come to no request | 85,426 |
+| calls after the refusal | 1,145,640 |
+| the call at which the request falls | from the 1st to the 41st, at 41 different calls |
+| the request refused: 256 bytes, 512, 1K, 2K, 4K, 8K, 16K, 32K | 12,855, 16,484, 16,774, 14,888, 12,264, 10,067, 9,678, 67,172 |
+| the request refused at flush `n`, `s`, `f` | 55,271, 55,373, 49,538 |
+| the function took | 985 seconds on 16 processors |
+
+- **In zlib a refused request is not made again.** No case comes to a
+  second request, and each call after the refusal returns
+  `Z_MEM_ERROR` having used, written and asked nothing. The test now
+  checks this of zlib's rows, and fails otherwise: in this run, and
+  in the set's own cases with every request refused. The check is
+  itself tried at each run on two rows made right and four made wrong.
+- **A difference planted in each of the nine fields is reported, and
+  nothing else,** at a case and a call drawn for this run.
+- **The wrong versions.** Four are wrong about a refusal, or about
+  what is asked for, and must differ from zlib on these cases. They
+  do, on 6,000 cases drawn: `refusal-forgotten` in 3,901,
+  `refused-counts` in 3,877, `asked-for-ignored` in 1,636,
+  `asks-for-32k` in 651.
+  4 more differ: `end-asks` in 285, `finish-asks` in 49,
+  `raw-adler-one` in 2,852, `raw-end-quiet` in 186.
+  **5 differ in none of the 6,000, and are not asked to:**
+  `asks-twice`, `both-off`, `raw-window-doubled`, `waiting-off` and
+  `window-kept`.
+  With every request refused no window is ever held, and the
+  assistant's reading is that these are wrong only with one. That
+  reading is not checked.
+- **`make` runs one in 16 of them,** with the kept runs:
+  15,450 cases and 131,661 calls, none different.
+- **Limits.** The cases are the set's, and so are the calls after the
+  refusal. `inflateInit2` is still always granted its state. The
+  timing of whole inputs is not part of this run. What the review
+  said of the window's size, of what is given back, and of the window
+  asked for at the edge is under "Limits", and is not done.
+
 ## What the minute is of
 
 The design's limit is of "each of the fixed inputs whole". **Those are
@@ -478,13 +538,15 @@ At 32K the function is `Call.v`'s whatever they are, which
   every request granted, on the given inputs and nine by hand. It is a
   test of zlib, not of the function, and nothing is proven. No theorem
   of it is asked for.
-- **What the test shows of failures is of this set.** A refusal by the
-  allocator is drawn for each case, and `inflateInit2` is always
-  granted. The review found a real refusal of the first request for a
-  window at every call from the first to the 41st at which one was
-  seen. It is not every place at which a request can be refused: for
-  that, each run would be made again with its first request refused.
-  **Not done.**
+- **What the test shows of failures is of this set, and of its cases
+  run again.** In the set a refusal by the allocator is drawn for
+  each case, and `inflateInit2` is always granted. The review found a
+  real refusal of the first request for a window at every call from
+  the first to the 41st at which one was seen. That is not every place
+  at which a request can be refused: for that, the review said, each
+  run would be made again with its first request refused. **Done on
+  2026-12-29,** by `make test-refused`: see "Each case again, with
+  every request refused". It is not part of the set.
 - **The trial of "the same place" compares the data before the cut by
   its length, and the data after it byte for byte.** The review made
   the runs again with the data before the cut compared too, and it
@@ -512,8 +574,11 @@ At 32K the function is `Call.v`'s whatever they are, which
   whole set takes 33 minutes of the function on 16
   processors.
 - **One target and one configuration of zlib.**
-- **It adds to the full check:** about 7 minutes,
-  measured once.
+- **It adds to the full check:** about 10 minutes,
+  measured once, on 2026-12-29, with a few short compiles on the
+  machine besides.
+  It was about 7 before the share of the cases refused again was
+  part of `make`.
 - **The owner has read none of this.**
 
 ## What was said beforehand
@@ -556,7 +621,8 @@ is with it. Of this spike:
 | **Say what the test shows of failures, and that `AnyWindow.v` gives no general theorem for smaller windows** | In the limits |
 | **Adding cases makes a new set number** | Said under the answer |
 | **Keep what makes the cases, the fixed inputs and the hashes; do not keep 1.3 GB of cases** | It is so kept. The owner's point 2 below is closed by it |
-| **For every place a request can be refused, make each run again with its first request refused.** Compare the window's size and what is given back on their own. Check the window asked for at the edge | **Not done.** Said in the limits |
+| **For every place a request can be refused, make each run again with its first request refused** | **Done on 2026-12-29,** on a branch: 245,608 cases, none different. "Each case again, with every request refused" |
+| **Compare the window's size and what is given back on their own. Check the window asked for at the edge** | **Not done.** Said in the limits |
 
 ## For the owner
 
@@ -574,6 +640,13 @@ is with it. Of this spike:
    the milestone asks for no theorem of it.
 4. **The reading of `AnyWindow.v`,** if the function is to be kept
    this way: it is the function exit criterion 3 speaks of.
+5. **Whether the cases refused again are to be part of a set.** Put on
+   2026-12-29. As they are, they are a run beside set 1: the set, its
+   number and the decision of point 1 are untouched. Made part of the
+   set they would give it a new number, and exit criteria 3 and 4
+   would then be to be met again of it. A set of both was tried in
+   scratch and passed whole: 573,174 cases and 4,872,016 calls, none
+   different.
 
 ## Files
 
@@ -585,7 +658,7 @@ is with it. Of this spike:
 | `AxiomAudit.v` | What the results rest on |
 | `Extract.v`, `driver.ml` | The function written out as a program for the test |
 | `calls.c` | zlib's side of the test |
-| `test.py` | The set, the comparison, the kept runs, what is planted |
+| `test.py` | The set, the comparison, the kept runs, what is planted; and the cases again with every request refused |
 | `SET.json` | The set's number and what it is of |
 | `variants.py` | Wrong versions of the function, for the test |
 | `wrong.py` | Wrong versions of the files, each to stop a proof |
@@ -597,6 +670,7 @@ is with it. Of this spike:
 make differential     # at the top of the repository, once
 make -C spikes/callbycall
 make -C spikes/callbycall test-all
+make -C spikes/callbycall test-refused
 ```
 
 The first `make` here also builds the four spikes this one reads.

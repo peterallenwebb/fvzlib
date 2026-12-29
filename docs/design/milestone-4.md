@@ -1163,6 +1163,16 @@ away. No review has seen it, and the owner has not read it.
   cut; and the run of open point 3. **The allocator's answer is drawn
   for each call of each case:** every request granted, every one
   refused, or a mix.
+- **Since 2026-12-29 each case of set 1 whose answers were drawn as
+  granted or as a mix is also run again with every request refused,** by a target of the
+  spike's own, as the sixth review asked: 245,608 cases
+  and 2,087,555 calls, none different.
+  160,182 of them come to a request, at calls from
+  the 1st to the 41st; none comes to a second, and each call after
+  the refusal returns `Z_MEM_ERROR` and does nothing. **It is beside
+  the set and not part of it:** the set keeps its number, and exit
+  criteria 3 and 4 are not of this run. It is on the branch
+  `milestone-4-delivers`, and no review has seen it.
 - **Inputs with header windows from 256 bytes to 32K** are made for
   it, by zlib's own deflate and by hand.
 - **`data_type` and `msg` are recorded,** and are the same in the two

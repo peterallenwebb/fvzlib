@@ -16,6 +16,11 @@
 #   make test-all
 #                the test on every case of the set.  It takes most of
 #                an hour, so it is not part of `make`.
+#   make test-refused
+#                each case of the set whose answers were drawn as
+#                granted or as a mix, again with every request for
+#                memory refused.  About 22 minutes, so it is not part
+#                of `make`.
 #   make new-set write SET.json anew, under the next number, after a
 #                change to the inputs, the ways they are cut, the fields
 #                compared, or what is planted
@@ -71,7 +76,7 @@ WRONG_CASES := 2000
 VARIANTS := $(shell python3 -B variants.py --list)
 WRONGS := $(foreach v,$(VARIANTS),--wrong $(v)=$(OUT)/variants/$(v)/model)
 
-.PHONY: all needs wrong programs test test-all new-set clean
+.PHONY: all needs wrong programs test test-all test-refused new-set clean
 all:
 ifndef DEPS_BUILT
 	$(MAKE) -C ../streamobligations
@@ -151,7 +156,12 @@ PLACE := python3 -B place.py --zlib $(OUT)/zplace --raw $(RAW_GIVEN) \
 
 test: programs
 	$(TEST) --out $(OUT)/test --share $(SHARE) --wrong-cases $(WRONG_CASES)
+	$(TEST) --out $(OUT)/again-test --refused-again --share $(SHARE) \
+	    --wrong-cases $(WRONG_CASES)
 	$(PLACE)
+
+test-refused: programs
+	$(TEST) --out $(OUT)/again --refused-again
 
 test-all: programs
 	$(TEST) --out $(OUT)/all

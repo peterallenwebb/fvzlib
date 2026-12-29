@@ -2787,3 +2787,80 @@ not pushed. No review has seen it.
 - **No file of the specification changed.**
 - **No zlib crash, out-of-bounds access, hang or sanitizer report was
   found.**
+
+**Before morning: each case of set 1 run again with every request for
+memory refused.** The owner was still away. On the branch
+`milestone-4-delivers`, as its third commit, not merged and not
+pushed. No review has seen it.
+
+- **Why this.** The sixth review said what the test of step 5 shows of
+  failures: the allocator's answers are drawn, so a request is refused
+  where the draw falls. "For exhaustive coverage, replay each distinct
+  granting prefix with the first actual request denied." The response
+  listed it as not done.
+- **What was tried first, and set aside.** A set 2: set 1, and beside
+  each case drawn as granted or as a mix a twin with every request
+  refused. It passed whole, in scratch: 573,174 cases and 4,872,016
+  calls, none different. It is not in the tree. A new number would have meant
+  that exit criteria 3 and 4, which the owner decided are met for set
+  1, were no longer met of the set in the tree, on the assistant's
+  word.
+- **What is in the tree instead.** The test has an option,
+  `--refused-again`, and the spike a target, `make test-refused`. It
+  runs each case of set 1 whose answers were drawn as granted or as a
+  mix, again, with every request refused, and the kept runs. 4,370
+  of them are a mix that had come out with every answer a refusal,
+  and are run again as they are. Nothing is drawn, the set is made as
+  before, and `SET.json` is not changed. `make` runs one in 16 of
+  them.
+- **On every one of them the function gives what zlib gives:**
+  245,608 cases and 2,087,555 calls, none different. 160,182 come to
+  a request for the window, which is refused, at calls from the 1st
+  to the 41st; 85,426 come to none. Every size of window from 256
+  bytes to 32K is refused, at each of the three flush values.
+- **In zlib a refused request is not made again.** No case comes to a
+  second request, and each of the 1,145,640 calls after
+  a refusal returns `Z_MEM_ERROR` having used, written and asked
+  nothing. The test now fails otherwise, in this run and in the set's
+  own cases with every request refused. The check is tried at each
+  run on two rows made right and four made wrong.
+- **The test still tells wrong answers and wrong functions.** A
+  difference planted in each of the nine fields is reported and
+  nothing else. The four wrong versions that are wrong about a
+  refusal or about what is asked for each differ from zlib:
+  `refusal-forgotten` in 3,901, `refused-counts` in 3,877,
+  `asked-for-ignored` in 1,636, `asks-for-32k` in 651, of 6,000 cases
+  drawn. 5 wrong versions differ in none of the 6,000 and are not
+  asked to: `asks-twice`, `both-off`, `raw-window-doubled`,
+  `waiting-off` and `window-kept`.
+- **Limits.**
+  - **The cases are the set's,** and so are the calls after the
+    refusal.
+  - **`inflateInit2` is still always granted its state.**
+  - **Not done still, of what the review asked:** the window's size
+    and what is given back compared on their own, since the
+    function's driver makes both; and a check of the window asked for
+    at the edge.
+  - **Why the 5 wrong versions do not differ is the assistant's
+    reading,** that they are wrong only with a window held. It is not
+    checked.
+- **Done without asking:** the option, the target, the share in
+  `make`, the check of what follows a refusal, and the paragraphs in
+  the spike's README, the top README, the design under step 5 and the
+  response to the review. **Set 1, `SET.json` and the owner's decision
+  on exit criteria 3 and 4 are untouched.** A fifth point is put to
+  the owner in the spike's README: whether these cases are to be part
+  of a set.
+- **Checked:** the spike's own build (619 seconds, with the share of this
+  run in it) and then `make mainline` (906 seconds), on the tree with
+  the changes to `test.py` and the `Makefile`, the same before and
+  after. The whole run was made twice, the second time with the
+  check of what follows a refusal; three comments in `test.py` and
+  one in the `Makefile` were reworded after it, and nothing else.
+  The documents were written after,
+  from the outputs, and the quick checks were then run on the tree
+  with them. **The full check was not run:** no other spike and no
+  tool reads this spike.
+- **No file of the specification changed.**
+- **In this run no zlib crash, out-of-bounds access, hang or sanitizer
+  report was found.**

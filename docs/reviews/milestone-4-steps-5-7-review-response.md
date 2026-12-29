@@ -215,7 +215,8 @@ neither draft.
 | **Check that each row is whole before the counts** | The test does, for zlib's rows and the notes beside them |
 | **"The same place": the 93,736 are groups; say what was observed** | Said, with the review's words and its two runs that show why every request must be granted |
 | **Adding cases makes a new set number** | Said |
-| **For every place a request can be refused, make each run again with its first request refused.** Compare the window's size and what is given back on their own. Check the window asked for at the edge | **Not done.** In the spike's limits |
+| **For every place a request can be refused, make each run again with its first request refused** | **Done on 2026-12-29,** on the branch `milestone-4-delivers`: each case of set 1 whose answers were drawn as granted or as a mix, again with every request refused. 245,608 cases, none different. It is beside the set, which keeps its number |
+| **Compare the window's size and what is given back on their own. Check the window asked for at the edge** | **Not done.** In the spike's limits |
 
 ## What the assistant had said that was not so
 
@@ -254,7 +255,10 @@ neither draft.
   the start,** which the owner's decision puts off.
 - **A contract for what `inflateSetDictionary` leaves of the stream's
   fields.** It is the C contract's to say.
-- **Step 5's wider test of refusals.**
+- **Of step 5's wider test of refusals:** the window's size and what
+  is given back compared on their own, and the window asked for at
+  the edge. The runs made again with every request refused were done
+  on 2026-12-29, on a branch.
 - **The owner has not read** the obligations in Rocq, the drafts for a
   dictionary, or the functions.
 

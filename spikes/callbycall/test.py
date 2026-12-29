@@ -33,6 +33,15 @@ the fields compared, and the differences planted.  The test fails if
 what it makes is not the set of that number.  A change to any of them
 is a new number: `--new-set`.
 
+REFUSED AGAIN.  With --refused-again what is run is not the set but
+each case of it whose answers were drawn as granted or as a mix, again
+with every request for memory refused, and the kept runs.  So the first
+request each such case comes to is refused, wherever it is.  (A mix
+can come out with every answer a refusal; such a case is run again as
+it is.)  The set
+and its number are as they are.  The wrong versions that must then
+differ from zlib are those of TOLD_REFUSED.  The timing is not done.
+
 The test also fails:
   - if a kept run of zlib (KEPT) does not come out as written here;
   - if the cases never show a thing listed in NEED;
@@ -40,12 +49,16 @@ The test also fails:
     reported, and nothing else is;
   - unless each wrong version of the function differs from zlib;
   - if the function, given each given input whole with room for all its
-    data, takes a minute or more for all of them.
+    data, takes a minute or more for all of them;
+  - if, in a case with every request refused, zlib makes a second
+    request, or a call after the refusal does anything but return
+    Z_MEM_ERROR.
 
 Usage: test.py --zlib PROGRAM --zlib-plain PROGRAM --model PROGRAM
                --out DIRECTORY --raw FILE --wrapped FILE --crafted FILE
                --made-raw FILE --made-zlib FILE --set SET.json
-               [--share N] [--new-set] [--wrong NAME=PROGRAM ...]
+               [--share N] [--new-set] [--refused-again]
+               [--wrong NAME=PROGRAM ...]
                [--wrong-cases N]
 """
 import argparse
@@ -141,6 +154,11 @@ KEPT = [
 ]
 
 # What the cases have to show, by the counts made below.
+# The wrong versions that the cases refused again must tell from zlib:
+# those that are wrong about a refusal, or about what is asked for.
+TOLD_REFUSED = ["refusal-forgotten", "refused-counts", "asks-for-32k",
+                "asked-for-ignored"]
+
 NEED = ["ret 0", "ret 1", "ret 2", "ret -3", "ret -4", "ret -5",
         "asked, flush n", "asked, flush s", "asked, flush f",
         "refused the window", "a call after the window was refused",
@@ -254,7 +272,12 @@ def ways(name, n, length, W, rng):
     return out, big
 
 
-def cases_for(source, kind, name, bits, digits, length):
+def cases_for(source, kind, name, bits, digits, length, again=False):
+    """The cases of one input at one window.  With `again`, not those
+    cases but each of them whose answers were drawn as granted or as a
+    mix, with every request for memory refused: so the first request that its
+    calls come to is refused, wherever it is.  Nothing is drawn for
+    that, so the cases of the set are the same either way."""
     n = len(digits) // 2
     W = 1 << (bits if bits else header_window(digits))
     rng = random.Random(f"{kind}/{name}/{bits}")
@@ -275,8 +298,17 @@ def cases_for(source, kind, name, bits, digits, length):
                 if len(call) == 3:
                     word += ":" + call[2]
                 words.append(word)
-            out.append(f"{kind}/{name}@{bits}/{w}{policy[0]}{answers[0]} "
-                       f"{kind} {bits} {digits} {','.join(words)}")
+            if not again:
+                out.append(f"{kind}/{name}@{bits}/{w}{policy[0]}{answers[0]} "
+                           f"{kind} {bits} {digits} {','.join(words)}")
+            elif answers != "r":
+                refused = []
+                for word in words:
+                    parts = word.split(":")
+                    parts[3] = "r"
+                    refused.append(":".join(parts))
+                out.append(f"{kind}/{name}@{bits}/{w}{policy[0]}{answers[0]}r "
+                           f"{kind} {bits} {digits} {','.join(refused)}")
     return out
 
 
@@ -351,6 +383,55 @@ def rows_whole(cases, rows, beside, who):
     return None
 
 
+def refused_once(cases, rows):
+    """Of the cases in which every request for memory is refused, and
+    zlib's rows for them: (None, with a request, with none) if no case
+    makes more than one request, the call that makes it returns
+    Z_MEM_ERROR, and each call after it returns Z_MEM_ERROR having
+    used, written and asked nothing; or (what is wrong, 0, 0)."""
+    asked_once = asked_never = 0
+    for case, row in zip(cases, rows):
+        words = case.split()
+        if any(c.split(":")[3] != "r" for c in words[4].split(",")):
+            continue
+        refused = False
+        for answer in row.split()[1:-2]:
+            ret, used, wrote, asked = answer.split(":")[:4]
+            if refused and (ret, used, wrote, asked) != ("-4", "0", "0", "0"):
+                return (f"after its request was refused, a call of "
+                        f"{words[0]} answered {ret}:{used}:{wrote}:{asked}",
+                        0, 0)
+            if asked != "0":
+                if ret != "-4":
+                    return (f"a call of {words[0]} was refused {asked} "
+                            f"bytes and returned {ret}", 0, 0)
+                refused = True
+        asked_once += refused
+        asked_never += not refused
+    return None, asked_once, asked_never
+
+
+def refused_once_checks():
+    """The check of refused_once, on rows made right and made wrong."""
+    case = "c raw 15 00 1:1:n:r,1:1:n:r,1:1:n:r"
+    tail = ":0:0:1 - S"
+    right = [f"c 0:1:0:0{tail[:6]} -4:1:0:32768{tail[:6]} -4:0:0:0{tail}",
+             f"c 0:1:0:0{tail[:6]} 0:1:0:0{tail[:6]} -5:0:0:0{tail}"]
+    wrong = [f"c 0:1:0:0{tail[:6]} 0:1:0:32768{tail[:6]} -4:0:0:0{tail}",
+             f"c -4:1:0:32768{tail[:6]} -4:0:0:32768{tail[:6]} -4:0:0:0{tail}",
+             f"c -4:1:0:32768{tail[:6]} -4:1:0:0{tail[:6]} -4:0:0:0{tail}",
+             f"c -4:1:0:32768{tail[:6]} -4:0:0:0{tail[:6]} 0:0:0:0{tail}"]
+    for row in right:
+        if refused_once([case], [row])[0] is not None:
+            sys.exit(f"test: ERROR refused_once refuses a right row: {row}")
+    for row in wrong:
+        if refused_once([case], [row])[0] is None:
+            sys.exit(f"test: ERROR refused_once lets a wrong row by: {row}")
+    granted = "c raw 15 00 1:1:n:g,1:1:n:r,1:1:n:r"
+    if refused_once([granted], [wrong[0]]) != (None, 0, 0):
+        sys.exit("test: ERROR refused_once reads a case that grants")
+
+
 def differences(theirs, ours):
     """Where two lists of rows differ, field by field: (case, call,
     field).  The call is counted from 1, and is 0 for a field of the
@@ -404,6 +485,19 @@ def plant(rows, where):
     return rows
 
 
+def draw_planted(cases, names, seed):
+    """A difference to plant for each field compared: the case and the
+    call, drawn by a seed."""
+    rng = random.Random(seed)
+    planted = []
+    for field in FIELDS + CASE_FIELDS:
+        at = rng.randrange(len(cases))
+        count = cases[at].rsplit(" ", 1)[1].count(",") + 1
+        call = 0 if field in CASE_FIELDS else rng.randint(1, count)
+        planted.append({"case": names[at], "call": call, "field": field})
+    return planted
+
+
 def main():
     parser = argparse.ArgumentParser()
     for name in ("zlib", "zlib_plain", "model", "out", "raw", "wrapped",
@@ -412,6 +506,7 @@ def main():
                             type=pathlib.Path)
     parser.add_argument("--share", type=int, default=1)
     parser.add_argument("--new-set", action="store_true")
+    parser.add_argument("--refused-again", action="store_true")
     parser.add_argument("--wrong", action="append", default=[])
     parser.add_argument("--wrong-cases", type=int, default=6000)
     args = parser.parse_args()
@@ -460,10 +555,14 @@ def main():
     if problem:
         sys.exit(f"test: ERROR {problem}")
     cases = []
+    again = []
     for (source, kind, name, bits, digits), row in zip(items, rows):
         data = row.split()[-2]
         length = 0 if data == "-" else len(data) // 2
         cases += cases_for(source, kind, name, bits, digits, length)
+        if args.refused_again:
+            again += cases_for(source, kind, name, bits, digits, length,
+                               again=True)
     for name, kind, bits, of, calls, _, _ in KEPT:
         if (kind, of) not in by_name:
             sys.exit(f"test: ERROR the kept run {name} is of an input, "
@@ -483,13 +582,7 @@ def main():
 
     # ---- the differences planted in the function's answers: one for
     # each field, at cases and calls drawn by a seed fixed here
-    rng = random.Random("planted")
-    planted = []
-    for field in FIELDS + CASE_FIELDS:
-        at = rng.randrange(len(cases))
-        count = cases[at].rsplit(" ", 1)[1].count(",") + 1
-        call = 0 if field in CASE_FIELDS else rng.randint(1, count)
-        planted.append({"case": names[at], "call": call, "field": field})
+    planted = draw_planted(cases, names, "planted")
 
     wrong = [w.split("=", 1) for w in args.wrong]
     made = {
@@ -529,6 +622,20 @@ def main():
         f"{v} {k}" for k, v in sorted(
             at_windows.items(), key=lambda kv: (kv[0].split()[0],
                                                 int(kv[0].split()[1])))))
+
+    # ---- the cases refused again: what is run is then not the set but
+    # each case of it whose answers were drawn as granted or as a mix,
+    # with every request for memory refused; and the kept runs
+    if args.refused_again:
+        cases = again + cases[len(cases) - len(KEPT):]
+        names = [c.split(" ", 1)[0] for c in cases]
+        if len(set(names)) != len(names):
+            sys.exit("test: ERROR two cases have one name")
+        planted = draw_planted(cases, names, "planted again")
+        print(f"test: refused again: {len(again)} cases of set {number}, "
+              f"each with every request for memory refused, "
+              f"{sum(c.rsplit(' ', 1)[1].count(',') + 1 for c in again)} "
+              f"calls; and the {len(KEPT)} kept runs as they are")
 
     # ---- the cases run: all, or one in `share` by a seed, and always
     # the kept runs and the cases with a planted difference
@@ -603,6 +710,14 @@ def main():
     problem = rows_whole(some, theirs, beside, "zlib")
     if problem:
         sys.exit(f"test: ERROR {problem}")
+    refused_once_checks()
+    problem, asked_once, asked_never = refused_once(some, theirs)
+    if problem:
+        sys.exit(f"test: ERROR {problem}")
+    print(f"test: of the cases with every request refused, {asked_once} "
+          f"come to a request and {asked_never} to none; none comes to "
+          f"two, and each call after the refusal returns Z_MEM_ERROR "
+          f"having used, written and asked nothing")
     count = collections.Counter()
     endings = collections.defaultdict(set)
     messages = collections.Counter()
@@ -672,7 +787,7 @@ def main():
           + " calls; msg "
           + ", ".join(f"{k.replace('_', ' ') if k != '-' else 'none'} in {v}"
                       for k, v in sorted(messages.items())))
-    if args.share == 1:
+    if args.share == 1 and not args.refused_again:
         missing = [k for k in NEED if count[k] == 0]
         if missing:
             print(f"test: ERROR the cases never show: {', '.join(missing)}")
@@ -717,9 +832,18 @@ def main():
         print(f"test: wrong version {name}: differs from zlib in "
               f"{len({x[0] for x in d})} of {len(few)} cases: "
               + ", ".join(f"{k} {v}" for k, v in sorted(fields.items())))
-        if not d:
+        if not d and args.refused_again and name not in TOLD_REFUSED:
+            # with every request refused no window is ever held, so a
+            # wrong version that differs only with a window is the same
+            print(f"test:   {name} is not told from zlib by these cases, "
+                  f"and is not asked to be")
+        elif not d:
             print(f"test: ERROR the wrong version {name} is not told from zlib")
             failed = True
+
+    if args.refused_again:
+        print("test: FAILED" if failed else "test: passed")
+        return 1 if failed else 0
 
     # ---- the limit of a minute: the function given each given input
     # whole, in one call with room for all its data
