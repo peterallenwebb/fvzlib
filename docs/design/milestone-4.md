@@ -1495,6 +1495,31 @@ is with it.
   raw stream which is over stays over after a dictionary; and the
   data of a raw stream given a dictionary at another time than the
   start.
+- **A caller's loop with a dictionary ends: proven in the early hours
+  of 2026-12-29,** on the branch `milestone-4-delivers`, while the
+  owner was away. No review has seen it.
+  - **The drafts do not say it, and need not.** For input that
+    begins with a stream it follows from each draft as it stands:
+    the request within six calls, the dictionary taken, then
+    `Z_STREAM_END` with exactly the data and exactly the stream, in
+    `N + M + 1` calls of `inflate` at most. `DLoop.v`, with no
+    decoder in it. What a loop needs of a draft is ten clauses, set
+    out there once for both.
+  - **Of the function, as a program:** `dcaller` and `rcaller` of
+    `DCaller.v` never meet a call that answers nothing, stop on any
+    finite input, and on a stream end with the data. Two callers
+    that cut differently end the same, which is exit criterion 7
+    said with a dictionary.
+  - **The bound for other input has 1,031 in it.** After a
+    dictionary the function is proven to write no more than 1,032
+    bytes for each byte used since, and 1,031 more: `DExpands.v`.
+    The 1,031 is the proof's. So each loop is allowed
+    `1033 * n + 1031` calls.
+  - **On zlib** the loop held in 564 loops, 164,386 calls, cut
+    five ways: `loop.py`.
+  - **Not in it:** a caller that is refused the window, gives a
+    wrong dictionary or gives one at another time; `Z_FINISH`; and
+    a caller that waits for input.
 
 **Decided by the owner on 2026-12-27, for the obligations of this
 step,** taking the decisions of
@@ -1642,7 +1667,14 @@ trusted text against the Rocq. The retrospective.
    other input the proof rests on obligation 11, proven; or on
    another measure that goes down at every call; or on a finite bound
    proven apart from 1,032.** A bound in terms of what was written,
-   with 1,032 left open, does not meet this.
+   with 1,032 left open, does not meet this. **With a dictionary
+   too, since the early hours of 2026-12-29:** the caller that gives
+   a dictionary when asked, or at the start of a raw stream, is a
+   program over the function in `spikes/dictionary/DCaller.v`, with
+   the same three answers. It is proven to stop for a stream and
+   for any other finite input. After a dictionary that rests on a
+   bound proven of the function, 1,032 for each byte used and 1,031
+   more. No review has seen it.
 7. The same end however it is cut is proven, for the 32K window.
    Smaller windows are in the function and in the test. A theorem for
    them is not asked.
@@ -1666,7 +1698,11 @@ trusted text against the Rocq. The retrospective.
    memory; 13 is of every flush value; and 25 and 26 are to be said
    after a dictionary too. Those are done. The last is a draft, and
    the function is proven to meet it since the night of 2026-12-28,
-   which no review has seen. The owner has not read the drafts.
+   which no review has seen. **A caller's loop with a dictionary is
+   proven to end, since the early hours of 2026-12-29:** for a
+   stream from the drafts alone, and of the function for any input,
+   with a trial of the loop on zlib. No review has seen that
+   either. The owner has not read the drafts.
 10. Every sentence of the manual's text for the functions covered has
     an entry, and the axiom audit passes. **Begun in the night of
     2026-12-28:** each of the 97 sentences for the five functions has

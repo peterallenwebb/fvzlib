@@ -11,6 +11,7 @@ Require DLifeMeets.
 Require DKeptBack DKeptBackRaw KeptBackPlain KeptBackWordings.
 Require KeptBackRules.
 Require DDelivers.
+Require DLoop DExpands DCaller.
 
 Print Assumptions DWholeSame.dstart_is.
 Print Assumptions DWholeSame.ddata_up.
@@ -424,3 +425,47 @@ Print Assumptions DDelivers.step_delivers.
 Print Assumptions DDelivers.the_function_delivers.
 Print Assumptions DDelivers.rstep_delivers.
 Print Assumptions DDelivers.the_function_delivers_raw.
+Print Assumptions DLoop.inflated_app.
+Print Assumptions DLoop.body_at_start_unique.
+Print Assumptions DLoop.body_is_data.
+Print Assumptions DLoop.in_common.
+Print Assumptions DLoop.ok_calls_work.
+Print Assumptions DLoop.within_the_stream.
+Print Assumptions DLoop.loop_calls.
+Print Assumptions DLoop.loop_ends.
+Print Assumptions DLoop.stands_after.
+Print Assumptions DLoop.zlib_common.
+Print Assumptions DLoop.loop_calls_after.
+Print Assumptions DLoop.loop_ends_after.
+Print Assumptions DLoop.calls_of_all_inflated.
+Print Assumptions DLoop.stands_snoc.
+Print Assumptions DLoop.stands_open.
+Print Assumptions DLoop.six.
+Print Assumptions DLoop.before_six.
+Print Assumptions DLoop.asks_at_the_sixth.
+Print Assumptions DLoop.loop_with_dictionary.
+Print Assumptions DLoop.raw_at_start_unique.
+Print Assumptions DLoop.rstands_after.
+Print Assumptions DLoop.raw_common.
+Print Assumptions DLoop.raw_loop_with_dictionary.
+Print Assumptions DExpands.slow_calls_expand.
+Print Assumptions DExpands.within_with.
+Print Assumptions DExpands.dcalls_written.
+Print Assumptions DExpands.going_within.
+Print Assumptions DExpands.raw_going_within.
+Print Assumptions DCaller.druns_snoc.
+Print Assumptions DCaller.inflated_bytes.
+Print Assumptions DCaller.dloop_goes.
+Print Assumptions DCaller.zloop_goes.
+Print Assumptions DCaller.last_ret_snoc.
+Print Assumptions DCaller.next_bytes.
+Print Assumptions DCaller.dcaller_never_fails.
+Print Assumptions DCaller.dcaller_of_stream.
+Print Assumptions DCaller.same_end_with_dictionary.
+Print Assumptions DCaller.dcaller_stops.
+Print Assumptions DCaller.rloop_goes.
+Print Assumptions DCaller.first_dictionary_taken.
+Print Assumptions DCaller.rcaller_never_fails.
+Print Assumptions DCaller.rcaller_of_stream.
+Print Assumptions DCaller.rcaller_stops.
+Print Assumptions DCaller.raw_same_end_with_dictionary.

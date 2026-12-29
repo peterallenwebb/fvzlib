@@ -649,6 +649,62 @@ VERSIONS = {
         "    all_bytes d -> length d < 256 * 256 -> Nat.divide 8 (length tail) ->\n    P tail (out ++ d) -> P (bits_of_bytes (stored d) ++ tail) out.\n",
         "    all_bytes d -> length d < 256 * 256 * 2 -> Nat.divide 8 (length tail) ->\n    P tail (out ++ d) -> P (bits_of_bytes (stored d) ++ tail) out.\n",
         "front_stored", "while it is expected to have type"),
+    # Nine for a caller's loop with a dictionary, of the early hours of
+    # 2026-12-29.
+    # The loop is said to need no call beyond one for each byte.
+    "a-loop-of-one-call-fewer": (
+        "DLoop",
+        "Theorem loop_calls t :\n  all_common t -> L.follows inp t ->\n  length t <= N + length data + 1.\n",
+        "Theorem loop_calls t :\n  all_common t -> L.follows inp t ->\n  length t <= N + length data.\n",
+        "loop_calls", "Cannot find witness"),
+    # A call that returns Z_OK is let do nothing.
+    "a-call-that-does-nothing-returns-ok": (
+        "DLoop",
+        "      (ret a = Z_OK -> 0 < used a \\/ written a <> []) /\\\n      (ret a = Z_BUF_ERROR -> used a = 0 /\\ written a = [])\n  end /\\\n  (ret a = Z_OK \\/ ret a = Z_BUF_ERROR ->\n     used a = length (given c) \\/ length (written a) = room c) /\\\n  (forall rest extra data, given c = rest ++ extra ->\n     stream (U0 ++ rest) data ->",
+        "      (ret a = Z_OK -> True) /\\\n      (ret a = Z_BUF_ERROR -> used a = 0 /\\ written a = [])\n  end /\\\n  (ret a = Z_OK \\/ ret a = Z_BUF_ERROR ->\n     used a = length (given c) \\/ length (written a) = room c) /\\\n  (forall rest extra data, given c = rest ++ extra ->\n     stream (U0 ++ rest) data ->",
+        "ok_calls_work", "Expects a disjunctive pattern with 1 branch"),
+    # Output that waits need not be written.
+    "output-that-waits-is-not-asked-for": (
+        "DLoop",
+        "  (forall data, stream U0 data -> W0 <> data -> 0 < room c -> written a <> []).\n\n(** Every call of [t]",
+        "  (forall data, stream U0 data -> W0 <> data -> 0 < room c -> True).\n\n(** Every call of [t]",
+        "loop_ends", "Unable to unify \"True\" with \"False\""),
+    # A call may stop with input and room both left.
+    "a-call-may-stop-anywhere": (
+        "DLoop",
+        "  (ret a = Z_OK \\/ ret a = Z_BUF_ERROR ->\n     used a = length (given c) \\/ length (written a) = room c) /\\\n  (forall rest extra data, given c = rest ++ extra ->\n     stream (U0 ++ rest) data ->",
+        "  (ret a = Z_OK \\/ ret a = Z_BUF_ERROR -> True) /\\\n  (forall rest extra data, given c = rest ++ extra ->\n     stream (U0 ++ rest) data ->",
+        "loop_ends", "Expects a disjunctive pattern with 1 branch"),
+    # The request for the dictionary is said to come within five calls.
+    "the-request-within-five-calls": (
+        "DLoop",
+        "  asked (snd e) = false /\\ length (h ++ [e]) <= 6.\n",
+        "  asked (snd e) = false /\\ length (h ++ [e]) <= 5.\n",
+        "asks_at_the_sixth", "Cannot find witness"),
+    # After a dictionary, 1,032 for each byte with nothing more.
+    "no-allowance-for-the-dictionary": (
+        "DExpands",
+        "  length W <= 1032 * length T + 1031.\n",
+        "  length W <= 1032 * length T.\n",
+        "dcalls_written", "Cannot find witness"),
+    # The caller of a raw stream is allowed one call fewer.
+    "a-raw-caller-allowed-one-call-fewer": (
+        "DCaller",
+        "  raw_after_dict dict (firstn N inp) data ->\n  N + length data + 1 < allowed ->\n",
+        "  raw_after_dict dict (firstn N inp) data ->\n  N + length data < allowed ->\n",
+        "rcaller_of_stream", "Cannot find witness"),
+    # The caller is said to stop without the allowance for the dictionary.
+    "a-caller-stops-without-the-allowance": (
+        "DCaller",
+        "Theorem rcaller_stops cuts inp dict allowed :\n  all_bytes inp -> all_bytes dict ->\n  1033 * length inp + 1031 < allowed ->\n",
+        "Theorem rcaller_stops cuts inp dict allowed :\n  all_bytes inp -> all_bytes dict ->\n  1033 * length inp < allowed ->\n",
+        "rcaller_stops", "Cannot find witness"),
+    # The caller of a raw stream is refused the window, and goes on.
+    "a-raw-caller-refused-the-window": (
+        "DCaller",
+        "  match set_dictionary rstart dict true with\n  | None => RNo_answer\n",
+        "  match set_dictionary rstart dict false with\n  | None => RNo_answer\n",
+        "rcaller_never_fails", "Found no subterm matching"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

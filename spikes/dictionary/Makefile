@@ -66,7 +66,7 @@ FILES := DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes \
          DStored DAsBlocks DOfRuns DOfZlib DExact DExample DObligations \
          DObligationsRuns DBounds DMeets DRawObligations DRawMeets DRawRuns \
          DLife DLifeMeets DKeptBack DKeptBackRaw KeptBackPlain \
-         KeptBackWordings KeptBackRules DDelivers
+         KeptBackWordings KeptBackRules DDelivers DLoop DExpands DCaller
 
 # One script in this many is used by `make trial`.
 SHARE := 8
@@ -94,6 +94,14 @@ WRONG_HELD := one-block-further stored-one-byte-more finish-drains-all \
 # The rules that free.py can make wrong, by name.
 WRONG_FREE := a-dictionary-brings-it-back the-dictionary-is-counted \
               a-second-window free-asks-for-memory
+
+# The rules that loop.py can make wrong, by name, and the changes it
+# can make to zlib's answers.
+WRONG_LOOP := ok-uses-a-byte ok-writes-a-byte the-request-after-the-header \
+              calls-within-the-bytes the-dictionary-is-used
+WRONG_LOOP_ANSWERS := an-idle-call stops-short a-byte-of-data \
+                      a-byte-further the-request-late \
+                      the-dictionary-refused one-call-too-many
 
 # The wrong versions of the function that dvariants.py builds, by name.
 VARIANTS := the-dictionary-in-the-check only-the-last-dictionary \
@@ -178,6 +186,10 @@ PROBES := python3 -B probes.py --zlib $(OUT)/dictcalls
 # by hand.  Against pristine zlib.
 WORDINGS := python3 -B wordings.py --zlib $(OUT)/dictcalls
 
+# A caller's loop with a dictionary, on pristine zlib and on the
+# function written out from Rocq.
+LOOP := python3 -B loop.py --zlib $(OUT)/dictcalls --model $(OUT)/dmodel
+
 DTRIAL := python3 -B dtrial.py --zlib $(OUT)/dictcalls --model $(OUT)/dmodel \
 	    $(WRONGS)
 
@@ -205,6 +217,13 @@ trial: programs
 	$(PROBES)
 	$(WORDINGS)
 	$(WORDINGS) --wrong-rule the-wordings-hold
+	$(LOOP) --small
+	@for w in $(WRONG_LOOP); do \
+	  $(LOOP) --small --wrong-rule $$w || exit 1; \
+	done
+	@for w in $(WRONG_LOOP_ANSWERS); do \
+	  $(LOOP) --small --wrong-answer $$w || exit 1; \
+	done
 	$(DTRIAL) --small --share $(SHARE) --stops 23
 
 trial-all: programs
@@ -231,6 +250,13 @@ trial-all: programs
 	$(PROBES)
 	$(WORDINGS)
 	$(WORDINGS) --wrong-rule the-wordings-hold
+	$(LOOP)
+	@for w in $(WRONG_LOOP); do \
+	  $(LOOP) --wrong-rule $$w || exit 1; \
+	done
+	@for w in $(WRONG_LOOP_ANSWERS); do \
+	  $(LOOP) --wrong-answer $$w || exit 1; \
+	done
 	$(DTRIAL) --stops 124
 
 clean:

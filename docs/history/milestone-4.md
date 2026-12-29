@@ -2706,3 +2706,84 @@ review has seen it.
   found.** The finding is of the assistant's draft. zlib did what the
   manual says there. Where the reading found the manual and zlib
   apart, it is the manual's wording that is loose.
+
+## 2026-12-29
+
+**In the early hours: a caller's loop with a dictionary is proven to
+end.** The owner was still away. The work is on the branch
+`milestone-4-delivers`, after the night's first commit, not merged and
+not pushed. No review has seen it.
+
+- **Why this.** The sixth review listed a bound on a caller's loop
+  after a dictionary as not done. Both drafts list "that a caller's
+  loop ends" under what they do not say. Whether what they do say is
+  enough for it was not known, and a clause found missing is better
+  found before the owner reads the drafts.
+- **From the drafts alone, for a stream: proven, and no clause was
+  missing.** `spikes/dictionary/DLoop.v`, with no decoder in it. The
+  caller calls `inflate` until a call returns other than `Z_OK`, gives
+  the dictionary when it is asked for, and calls again; for a raw
+  stream it gives the dictionary first. On input that begins with a
+  stream of `N` bytes for `M` bytes of data:
+  - **The request comes within six calls,** with the six bytes of the
+    header used and nothing written.
+  - **The dictionary is taken,** and the window is asked for.
+  - **The loop stops with `Z_STREAM_END`,** exactly the data written
+    and exactly the stream used, in `N + M + 1` calls of `inflate` at
+    most.
+  - **One argument serves both drafts:** ten clauses that both say of
+    a call after a dictionary. Rules 25 and 26 are not among them.
+- **Of the function, for any input: proven.**
+  `spikes/dictionary/DCaller.v`. The caller is a program over the
+  function, and its answer tells apart a stop, a count of calls that
+  ran out, and a call that answered nothing.
+  - **No call answers nothing.**
+  - **It stops on any finite input,** each loop allowed more than
+    `1033 * n + 1031` calls for `n` bytes.
+  - **On a stream it ends with the data,** allowed more than
+    `N + M + 1` calls. So two callers that cut differently end the
+    same: the return values, the data and the bytes used.
+- **What is written after a dictionary is bounded, with 1,031 more.**
+  `spikes/dictionary/DExpands.v`: no more than 1,032 bytes for each
+  byte used since the dictionary, and 1,031. The 1,031 is the proof's
+  and may not be zlib's. The count that the whole call's proof keeps
+  starts at the dictionary's length made up to a multiple of 1,032.
+- **Tried against zlib,** in a new trial, `loop.py`. The loop is cut
+  five ways, on zlib streams and raw ones, alone and with bytes after
+  them. Every rule held in 564 loops of 120 streams,
+  164,386 calls of `inflate`, and the function written out from
+  Rocq answered each call as zlib did. Five rules made wrong each
+  break the check, and seven answers of zlib made wrong are each
+  refused.
+- **Nine wrong versions of the three files each fail in a named
+  proof.** The spike now has 109, and 434 results audited, each on no
+  axiom.
+- **Limits.**
+  - **One caller:** it has the dictionary in hand and is granted the
+    window. A caller that is refused the window, gives a wrong
+    dictionary or gives one at another time is not here.
+  - **One loop:** no `Z_FINISH`, room for a byte at every call, and
+    all the input in hand.
+  - **For input that is no stream the drafts give no bound.** The
+    bound is of the function.
+  - **The longest loops are left out of the trial,** since the
+    function written out from Rocq takes long over thousands of
+    calls.
+  - **Nothing here is about zlib's C,** and the drafts are still
+    drafts.
+- **Done without asking:** the three files, the trial, the wrong
+  versions, and the paragraphs in the design under step 7 and exit
+  criteria 6 and 9. No draft was changed.
+- **Checked:** the spike's own build, exit 0 in 661 seconds: all 109 wrong
+  versions fail, 434 results are closed on no axiom, and every trial
+  passed, the loop's in 356 loops of 72 streams and 85,412 calls. The
+  spike's trials on every script, exit 0 in 1,279 seconds: the loop's
+  in 564 loops and 164,386 calls. The mainline check, exit 0 in 1,028
+  seconds. All three on one tree, hashed the same before and after,
+  with another long run of the assistant's on the machine beside
+  them. No other spike reads this one, so the full check was not run
+  again. The documents were written after, from the output, and the
+  quick checks were run on the tree with them.
+- **No file of the specification changed.**
+- **No zlib crash, out-of-bounds access, hang or sanitizer report was
+  found.**
