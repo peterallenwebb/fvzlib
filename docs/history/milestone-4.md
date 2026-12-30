@@ -3042,3 +3042,52 @@ go on".
 - **Checked:** as the entry above says, on the tree that was
   committed. This entry is added after the merge, and the quick
   checks, `make check numbers claim`, passed on the tree with it.
+
+**In the morning: the tables of codes as a spike, on a branch.** The
+owner's decision of 2026-12-29, by the seventh review, is that the
+tables become a spike of their own, with the room proven first. The
+work was done in scratch in the two nights before, while the owner was
+away. It is now `spikes/tables`, on the branch `tables-of-codes`,
+which is not merged and not pushed.
+
+- **It answers the first two parts of question 4 of Milestone 3, of a
+  model.** A model in Rocq follows `inftrees.c`. For every complete
+  code of lengths up to 15, a lookup in the model's table gives
+  exactly what the specification's reader reads. With the numbers of
+  symbols and the roots that `inflate` passes, the model never says
+  "not enough room": 852 and 592 entries are enough.
+- **The two numbers no longer rest on zlib's search.** The spike has a
+  search of its own, proven to cover every complete code, and run
+  inside Rocq. It comes to 852 and 592. Risk C of Milestone 3 named
+  them as unchecked.
+- **The model is zlib's function on every list tried:** 21,018 lists
+  in the spike's build and 105,018 in the longer run, with the same
+  table in every place. 26 wrong versions are told from zlib, and 8
+  answers made wrong are refused.
+- **The third part is not begun in the tree:** that `inflate_table`
+  builds the model's table. Nothing ties zlib's C to the model but
+  the test. In scratch, a VST proof shows that the C returns -1 where
+  the model's two checks of the lengths refuse. It is not in the tree.
+- **Limits, as the spike's guide lists them:** no one but the
+  assistant has read the proofs; the room is proven at two roots in
+  the default build; the lookup is the spike's own, not the code of
+  `inflate` and `inflate_fast`; the callers' bounds on the lists are
+  read from the source and not proven.
+- **Said beforehand, and not so:** that the room would rest on zlib's
+  search, proven. A search of another shape was easier to prove
+  complete, and zlib's is not used.
+- **Done without asking:** the spike was put together in scratch and
+  brought onto a branch; the top `Makefile` names it, so `make full`
+  builds 37 spikes on this branch.
+- **Checked:** on the tree of code, hashed the same before and after:
+  the spike's own build, exit 0 in 697 seconds, 746 MB at most, with
+  all 56 wrong versions failing as they should and 73 results audited,
+  each on no axiom; the test on 100,000 lists, exit 0 in 2,029
+  seconds; and `make mainline`, exit 0 in 1,052 seconds. The figures
+  in the spike's guide, a comment in its `Makefile`, the row in the
+  top guide and this entry were written after, from those outputs, and
+  the quick checks passed on the tree with them. **Not run:** `make
+  full` with the new spike, and nothing on the remote.
+- **In this work no zlib crash, out-of-bounds access, hang or
+  sanitizer report was found** on the test's lists, which stay within
+  what zlib's callers pass.
