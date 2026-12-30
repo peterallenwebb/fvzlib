@@ -102,6 +102,10 @@ WRONG_LOOP := ok-uses-a-byte ok-writes-a-byte the-request-after-the-header \
 WRONG_LOOP_ANSWERS := an-idle-call stops-short a-byte-of-data \
                       a-byte-further the-request-late \
                       the-dictionary-refused one-call-too-many
+# What loop.py can do to the function's rows, by name: the trial has to
+# stop at each, since a row that is not there is not compared.
+SPOILED_ROWS := no-rows the-last-row-missing a-row-more \
+                two-rows-in-the-other-order a-row-under-another-name
 
 # The wrong versions of the function that dvariants.py builds, by name.
 VARIANTS := the-dictionary-in-the-check only-the-last-dictionary \
@@ -224,6 +228,9 @@ trial: programs
 	@for w in $(WRONG_LOOP_ANSWERS); do \
 	  $(LOOP) --small --wrong-answer $$w || exit 1; \
 	done
+	@for w in $(SPOILED_ROWS); do \
+	  $(LOOP) --small --spoiled-rows $$w || exit 1; \
+	done
 	$(DTRIAL) --small --share $(SHARE) --stops 23
 
 trial-all: programs
@@ -256,6 +263,9 @@ trial-all: programs
 	done
 	@for w in $(WRONG_LOOP_ANSWERS); do \
 	  $(LOOP) --wrong-answer $$w || exit 1; \
+	done
+	@for w in $(SPOILED_ROWS); do \
+	  $(LOOP) --small --spoiled-rows $$w || exit 1; \
 	done
 	$(DTRIAL) --stops 124
 

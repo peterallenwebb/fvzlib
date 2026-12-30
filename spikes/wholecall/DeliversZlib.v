@@ -12,7 +12,7 @@ From fvzlib.format Require Import Bytes Deflate DeflateDecode DeflateDecodeFacts
   ZlibStream ZlibDecode ZlibDecodeFacts Adler32.
 Require Import Resume Items Timing Needs Room RoomEnd Fast FastRoom Call CallEnd
   CallTook CallRefuse CallAny ZCall ZCallOne.
-Require Delivered.
+Require InflateStream.
 Require Import DeliversItems DeliversSeen DeliversData.
 Import ListNotations.
 

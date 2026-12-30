@@ -103,7 +103,10 @@ def run_batches(program, scripts):
         if done.returncode != 0:
             sys.exit(f"life: ERROR {program} stopped: " + done.stderr[-600:])
         lines = done.stdout.splitlines()
-        assert len(lines) == len(batch)
+        if len(lines) != len(batch) or any(
+                not o.split() or o.split()[0] != s.name for s, o in zip(batch, lines)):
+            sys.exit(f"life: ERROR {program} did not give one row to each "
+                     "script, in order and under its name")
         return batch, lines
 
     scripts_n = calls = 0

@@ -4,7 +4,8 @@
 
 Require Whole WholeFacts WholeWritten WholeHeader WholeEnd WholeExact
   WholeBytes WholeExpands WholeMeets WholeLoop WholeUncompress WholeRaw
-  DeliversItems DeliversSeen DeliversData DeliversZlib WholeDelivers.
+  DeliversItems DeliversSeen DeliversData DeliversZlib WholeDelivers
+  Reserved WholeObliged.
 
 Print Assumptions WholeFacts.go_room_extends.
 Print Assumptions WholeFacts.call_extends.
@@ -128,7 +129,7 @@ Print Assumptions WholeRaw.any_call_never_done.
 Print Assumptions WholeRaw.any_call_always_done.
 Print Assumptions WholeRaw.any_ran_expands.
 
-(** Data that may not be kept back: rules 25 and 26 of [Delivered.v],
+(** Data that may not be kept back: rules 25 and 26 of [InflateStream.v],
     of every run of the function. *)
 Print Assumptions DeliversItems.reads_order.
 Print Assumptions DeliversItems.read_number_bits.
@@ -165,3 +166,91 @@ Print Assumptions WholeDelivers.whole_call_delivers.
 Print Assumptions WholeDelivers.ran_seen.
 Print Assumptions WholeDelivers.raw_call_delivers.
 Print Assumptions WholeDelivers.run_delivers.
+
+(** A first block of no type, rule 27; the obligations whole; and
+    zlib's kept runs as runs of the function. *)
+Print Assumptions Reserved.first_bits.
+Print Assumptions Reserved.reserved_dec.
+Print Assumptions Reserved.block_item.
+Print Assumptions Reserved.go_room_block.
+Print Assumptions Reserved.bits_div.
+Print Assumptions Reserved.start_none.
+Print Assumptions Reserved.start_refuses.
+Print Assumptions Reserved.start_takes.
+Print Assumptions Reserved.start_call.
+Print Assumptions Reserved.slow_keeps_fresh.
+Print Assumptions Reserved.ran_fresh_c.
+Print Assumptions Reserved.raw_call_refuses_reserved.
+Print Assumptions Reserved.started_more.
+Print Assumptions Reserved.fresh_start.
+Print Assumptions Reserved.check_part_to.
+Print Assumptions Reserved.id_part_to.
+Print Assumptions Reserved.data_part_started.
+Print Assumptions Reserved.data_part_start.
+Print Assumptions Reserved.head_part_fresh.
+Print Assumptions Reserved.call_keeps_fresh.
+Print Assumptions Reserved.calls_keep_fresh.
+Print Assumptions Reserved.wrapped_refuses.
+Print Assumptions Reserved.zlib_call_refuses_reserved.
+Print Assumptions Reserved.run_refuses_reserved.
+Print Assumptions WholeObliged.run_obliged.
+Print Assumptions WholeObliged.pending_copy_is_a_run.
+Print Assumptions WholeObliged.pending_copy_obliged.
+Print Assumptions WholeObliged.finish_no_room_is_a_run.
+Print Assumptions WholeObliged.finish_no_room_obliged.
+Print Assumptions WholeObliged.raw_all_room_is_a_run.
+Print Assumptions WholeObliged.raw_all_room_obliged.
+Print Assumptions WholeObliged.raw_all_room_finish_is_a_run.
+Print Assumptions WholeObliged.raw_all_room_finish_obliged.
+Print Assumptions WholeObliged.aa_whole_is_a_run.
+Print Assumptions WholeObliged.aa_whole_obliged.
+Print Assumptions WholeObliged.aa_no_memory_is_a_run.
+Print Assumptions WholeObliged.aa_no_memory_obliged.
+Print Assumptions WholeObliged.aa_finish_nine_is_a_run.
+Print Assumptions WholeObliged.aa_finish_nine_obliged.
+Print Assumptions WholeObliged.dictionary_is_a_run.
+Print Assumptions WholeObliged.dictionary_obliged.
+Print Assumptions WholeObliged.bad_check_is_a_run.
+Print Assumptions WholeObliged.bad_check_obliged.
+Print Assumptions WholeObliged.bad_check_exact_is_a_run.
+Print Assumptions WholeObliged.bad_check_exact_obliged.
+Print Assumptions WholeObliged.bad_check_exact_finish_is_a_run.
+Print Assumptions WholeObliged.bad_check_exact_finish_obliged.
+Print Assumptions WholeObliged.bad_check_split_is_a_run.
+Print Assumptions WholeObliged.bad_check_split_obliged.
+Print Assumptions WholeObliged.raw_sync_is_a_run.
+Print Assumptions WholeObliged.raw_sync_obliged.
+Print Assumptions WholeObliged.no_header_is_a_run.
+Print Assumptions WholeObliged.no_header_obliged.
+Print Assumptions WholeObliged.dictionary_split_is_a_run.
+Print Assumptions WholeObliged.dictionary_split_obliged.
+Print Assumptions WholeObliged.dictionary_split_finish_is_a_run.
+Print Assumptions WholeObliged.dictionary_split_finish_obliged.
+Print Assumptions WholeObliged.aa_header_split_is_a_run.
+Print Assumptions WholeObliged.aa_header_split_obliged.
+Print Assumptions WholeObliged.header_no_room_is_a_run.
+Print Assumptions WholeObliged.header_no_room_obliged.
+Print Assumptions WholeObliged.block_byte_no_room_is_a_run.
+Print Assumptions WholeObliged.block_byte_no_room_obliged.
+Print Assumptions WholeObliged.aa_cut_check_is_a_run.
+Print Assumptions WholeObliged.aa_cut_check_obliged.
+Print Assumptions WholeObliged.aa_nine_window_is_a_run.
+Print Assumptions WholeObliged.aa_nine_window_obliged.
+Print Assumptions WholeObliged.aa_nine_no_window_is_a_run.
+Print Assumptions WholeObliged.aa_nine_no_window_obliged.
+Print Assumptions WholeObliged.aa_no_room_is_a_run.
+Print Assumptions WholeObliged.aa_no_room_obliged.
+Print Assumptions WholeObliged.stored_length_no_room_is_a_run.
+Print Assumptions WholeObliged.stored_length_no_room_obliged.
+Print Assumptions WholeObliged.stored_no_room_is_a_run.
+Print Assumptions WholeObliged.stored_no_room_obliged.
+Print Assumptions WholeObliged.pending_copy_and_more_is_a_run.
+Print Assumptions WholeObliged.pending_copy_and_more_obliged.
+Print Assumptions WholeObliged.identifier_block_is_a_run.
+Print Assumptions WholeObliged.identifier_block_obliged.
+Print Assumptions WholeObliged.bad_block_type_is_a_run.
+Print Assumptions WholeObliged.bad_block_type_obliged.
+Print Assumptions WholeObliged.codes_refused_late_is_a_run.
+Print Assumptions WholeObliged.codes_refused_late_obliged.
+Print Assumptions WholeObliged.aa_bytewise_is_a_run.
+Print Assumptions WholeObliged.aa_bytewise_obliged.

@@ -153,11 +153,18 @@ Section Expands.
   Qed.
 
   (** What is kept from call to call, of a state and the number of bytes
-      taken. *)
-  Definition within (c : shaped (K := kept_state)) (n : nat) : Prop :=
+      taken.  [initial] is the length of the data that was there before
+      any byte was taken: none for a stream with no dictionary, and the
+      dictionary's for one with.  It was carried apart from 2026-12-29,
+      on a review's finding, so that the bound after a dictionary needs
+      no making up to a multiple of 1,032. *)
+  Definition within_from (initial : nat) (c : shaped (K := kept_state))
+      (n : nat) : Prop :=
     let '(k, held, failed) := c in
     (failed = false -> fine_kept k) /\
-    length (all_data k) + 129 * length held <= 1032 * n.
+    length (all_data k) + 129 * length held <= initial + 1032 * n.
+
+  Definition within : shaped (K := kept_state) -> nat -> Prop := within_from 0.
 
   Lemma within_start : within shaped_start 0.
   Proof. split; [intros _; exact fine_start | cbn; lia]. Qed.
@@ -168,9 +175,10 @@ Section Expands.
   Variable exact : bool.
 
   (** One call keeps it. *)
-  Lemma call_expands c given room stop c' taken room' n :
+  Lemma call_expands_from initial c given room stop c' taken room' n :
     call_slow how rl exact c given room = Some (stop, c', taken, room') ->
-    within c n -> within c' (n + Nat.min taken (length given)).
+    within_from initial c n ->
+    within_from initial c' (n + Nat.min taken (length given)).
   Proof.
     destruct c as [[k held] failed]. unfold call_slow, shaped_call.
     intros H [F B].
@@ -194,6 +202,11 @@ Section Expands.
       unfold all_data, written, pending; cbn [fst snd];
       rewrite ?length_firstn; try change (@length bool []) with 0; lia.
   Qed.
+
+  Lemma call_expands c given room stop c' taken room' n :
+    call_slow how rl exact c given room = Some (stop, c', taken, room') ->
+    within c n -> within c' (n + Nat.min taken (length given)).
+  Proof. exact (call_expands_from 0 c given room stop c' taken room' n). Qed.
 
   Local Abbreviation Ws := (wrapped (C := shaped (K := kept_state))).
 

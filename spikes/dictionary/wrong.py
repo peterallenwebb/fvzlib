@@ -681,23 +681,29 @@ VERSIONS = {
         "  asked (snd e) = false /\\ length (h ++ [e]) <= 6.\n",
         "  asked (snd e) = false /\\ length (h ++ [e]) <= 5.\n",
         "asks_at_the_sixth", "Cannot find witness"),
-    # After a dictionary, 1,032 for each byte with nothing more.
-    "no-allowance-for-the-dictionary": (
+    # After a dictionary, 1,031 for each byte.
+    "one-byte-under-the-bound-after-a-dictionary": (
         "DExpands",
-        "  length W <= 1032 * length T + 1031.\n",
         "  length W <= 1032 * length T.\n",
+        "  length W <= 1031 * length T.\n",
         "dcalls_written", "Cannot find witness"),
+    # The dictionary's own length is left out of what was there before.
+    "the-dictionary-not-counted-as-there-before": (
+        "DExpands",
+        "Lemma within_with d : within_from (length d) (shaped_with d) 0.\n",
+        "Lemma within_with d : within_from 0 (shaped_with d) 0.\n",
+        "within_with", "Not convertible"),
     # The caller of a raw stream is allowed one call fewer.
     "a-raw-caller-allowed-one-call-fewer": (
         "DCaller",
         "  raw_after_dict dict (firstn N inp) data ->\n  N + length data + 1 < allowed ->\n",
         "  raw_after_dict dict (firstn N inp) data ->\n  N + length data < allowed ->\n",
         "rcaller_of_stream", "Cannot find witness"),
-    # The caller is said to stop without the allowance for the dictionary.
-    "a-caller-stops-without-the-allowance": (
+    # The caller is said to stop allowed 1,032 calls for each byte.
+    "a-caller-allowed-1032-for-each-byte": (
         "DCaller",
-        "Theorem rcaller_stops cuts inp dict allowed :\n  all_bytes inp -> all_bytes dict ->\n  1033 * length inp + 1031 < allowed ->\n",
         "Theorem rcaller_stops cuts inp dict allowed :\n  all_bytes inp -> all_bytes dict ->\n  1033 * length inp < allowed ->\n",
+        "Theorem rcaller_stops cuts inp dict allowed :\n  all_bytes inp -> all_bytes dict ->\n  1032 * length inp < allowed ->\n",
         "rcaller_stops", "Cannot find witness"),
     # The caller of a raw stream is refused the window, and goes on.
     "a-raw-caller-refused-the-window": (

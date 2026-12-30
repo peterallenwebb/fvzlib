@@ -1,6 +1,6 @@
 (** * Every run of the function keeps back no data it must write
 
-    Rules 25 and 26 of [Delivered.v], of [spikes/streamobligations]:
+    Rules 25 and 26 of [InflateStream.v], of [spikes/streamobligations]:
     a call that goes on has written the data of the whole blocks it has
     used, and of a stored block so far, or has filled the room.
 
@@ -9,19 +9,19 @@
     of a call that was given bytes, as were the calls before it.
 
     Nothing here is about a stream after a dictionary is given: that is
-    [ddelivers] and [rdelivers] of [spikes/dictionary], which are not
-    proven of the function. *)
+    [ddelivers] and [rdelivers] of [spikes/dictionary], which are
+    proven of the function there, in [DDelivers.v]. *)
 From Stdlib Require Import List ZArith Lia Bool PeanoNat.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode DeflateDecodeFacts
   DeflateZlib DeflateZlibFacts ZlibStream ZlibDecode ZlibDecodeFacts.
 Require Import Resume Items Timing Room RoomEnd Fast FastRoom Call ZCall
   ZCallOne CallTook CallRefuse CallAny Whole WholeFacts WholeMeets WholeRaw.
-Require InflateStream Delivered.
+Require InflateStream.
 Require Import DeliversItems DeliversSeen DeliversData DeliversZlib.
 Import ListNotations.
 
 Module S := InflateStream.
-Module D := Delivered.
+Module D := InflateStream.
 
 Local Abbreviation Cs := (shaped (K := kept_state)).
 

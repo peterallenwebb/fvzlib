@@ -1,7 +1,7 @@
-(** * Bad Deflate data: two runs that the text lets by
+(** * Bad Deflate data: three runs that obligations 1 to 26 let by
 
     Results about the text, kept so that what it does not say is not
-    lost.  zlib makes neither run.
+    lost.  zlib makes none of the three.
 
     The bytes are a plain header and a byte that begins a block of the
     type the format keeps back: [78 9c 07].  No stream begins with
@@ -11,11 +11,20 @@
     - **A decoder that never says so.**  It uses the three bytes and
       returns [Z_OK].  It uses whatever it is given after them and
       returns [Z_OK].  Given nothing it returns [Z_BUF_ERROR].  It
-      meets every obligation, the two draft rules, the bound of 1,032
+      meets every obligation, 25 and 26 with them, the bound of 1,032
       and the life of a stream: [never_reports_accepted].
     - **A decoder that writes bytes of its own after the bad block.**
       It uses the three bytes, writes [hi] and returns [Z_OK].  It
       meets them too: [invents_accepted].
+
+    - **A decoder that says so, and writes bytes of its own with it.**
+      It uses the three bytes, writes [hi] and returns [Z_DATA_ERROR].
+      It meets them too: [reports_and_invents_accepted].  From the
+      collaborator's review of 2026-12-29.
+
+    Obligation 27, of that day, refuses all three, and zlib's own
+    run keeps it: the part "Obligation 27 refuses all three".  It
+    speaks only of a first block of the reserved type.
 
     Why they get by.  Obligation 5 says when [Z_DATA_ERROR] may be
     returned, and 19 and 21 say when it must be: for two bytes that are
@@ -50,7 +59,6 @@ From fvzlib.format Require Import DeflateStreamFacts.
 From fvzlib.format Require Import DeflateZlib DeflateZlibFacts ZlibStream.
 From fvzlib.format Require Import ZlibDecode ZlibDecodeFacts ZlibTests.
 Require Import InflateStream InflateLoop CaseRuns CaseFacts Cases.
-Require Delivered.
 Import ListNotations.
 
 Definition given_with (bs : list Z) (n : nat) : call :=
@@ -173,7 +181,7 @@ Lemma three_bits rest :
 Proof. reflexivity. Qed.
 
 Lemma no_whole_block rest before after tail :
-  ~ Delivered.through_block (bits_of_bytes (7%Z :: rest)) before after tail.
+  ~ InflateStream.through_block (bits_of_bytes (7%Z :: rest)) before after tail.
 Proof.
   intro T. pose proof (three_bits rest) as H3.
   remember (bits_of_bytes (7%Z :: rest)) as bs eqn:E. clear E.
@@ -183,7 +191,7 @@ Proof.
 Qed.
 
 Lemma no_stored_block rest before after :
-  ~ Delivered.stored_so_far (bits_of_bytes (7%Z :: rest)) before after.
+  ~ InflateStream.stored_so_far (bits_of_bytes (7%Z :: rest)) before after.
 Proof.
   intro T. pose proof (three_bits rest) as H3.
   remember (bits_of_bytes (7%Z :: rest)) as bs eqn:E. clear E.
@@ -193,9 +201,9 @@ Qed.
 
 Lemma bad_delivers (U O : list Z) rest c a :
   U = bad_block ++ rest ->
-  forall B, Delivered.deflate_part Zlib_wrapped U B ->
-  Delivered.delivered [] B O c a /\
-  Delivered.stored_delivered [] B O c a.
+  forall B, InflateStream.deflate_part Zlib_wrapped U B ->
+  InflateStream.delivered [] B O c a /\
+  InflateStream.stored_delivered [] B O c a.
 Proof.
   intros -> B (cmf & flg & _ & EU).
   unfold bad_block in EU. cbn [app] in EU. injection EU as _ _ <-.
@@ -206,7 +214,7 @@ Qed.
 
 Theorem never_reports_accepted :
   lives Zlib_wrapped never_reports_life /\ expands_within never_reports /\
-  Delivered.delivers Zlib_wrapped never_reports.
+  InflateStream.delivers Zlib_wrapped never_reports.
 Proof.
   split; [alive never_reports_meets|]. split.
   - intros [|a [|b [|c [|d h]]]] e rest Heq; inversion Heq; subst;
@@ -251,7 +259,7 @@ Qed.
 
 Theorem invents_accepted :
   lives Zlib_wrapped invents_life /\ expands_within [invents] /\
-  Delivered.delivers Zlib_wrapped [invents] /\
+  InflateStream.delivers Zlib_wrapped [invents] /\
   ~ begins Zlib_wrapped (all_used [invents]).
 Proof.
   split; [alive invents_meets|]. split; [|split].
@@ -262,6 +270,115 @@ Proof.
     + exact (bad_delivers _ _ [] _ _ eq_refl B P).
     + destruct h; discriminate.
   - exact (no_stream_begins []).
+Qed.
+
+(** ** A decoder that says so, and writes bytes of its own with it
+
+    From the collaborator's review of 2026-12-29.  It uses the three
+    bytes and returns [Z_DATA_ERROR], as zlib does, and with the
+    refusal it writes [hi].  It meets every obligation, 25 and 26 with
+    them, the bound of 1,032 and the life of a stream: no obligation
+    said what may be written with a refusal of bad data. *)
+Definition reports_and_invents : event :=
+  (given_with bad_block 64,
+   {| ret := Z_DATA_ERROR; used := 3; written := hi; asked := false;
+      total_in := 3; total_out := 2; adler := adler32 hi |}).
+Definition reports_and_invents_life : life :=
+  {| state_granted := true; init_ret := Z_OK; calls := [reports_and_invents];
+     ended := Some (Z_OK, [The_state]) |}.
+
+Lemma reports_and_invents_meets : meets Zlib_wrapped [reports_and_invents].
+Proof.
+  apply meets_by_each. cbn [each_from]. split; [split | exact I].
+  - never.
+    + intros more0 data H. exfalso. apply (no_stream_begins []).
+      rewrite app_nil_r. exists more0, data. exact H.
+    + within.
+    + intros _. apply invalid_begins_nothing. vm_compute. reflexivity.
+    + intros _. split.
+      * intros more0 data after H. exfalso.
+        exact (no_data_begins more0 data after H).
+      * intros data after H. exfalso.
+        apply (no_data_begins [] data after). rewrite app_nil_r. exact H.
+  - always.
+    split; [plain18 | split; [header19 header_default
+                             | split; [whole20 header_default|]]].
+    intros _.
+    split; [end_not_in_hand (@nil Z) bad_block
+           | split; [check21 | no_data_yet]].
+Qed.
+
+Theorem reports_and_invents_accepted :
+  lives Zlib_wrapped reports_and_invents_life /\
+  expands_within [reports_and_invents] /\
+  delivers Zlib_wrapped [reports_and_invents] /\
+  ~ begins Zlib_wrapped (all_used [reports_and_invents]).
+Proof.
+  split; [alive reports_and_invents_meets|].
+  split; [|split].
+  - intros [|a [|b h]] e rest Heq; inversion Heq; subst;
+      apply Nat.leb_le; vm_compute; reflexivity.
+  - intros h c a rest B E _ G P.
+    destruct h as [|e1 h]; cbn in E; inversion E; subst.
+    + destruct G as [G|G]; vm_compute in G; discriminate.
+    + destruct h; discriminate.
+  - exact (no_stream_begins []).
+Qed.
+
+(** ** Obligation 27 refuses all three
+
+    The rule of [InflateStream.v]: a first block of the
+    reserved type is refused by the call that has its first byte in
+    hand, which uses up to that byte and writes nothing.  The three
+    decoders above do not keep it. *)
+Lemma default_before : before_deflate Zlib_wrapped [120; 156]%Z.
+Proof. exists 120%Z, 156%Z. split; [exact header_default | reflexivity]. Qed.
+
+Lemma seven_reserved : reserved_block 7.
+Proof. reflexivity. Qed.
+
+(** What 27 says of a first call that is given the three bytes. *)
+Lemma at_the_first_call c a rest :
+  all_bytes (given c) -> given c = bad_block ->
+  refuses_reserved Zlib_wrapped ((c, a) :: rest) ->
+  ret a = Z_DATA_ERROR /\ written a = [] /\ asked a = false.
+Proof.
+  intros By G H.
+  destruct (H [] c a rest eq_refl) with (P := [120; 156]%Z) (b := 7%Z)
+                                        (more := @nil Z)
+    as (R & _ & W & A).
+  - intros e' [<-|[]]. exact By.
+  - intros e' [].
+  - exact default_before.
+  - cbn [all_used flat_map app]. exact G.
+  - exact seven_reserved.
+  - cbn [all_written flat_map fst snd app] in W. rewrite app_nil_r in W.
+    split; [exact R | split; [exact W | exact A]].
+Qed.
+
+Theorem never_reports_refused : ~ refuses_reserved Zlib_wrapped never_reports.
+Proof.
+  intro H.
+  assert (By : all_bytes (given (given_with bad_block 64))) by bytes.
+  destruct (at_the_first_call _ _ _ By eq_refl H) as (R & _).
+  discriminate R.
+Qed.
+
+Theorem invents_refused : ~ refuses_reserved Zlib_wrapped [invents].
+Proof.
+  intro H.
+  assert (By : all_bytes (given (given_with bad_block 64))) by bytes.
+  destruct (at_the_first_call _ _ _ By eq_refl H) as (R & _).
+  discriminate R.
+Qed.
+
+Theorem reports_and_invents_refused :
+  ~ refuses_reserved Zlib_wrapped [reports_and_invents].
+Proof.
+  intro H.
+  assert (By : all_bytes (given (given_with bad_block 64))) by bytes.
+  destruct (at_the_first_call _ _ _ By eq_refl H) as (_ & W & _).
+  discriminate W.
 Qed.
 
 (** ** What zlib does with the same bytes
@@ -300,6 +417,17 @@ Qed.
 
 Theorem zlib's_run_lives : lives Zlib_wrapped bad_block_type_life.
 Proof. alive zlib's_run_meets. Qed.
+
+(** zlib's run keeps 27: the first call is the one with the byte in
+    hand, and no call after a refusal is asked anything by it. *)
+Theorem zlib's_run_keeps_27 : refuses_reserved Zlib_wrapped bad_block_type.
+Proof.
+  intros h c a rest E _ Nf P b more0 (cmf & flg & _ & ->) G _.
+  destruct h as [|e1 h].
+  - cbn in E. inversion E; subst. repeat split; reflexivity.
+  - exfalso. cbn in E. inversion E; subst.
+    apply (Nf _ (or_introl eq_refl)). right. left. reflexivity.
+Qed.
 
 (** ** zlib goes on where no stream can begin
 

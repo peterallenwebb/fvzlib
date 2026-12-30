@@ -1,14 +1,17 @@
 (** * With a dictionary, the function keeps back no data it must write
 
-    Rules 25 and 26, as [KeptBackRules.v] says them where a stream with
-    a dictionary stands: a call of [inflate] that goes on has written
+    Rules 25 and 26, as [DObligations.v] and [DRawObligations.v] say
+    them where a stream with a dictionary stands: a call of [inflate]
+    that goes on has written
     the data of the whole blocks it has used, and of a stored block so
     far, or has filled its room.
 
     **Whatever is done to a zlib stream, and whatever is done to a raw
     one, the function of [DWhole.v] meets them:**
     [the_function_delivers] and [the_function_delivers_raw].  As with
-    the two drafts, of what was given bytes.
+    the two drafts, of what was given bytes.  With the rest of each
+    draft, proven in [DMeets.v] and [DRawMeets.v], that is the draft
+    whole: [the_function_is_obliged] and [the_raw_function_is_obliged].
 
     Without a dictionary this is [WholeDelivers.v] of
     [spikes/wholecall], and it is used here for the calls before a
@@ -26,17 +29,15 @@ From fvzlib.format Require Import Bytes Deflate DeflateDecode DeflateDecodeFacts
 Require Import Resume Items Timing Room RoomEnd Fast FastRoom Call ZCall
   ZCallOne CallTook CallRefuse CallAny.
 Require Import Whole WholeFacts WholeMeets WholeRaw.
-Require InflateStream Delivered.
+Require InflateStream.
 Require Import DeliversItems DeliversSeen DeliversData DeliversZlib
   WholeDelivers.
 Require Import DWhole DWholeSame DHistory DData DStream DAnswers DStored
   DAsBlocks DOfRuns DBounds DObligations DMeets DRawObligations DRawMeets.
-Require KeptBackRules.
 Import ListNotations.
 
 Module S := InflateStream.
-Module D := Delivered.
-Module K := KeptBackRules.
+Module D := InflateStream.
 
 Local Abbreviation Cs := (shaped (K := kept_state)).
 
@@ -226,7 +227,7 @@ Qed.
 Theorem raw_delivers_rule h s U0 W0 c a s1 :
   all_bytes h -> rgoing h s U0 W0 ->
   dwhole_call s c = Some (a, s1) ->
-  K.both h U0 W0 c a.
+  both_rules h U0 W0 c a.
 Proof.
   intros ABh [Dm Ra] H G.
   pose proof Ra as [Dd [c0 [Du [Dc Ed]]]].
@@ -404,7 +405,7 @@ Theorem delivers_rule h s U0 W0 c a s1 :
   all_bytes h ->
   after_dict h s U0 W0 -> dmade s = true ->
   dwhole_call s c = Some (a, s1) ->
-  K.both h U0 W0 c a.
+  both_rules h U0 W0 c a.
 Proof.
   intros Bh Af Dm H G.
   pose proof Af as [Dd [w [En [Wc [Dat Sn]]]]].
@@ -433,23 +434,23 @@ Lemma no_dictionary_set_delivers k cs es :
 Proof. rewrite dstart_is, drun_same. apply run_delivers. Qed.
 
 Theorem step_delivers p s d s1 :
-  agrees p s -> phase_bytes p -> does s d s1 -> K.delivered_at p d.
+  agrees p s -> phase_bytes p -> does s d s1 -> delivered_at p d.
 Proof.
   intros A Bp Dn.
   destruct Dn as [s c a s1 H | s dict granted r asked s1 H];
     [|destruct p as [|id [h|]|h U W|r0 n0 m0 ad0|id0]; exact I].
   destruct p as [|id [h|]|h U W|r0 n0 m0 ad0|id0]; try exact I.
-  - destruct (asked_after id h s A) as [Af [Dm En]]. cbn [K.delivered_at].
+  - destruct (asked_after id h s A) as [Af [Dm En]]. cbn [delivered_at].
     exact (delivers_rule h s [] [] c a s1 Bp Af Dm H).
   - destruct A as [Dd [Dm [[w [Du Pw]] Af]]]. destruct Bp as [Bh BU].
-    cbn [K.delivered_at].
+    cbn [delivered_at].
     exact (delivers_rule h s U W c a s1 Bh (Af Bh BU) Dm H).
 Qed.
 
 (** **Whatever is done to a zlib stream, the function keeps back no
     data that the two rules say it must write.** *)
 Theorem the_function_delivers t s :
-  druns (dstart S.Zlib_wrapped) t s -> K.ddelivers t.
+  druns (dstart S.Zlib_wrapped) t s -> ddelivers t.
 Proof.
   intro R. split.
   - intros h d rest -> B.
@@ -466,19 +467,19 @@ Proof.
 Qed.
 
 Theorem rstep_delivers p s d s1 :
-  ragrees p s -> does s d s1 -> K.rdelivered_at p d.
+  ragrees p s -> does s d s1 -> rdelivered_at p d.
 Proof.
   intros A Dn.
   destruct Dn as [s c a s1 H | s dict granted r asked s1 H];
     [|destruct p as [|n m dd|h U W|r0 n m| |n m dd]; exact I].
   destruct p as [|n m dd|h U W|r0 n m| |n m dd]; try exact I.
-  destruct A as [Bh [BU G]]. cbn [K.rdelivered_at].
+  destruct A as [Bh [BU G]]. cbn [rdelivered_at].
   exact (raw_delivers_rule h s U W c a s1 Bh G H).
 Qed.
 
 (** **And to a raw stream.** *)
 Theorem the_function_delivers_raw t s :
-  druns (dstart S.Raw) t s -> K.rdelivers t.
+  druns (dstart S.Raw) t s -> rdelivers t.
 Proof.
   intro R. split.
   - intros h d rest -> B.
@@ -492,4 +493,24 @@ Proof.
     destruct (druns_app _ _ _ _ R) as [s1 [R1 _]].
     destruct (plain_run _ _ _ _ R1 N) as [Q _].
     exact (no_dictionary_set_delivers _ _ _ Q).
+Qed.
+
+(** ** The two drafts, whole
+
+    **Whatever is done to a stream, the function meets the draft for
+    its kind whole: every rule, with 25 and 26.** *)
+Theorem the_function_is_obliged t s :
+  druns (dstart S.Zlib_wrapped) t s -> dobliged t.
+Proof.
+  intro R. split.
+  - exact (the_function_meets_the_draft _ _ R).
+  - exact (the_function_delivers _ _ R).
+Qed.
+
+Theorem the_raw_function_is_obliged t s :
+  druns (dstart S.Raw) t s -> robliged t.
+Proof.
+  intro R. split.
+  - exact (the_function_meets_the_raw_draft _ _ R).
+  - exact (the_function_delivers_raw _ _ R).
 Qed.

@@ -14,8 +14,14 @@ the trial changed so that it tells the two apart. See
 **Added in the night of 2026-12-28, on the branch
 `milestone-4-delivers`, while the owner was away: the function is
 proven to keep back no data that rules 25 and 26 say it must write.**
-No review has seen it. See
+The collaborator reviewed it on 2026-12-29. See
 [data that may not be kept back](#data-that-may-not-be-kept-back).
+
+**Added on 2026-12-29, on that review, which the owner took as the
+owner's own decisions: the function is proven to keep obligation 27,
+and so to meet the obligations whole; and zlib's 30 kept runs are
+checked against the whole, as runs of the function.** See
+[a first block of no type](#a-first-block-of-no-type-and-the-obligations-whole).
 
 ## The question
 
@@ -249,7 +255,7 @@ call after a refusal, a request by the call that ends a stream, or
 
 ## What is proven
 
-156 results on no axiom, in 6,604 lines of Rocq, every file counted.
+241 results on no axiom, in 7,475 lines of Rocq, every file counted.
 
 **The statement.** [`WholeMeets.v`](WholeMeets.v), `every_run_meets`:
 
@@ -366,7 +372,11 @@ read, and a byte is eight bits.
   it of zlib's table.
 - `within` is what is kept from call to call: the data so far, and 129
   for each bit taken and not yet read, are within 1,032 for each byte
-  taken. `call_expands` shows that a call keeps it: whatever it is
+  taken. Since 2026-12-29 it is `within_from` with nothing there
+  before: `within_from` carries apart the length of data that was
+  there before any byte was taken, which is a dictionary's, so that
+  `../dictionary` needs no allowance for it. The seventh review asked
+  for that. `call_expands` shows that a call keeps it: whatever it is
   given, bytes or not, whatever the room, after a refusal, and after a
   copy from too far back was passed over.
 - `written_within`: so what the calls have written is within the
@@ -617,15 +627,18 @@ does not. The review found this.
 ## Data that may not be kept back
 
 **Added in the night of 2026-12-28, on the branch
-`milestone-4-delivers`, while the owner was away. No review has seen
-it.**
+`milestone-4-delivers`, while the owner was away. The collaborator
+reviewed it on 2026-12-29,** and found no premise in the proofs that
+assumes what is to be shown.
 
-Rules 25 and 26 are drafts beside the obligations, in
-[`../streamobligations/Delivered.v`](../streamobligations/Delivered.v):
-a call that goes on has written the data of the whole blocks it has
-used, and of a stored block so far, or it has filled its room. The
-sixth review gave them, and the owner decided on 2026-12-28 that they
-become obligations. Until this night the function was not proven to
+Rules 25 and 26 are obligations, in
+[`../streamobligations/InflateStream.v`](../streamobligations/InflateStream.v)
+since 2026-12-29: a call that goes on has written the data of the
+whole blocks it has used, and of a stored block so far, or it has
+filled its room. The sixth review gave them, and the owner decided on
+2026-12-28 that they become obligations. They were a draft in a file
+of their own until the owner joined them to the text, on the seventh
+review. Until the night of 2026-12-28 the function was not proven to
 meet them.
 
 **The statement.** [`WholeDelivers.v`](WholeDelivers.v), `run_delivers`:
@@ -636,7 +649,7 @@ Theorem run_delivers k cs es :
 ```
 
 - `k` is a zlib stream or a raw one, and `cs` is any list of calls.
-- `D.delivers` is `delivers` of `Delivered.v`, as it stands there now.
+- `D.delivers` is `delivers` of `InflateStream.v`, as it stands there now.
 - As in `meets`, what is said of a call is said if it and the calls
   before it were given bytes.
 
@@ -683,14 +696,74 @@ correction and the run of zlib that shows it are in
   stands on this.
 - **Nothing of data inside a block with codes that is not whole.** The
   rules do not speak of it.
-- **The rules are drafts.** They are not clauses of `meets`, the owner
-  has not read them, and no review has seen the correction.
+- **The owner has not read the rules as Rocq.** They are in the
+  text since 2026-12-29, beside `meets` and with it in `obliged`.
 - **That zlib does this is on test only:** `held.py` of
   `../dictionary`.
 
+## A first block of no type, and the obligations whole
+
+**Added on 2026-12-29, on the seventh review, which the owner took as
+the owner's own decisions.**
+
+Obligation 27 of `InflateStream.v`, `refuses_reserved`: at the start
+of a raw stream, or after a zlib header that names no dictionary, a
+call that has in hand a first byte whose block type is the one the
+format keeps back uses up to that byte, writes nothing, asks for no
+memory and returns `Z_DATA_ERROR`. The review gave it as a candidate,
+"with a proof still owing".
+
+**The statements.** [`Reserved.v`](Reserved.v), and
+[`WholeObliged.v`](WholeObliged.v):
+
+```
+Theorem run_refuses_reserved k cs es :
+  run (start k) cs = Some es -> S.refuses_reserved k es.
+
+Theorem run_obliged k cs es :
+  run (start k) cs = Some es -> S.obliged k es.
+```
+
+- `S.obliged` is the obligations whole: `meets`, which is 1 to 24;
+  `delivers`, which is 25 and 26; and `refuses_reserved`.
+- `run_obliged` is the three theorems put together: `run_meets` and
+  `raw_run_meets`, `run_delivers`, and `run_refuses_reserved`.
+
+**How 27 is proven.**
+
+- **From its start, the function for the data refuses a byte of that
+  type,** having taken that byte and written nothing
+  (`start_refuses`); and of any other first byte it takes one byte or
+  more (`start_takes`).
+- **What is kept from call to call** (`fresh_c`, and `fresh` for a
+  zlib stream): the function has refused; or it has taken nothing
+  past the header and is at its start; or the first byte it took was
+  not of that type. Every call keeps it.
+- **So the call that first has such a byte in hand is at its start,**
+  and refuses there.
+
+**zlib's kept runs are checked against the obligations whole.**
+`../streamobligations/CaseRuns.v` holds 30 runs of pristine zlib,
+written by `cases.c`. For each, `WholeObliged.v` says that the
+function given the same calls gives the same answers, which is shown
+by computation, and so that the run is `obliged`. Before, each was
+proven to meet 1 to 24 only, by hand. The lemmas are written by
+[`obliged.py`](obliged.py) from `CaseRuns.v`, and the build fails if
+the file is not what it writes. **A run of zlib that the function did
+not make would stop this file:** none does.
+
+**What this does not show.**
+
+- **27 is of one byte.** Bad data later in a first block, or in a
+  later block, is not spoken of. When it is reported is the
+  function's to say.
+- **That zlib keeps 27 is on test only:** `reserved.py` of
+  `../callbycall`, at every window.
+- **The owner has not read 27 as Rocq.**
+
 ## Wrong versions
 
-`wrong.py` makes 38 wrong versions, each one change, and
+`wrong.py` makes 41 wrong versions, each one change, and
 each has to stop a named proof with a named error:
 
 - seven changes to the function, each stopping a proof in
@@ -705,8 +778,9 @@ each has to stop a named proof with a named error:
   dictionary's identifier of five bytes; the end with a byte of room
   missing; a check waited for with nothing used; draining with no
   room; three bytes of a check; a byte of three hundred;
-- two to the bound: 1,031 for each byte; and a pair of 257 bytes at
-  most;
+- two to the bound: 1,031 for each byte, in what is kept from call
+  to call, which since 2026-12-29 carries apart the length of the
+  data that was there before; and a pair of 257 bytes at most;
 - two to the caller's loop: a caller that may give nothing while
   input is left; and a call fewer allowed for each byte;
 - four to `uncompress2`: a window given back that was not made; the
@@ -723,7 +797,11 @@ each has to stop a named proof with a named error:
   a dictionary taken for a plain one; `Z_BUF_ERROR` taken for a call
   that does not go on; the identifier's bytes read as Deflate; more
   data written than was read; a refused call said to keep its place;
-  and a stored block with a byte still to come said to be read.
+  and a stored block with a byte still to come said to be read;
+- three for obligation 27 and the kept runs: the call that refuses
+  said to take the byte after too; a block of fixed codes taken for
+  the kept-back type; and a run of zlib on a raw stream said to be
+  the function's on a zlib stream.
 
 ## Limits
 
@@ -855,6 +933,9 @@ here.
 | [`DeliversData.v`](DeliversData.v) | One call for the data keeps back nothing that rules 25 and 26 name |
 | [`DeliversZlib.v`](DeliversZlib.v) | The same of the wrapper of a zlib stream, place by place |
 | [`WholeDelivers.v`](WholeDelivers.v) | The whole call and a run: `run_delivers`, for a zlib stream and a raw one |
+| [`Reserved.v`](Reserved.v) | Obligation 27: every run refuses a first block of the kept-back type at once, with nothing written |
+| [`WholeObliged.v`](WholeObliged.v) | Every run meets the obligations whole; and each of zlib's 30 kept runs is a run of the function, and so meets them |
+| [`obliged.py`](obliged.py) | Writes the lemmas for the kept runs from `../streamobligations/CaseRuns.v`, or checks that they are up to date |
 | [`Extract.v`](Extract.v), [`driver.ml`](driver.ml) | The function written out as a program for the trial |
 | [`calls.c`](calls.c) | The same calls, of zlib |
 | [`trial.py`](trial.py) | The trial |

@@ -21,8 +21,8 @@
 #                note names the draft obligation that speaks to the
 #                sentence, by its number in
 #                spikes/streamobligations/InflateStream.v, and says what
-#                the draft leaves out.  Rules 25 and 26 are drafts beside
-#                that file, in Delivered.v.  "lives" is the life of a
+#                the draft leaves out.  Obligations 25, 26 and 27 are in
+#                that file since 2026-12-29.  "lives" is the life of a
 #                stream, in the same file as the obligations.
 #   not-covered  advice to the application, or about something that
 #                Milestone 4 promises nothing about: gzip, Z_BLOCK,
@@ -89,7 +89,7 @@ after = "*/ ZEXTERN int ZEXPORT inflate(z_streamp strm, int flush);"
   sha256 = "62094dd020e1e1733e7c26f063c09765f130d8aac0d289421872931c7a15d294"
   status = "pending"
   waits_for = "the streaming model"
-  note = "Draft: obligation 10. total_in and total_out count from nothing. For a zlib stream adler is the Adler-32 of what has been written, which is 1 before anything is. Nothing is said of adler for a raw stream. Milestone 4 promises nothing about msg."
+  note = "Draft: obligation 10, which is of the counters after each call of inflate. total_in and total_out are then the lengths of what has been used and written, so they count from nothing; and for a zlib stream adler is then the Adler-32 of what has been written, which is 1 while nothing is. Nothing in the draft says what the counters are when inflateInit returns: the life of a stream records none there. Nothing is said of adler for a raw stream. Milestone 4 promises nothing about msg."
 
   [[passage.sentence]]
   text = "inflateInit returns Z_OK if success, Z_MEM_ERROR if there was not enough memory, Z_VERSION_ERROR if the zlib library version is incompatible with the version assumed by the caller, or Z_STREAM_ERROR if the parameters are invalid, such as a null pointer to the structure."
@@ -145,14 +145,14 @@ after = "*/ ZEXTERN int ZEXPORT inflateEnd(z_streamp strm);"
   sha256 = "b8b347ece4afeda70620d38589d0e3688aea0b0531e908b37981178aea2b82ac"
   status = "pending"
   waits_for = "the streaming model"
-  note = "Draft: obligation 17. A call that returns Z_OK or Z_BUF_ERROR used all it was given or filled all the room. How much is as much as possible is said in parts: obligations 13, 16, 21, 22 and 24, and the draft rules 25 and 26. Inside a block with codes that is not whole the draft does not say how much is written. The function does."
+  note = "Draft: obligation 17. A call that returns Z_OK or Z_BUF_ERROR used all it was given or filled all the room. How much is as much as possible is said in parts: obligations 13, 16, 21, 22, 24, 25 and 26. Inside a block with codes that is not whole the draft does not say how much is written. The function does."
 
   [[passage.sentence]]
   text = "It may introduce some output latency (reading input without producing any output) except when forced to flush."
   sha256 = "e8db5bb8b38909a3ff76227783a3d028cc974f0bed3d3cec7b20e6a265e8b7c6"
   status = "pending"
   waits_for = "the streaming model"
-  note = "The draft lets data be kept back inside a block with codes: rules 25 and 26 are of whole blocks and of stored blocks. No obligation is of a flush that is forced: only obligation 9 names the flush value. The manual says below that this implementation always flushes."
+  note = "The draft lets data be kept back inside a block with codes: obligations 25 and 26 are of whole blocks and of stored blocks. No obligation is of a flush that is forced: only obligation 9 names the flush value. The manual says below that this implementation always flushes."
 
   [[passage.sentence]]
   text = "The detailed semantics are as follows."
@@ -193,7 +193,7 @@ after = "*/ ZEXTERN int ZEXPORT inflateEnd(z_streamp strm);"
   sha256 = "19ce394eff66402459944f00f281923e865879576ab086aa27ec485895e456e5"
   status = "pending"
   waits_for = "the streaming model"
-  note = "As the first sentence of the passage. Draft: obligations 13, 16, 17, 21, 22 and 24, and the draft rules 25 and 26. How much is written inside a block with codes that is not whole is the function's to say."
+  note = "As the first sentence of the passage. Draft: obligations 13, 16, 17, 21, 22, 24, 25 and 26. How much is written inside a block with codes that is not whole is the function's to say."
 
   [[passage.sentence]]
   text = "Before the call of inflate(), the application should ensure that at least one of the actions is possible, by providing more input and/or consuming more output, and updating the next_* and avail_* values accordingly."
@@ -313,14 +313,14 @@ after = "*/ ZEXTERN int ZEXPORT inflateEnd(z_streamp strm);"
   sha256 = "295dabe0f07ac53267b26a7d9b3b9fdac77db12366cb350fbc3fb1528c4c837b"
   status = "pending"
   waits_for = "the streaming model"
-  note = "Draft: obligation 16. A call that has the rest of a whole stream in hand, and room for the rest of its data, returns Z_STREAM_END, for every flush value. So one call is enough with Z_NO_FLUSH too, as a later sentence says."
+  note = "Draft: obligation 16. A call made before any end or error, and not refused memory, that has the rest of a whole stream in hand, and room for the rest of its data, returns Z_STREAM_END, for every flush value. So one call is enough with Z_NO_FLUSH too, as a later sentence says."
 
   [[passage.sentence]]
   text = "In this case all pending input is processed and all pending output is flushed; avail_out must be large enough to hold all of the uncompressed data for the operation to complete."
   sha256 = "b7f74d226f2a0c86b1ee919198848161bfa1a104dea0aa995ac5cb6f48a60a82"
   status = "pending"
   waits_for = "the streaming model"
-  note = "Draft: obligations 16 and 9. With Z_FINISH a call returns Z_STREAM_END if the rest of the stream and the room for its data are there. If the end is not reached it returns Z_BUF_ERROR, and never Z_OK."
+  note = "Draft: obligations 16 and 9. A call made before any end or error, and not refused memory, returns Z_STREAM_END if the rest of a whole stream and the room for the rest of its data are there, with Z_FINISH as with any flush value. With Z_FINISH a call never returns Z_OK: where it would have with another flush value, it returns Z_BUF_ERROR. A request for a dictionary, or an error, is returned with Z_FINISH as without: the kept runs dictionary_split_finish and bad_check_exact_finish."
 
   [[passage.sentence]]
   text = "(The size of the uncompressed data may have been saved by the compressor for this purpose.)"
@@ -360,7 +360,7 @@ after = "*/ ZEXTERN int ZEXPORT inflateEnd(z_streamp strm);"
   sha256 = "6c6079856f1d87edb97b024a1f4c20f3a6b66c3f6d44203483fea3f331b7fbe5"
   status = "pending"
   waits_for = "the streaming model"
-  note = "The first half is what obligation 13 and the draft rules 25 and 26 say in part, for every flush value. The second half is about speed."
+  note = "The first half is what obligations 13, 25 and 26 say in part, for every flush value. The second half is about speed."
 
   [[passage.sentence]]
   text = "So the effects of the flush parameter in this implementation are on the return value of inflate() as noted below, when inflate() returns early when Z_BLOCK or Z_TREES is used, and when inflate() avoids the allocation of memory for a sliding window when Z_FINISH is used."
@@ -419,7 +419,7 @@ after = "*/ ZEXTERN int ZEXPORT inflateEnd(z_streamp strm);"
   sha256 = "29b4f3886fea3ffc981159b300dc2a2d17f7dd9ce13d30b4de762da423c66d11"
   status = "pending"
   waits_for = "the streaming model"
-  note = "Draft. Z_OK: obligation 9. Z_STREAM_END: obligation 3, and 16 for when it must be returned. Z_NEED_DICT: 6 and 18. Z_DATA_ERROR: 5 says it is returned only when no stream begins with what was used, and 19 and 21 say when it must be, for two bytes that are no header and for a wrong check. Nothing in the draft says that bad Deflate data must be reported: BadData.v of the spike, and open point 10 of docs/design/milestone-4.md. Z_MEM_ERROR: 7. Z_BUF_ERROR: 9; with Z_FINISH zlib returns it whenever the end was not reached, for want of input as well as of room. Z_STREAM_ERROR answers a call made wrongly, which the draft does not describe. Milestone 4 promises nothing about msg."
+  note = "Draft. Z_OK: obligation 9. Z_STREAM_END: obligation 3, and 16 for when it must be returned. Z_NEED_DICT: 6 and 18. Z_DATA_ERROR: 5 says it is returned only when no stream begins with what was used, and 19 and 21 say when it must be, for two bytes that are no header and for a wrong check. 27 says it must be for a first block of the reserved type, with nothing written. Of other bad Deflate data nothing in the draft says that it must be reported, or what may be written before it is: BadData.v of the spike, and open point 10 of docs/design/milestone-4.md. Z_MEM_ERROR: 7. Z_BUF_ERROR: 9; with Z_FINISH zlib returns it where it would have returned Z_OK with another flush value, for want of input as well as of room, and a request for a dictionary or an error is still returned. Z_STREAM_ERROR answers a call made wrongly, which the draft does not describe. Milestone 4 promises nothing about msg."
 
   [[passage.sentence]]
   text = "Note that Z_BUF_ERROR is not fatal, and inflate() can be called again with more input and more output space to continue decompressing."
@@ -724,4 +724,3 @@ after = "*/ ZEXTERN int ZEXPORT inflateGetDictionary("
   status = "pending"
   waits_for = "the streaming model"
   note = "The drafts cannot say it: what is done to a stream is a call of inflate or a dictionary given, and a dictionary given has no bytes used or written. That the function's leaves the counters and adler as they were is proven in spikes/dictionary, and of zlib it is on test."
-

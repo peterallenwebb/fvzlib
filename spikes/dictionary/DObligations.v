@@ -296,6 +296,49 @@ Definition dmeets (t : list did) : Prop :=
   (forall h rest, t = h ++ rest -> none_taken (stands h) ->
      meets Zlib_wrapped (calls_of h)).
 
+(** ** Data that may not be kept back
+
+    Obligations 25 and 26 of [InflateStream.v], said where a stream
+    with a dictionary stands.  They were a draft apart, in
+    [KeptBackRules.v], from 2026-12-28, and were joined to this draft
+    on 2026-12-29 by the owner's decision on a seventh review.  The
+    three runs that keep data back, which they refuse, are still in
+    [KeptBackRules.v]. *)
+
+(** Both rules of one call that goes on, with [h] written before the
+    data, [U0] used before the call and [W0] written before it. *)
+Definition both_rules (h U0 W0 : list Z) (c : call) (a : answer) : Prop :=
+  goes_on a ->
+  delivered h (U0 ++ taken (c, a)) (W0 ++ written a) c a /\
+  stored_delivered h (U0 ++ taken (c, a)) (W0 ++ written a) c a.
+
+(** A zlib stream.  After its dictionary is taken, the bytes used are
+    the Deflate data's, and the dictionary is what was written before
+    it. *)
+Definition delivered_at (p : phase) (d : did) : Prop :=
+  match p, d with
+  | Asked _ (Some h), Inflated c a => both_rules h [] [] c a
+  | Going h U W, Inflated c a => both_rules h U W c a
+  | _, _ => True
+  end.
+
+(** [ddelivers t]: of all that was done to one zlib stream.  Before
+    any dictionary is taken, the calls are a run of [InflateStream.v],
+    and [delivers] is said of them.  As in [dmeets], what is promised
+    of a thing done is promised if it and the things done before it
+    were given bytes. *)
+Definition ddelivers (t : list did) : Prop :=
+  (forall h d rest, t = h ++ d :: rest ->
+     (forall d', In d' (h ++ [d]) -> given_bytes d') ->
+     delivered_at (stands h) d) /\
+  (forall h rest, t = h ++ rest -> none_taken (stands h) ->
+     delivers Zlib_wrapped (calls_of h)).
+
+(** ** The draft, whole
+
+    [dobliged t]: every rule of this draft, with 25 and 26. *)
+Definition dobliged (t : list did) : Prop := dmeets t /\ ddelivers t.
+
 (** ** What this does not say
 
     - Progress over a run of calls: that a caller's loop ends.

@@ -158,9 +158,9 @@ VERSIONS = {
     # 1,031 bytes for each byte taken.  A pair of two bits gives 258.
     "one-byte-under-the-bound": (
         "WholeExpands",
-        "    length (all_data k) + 129 * length held <= 1032 * n.\n",
-        "    length (all_data k) + 129 * length held <= 1031 * n.\n",
-        "call_expands", "Cannot find witness"),
+        "    length (all_data k) + 129 * length held <= initial + 1032 * n.\n",
+        "    length (all_data k) + 129 * length held <= initial + 1031 * n.\n",
+        "call_expands_from", "Cannot find witness"),
     # A pair is said to give no more than 257 bytes.
     "a-length-of-257": (
         "WholeExpands",
@@ -245,7 +245,7 @@ VERSIONS = {
         "  | RRefused => ZDone\n  end.\n",
         "whole_call_r", "Not convertible"),
     # The two rules for data that may not be kept back, of
-    # ../streamobligations/Delivered.v.
+    # ../streamobligations/InflateStream.v.
     #
     # A header that asks for a dictionary is taken for one that asks for
     # none: so the bytes after it would be Deflate.  The rules as first
@@ -288,6 +288,28 @@ VERSIONS = {
         "  exists last todo, 0 < todo /\\\n",
         "  exists last todo, 1 < todo /\\\n",
         "stored_so_far_reads", "Cannot find witness"),
+    # Obligation 27, a first block of the reserved type.
+    #
+    # The call that refuses it is said to take the byte after it too.
+    "the-byte-after-a-reserved-one-taken": (
+        "Reserved",
+        "  = Some (RRefused, (room_start, [], true), 1, room).\nProof.\n  intro R. destruct (first_bits",
+        "  = Some (RRefused, (room_start, [], true), 2, room).\nProof.\n  intro R. destruct (first_bits",
+        "start_refuses", "Unable to unify"),
+    # A block of fixed codes, bits 1 and 0, is taken for the reserved
+    # type.
+    "a-block-of-fixed-codes-taken-for-reserved": (
+        "Reserved",
+        "    (S.reserved_block b <-> x1 = true /\\ x2 = true).\n",
+        "    (S.reserved_block b <-> x1 = true /\\ x2 = false).\n",
+        "first_bits", "while it is expected to have type"),
+    # A run of zlib on a raw stream is said to be the function's on a
+    # zlib stream.
+    "a-raw-run-taken-for-a-zlib-stream's": (
+        "WholeObliged",
+        "  run (start S.Raw) (map fst CaseRuns.pending_copy) = Some CaseRuns.pending_copy.\n",
+        "  run (start S.Zlib_wrapped) (map fst CaseRuns.pending_copy) = Some CaseRuns.pending_copy.\n",
+        "pending_copy_is_a_run", "Unable to unify"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

@@ -2920,3 +2920,109 @@ and not pushed. No review has seen it.
 - **No file of the specification changed.**
 - **In this work no zlib crash, out-of-bounds access, hang or
   sanitizer report was found.**
+
+**In the evening: the seventh review, of the branch
+`milestone-4-delivers`, and the owner's decisions on it.** The
+collaborator reviewed the branch at its fourth commit. The owner gave
+the review with the words "Incorporate the following review notes, and
+take the recommendations as my own decisions unless you find
+significant issues with them:". The assistant found none.
+[The review](../reviews/milestone-4-delivers-review.md), and
+[what stands and what was done](../reviews/milestone-4-delivers-review-response.md).
+On the same branch, not merged and not pushed.
+
+- **The review held the merge for three faults in the tests.** None is
+  a difference between the function and zlib; the review found none.
+  - **The trial of the caller's loop passed with no answers from the
+    function.** Now one row for each script, in order and under its
+    name, and five ways of spoiling the rows each fail the trial.
+  - **Eight kept runs that are granted a window had no refusal like
+    them.** The 16 kept runs now go twice, as they are and with every
+    request refused, and each grant has to be refused by the same
+    call. What is run is kept as a count and a digest,
+    `spikes/callbycall/REFUSED.json`.
+  - **The check of the window's size read a header the caller had
+    since changed.** It reads the header as it was given at each call,
+    and follows each stream as not yet asked, granted or refused.
+- **The assistant did not run those faults on the tests as they
+  were.** It read the code, corrected it, and ran the review's cases
+  on the corrected tests.
+- **Decided, in the review's words:**
+  - "Adopt the correction to rule 25 and integrate rules 25 and 26."
+  - "Reconsider the bad-data decision", by "a narrow additional
+    obligation that excludes this behavior for a reserved first block
+    type".
+  - "Remove the extra 1,031 from the dictionary expansion bound."
+  - "Keep refusal testing alongside set 1. Retain the existing
+    milestone decisions."
+  - "Promote the table work to a separate spike. Prioritize proving
+    the 852- and 592-entry capacity bounds."
+- **Rules 25 and 26 are in the texts.** In
+  `spikes/streamobligations/InflateStream.v`, as `delivers`, and in
+  the two drafts for a dictionary, as `ddelivers` and `rdelivers`.
+  `Delivered.v` is removed. What a run must meet is `obliged`, and
+  with a dictionary `dobliged` and `robliged`. The function is proven
+  to meet each.
+- **Obligation 27 is new.** The review proved that a decoder may
+  report a first block of the kept-back type rightly, at once, and
+  write two bytes of its own, and meet everything written. Its rule:
+  the call that has the first byte of such a block uses up to that
+  byte, writes nothing, asks for no window and returns
+  `Z_DATA_ERROR`.
+  - **Tried against zlib first, at every window:** 135,936 schedules
+    at 17 settings, both builds, and the function the same. Three
+    rules made wrong and five answers made wrong are each refused.
+    The review had tried it at 32K.
+  - **It refuses the review's decoder and the two the assistant had
+    written out,** each proven, and zlib's own run keeps it.
+  - **The function is proven to keep it:**
+    `spikes/wholecall/Reserved.v`. The review had called the rule a
+    candidate "with a proof still owing"; with the proof done it is
+    joined to `obliged`. That joining is the assistant's.
+  - **Limit.** The first block only, and one kind of bad data. Not
+    after a dictionary. When other bad data is reported is still the
+    function's to say.
+- **zlib's 30 kept runs are checked against `obliged`.** Each is a run
+  of the function, call for call, by computation:
+  `spikes/wholecall/WholeObliged.v`. The build fails if a kept run is
+  left out.
+- **The bound after a dictionary is 1,032 bytes for each byte used
+  since,** with nothing more. The invariant of
+  `spikes/wholecall/WholeExpands.v` carries what was there before
+  apart, as the review's proof does. A caller's loop is allowed more
+  than `1033 * n` calls of `inflate`.
+- **The trace of the manual:** three notes that said too much are
+  corrected, of `Z_FINISH`, of obligation 16 and of obligation 10.
+  Nothing is sent to zlib's maintainers.
+- **The design is brought up to these,** with the decisions in its
+  table, and exit criteria 1, 9 and 10 reworded. "For ever", of a
+  decoder that never reports a bad block, is replaced by what is
+  proven: three calls.
+- **The tables of codes become a spike of their own after the
+  streaming work,** with the room a table needs proven first. Nothing
+  of them is in this change.
+- **Done without asking:** the wording of 27 in Rocq, and its joining
+  to `obliged`; the lemmas for the 30 kept runs; the runner of
+  `life.py` held to names; and the copy of the review in the tree
+  leaves out its section on the tables in scratch and one sentence of
+  the summary, and says so.
+- **Not done:** a Rocq predicate for the window settings that are
+  taken; an argument that the refused cases stand for every refusal;
+  27 after a dictionary; the owner's five readings.
+- **Checked:** the full check on the final tree of code, hashed the same
+  before and after, exit 0 in 8,257 seconds with all 36 spikes built;
+  then the whole of set 1, 327,566 cases and 2,784,461 calls, none
+  different, in 2,647 seconds; then the whole of the refused cases,
+  245,608 of set 1 and the 32 kept runs, 2,087,613 calls, none
+  different, in 1,304 seconds. Each of `streamobligations`,
+  `wholecall` and `dictionary` passed its own build before that, on
+  the tree as it then was. The 2,988 fixed inputs took 22.3 seconds in
+  the full check and 10.7 in the run of the whole set, each timed
+  once. The documents were written from those outputs, and the quick
+  checks passed on the tree with them. Nothing was run on the remote.
+  Nothing is pushed.
+- **`spikes/streamobligations/InflateStream.v` changed,** which is
+  text the owner had decided. **No file of the specification
+  changed.**
+- **In this work no zlib crash, out-of-bounds access, hang or
+  sanitizer report was found.**

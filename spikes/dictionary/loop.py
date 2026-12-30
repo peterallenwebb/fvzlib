@@ -141,8 +141,12 @@ def first_scripts(cases):
 def second_scripts(cases, firsts, first_out):
     out = []
     asked_at = {}
+    assert len(firsts) == len(first_out)
     for (c, way, s), line in zip(firsts, first_out):
         answers, _ = R.parse(line)
+        law("the search for the request: an answer for each call asked",
+            len(answers) == len(s.ops), f"{c.name} {way}",
+            f"{len(answers)} answers for {len(s.ops)} calls")
         loop, stopped = loop_of(answers)
         asked_at[(c.name, way)] = (s.ops[:len(loop)], stopped)
     for c in cases:
@@ -247,7 +251,11 @@ def main():
                         help="check with this rule made wrong: the check has to break")
     parser.add_argument("--wrong-answer", choices=WRONG_ANSWERS,
                         help="check zlib's answers with this made wrong in them: the check has to break")
+    parser.add_argument("--spoiled-rows", choices=sorted(R.SPOILED),
+                        help="take the function's rows with this done to them: the trial has to stop")
     args = parser.parse_args()
+    if args.spoiled_rows and not args.model:
+        parser.error("--spoiled-rows is of the function's rows: give --model")
     WRONG = args.wrong_rule or args.wrong_answer or ""
     cases = make_cases(args.small)
     firsts = first_scripts(cases)
@@ -270,11 +278,30 @@ def main():
         print(f"loop: ERROR with the wrong {what} {WRONG} every rule held")
         return 1
     if args.model:
-        md = R.run_all(args.model, lines)
+        try:
+            md = R.run_all(args.model, lines,
+                           R.SPOILED[args.spoiled_rows] if args.spoiled_rows else None)
+        except R.Unpaired as stop:
+            if not args.spoiled_rows:
+                raise
+            print(f"loop: with the function's rows spoiled ({args.spoiled_rows}) "
+                  f"the trial stops, as it should: {str(stop)[:110]}")
+            return 0
+        if args.spoiled_rows:
+            print(f"loop: ERROR with the function's rows spoiled "
+                  f"({args.spoiled_rows}) the trial went on")
+            return 1
+        compared = 0
+        assert len(lines) == len(outs) == len(md)
         for line, z, m in zip(lines, outs, md):
             wrong, stopped = T.same(line, z, m)
+            compared += 1
             law("the function: it answers every call as zlib does", wrong is None and not stopped,
                 line.split()[0], wrong or "the function answers nothing")
+        if compared != len(seconds):
+            print(f"loop: ERROR {compared} of the function's rows were compared, "
+                  f"for {len(seconds)} loops")
+            return 1
     print(f"loop: {len(seconds)} loops of {len(cases)} streams, {calls} calls of inflate in them")
     for k in sorted(count):
         print(f"loop:   {count[k]:8d}  {k}")

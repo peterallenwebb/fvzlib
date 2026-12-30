@@ -74,20 +74,51 @@ def raw_decode(deflate, history, bits=15):
         return None
 
 
-def run_all(program, lines):
-    """What the program prints for each script, in the scripts' order."""
+class Unpaired(SystemExit):
+    """A program did not give one row to each script, in the scripts'
+    order and under their names.  Not caught, it ends the trial as an
+    error."""
+
+
+# What a program's rows can be made into, to see that run_all refuses
+# them: by name, a change to the rows of one part.
+SPOILED = {
+    "no-rows": lambda rows: [],
+    "the-last-row-missing": lambda rows: rows[:-1],
+    "a-row-more": lambda rows: rows + rows[-1:],
+    "two-rows-in-the-other-order": lambda rows: rows[1:2] + rows[0:1] + rows[2:],
+    "a-row-under-another-name": lambda rows: ["x" + rows[0]] + rows[1:],
+}
+
+
+def run_all(program, lines, spoil=None):
+    """What the program prints for each script, in the scripts' order:
+    one row for each, under the script's name.  Anything else is
+    Unpaired: a comparison of rows that are not there, or of one
+    script's row with another's, is no comparison.  With `spoil`, the
+    rows of each part are first changed by it, to see that."""
     parts = os.cpu_count() or 4
     size = max(1, (len(lines) + parts - 1) // parts)
-    chunks = ["\n".join(lines[i:i + size]) + "\n" for i in range(0, len(lines), size)]
+    chunks = [lines[i:i + size] for i in range(0, len(lines), size)]
 
     def one(chunk):
-        done = subprocess.run([program], input=chunk, capture_output=True, text=True)
+        done = subprocess.run([program], input="\n".join(chunk) + "\n",
+                              capture_output=True, text=True)
         if done.returncode != 0:
             sys.exit(f"rules: ERROR {program} stopped: " + done.stderr[-600:])
-        return done.stdout.splitlines()
+        rows = done.stdout.splitlines()
+        return spoil(rows) if spoil else rows
     out = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=parts) as pool:
-        for part in pool.map(one, chunks):
+        for chunk, part in zip(chunks, pool.map(one, chunks)):
+            if len(part) != len(chunk):
+                raise Unpaired(f"rules: ERROR {program} gave {len(part)} rows "
+                               f"for {len(chunk)} scripts")
+            for line, row in zip(chunk, part):
+                name = line.split()[0]
+                if not row.split() or row.split()[0] != name:
+                    raise Unpaired(f"rules: ERROR {program} gave the row "
+                                   f"{row[:60]!r} for the script {name}")
             out += part
     return out
 

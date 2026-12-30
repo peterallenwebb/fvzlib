@@ -1,9 +1,13 @@
-(** * Data that may not be kept back, with a dictionary: the rules, and the three runs refused
+(** * Data that may not be kept back, with a dictionary: the three runs refused
 
-    A DRAFT, as [Delivered.v] of [spikes/streamobligations] is, whose
-    two rules these are: 25, the data of the whole blocks in the bytes
-    used is written, or the call filled its room; and 26, the same of
-    the bytes used of a stored block that is not whole.
+    Obligations 25 and 26 of [InflateStream.v], of
+    [spikes/streamobligations]: 25, the data of the whole blocks in the
+    bytes used is written, or the call filled its room; and 26, the
+    same of the bytes used of a stored block that is not whole.  Where
+    a stream with a dictionary stands they are [ddelivers] of
+    [DObligations.v] and [rdelivers] of [DRawObligations.v]: they were
+    in this file until 2026-12-29, when the owner's decision on a
+    seventh review joined them to the two drafts.
 
     Until 2026-12-28 no text had them.  [KeptBackPlain.v],
     [DKeptBack.v] and [DKeptBackRaw.v] each hold a run that keeps data
@@ -11,12 +15,11 @@
     dictionary of a zlib stream, and with a dictionary of a raw stream.
     The collaborator's review of that day proposed the rules and proved
     that rule 25 refuses all three.  The owner decided that they are to
-    be obligations.  Here they are said where the two drafts for a
-    dictionary say a stream stands, and the three refusals are proven.
-    The refusals are the review's proofs.
+    be obligations.  Here the three refusals are proven.  The refusals
+    are the review's proofs.
 
     Before a dictionary is taken, and where none is, the rules are
-    [delivers] of [Delivered.v].  It was corrected on the night of
+    [delivers] of [InflateStream.v].  It was corrected on the night of
     2026-12-28: it now says nothing of the bytes after a header that
     asks for a dictionary, which are its identifier and not Deflate.
     As first written it was false of zlib there.
@@ -29,56 +32,11 @@ From Stdlib Require Import ZArith List Bool Lia.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode DeflateDecodeFacts.
 From fvzlib.format Require Import DeflateZlib DeflateZlibFacts.
 From fvzlib.format Require Import ZlibStream ZlibDecodeFacts.
-Require InflateStream Delivered.
+Require InflateStream.
 Require KeptBackPlain DKeptBack DKeptBackRaw.
 Require Import DObligations DRawObligations.
 Import ListNotations.
-Import InflateStream Delivered.
-
-(** ** The rules where a stream with a dictionary stands *)
-
-(** Both rules of one call that goes on, with [h] written before the
-    data, [U0] used before the call and [W0] written before it. *)
-Definition both (h U0 W0 : list Z) (c : call) (a : answer) : Prop :=
-  goes_on a ->
-  delivered h (U0 ++ taken (c, a)) (W0 ++ written a) c a /\
-  stored_delivered h (U0 ++ taken (c, a)) (W0 ++ written a) c a.
-
-(** A zlib stream.  After its dictionary is taken, the bytes used are
-    the Deflate data's, and the dictionary is what was written before
-    it. *)
-Definition delivered_at (p : phase) (d : did) : Prop :=
-  match p, d with
-  | Asked _ (Some h), Inflated c a => both h [] [] c a
-  | Going h U W, Inflated c a => both h U W c a
-  | _, _ => True
-  end.
-
-(** [ddelivers t]: of all that was done to one zlib stream.  Before
-    any dictionary is taken, the calls are a run of [InflateStream.v],
-    and [delivers] is said of them.  As in [dmeets], what is promised
-    of a thing done is promised if it and the things done before it
-    were given bytes. *)
-Definition ddelivers (t : list did) : Prop :=
-  (forall h d rest, t = h ++ d :: rest ->
-     (forall d', In d' (h ++ [d]) -> given_bytes d') ->
-     delivered_at (stands h) d) /\
-  (forall h rest, t = h ++ rest -> none_taken (stands h) ->
-     delivers Zlib_wrapped (calls_of h)).
-
-(** A raw stream, after the dictionary given at its start. *)
-Definition rdelivered_at (p : rphase) (d : did) : Prop :=
-  match p, d with
-  | RGoing h U W, Inflated c a => both h U W c a
-  | _, _ => True
-  end.
-
-Definition rdelivers (t : list did) : Prop :=
-  (forall h d rest, t = h ++ d :: rest ->
-     (forall d', In d' (h ++ [d]) -> given_bytes d') ->
-     rdelivered_at (rstands h) d) /\
-  (forall h rest, t = h ++ rest -> plain (rstands h) ->
-     delivers Raw (calls_of h)).
+Import InflateStream.
 
 (** ** The three runs, refused
 

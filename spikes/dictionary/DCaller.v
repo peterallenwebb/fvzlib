@@ -13,7 +13,7 @@
     - [dcaller_never_fails], [rcaller_never_fails]: no call answers
       nothing.
     - [dcaller_stops], [rcaller_stops]: for any input of [n] bytes and
-      any dictionary, each loop allowed more than [1033 * n + 1031]
+      any dictionary, each loop allowed more than [1033 * n]
       calls, the caller stops.  Before a dictionary is taken this rests
       on the bound of 1,032; after one, on [DExpands.v].
     - [dcaller_of_stream], [rcaller_of_stream]: for input that begins
@@ -366,15 +366,36 @@ Proof.
   split; [now rewrite W1, W2, W1', W2' | now rewrite U, U'].
 Qed.
 
+(** Calls that all returned [Z_OK] each did something, and so are no
+    more than 1,033 for each byte of the input: with no call more for
+    an answer that is not [Z_OK], which [loop_calls_any] of
+    [InflateLoop.v] allows for.  A loop that used up its allowance
+    returned only [Z_OK].  The collaborator's, of 2026-12-29. *)
+Lemma calls_that_went_on (k : kind) inp t :
+  all_bytes inp -> meets k t -> L.follows inp t -> expands_within t ->
+  (forall e, In e t -> ret (snd e) = Z_OK) ->
+  length t <= 1033 * length inp.
+Proof.
+  intros Hb Hm Hf Hx HOK.
+  pose proof (L.ok_calls_work k inp t (L.meets_steps k inp t Hb Hf Hm) Hf HOK)
+    as Hw.
+  destruct t as [|e t] using rev_ind; [simpl; lia|]. clear IHt.
+  destruct (L.used_is_beginning _ _ Hf) as (r & Hr).
+  specialize (Hx t e [] eq_refl).
+  apply (f_equal (@length Z)) in Hr. rewrite length_app in Hr. lia.
+Qed.
+
 (** **For any finite input, and any dictionary, the caller stops,**
-    allowed more than [1033 * n + 1031] calls for [n] bytes.
+    each loop allowed more than [1033 * n] calls of [inflate] for [n]
+    bytes.  The calls of [inflateSetDictionary] are not counted.
 
     Before a dictionary is taken this rests on the bound of 1,032.
     After one it rests on [DExpands.going_within]: no more than
-    1,032 bytes written for each byte used, and 1,031 more. *)
+    1,032 bytes written for each byte used.  Until 2026-12-29 the
+    allowance was [1033 * n + 1031]. *)
 Theorem dcaller_stops cuts cuts2 inp dict allowed :
   all_bytes inp -> all_bytes dict ->
-  1033 * length inp + 1031 < allowed ->
+  1033 * length inp < allowed ->
   exists es1 g, dcaller cuts cuts2 inp dict allowed = Ended es1 g.
 Proof.
   intros Bi Bd Al. unfold dcaller.
@@ -394,7 +415,7 @@ Proof.
                   (map fst (calls_of (inflated es)))) as (es' & Q' & M' & X').
       unfold zstart in Q. rewrite Q in Q'. injection Q' as <-.
       rewrite calls_of_all_inflated in M', X'.
-      pose proof (L.loop_calls_any _ inp es Bi M' Fo X'). lia. }
+      pose proof (calls_that_went_on _ inp es Bi M' Fo X' Ok). lia. }
   destruct G as (h1 & e1 & -> & R1 & F1 & Stop1). cbn [app] in R1.
   rewrite last_ret_snoc.
   destruct (ret (snd e1) =? Z_NEED_DICT)%Z eqn:Rq;
@@ -582,10 +603,10 @@ Proof.
 Qed.
 
 (** **For any finite input, and any dictionary, the caller stops,**
-    allowed more than [1033 * n + 1031] calls for [n] bytes. *)
+    allowed more than [1033 * n] calls of [inflate] for [n] bytes. *)
 Theorem rcaller_stops cuts inp dict allowed :
   all_bytes inp -> all_bytes dict ->
-  1033 * length inp + 1031 < allowed ->
+  1033 * length inp < allowed ->
   exists r asked es, rcaller cuts inp dict allowed = REnded r asked es.
 Proof.
   intros Bi Bd Al. unfold rcaller.

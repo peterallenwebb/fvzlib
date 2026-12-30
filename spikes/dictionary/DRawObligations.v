@@ -261,6 +261,31 @@ Definition rmeets (t : list did) : Prop :=
   (forall h rest, t = h ++ rest -> plain (rstands h) ->
      meets Raw (calls_of h)).
 
+(** ** Data that may not be kept back
+
+    Obligations 25 and 26 of [InflateStream.v], after the dictionary
+    given at the start: [both_rules] of [DObligations.v].  Joined to
+    this draft on 2026-12-29, as there. *)
+
+(** A raw stream, after the dictionary given at its start. *)
+Definition rdelivered_at (p : rphase) (d : did) : Prop :=
+  match p, d with
+  | RGoing h U W, Inflated c a => both_rules h U W c a
+  | _, _ => True
+  end.
+
+Definition rdelivers (t : list did) : Prop :=
+  (forall h d rest, t = h ++ d :: rest ->
+     (forall d', In d' (h ++ [d]) -> given_bytes d') ->
+     rdelivered_at (rstands h) d) /\
+  (forall h rest, t = h ++ rest -> plain (rstands h) ->
+     delivers Raw (calls_of h)).
+
+(** ** The draft, whole
+
+    [robliged t]: every rule of this draft, with 25 and 26. *)
+Definition robliged (t : list did) : Prop := rmeets t /\ rdelivers t.
+
 (** ** What this does not say
 
     - The data of a stream that was given a dictionary after a call

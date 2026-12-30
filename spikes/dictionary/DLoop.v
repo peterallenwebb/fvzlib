@@ -742,4 +742,3 @@ Proof.
 Qed.
 
 End RawAfter.
-

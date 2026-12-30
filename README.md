@@ -2852,8 +2852,8 @@ does with part of a stream and part of the room.
         and the owner's reading of the drafts.
     - **The function is proven to meet the two rules, since the
       night of 2026-12-28.** Done on the branch
-      `milestone-4-delivers`, while the owner was away. No review has
-      seen it.
+      `milestone-4-delivers`, while the owner was away. The
+      collaborator reviewed it on 2026-12-29: see below.
       - **Whatever calls are made, of a zlib stream or a raw one,
         with a dictionary or without, the function keeps back no data
         that 25 and 26 say it must write:**
@@ -2869,11 +2869,13 @@ does with part of a stream and part of the room.
         the trial makes that run at every build.
       - **The two rules after a dictionary now say, as the drafts
         do, that the stream was given bytes.**
-      - **Still open:** the two rules are not clauses of what a run
-        must meet; and the owner has not read them or the correction.
+      - **Still open then:** the two rules were not clauses of what
+        a run must meet; and the owner had not read them or the
+        correction.
     - **A caller's loop with a dictionary is proven to end, since the
       early hours of 2026-12-29,** on the same branch, while the
-      owner was away. No review has seen it.
+      owner was away. The collaborator reviewed it that day: see
+      below.
       - **From the two drafts alone, with no decoder:** on input
         that begins with a stream of `N` bytes for `M` bytes of data,
         a zlib stream's first loop stops at the request within six
@@ -2884,7 +2886,8 @@ does with part of a stream and part of the room.
         clause had to be added to a draft.**
       - **Of the function, as a program:** the caller never meets a
         call that answers nothing; it stops on any finite input,
-        each loop allowed more than `1033 * n + 1031` calls; and on
+        each loop allowed more than `1033 * n` calls of `inflate`;
+        and on
         a stream it ends with the data, so two callers that cut
         differently end the same.
       - **On zlib:** the same loop, cut five ways, held of pristine
@@ -2894,8 +2897,41 @@ does with part of a stream and part of the room.
       - **Limits:** one caller, with the dictionary in hand and the
         window granted, and no `Z_FINISH`. For input that is no
         stream the drafts give no bound. The function's bound after
-        a dictionary has 1,031 bytes in it that are the proof's and
-        may not be zlib's.
+        a dictionary had 1,031 bytes in it that were the proof's,
+        until the review of 2026-12-29 proved them away.
+    - **The collaborator reviewed the branch on 2026-12-29,** and the
+      owner took its recommendations as the owner's own:
+      [the review](docs/reviews/milestone-4-delivers-review.md) and
+      [what was done](docs/reviews/milestone-4-delivers-review-response.md).
+      - **Three faults in the tests held the merge, and are
+        corrected.** The trial of the caller's loop passed with no
+        answers from the function. Eight kept runs that are granted
+        a window had no refusal like them. And the check of the
+        window's size read a header that the caller had since
+        changed. No difference between the function and zlib was
+        found by the review or by the corrected tests.
+      - **Rules 25 and 26 are joined to the obligations and to both
+        drafts for a dictionary,** and the correction to 25 stands.
+        What a run must meet is one statement of each, and the
+        function is proven to meet each.
+      - **One obligation more, 27:** a first block of the type the
+        format keeps back is refused by the call that has its first
+        byte, with nothing written and no memory asked for. The
+        review found a decoder that reports such a block rightly and
+        writes bytes of its own in the same call, and met everything
+        written till then. 27 held of zlib on 135,936 schedules, at
+        every window, before it was written; it refuses that decoder
+        and the two the assistant had written out; and the function
+        is proven to keep it. **When other bad Deflate data is
+        reported is still the function's to say.**
+      - **zlib's 30 kept runs are checked against the obligations
+        whole:** each is a run of the function, call for call, by
+        computation.
+      - **The bound after a dictionary is the one without:** 1,032
+        bytes for each byte used. The proof is the review's.
+      - **Refusals of memory stay a test beside set 1,** and the
+        decisions on exit criteria 3 and 4 stand.
+      - **Still open:** the owner's readings.
 - **Step 5, the test call by call, was done in the night of
   2026-12-27,** while the owner was away, on the branch
   `milestone-4-step-5`:
@@ -2921,8 +2957,9 @@ does with part of a stream and part of the room.
     mix was run again with every request for memory refused,** on 2026-12-29, on the
     branch `milestone-4-delivers`: 245,608 cases and
     2,087,555 calls, none different. The sixth review asked
-    for it. It is beside set 1, not part of it, and no review has
-    seen it.
+    for it. It is beside set 1, not part of it. **The seventh review
+    kept it so,** and since then the 16 kept runs go with it twice,
+    as they are and with every request refused.
   - **Given each fixed input whole it takes 10.7
     seconds for all 2,988,** timed once. The design's limit is a
     minute. The inputs made for the set are not among them.
@@ -2945,7 +2982,9 @@ does with part of a stream and part of the room.
   took; and step 4 goes on with the first exit criterion open.
 - **Step 8 is begun: the manual's text is read sentence by sentence,**
   since the night of 2026-12-28, while the owner was away, on the
-  branch `milestone-4-delivers`. No review has seen it.
+  branch `milestone-4-delivers`. The collaborator read the entries on
+  2026-12-29, found no passage missing, and found three notes that
+  said too much, which are corrected.
   - **An entry for all 97 sentences of the manual's text** for
     `inflateInit`, `inflate`, `inflateEnd`, `inflateInit2` and
     `inflateSetDictionary`: [trace/inflate.toml](trace/inflate.toml).
@@ -2955,15 +2994,19 @@ does with part of a stream and part of the room.
     to the application, or gzip, `Z_BLOCK`, `Z_TREES`, `data_type` and
     `msg`, of which the milestone promises nothing.
   - **The reading found two runs of bad Deflate data that the drafts
-    let by,** which are written out and proven, and are for the owner:
-    see the obligations spike.
+    let by,** which are written out and proven. The owner decided on
+    2026-12-29: obligation 27 refuses both. See the obligations
+    spike.
   - **It found five places where the manual says less, or other, than
     zlib does.** In each the drafts say what zlib does, or leave it
     to the function. They are in the notes of the entries, and in the
     design under step 8.
 - **Next:** the owner's reading of the drafts; then what is left of
   step 7, and the rest of step 8. Steps 4 and 6 have a function and
-  proofs in the spikes above, and step 5 its test.
+  proofs in the spikes above, and step 5 its test. **After the
+  streaming work,** by the owner's decision of 2026-12-29: the tables
+  of codes that `inflate` builds, as a spike of their own, with the
+  room a table needs proven first.
 - **Open, for the owner:** what is promised for a check that is cut
   short when the room is exactly the data, where a rule was tried
   against zlib on 2026-12-26 and holds; whether the design is fixed;

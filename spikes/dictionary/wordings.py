@@ -4,8 +4,8 @@
 For KeptBackWordings.v, which says what the first two streams are.
 This makes the same bytes, checks that they are the bytes of that file,
 and runs them on zlib call by call.  The third is the wording of
-../streamobligations/Delivered.v as first written, and its stream is
-the run identifier_block of that spike's DeliveredRuns.v.
+rule 25 of ../streamobligations/InflateStream.v as first written, and
+its stream is the run identifier_block of that spike's DeliveredRuns.v.
 
 1. The bytes used, with an empty last stored block after them, are a
    whole stream for 23 bytes of data; and zlib, having used them with

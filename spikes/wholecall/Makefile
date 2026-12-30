@@ -58,7 +58,7 @@ AWAY  := -Q $(HERE) "" $(DEPS)
 FILES := Whole WholeFacts WholeWritten WholeHeader WholeEnd WholeExact \
          WholeBytes WholeExpands WholeMeets WholeRaw WholeLoop \
          WholeUncompress DeliversItems DeliversSeen DeliversData \
-         DeliversZlib WholeDelivers
+         DeliversZlib WholeDelivers Reserved WholeObliged
 
 # One input in this many is used by `make trial`.
 SHARE := 8
@@ -81,6 +81,7 @@ ifndef DEPS_BUILT
 	$(MAKE) -C ../streamobligations
 	$(MAKE) -C ../shortread
 endif
+	python3 -B obliged.py --check
 	python3 -B $(ROOT)/tools/compile_each.py --flags '$(FLAGS)' $(FILES)
 	$(MAKE) wrong
 	python3 $(ROOT)/tools/check_axioms.py --flags '$(FLAGS)' .

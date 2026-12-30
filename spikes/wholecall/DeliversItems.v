@@ -1,7 +1,7 @@
 (** * Whole blocks, and a stored block so far, as items read
 
-    The two rules of [Delivered.v], of [spikes/streamobligations], speak
-    of the blocks of the format: [block_body] of the trusted text.  The
+    Rules 25 and 26 of [InflateStream.v], of [spikes/streamobligations],
+    speak of the blocks of the format: [block_body] of the trusted text.  The
     function reads a stream an item at a time: [item] of
     [spikes/shortread].  Here the two are joined.
 
@@ -16,7 +16,7 @@ From Stdlib Require Import List ZArith Lia Bool PeanoNat.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode DeflateDecodeFacts
   DeflateCodeFacts DeflateDecodeComplete DeflateZlib DeflateZlibFacts.
 Require Import Resume Items Timing Room RoomEnd.
-Require Import InflateStream Delivered.
+Require Import InflateStream.
 Import ListNotations.
 
 Local Abbreviation reads := (Resume.reads Items.ended (item zlib_checks)).

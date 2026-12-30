@@ -5,7 +5,7 @@ A decoder may use the bytes of whole blocks, write none of their data
 with room for it, and stop: DKeptBack.v, DKeptBackRaw.v and
 KeptBackPlain.v prove that the obligations let that by.  The
 collaborator's review of 2026-12-28 proposed two rules, and the owner
-took them.  Delivered.v says them in Rocq.  This tries them on zlib.
+took them.  InflateStream.v says them in Rocq.  This tries them on zlib.
 
 At every call after the header and the dictionary that goes on, that
 is, returns Z_OK or Z_BUF_ERROR:

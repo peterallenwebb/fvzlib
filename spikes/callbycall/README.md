@@ -335,8 +335,10 @@ written, and the bytes asked of the allocator.
 ## Each case again, with every request refused
 
 **Added on 2026-12-29, while the owner was away, on the branch
-`milestone-4-delivers`. No review has seen it.** The sixth review said
-what the set shows of failures: a refusal is drawn for each case, so a
+`milestone-4-delivers`. The collaborator reviewed it that day, and it
+is changed on the review:** see
+[the review of 2026-12-29](#the-review-of-2026-12-29). The sixth
+review said what the set shows of failures: a refusal is drawn for each case, so a
 request is refused where the draw falls. For every place a request can
 be refused, it said, each run is to be made again with its first
 request refused.
@@ -346,9 +348,30 @@ runs is not the set, and the set and its number are as they were. It
 is each case of set 1 whose answers were drawn as granted or as a
 mix, again, with every request for memory refused. So the first
 request such a case comes to is refused, wherever it is. Nothing is
-drawn for it. The 16 kept runs go with it as they are. 4,370
-of the cases are a mix that had come out with every answer a refusal:
-they are run again as they are.
+drawn for it. 4,370 of the cases are a mix that had come out with
+every answer a refusal: they are run again as they are.
+
+**The 16 kept runs go with it twice: as they are, and again with
+every request refused.** The second is new since the seventh review.
+Ten of the kept runs are granted a window, and the review found that
+eight of those had no case like them among the refused: `pending_copy`,
+`raw_end_asks`, `far_copy_exact_room_finish`, `changed_unused`,
+`header_own`, `f1_beyond_256`, `f1_beyond_257` and `f1_review_257`.
+The copies are named `kept/NAME/refused`. The run fails unless each
+kept run that was granted a window is, in its copy, refused it by the
+same call, and each other copy answers as the kept run did.
+
+**What is run is kept, as a count and a digest:**
+[`REFUSED.json`](REFUSED.json). 245,608 cases made from set 1, their
+2,087,555 calls, and the SHA-256 of those cases in order; and the 16
+kept runs, twice. The run fails if the cases it makes are not those:
+if one is lost, or is still granted a request. The digest is the one
+the review made for itself from the set. `make new-refused` writes
+the file anew. **And the run now fails if its cases never show a
+thing its list names** (`NEED_REFUSED` in `test.py`): a refusal, a
+call after one, a request at each window of each kind and with each
+flush value, and a byte changed that no call had used. Before, that
+check was skipped for this run.
 
 | | |
 |---|---|
@@ -367,8 +390,11 @@ they are run again as they are.
   second request, and each call after the refusal returns
   `Z_MEM_ERROR` having used, written and asked nothing. The test now
   checks this of zlib's rows, and fails otherwise: in this run, and
-  in the set's own cases with every request refused. The check is
-  itself tried at each run on two rows made right and four made wrong.
+  in the set's own cases with every request refused. **Since the
+  seventh review the first `Z_MEM_ERROR` has to come with a request:**
+  the check took a row that answered "no memory" having asked for
+  none. The check is itself tried at each run on two rows made right
+  and six made wrong.
 - **A difference planted in each of the nine fields is reported, and
   nothing else,** at a case and a call drawn for this run.
 - **The wrong versions.** Four are wrong about a refusal, or about
@@ -384,8 +410,8 @@ they are run again as they are.
   With every request refused no window is ever held, and the
   assistant's reading is that these are wrong only with one. That
   reading is not checked.
-- **`make` runs one in 16 of them,** with the kept runs:
-  15,450 cases and 131,661 calls, none different.
+- **`make` runs one in 16 of them,** with the kept runs both ways:
+  15,466 cases, none different.
 - **Limits.** The cases are the set's, and so are the calls after the
   refusal. `inflateInit2` is still always granted its state. The
   timing of whole inputs is not part of this run.
@@ -393,8 +419,10 @@ they are run again as they are.
 ## The window's size and what is given back, on their own; the window at the edge
 
 **Added on 2026-12-29, while the owner was away, on the branch
-`milestone-4-delivers`. No review has seen it.** The sixth review said
-two things of the window that were left not done. The window's size
+`milestone-4-delivers`. The collaborator reviewed it that day, and it
+is changed on the review:** see
+[the review of 2026-12-29](#the-review-of-2026-12-29). The sixth
+review said two things of the window that were left not done. The window's size
 and the names of what is given back are made by the function's driver,
 and warrant comparisons of their own. And the window asked for should
 be one that is taken, at the edge.
@@ -408,11 +436,33 @@ be one that is taken, at the edge.
   the driver makes. **It holds of every row of set 1,** 327,566
   cases, in both, and of every row of the cases refused again.
   133,552 cases of set 1 give back a window and 194,014 do not.
-- **The check is tried at each run** on five rows made right and seven
-  made wrong: a size doubled, a window made and not given back, one
-  given back that was never made, a second window, a window given
-  back after a refusal, 32K where the header names 1K, and the
-  header's size where 4K was asked for.
+- **The header is read as the caller gave it, since the seventh
+  review.** A caller may change bytes that no call has used, and the
+  cases do. The check read the header from the input as the case
+  first has it. The review's case: the first call is given nothing,
+  and the second is given a header changed to name 1K. zlib and the
+  function ask for 1,024 bytes, rightly; the check refused that row,
+  and took it with 32,768 put in. Now the check makes each call's
+  bytes as the driver does, keeps the two that were used as the
+  header, and at 0 takes no request before a header zlib takes has
+  been used. The counts of what the cases show use the same header.
+- **Each stream is followed as not yet asked, granted or refused,**
+  for every mix of the allocator's answers, where before only grants
+  were followed. A call that asks has written something. A first
+  `Z_MEM_ERROR` comes with a request, which the allocator refused.
+  After a grant or a refusal no call asks again. What is given back
+  is held to that.
+- **The check is tried at each run** on eight rows made right and
+  twenty made wrong. Among the wrong: a size doubled, a window made
+  and not given back, one given back that was never made, a second
+  window, a request with nothing written, "no memory" with no
+  request, a request after a grant that the allocator then refuses,
+  a window given back after a refusal, 32K where the header names
+  1K, the header's size where 4K was asked for, and the review's case
+  with 32,768.
+- **No saved row of either whole run is refused by the check as it
+  now stands:** zlib's rows and the function's, of set 1 and of the
+  cases refused again.
 - **Tried beforehand on zlib's saved rows, with rules made wrong.**
   The rule held of all 327,566. "The header's size always" failed in
   12,777 rows, "32K always" in 124,102, "given back whenever asked"
@@ -449,6 +499,45 @@ be one that is taken, at the edge.
     `window_bytes` read after the call, and the names are the
     function's `window_made` read at the end. Neither is an answer of
     the function's own.
+
+## A first block of no type: obligation 27 on zlib
+
+**Added on 2026-12-29, on the seventh review, which the owner took as
+the owner's own decisions.** The review gave a rule for a first block
+of the type the format keeps back, as a candidate, and had tried it at
+the window of 32K on 3,072 schedules. By the owner's rule a rule is
+tried against zlib in every setting before it is written.
+[`reserved.py`](reserved.py) does that, and `make` runs it.
+
+**The rule.** At the start of a raw stream, or after the two bytes of
+a zlib header that zlib takes and that names no dictionary: when the
+first byte of the Deflate data is in hand and its block type is the
+kept-back one, bits 1 and 2 both set, the call uses up to that byte
+and no more, writes nothing, asks for no memory, and returns
+`Z_DATA_ERROR`.
+
+- **135,936 schedules, at 17 settings of kind and window:** a raw
+  stream at 8 to 15 bits; a zlib stream at 0 and at 8 to 15, with a
+  header that names each window no larger than the one asked for.
+  Every first byte with that type, 64 of them. The header and the
+  byte cut every way. Room for nothing, for one byte and for 64. The
+  three flush values. The allocator granting and refusing. And a call
+  after the refusal, which has to answer `Z_DATA_ERROR` and do
+  nothing.
+- **It held of every one,** in both builds of zlib, and the function
+  written out from Rocq answers the same.
+- **Three rules made wrong each break the check:** that the byte
+  after is used too; that the answer is `Z_BUF_ERROR`; and that a
+  first byte of any block type is refused.
+- **Five of zlib's answers made wrong are each refused:** a byte
+  written; the byte not used; memory asked for; a call that goes on;
+  and a byte more used.
+- **The rule is obligation 27** of
+  [`../streamobligations`](../streamobligations/README.md), and the
+  function is proven to keep it in
+  [`../wholecall/Reserved.v`](../wholecall/Reserved.v).
+- **Limit.** A header that names a larger window than was asked for
+  is refused at the header, by another rule, and is not among these.
 
 ## What the minute is of
 
@@ -681,6 +770,24 @@ is with it. Of this spike:
 | **For every place a request can be refused, make each run again with its first request refused** | **Done on 2026-12-29,** on a branch: 245,608 cases, none different. "Each case again, with every request refused" |
 | **Compare the window's size and what is given back on their own. Check the window asked for at the edge** | **Done on 2026-12-29,** on a branch: each row checked by the case alone, in zlib's rows and the function's; `edge.c`. "The window's size and what is given back, on their own" |
 
+## The review of 2026-12-29
+
+[The review](../../docs/reviews/milestone-4-delivers-review.md) was of
+the branch `milestone-4-delivers`. The owner took its recommendations
+as the owner's own. For this spike it said:
+
+| What the review said | What was done |
+|---|---|
+| **Eight kept runs that are granted a window have no refusal like them.** Keep the 16 as they are, add copies with every request refused under names of their own, and check that each grant is refused at the same first request | Done: see [each case again](#each-case-again-with-every-request-refused) |
+| **The file of cases was written before the cases were changed,** so what was kept was not what was run. Keep the set's digest; write what is run, or its count and digest; fail if a case is lost or still granted | `REFUSED.json`, checked at every run |
+| **The check of what the cases show was skipped for the refusal run** | It has a list of its own, and the run fails without each thing on it |
+| **The window check reads a header that the caller has since changed** | It reads the header as the caller gave it at each call |
+| **The checks take "no memory" with no request, skip a mix of answers, and follow grants only** | Each stream is followed as not yet asked, granted or refused. A first "no memory" comes with a request; a call that asks has written something; none asks twice |
+| **Keep the refusal run beside set 1,** and the 13 wrong versions in the set's own test. Of the wrong versions on the refused cases: ask for a difference from those the sample tells, and report the rest as not told | Kept beside the set. Eight are asked to differ on the refused cases, and do. Five are reported as not told on that sample and are not asked to be |
+| **A rule for a first block of the kept-back type,** as a candidate | Tried at every window: see [obligation 27 on zlib](#a-first-block-of-no-type-obligation-27-on-zlib) |
+| **A Rocq predicate for the window settings that are taken:** 8 to 15 for a raw stream, and 0 or 8 to 15 for a zlib stream | Not done. `AnyWindow.v` still takes any number: see [limits](#limits) |
+| **The changes of decoding that depend on the window need an argument of their own** before the refused cases are said to stand for every refusal | Not done, and nothing here says so: the refused cases are the set's, with its refusals moved |
+
 ## For the owner
 
 1. **Whether exit criteria 3 and 4 are met by set 1.** **Decided on
@@ -697,8 +804,10 @@ is with it. Of this spike:
    the milestone asks for no theorem of it.
 4. **The reading of `AnyWindow.v`,** if the function is to be kept
    this way: it is the function exit criterion 3 speaks of.
-5. **Whether the cases refused again are to be part of a set.** Put on
-   2026-12-29. As they are, they are a run beside set 1: the set, its
+5. **Whether the cases refused again are to be part of a set.**
+   **Decided on 2026-12-29, on the seventh review: they stay beside
+   set 1,** and the decision of point 1 stands. What follows is as it
+   was put. As they are, they are a run beside set 1: the set, its
    number and the decision of point 1 are untouched. Made part of the
    set they would give it a new number, and exit criteria 3 and 4
    would then be to be met again of it. A set of both was tried in
@@ -718,6 +827,8 @@ is with it. Of this spike:
 | `edge.c` | Which window settings zlib takes, and the window it then asks for |
 | `test.py` | The set, the comparison, the kept runs, what is planted; and the cases again with every request refused |
 | `SET.json` | The set's number and what it is of |
+| `REFUSED.json` | The cases refused again: their count, their calls and their digest |
+| `reserved.py` | Obligation 27, a first block of the kept-back type, tried on zlib and on the function at every window |
 | `variants.py` | Wrong versions of the function, for the test |
 | `wrong.py` | Wrong versions of the files, each to stop a proof |
 | `place.c`, `place.py` | "The same place", against zlib |

@@ -16,7 +16,7 @@
 
 Require InflateStream InflateLoop Headers CaseRuns CaseFacts Cases
   Uncompress2 Uncompress2Calls UncompressPattern ShortRoom NoExpansion
-  HeaderAlone Unread StillAdmitted WrongDecoders Delivered DeliveredRuns
+  HeaderAlone Unread StillAdmitted WrongDecoders DeliveredRuns
   BadData.
 
 (** A caller's loop, over any calls that meet the obligations. *)
@@ -178,8 +178,8 @@ Print Assumptions WrongDecoders.header_alone_not_uncompress2.
 Print Assumptions WrongDecoders.block_byte_not_uncompress2.
 Print Assumptions WrongDecoders.block_byte_calls.
 
-(** Data that may not be kept back: the two rules of [Delivered.v], in
-    draft, and the run the review of 2026-12-28 found. *)
+(** Data that may not be kept back: rules 25 and 26 of
+    [InflateStream.v], and the run the review of 2026-12-28 found. *)
 Print Assumptions DeliveredRuns.tight_is_one_whole_block.
 Print Assumptions DeliveredRuns.partial_stored_meets.
 Print Assumptions DeliveredRuns.no_whole_block.
@@ -221,3 +221,15 @@ Print Assumptions BadData.late_refused.
 Print Assumptions BadData.what_zlib_answers_late.
 Print Assumptions BadData.late_run_meets.
 Print Assumptions BadData.late_run_lives.
+
+(** A run that reports the error and invents data; and obligation 27,
+    which refuses the three runs and which zlib's own run keeps. *)
+Print Assumptions BadData.reports_and_invents_meets.
+Print Assumptions BadData.reports_and_invents_accepted.
+Print Assumptions BadData.default_before.
+Print Assumptions BadData.seven_reserved.
+Print Assumptions BadData.at_the_first_call.
+Print Assumptions BadData.never_reports_refused.
+Print Assumptions BadData.invents_refused.
+Print Assumptions BadData.reports_and_invents_refused.
+Print Assumptions BadData.zlib's_run_keeps_27.

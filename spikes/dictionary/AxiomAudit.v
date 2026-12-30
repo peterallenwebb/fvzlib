@@ -469,3 +469,9 @@ Print Assumptions DCaller.rcaller_never_fails.
 Print Assumptions DCaller.rcaller_of_stream.
 Print Assumptions DCaller.rcaller_stops.
 Print Assumptions DCaller.raw_same_end_with_dictionary.
+
+(** The bound with no allowance for the dictionary, and the two drafts
+    whole: joined 2026-12-29. *)
+Print Assumptions DCaller.calls_that_went_on.
+Print Assumptions DDelivers.the_function_is_obliged.
+Print Assumptions DDelivers.the_raw_function_is_obliged.

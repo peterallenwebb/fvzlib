@@ -1,6 +1,7 @@
-(** * Runs for the two rules of [Delivered.v]
+(** * Runs for rules 25 and 26 of [InflateStream.v]
 
-    A DRAFT, as [Delivered.v] is.
+    The two rules were a draft in a file of their own, [Delivered.v],
+    until 2026-12-29, when they were joined to [InflateStream.v].
 
     - A stream whose one block ends inside its last byte, to show why
       rule 25 has to let a call stop when its room is full.
@@ -19,7 +20,7 @@ From fvzlib.format Require Import DeflateZlib DeflateZlibFacts ZlibStream.
 From fvzlib.format Require Import ZlibDecode ZlibDecodeFacts ZlibTests.
 From fvzlib.api Require Uncompress.
 Require Import InflateStream InflateLoop CaseRuns CaseFacts Cases Uncompress2
-  Uncompress2Calls UncompressPattern Delivered.
+  Uncompress2Calls UncompressPattern.
 Import ListNotations.
 
 (** ** A block that ends inside the last byte used

@@ -72,17 +72,23 @@ and output that waits is written with `Z_FINISH` too. See
 **In the night of 2026-12-28 the function was proven to meet the two
 rules,** for a zlib stream and a raw one, with a dictionary and
 without: [`DDelivers.v`](DDelivers.v). It was done on the branch
-`milestone-4-delivers`, while the owner was away, and no review has
-seen it. The proof found the rule for a stream with no dictionary
+`milestone-4-delivers`, while the owner was away. The proof found
+the rule for a stream with no dictionary
 false of zlib as first written, and it is corrected. See
 [the function meets the two rules](#the-function-meets-the-two-rules).
 **In the early hours of 2026-12-29 a caller's loop with a dictionary
 was proven to end,** for a stream from the two drafts alone, and for
 any input of the function: [`DLoop.v`](DLoop.v) and
 [`DCaller.v`](DCaller.v). On the same branch, while the owner was
-away, and no review has seen it. No clause had to be added to a
-draft. See
+away. No clause had to be added to a draft. See
 [a caller's loop with a dictionary](#a-callers-loop-with-a-dictionary).
+
+**The collaborator reviewed that branch on 2026-12-29,** and the owner
+took its recommendations as the owner's own. Of this spike: the trial
+of the loop passed with no answers from the function, and is
+corrected; rules 25 and 26 are joined to the two drafts; and the bound
+on what is written after a dictionary has no 1,031 in it. See
+[what the review of 2026-12-29 found](#what-the-review-of-2026-12-29-found).
 **What is written below this line of a rule "in no text", of what "no
 review has seen", and of what is "the owner's to decide", is as it
 stood before that review,** but where a paragraph says otherwise.
@@ -1211,9 +1217,13 @@ collaborator.
 call that goes on has written the data of the whole blocks it has
 used, as far as there was room.** That is rule 25. The review found a
 second run that 25 lets by, a stored block with some of its bytes
-come, and gave rule 26 for it. Both are drafts:
-`../streamobligations/Delivered.v` for a stream with no dictionary,
-and [`KeptBackRules.v`](KeptBackRules.v) for a stream with one.
+come, and gave rule 26 for it. Both were drafts in files of their
+own until 2026-12-29, when the owner joined them to the texts:
+`../streamobligations/InflateStream.v` for a stream with no
+dictionary, and the two drafts here for a stream with one,
+[`DObligations.v`](DObligations.v) and
+[`DRawObligations.v`](DRawObligations.v). The three runs they refuse
+are in [`KeptBackRules.v`](KeptBackRules.v).
 
 - **The run below is proven refused by 25,** on no axiom: with no
   dictionary, `the_plain_run_is_refused`; of a zlib stream with a
@@ -1317,27 +1327,41 @@ see:
 ### The function meets the two rules
 
 **Added in the night of 2026-12-28, on the branch
-`milestone-4-delivers`, while the owner was away. No review has seen
-it.**
+`milestone-4-delivers`, while the owner was away. The collaborator
+reviewed it on 2026-12-29,** and found no premise in it that assumes
+what is to be shown.
 
 **The statements.** [`DDelivers.v`](DDelivers.v):
 
 ```
 Theorem the_function_delivers t s :
-  druns (dstart S.Zlib_wrapped) t s -> K.ddelivers t.
+  druns (dstart S.Zlib_wrapped) t s -> ddelivers t.
 
 Theorem the_function_delivers_raw t s :
-  druns (dstart S.Raw) t s -> K.rdelivers t.
+  druns (dstart S.Raw) t s -> rdelivers t.
+
+Theorem the_function_is_obliged t s :
+  druns (dstart S.Zlib_wrapped) t s -> dobliged t.
+
+Theorem the_raw_function_is_obliged t s :
+  druns (dstart S.Raw) t s -> robliged t.
 ```
+
+**The last two are of 2026-12-29.** `dobliged` is the draft for a zlib
+stream whole: `dmeets` and `ddelivers`. `robliged` is the draft for a
+raw stream whole: `rmeets` and `rdelivers`. The owner decided that
+day, on the seventh review, that 25 and 26 are joined to both drafts.
 
 - `druns` is anything done to a stream from its start: calls of
   `inflate` and of `inflateSetDictionary`, in any order.
-- `K.ddelivers` and `K.rdelivers` are the two rules as
-  [`KeptBackRules.v`](KeptBackRules.v) says them where a stream with
-  a dictionary stands.
+- `ddelivers` and `rdelivers` are the two rules as
+  [`DObligations.v`](DObligations.v) and
+  [`DRawObligations.v`](DRawObligations.v) say them where a stream
+  with a dictionary stands. Until 2026-12-29 they were in
+  `KeptBackRules.v`.
 - Before a dictionary is taken, the calls are a run of the function
   with no dictionary, and the rules are those of
-  `../streamobligations/Delivered.v`. That part is
+  `../streamobligations/InflateStream.v`. That part is
   `run_delivers` of [`../wholecall`](../wholecall/README.md).
 
 **The drafts were changed for it, in one way.** `ddelivers` and
@@ -1365,15 +1389,17 @@ dictionary's blocks is the dictionary (`both_after`).
   its start.** The rules do not speak of it, by the owner's decision.
 - **Nothing between a header that asks for a dictionary and the
   dictionary.** Nothing is written there.
-- **The rules are drafts,** and are not clauses of `dmeets` or
-  `rmeets`. The owner has not read them.
+- **The drafts are drafts.** The rules are beside `dmeets` and
+  `rmeets`, and with them in `dobliged` and `robliged`. The owner has
+  not read them.
 - **That zlib does this is on test only:** `held.py`.
 
 **A third wording that is false of zlib** was found by the proof with
 no dictionary: that every byte after the first two of a zlib stream is
 Deflate data. After a header that asks for a dictionary the next four
 are the identifier, and three of those can be a whole block. It was
-the wording of `Delivered.v` as first written. `wordings.py` now makes
+the wording of rule 25 as first written, in `Delivered.v` of
+`../streamobligations`, which is now part of `InflateStream.v` there. `wordings.py` now makes
 that run of zlib too, and
 [`../streamobligations`](../streamobligations/README.md#the-rule-that-was-false-of-zlib)
 has the account and the proofs.
@@ -1406,8 +1432,8 @@ runs are permitted, and the audit prints each result.
 ## A caller's loop with a dictionary
 
 **Added in the early hours of 2026-12-29, on the branch
-`milestone-4-delivers`, while the owner was away. No review has seen
-it.**
+`milestone-4-delivers`, while the owner was away. The collaborator
+reviewed it that day, kept the caller, and tightened its bound.**
 
 **The question.** Both drafts list "that a caller's loop ends" under
 what they do not say, and the review of 2026-12-28 listed a bound on
@@ -1472,16 +1498,18 @@ Theorem dcaller_never_fails cuts cuts2 inp dict allowed :
 
 Theorem dcaller_stops cuts cuts2 inp dict allowed :
   all_bytes inp -> all_bytes dict ->
-  1033 * length inp + 1031 < allowed ->
+  1033 * length inp < allowed ->
   exists es1 g, dcaller cuts cuts2 inp dict allowed = Ended es1 g.
 ```
 
 - **No call answers nothing,** whatever the input and the dictionary:
   `dcaller_never_fails`, `rcaller_never_fails`.
 - **The caller stops on any finite input,** each loop allowed more
-  than `1033 * n + 1031` calls for `n` bytes: `dcaller_stops`,
+  than `1033 * n` calls of `inflate` for `n` bytes: `dcaller_stops`,
   `rcaller_stops`. For input that is no stream this is what the
-  drafts cannot give.
+  drafts cannot give. The calls of `inflateSetDictionary` are not
+  counted: the count is of `inflate` alone, here and in `N + M + 1`
+  below. Until 2026-12-29 the allowance was `1033 * n + 1031`.
 - **On a stream it ends with the data:** allowed more than
   `N + M + 1` calls, the caller's answer is the request, the
   dictionary taken with `Z_OK`, and a loop that stops with
@@ -1493,15 +1521,22 @@ Theorem dcaller_stops cuts cuts2 inp dict allowed :
   data and the same bytes used: `same_end_with_dictionary`,
   `raw_same_end_with_dictionary`.
 
-**What is written after a dictionary is bounded, with 1,031 more,**
+**What is written after a dictionary is bounded as without one,**
 [`DExpands.v`](DExpands.v). Without a dictionary the function writes
 no more than 1,032 bytes for each byte it uses. After one it is
-proven to write no more than 1,032 for each byte used since, and
-1,031 more. **The 1,031 is the proof's, and may not be zlib's.** The
-count that `../wholecall/WholeExpands.v` keeps starts at the
-dictionary's length made up to a multiple of 1,032. A bound without
-it is not proven, and a caller's loop needs only a bound that is
-finite.
+proven to write no more than 1,032 for each byte used since.
+**Until 2026-12-29 the bound had 1,031 more in it, which was the
+proof's:** the count that `../wholecall/WholeExpands.v` kept started
+at the dictionary's length made up to a multiple of 1,032. The
+seventh review proved the bound without it, by carrying the
+dictionary's length apart, and said to make that the shared
+invariant: it is `within_from` of `WholeExpands.v`, with nothing
+there before for a stream with no dictionary. The proofs here are the
+review's. **A loop that uses up its allowance returned only `Z_OK`,**
+so every call of it did something, and no call more need be allowed
+for a last answer: `calls_that_went_on`, the review's too. **It is a
+bound that is enough, of the function.** It is not said to be the
+least, and it says nothing of the C.
 
 **On zlib,** [`loop.py`](loop.py). The same loop is run on pristine
 zlib, built with the checkers, and on the function written out from
@@ -1523,6 +1558,15 @@ answers every call as zlib does.
 - **Every rule held:** in 564 loops of 120 streams, 164,386
   calls of `inflate`, on every stream; and in 356 loops of
   72 streams, 85,412 calls, at every build.
+- **The function has to answer every script, once, in order.** Until
+  2026-12-29 it did not: the trial passed with a function that read
+  its input and printed nothing, having compared nothing. The seventh
+  review found that. Now each batch must give one row for each
+  script, in order and under its name, in the search for the call
+  that asks as well as in the loop; and the count of comparisons has
+  to be the count of scripts. **Five ways of spoiling the function's
+  rows each fail the trial:** none at all, the last one missing, one
+  too many, two exchanged, and one under another's name.
 - **Five rules made wrong each break the check:** a call that goes on
   must use a byte; it must write one; the request comes after the two
   bytes of the header; the calls are no more than the stream's bytes;
@@ -1535,7 +1579,7 @@ answers every call as zlib does.
   find the call that asks, and once with the dictionary given after
   it.
 
-**Nine wrong versions of the three files each fail in a named
+**Ten wrong versions of the three files each fail in a named
 proof:** see [wrong versions](#wrong-versions).
 
 **Limits.**
@@ -1551,8 +1595,8 @@ proof:** see [wrong versions](#wrong-versions).
   bound is of the function.
 - **Nothing here is about zlib's C.** On zlib the loop is tested, on
   the streams listed.
-- **The drafts are drafts.** The owner has not read them, and no
-  review has seen these files.
+- **The drafts are drafts.** The owner has not read them. The
+  seventh review read these files, and kept the caller.
 
 ## The trials
 
@@ -2027,7 +2071,7 @@ wording. That is step 7's work, and the owner's reading.
 
 ## Wrong versions
 
-`wrong.py` makes 109 wrong versions, each one change, and
+`wrong.py` makes 110 wrong versions, each one change, and
 each has to stop a named proof with a named error:
 
 - seven changes to the function, each stopping a proof in `DRules.v`
@@ -2134,10 +2178,11 @@ each has to stop a named proof with a named error:
   loop said to need one call fewer; a call that does nothing let
   return `Z_OK`; output that waits not asked for; a call let stop
   with input and room both left; the request said to come within
-  five calls; no allowance for the dictionary in what is written;
-  the caller of a raw stream allowed one call fewer; a caller said
-  to stop without that allowance; and a caller that is refused the
-  window and goes on.
+  five calls; 1,031 bytes for each byte after a dictionary; the
+  dictionary's own length left out of what was there before; the
+  caller of a raw stream allowed one call fewer; a caller said to
+  stop allowed 1,032 calls for each byte; and a caller that is
+  refused the window and goes on.
 
 ## Limits
 
@@ -2272,6 +2317,23 @@ dictionary; the other direction of "with no dictionary the life is
 what `lives` says"; and the data of a raw stream after a later
 dictionary, which the owner's decision puts off.
 
+## What the review of 2026-12-29 found
+
+[The review](../../docs/reviews/milestone-4-delivers-review.md) was of
+the branch `milestone-4-delivers`. The owner took its recommendations
+as the owner's own. For this spike it said:
+
+| What the review found | What was done |
+|---|---|
+| **The trial of the loop passes with no answers from the function.** A function that read its input and printed nothing passed, with 356 loops and 85,412 calls reported and nothing compared. Rows too many were dropped as well | One row for each script, in order and under its name, in every batch and in the search for the call that asks. The count of comparisons has to be the count of scripts. Five ways of spoiling the rows each fail the trial, at every build |
+| **Join 25 and 26 to the drafts,** and keep the three runs that keep data back | `ddelivers` is in `DObligations.v` and `rdelivers` in `DRawObligations.v`. The drafts whole are `dobliged` and `robliged`, and the function is proven to meet each: `the_function_is_obliged`, `the_raw_function_is_obliged`. The three runs stay in `KeptBackRules.v`, each proven refused |
+| **Keep the caller, and tighten the bound.** The 1,031 comes from making the dictionary's length up to a multiple; carry the length apart. A loop that uses up its allowance returned only `Z_OK`. Count only calls of `inflate` | `DExpands.v` and `DCaller.v`, on the shared invariant of `../wholecall/WholeExpands.v`. Each loop is allowed more than `1033 * n` calls |
+
+**And of the assistant's own accord:** the runner of `life.py` held the
+rows to their count and not to their names. It now holds them to both.
+
+**Not done:** the owner's reading of the drafts.
+
 ## What was said beforehand that was not so
 
 - **The assistant set the trial to run every script on the function,
@@ -2377,21 +2439,21 @@ dictionary, which the owner's decision puts off.
 | [`DRawObligations.v`](DRawObligations.v) | A draft of the obligations for a dictionary, for a raw stream given one before the first call. Added 2026-12-28 |
 | [`DRawMeets.v`](DRawMeets.v) | The function meets that draft, and answers. Added 2026-12-28 |
 | [`DRawRuns.v`](DRawRuns.v) | Twenty-nine runs that the raw draft refuses, each proven. Added 2026-12-28 |
-| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 434 results, each closed |
+| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 437 results, each closed |
 | [`DKeptBack.v`](DKeptBack.v) | A run that the draft still lets by: data kept back in the middle of a zlib stream, with room. Added 2026-12-28 |
 | [`DKeptBackRaw.v`](DKeptBackRaw.v) | The same of a raw stream and the raw draft. Added 2026-12-28 |
 | [`KeptBackPlain.v`](KeptBackPlain.v) | The same with no dictionary: the obligations of `spikes/streamobligations` let it by. Added 2026-12-28 |
-| [`KeptBackRules.v`](KeptBackRules.v) | Rules 25 and 26 said after a dictionary, as drafts; and each of those runs proven refused by 25. Added 2026-12-28, after the review |
-| [`DDelivers.v`](DDelivers.v) | The function meets those rules, whatever is done to a zlib stream or a raw one. Added in the night of 2026-12-28 |
+| [`KeptBackRules.v`](KeptBackRules.v) | Each of those runs proven refused by rule 25. Added 2026-12-28, after the review. The two rules said after a dictionary were here until 2026-12-29, and are now in the two drafts |
+| [`DDelivers.v`](DDelivers.v) | The function meets those rules, whatever is done to a zlib stream or a raw one. Added in the night of 2026-12-28. And so it meets each draft whole, since 2026-12-29 |
 | [`DLoop.v`](DLoop.v) | A caller's loop with a dictionary ends on a stream, from the two drafts alone. Added 2026-12-29 |
-| [`DExpands.v`](DExpands.v) | After a dictionary the function writes no more than 1,032 bytes for each byte used, and 1,031. Added 2026-12-29 |
+| [`DExpands.v`](DExpands.v) | After a dictionary the function writes no more than 1,032 bytes for each byte used since. Added 2026-12-29, with 1,031 more, which the seventh review proved away the same day |
 | [`DCaller.v`](DCaller.v) | That loop as a program over the function: it never answers nothing, stops on any input, and ends a stream with its data. Added 2026-12-29 |
 | [`loop.py`](loop.py) | That loop run on pristine zlib and on the function. Added 2026-12-29 |
 | [`held.py`](held.py) | Rules 25 and 26, and 13 with every flush value, checked against zlib. Written anew 2026-12-28, after the review |
 | [`free.py`](free.py) | The rules for a raw stream after a dictionary at another time than the start, checked against zlib. Added 2026-12-28, after the review |
 | [`probes.py`](probes.py) | zlib's answers changed in eleven ways, each of which a trial has to refuse. Added 2026-12-28, after the review |
 | [`KeptBackWordings.v`](KeptBackWordings.v) | Two wordings of such a rule that are false of zlib: the two streams. Added 2026-12-28 |
-| [`wordings.py`](wordings.py) | Those two streams, made and run on zlib; and a third run, for a wording of `../streamobligations/Delivered.v` that was false. Added 2026-12-28 |
+| [`wordings.py`](wordings.py) | Those two streams, made and run on zlib; and a third run, for a wording of rule 25 of `../streamobligations` that was false. Added 2026-12-28 |
 | [`DLife.v`](DLife.v) | A DRAFT of the life of a stream that may be given a dictionary. Added 2026-12-28 |
 | [`DLifeMeets.v`](DLifeMeets.v) | The function's life is one the draft permits; the window is granted once at most; seven runs refused, and one that the raw rules take. Added 2026-12-28 |
 | [`life.py`](life.py) | What `inflateEnd` gives back, checked against zlib. Added 2026-12-28 |

@@ -4,14 +4,14 @@
     time: a call that wants input, or stops for want of room, has kept
     back no data of whole blocks, and no data of a stored block so far,
     unless it stopped for want of room.  These are rules 25 and 26 of
-    [Delivered.v], said of the bytes taken and the data kept:
+    [InflateStream.v], said of the bytes taken and the data kept:
     [data_delivers]. *)
 From Stdlib Require Import List ZArith Lia Bool PeanoNat.
 From fvzlib.format Require Import Bytes Deflate DeflateDecode DeflateDecodeFacts
   DeflateCodeFacts DeflateDecodeComplete DeflateZlib DeflateZlibFacts.
 Require Import Resume Items Timing Needs Room RoomEnd Fast FastRoom Call CallEnd
   CallTook CallRefuse CallAny ZCall ZCallOne.
-Require Delivered.
+Require InflateStream.
 Require Import DeliversItems DeliversSeen.
 Import ListNotations.
 
@@ -40,10 +40,10 @@ Qed.
     [O].  [full]: the call stopped for want of room. *)
 Definition both (B O : list Z) (full : Prop) : Prop :=
   (forall D rest,
-     Delivered.through_block (bits_of_bytes B) [] ([] ++ D) rest ->
+     InflateStream.through_block (bits_of_bytes B) [] ([] ++ D) rest ->
      agree D O /\ (length D <= length O \/ full)) /\
   (forall D,
-     Delivered.stored_so_far (bits_of_bytes B) [] ([] ++ D) ->
+     InflateStream.stored_so_far (bits_of_bytes B) [] ([] ++ D) ->
      agree D O /\ (length D <= length O \/ full)).
 
 Lemma both_weaken B O (full full' : Prop) :

@@ -77,7 +77,7 @@ WRONG_CASES := 2000
 VARIANTS := $(shell python3 -B variants.py --list)
 WRONGS := $(foreach v,$(VARIANTS),--wrong $(v)=$(OUT)/variants/$(v)/model)
 
-.PHONY: all needs wrong programs test test-all test-refused new-set clean
+.PHONY: all needs wrong programs test test-all test-refused reserved new-set new-refused clean
 all:
 ifndef DEPS_BUILT
 	$(MAKE) -C ../streamobligations
@@ -152,6 +152,9 @@ TEST := python3 -B test.py --zlib $(OUT)/zcalls \
 	    --raw $(RAW_GIVEN) --wrapped $(ZLIB_GIVEN) \
 	    --crafted $(OUT)/crafted.txt --made-raw $(OUT)/made-raw.txt \
 	    --made-zlib $(OUT)/made-zlib.txt --set SET.json $(WRONGS)
+# The same with each case refused again: REFUSED.json holds the count
+# and the SHA-256 of the cases made from the set.
+AGAIN := $(TEST) --refused-again --refused-set REFUSED.json
 
 PLACE := python3 -B place.py --zlib $(OUT)/zplace --raw $(RAW_GIVEN) \
 	    --wrapped $(ZLIB_GIVEN)
@@ -161,23 +164,48 @@ PLACE := python3 -B place.py --zlib $(OUT)/zplace --raw $(RAW_GIVEN) \
 EDGE := $(OUT)/zedge && { ! $(OUT)/zedge wrong > /dev/null \
 	    || { echo "callbycall: ERROR edge passes with a wrong answer expected"; exit 1; }; }
 
+# Obligation 27, a first block of the reserved type, on zlib and on the
+# function; and the same with the rule made wrong, and with zlib's
+# answers made wrong, each of which has to break the check.
+RESERVED := python3 -B reserved.py --zlib $(OUT)/zcalls \
+	    --zlib-plain $(OUT)/zcalls-plain --model $(OUT)/model
+RESERVED_RULES := the-byte-after-is-used refused-with-z-buf-error \
+                  any-block-type-is-refused
+RESERVED_ANSWERS := a-byte-written the-byte-not-used memory-asked-for \
+                    goes-on a-byte-more-used
+
 test: programs
 	$(TEST) --out $(OUT)/test --share $(SHARE) --wrong-cases $(WRONG_CASES)
-	$(TEST) --out $(OUT)/again-test --refused-again --share $(SHARE) \
+	$(AGAIN) --out $(OUT)/again-test --share $(SHARE) \
 	    --wrong-cases $(WRONG_CASES)
 	$(PLACE)
 	$(EDGE)
+	$(MAKE) reserved
 
 test-refused: programs
-	$(TEST) --out $(OUT)/again --refused-again
+	$(AGAIN) --out $(OUT)/again
 
 test-all: programs
 	$(TEST) --out $(OUT)/all
 	$(PLACE)
 	$(EDGE)
+	$(MAKE) reserved
 
 new-set: programs
 	$(TEST) --out $(OUT)/test --new-set
+
+# Writes REFUSED.json from the set as it is.  The set is not changed.
+reserved:
+	$(RESERVED)
+	@for w in $(RESERVED_RULES); do \
+	  $(RESERVED) --wrong-rule $$w || exit 1; \
+	done
+	@for w in $(RESERVED_ANSWERS); do \
+	  $(RESERVED) --wrong-answer $$w || exit 1; \
+	done
+
+new-refused: programs
+	$(AGAIN) --out $(OUT)/again-test --new-refused
 
 clean:
 	rm -f *.vo *.vok *.vos *.glob .*.aux
