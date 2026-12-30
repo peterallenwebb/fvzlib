@@ -3130,3 +3130,81 @@ in scratch in the night, while the owner was away, and is now in
   **Not run:** `make full`, and nothing on the remote.
 - **In this work no zlib crash, out-of-bounds access, hang or
   sanitizer report was found.**
+
+**In the afternoon: the eighth review, of `main` and the two branches.**
+The collaborator reviewed local `main` at `432cfee` and the two
+branches of the morning. The owner gave the review with the words:
+"Here is a review from our collaborator. Take the recommendations and
+decisions as my own, unless you have a strong objection." The
+assistant had none, so the review's recommendations are the owner's
+decisions.
+[The review](../reviews/milestone-4-branches-review.md), and
+[what stands and what was done](../reviews/milestone-4-branches-review-response.md).
+
+- **`main` is pushed,** as the review authorized: six commits, from
+  `a19858e` to `432cfee`. The remote was at `a19858e` when looked at.
+  The mainline run that the push started on the remote had not begun
+  when this was written, three and a half hours after the push: it was
+  still waiting for a runner.
+- **The two branches are brought together on a branch,
+  `milestone-4-eighth-review`,** by a merge. Only the history
+  conflicted; both entries are kept, the tables' first. The review
+  said to merge the dictionary's branch first; one branch for both
+  was the assistant's choice, so that both are corrected and checked
+  once.
+- **The tables test is corrected.** The review took every result out
+  of its decode rows and it passed. Now each answer is first checked
+  to be an answer: a row for each list it is owed for, its words, its
+  numbers, its 50 draws. The test spoils its good answers 22 ways and
+  each is refused. The review's case fails the test. The lists that
+  `inflate`'s own calls do not pass are counted and named as tests of
+  the builder.
+- **The dictionary trial for rule 27 is corrected.** The rule made
+  wrong about memory asked for no request and one request at once;
+  it now asks for one, and an answer made wrong the same way is
+  added. Every row is first checked to be the trial's, and is spoiled
+  four ways. Each script is run again with two calls that give no
+  input between the dictionary and the data: 47,988 scripts. The
+  function is run on those with a window of 15 bits, 5,580.
+- **A life with every obligation:** `lives_obliged`, and
+  `dlives_obliged` and `rlives_obliged` with a dictionary. The review
+  proved that `lives` takes a life that breaks obligation 27. The
+  function is proven to have all three. `lives`, `dlives` and
+  `rlives` are kept for the proofs that stand on them.
+- **The bound of 1,032 does not follow from the obligations:** the
+  review's example, kept as `Expansion.v` of the obligations spike.
+  The bound stays apart; the design now says it is proven of the
+  function and not of zlib's C, and that a caller is to be given it.
+- **The review's proofs are taken in:** `Expansion.v`; in the tables
+  spike `Returned.v`, `Refused.v` and `Review.v`; in the dictionary
+  spike `DLifeObliged.v`.
+- **Texts corrected:** "1 to 24" is 0 to 10, 13 and 15 to 24; a
+  comment that named the wrong obligations; the exclusions of the two
+  drafts, which now name rule 27; `RFree` said precisely; the count
+  theorem of the tables stated narrowly.
+- **Done without asking:** the one branch; `Taken.v` brought from
+  scratch into `spikes/callbycall`, the predicate for the window
+  settings that three reviews asked for; `WholeLife.v`, the
+  assistant's proof that the function's life has every obligation;
+  ten wrong versions for the new proofs; the function compared
+  inside `reserved.py`; the edits to the design.
+- **What the assistant had said that was not so** is listed in the
+  response: eight things, the passing tables test and the broken
+  memory rule first among them.
+- **The five readings stay the owner's.** The review recommends
+  keeping each design.
+- **Not done:** the dictionary spike's `trial-all`; `safe` tied to
+  the steps of `make`; anything more of zlib's C; an argument that
+  the refused cases stand for every refusal.
+- **Checked:** on the tree of code, hashed the same before and after:
+  `make full`, exit 0 in 8,352 seconds, all 37 spikes built, each
+  audit on no axiom and every wrong version failing as it should; then
+  the tables test on 100,000 lists, exit 0 in 2,032 seconds, none of
+  105,018 lists different. The spikes' guides, the rows in the top
+  guide, the copy of the review, the response and this entry were
+  written after, from those outputs, and the quick checks passed on
+  the tree with them. **Not run:** the dictionary spike's `trial-all`;
+  `test-all` and `test-refused` of `spikes/callbycall` on this tree;
+  and on the remote nothing but the push of `432cfee`.
+- **In this work no zlib crash, out-of-bounds access, hang or
+  sanitizer report was found.** The review reports none.

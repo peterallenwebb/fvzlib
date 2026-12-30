@@ -1370,7 +1370,7 @@ Qed.
 (** ** How much is written: obligation 11
 
     The draft obligations keep the bound of 1,032 apart from [meets],
-    as [expands_within], and mark it "to be established".  It holds of
+    as [expands_within].  It is not established of zlib's C.  It holds of
     every run of the function on a zlib stream ([written_within] of
     [WholeExpands.v]), whatever the calls are given, bytes or not. *)
 Theorem ran_expands h s :

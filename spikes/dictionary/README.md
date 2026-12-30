@@ -96,8 +96,15 @@ stood before that review,** but where a paragraph says otherwise.
 **Obligation 27 after a dictionary was added on 2026-12-30, on the
 branch `dictionary-reserved`:** a first block of the reserved type is
 refused at once. It is tried against zlib and proven of the function,
-and is a third part of each draft. No review has seen it. See
+and is a third part of each draft. **The collaborator's eighth review,
+of that day, read it:** it kept the rule and the third part, and found
+two faults in the trial, which are corrected. The owner took its
+recommendations. See
 [a first block of the reserved type, after a dictionary](#a-first-block-of-the-reserved-type-after-a-dictionary).
+
+**A life with every rule of the drafts, from the same review:**
+`dlives_obliged` and `rlives_obliged`. See
+[the life of a stream](#a-life-with-every-rule).
 
 ## The question
 
@@ -1110,6 +1117,22 @@ window refused. See [the trials](#the-trials).
   and the state if the window is made, the state alone if not.
 - **The window is granted once at most,** in whatever is done to a
   stream: `one_window_at_most`.
+
+<a id="a-life-with-every-rule"></a>
+**A life with every rule.** From 2026-12-30, on the eighth review.
+`dlives` and `rlives` say `dmeets` and `rmeets` of what was done.
+Those were the whole of the drafts when the relation was written, and
+are not now: rules 25, 26 and 27 after a dictionary are not in them.
+The review pointed it out, and the owner took its recommendation.
+
+- **`dlives_obliged` and `rlives_obliged`** of [`DLife.v`](DLife.v)
+  are the same relation with `dobliged` and `robliged`. They are what
+  a client is to be given. `dlives` and `rlives` are kept for the
+  proofs that stand on them.
+- **The function has them:** `the_function_lives_obliged` and
+  `the_raw_function_lives_obliged` of
+  [`DLifeObliged.v`](DLifeObliged.v), the review's proofs. And a life
+  with every rule is a life with the first rules: `obliged_lives`.
 - **With no dictionary given, the draft says what `lives` says:**
   `with_no_dictionary_it_lives`. So it does not change what was
   decided of a stream that is given none.
@@ -1357,8 +1380,9 @@ Theorem the_raw_function_is_obliged t s :
 stream whole: `dmeets` and `ddelivers`. `robliged` is the draft for a
 raw stream whole: `rmeets` and `rdelivers`. The owner decided that
 day, on the seventh review, that 25 and 26 are joined to both drafts.
-**From 2026-12-30, on the branch `dictionary-reserved`, each has a
-third part,** `drefuses` and `rrefuses`: see
+**From 2026-12-30 each has a
+third part,** `drefuses` and `rrefuses`, kept by the owner's decision
+on the eighth review: see
 [a first block of the reserved type, after a dictionary](#a-first-block-of-the-reserved-type-after-a-dictionary).
 
 - `druns` is anything done to a stream from its start: calls of
@@ -1442,8 +1466,35 @@ runs are permitted, and the audit prints each result.
 
 **Worked out in scratch in the night of 2026-12-29 to 2026-12-30,
 while the owner was away, and put on the branch `dictionary-reserved`
-on 2026-12-30. No review has seen it, and the owner has not read the
-two statements.**
+on 2026-12-30. The collaborator's eighth review read it that day. The
+owner took its recommendations, and has not read the two statements.**
+
+**What the review found, and what was done.**
+
+- **The rule is kept, as the third part of each draft.**
+- **The trial's rule made wrong about memory could be met by no
+  answer.** It asked for no request and for one request at once. So
+  that it broke showed nothing. Now it asks for one request where the
+  rule asks for none. An answer made wrong the same way is added: the
+  rule refuses it in every script, and that wrong rule takes it in
+  every script.
+- **A row cut short was taken, and so was a row with a stray byte of
+  data.** A call missing from the end of a row was passed over, and
+  the data was not looked at. Now every row is first checked to be the
+  trial's: one answer to each call, the data as long as the calls say
+  they wrote, one dictionary and it taken, a zlib stream asking for it
+  at its sixth byte, and the rule speaking exactly once. A row that is
+  not is reported as such and stops the run, apart from a rule that
+  fails. Every row is spoiled in four ways, and each is reported.
+- **No script gave a call with no input between the dictionary and
+  the data, and a zlib stream was given whole after its dictionary
+  whatever the cut.** Now the data after the dictionary is given as
+  the cut says, and each script is run a second time with two such
+  calls. The review ran 768 scripts of its own with them, on zlib and
+  on the function, and they agreed.
+- **The function is now run on the trial's scripts too,** those with
+  a window of 15 bits, the one window it has with a dictionary, and
+  each of its rows has to be zlib's.
 
 **Why.** Obligation 27 of
 [`InflateStream.v`](../streamobligations/InflateStream.v) says that a
@@ -1468,20 +1519,23 @@ was written since the dictionary.
 - **Before any dictionary is taken** both say obligation 27 itself of
   the calls, as the rest of each draft says the other obligations.
 - **`dobliged` and `robliged` have it as a third part.** That was done
-  without asking, as 27 was joined to `obliged`. It is the owner's to
-  keep or take out.
+  without asking, as 27 was joined to `obliged`. **Kept, by the
+  owner's decision of 2026-12-30 on the eighth review.**
 
 **Tried against zlib first.** [`reserved.py`](reserved.py), on
 `dictcalls` over pristine zlib 1.4 with the two checkers:
 
 | What | Result |
 |---|---|
-| Scripts | 23,994 |
+| Scripts | 47,988: 23,994, and each again with two calls that give no input between the dictionary and the data |
 | Kinds | A zlib stream with a header that names a dictionary; a raw stream with a dictionary before the first call |
 | Each with | Every window from 8 to 15 bits; four dictionaries from 1 byte to 40,000; six reserved bytes; 0, 1 or 5 bytes after; the stream whole, a byte at a time, and cut in two at every place; three flush values; room 0, 1 and 64 |
+| Every row | Is the trial's: one answer to each call, the data as long as was written, the dictionary taken, and for a zlib stream asked for at the sixth byte |
 | The rule | Spoke once in each script, and held in each |
-| Three rules made wrong | Each is broken: said before the dictionary is taken, 13,518 calls; one byte more, 23,994; asking for memory, 23,994 |
-| Three answers of zlib's made wrong | Each is refused in all 23,994 calls: `Z_OK` returned, a byte more used, a byte written |
+| The function | Answers each of the 5,580 scripts with a window of 15 bits as zlib does |
+| Three rules made wrong | Each is broken: said before the dictionary is taken, in 27,036 scripts; one byte more, in all 47,988; one request for memory expected, in all 47,988 |
+| Four answers of zlib's made wrong | Each is refused in all 47,988 scripts: `Z_OK` returned, a byte more used, a byte written, memory asked for. The last is taken by the rule made wrong about memory, in all |
+| Four ways of spoiling a row | Each is reported in all 47,988: a call dropped from the end, a stray byte of data, the dictionary refused, an answer twice |
 
 **Proven, on no axiom.** [`DReserved.v`](DReserved.v):
 
@@ -1521,8 +1575,10 @@ stream is free. Two change the proof's own lemmas.
 - **Only before any data is used.** A reserved block later in the data
   is refused by the function, and the drafts say only that a refusal
   is of a wrong stream.
-- **A raw stream given a dictionary at another time than its start:**
-  nothing is said, as in the rest of that draft.
+- **A raw stream given a dictionary at another time than its start**
+  is free, `RFree` in the draft. Of such a stream the draft says the
+  bounds, the counters and the memory, and no more. Rule 27 is not
+  said there.
 - **The trial's streams are short.** The byte of the reserved type has
   at most five bytes after it.
 - **Not proven of zlib's C.** As all of this spike: the function is
@@ -1883,9 +1939,12 @@ of 15,120 boundaries, and that it took a stream that ended early.
   memory, 11,122 times.
 
 **A first block of the reserved type after a dictionary:**
-[`reserved.py`](reserved.py), since 2026-12-30. Its scripts and what it
-found are under
+[`reserved.py`](reserved.py), since 2026-12-30, on zlib and on the
+function. Its scripts and what it found are under
 [that section](#a-first-block-of-the-reserved-type-after-a-dictionary).
+It is run in twelve ways: as it is, with each of three rules made
+wrong, with each of four answers made wrong, and with every row
+spoiled in each of four ways.
 
 **The trials tried on wrong answers:** [`probes.py`](probes.py),
 added 2026-12-28. It takes zlib's own answers, changes one thing, and
@@ -2175,7 +2234,7 @@ wording. That is step 7's work, and the owner's reading.
 
 ## Wrong versions
 
-`wrong.py` makes 119 wrong versions, each one change, and
+`wrong.py` makes 120 wrong versions, each one change, and
 each has to stop a named proof with a named error:
 
 - seven changes to the function, each stopping a proof in `DRules.v`
@@ -2289,7 +2348,9 @@ each has to stop a named proof with a named error:
   refused the window and goes on;
 - nine for a first block of the reserved type after a dictionary, of
   2026-12-30: seven changes to the rule and two to the proof's own
-  lemmas. See that section.
+  lemmas. See that section;
+- one for a life with every rule, of 2026-12-30: a raw stream's life
+  said to be a zlib stream's.
 
 ## Limits
 
@@ -2546,7 +2607,7 @@ rows to their count and not to their names. It now holds them to both.
 | [`DRawObligations.v`](DRawObligations.v) | A draft of the obligations for a dictionary, for a raw stream given one before the first call. Added 2026-12-28 |
 | [`DRawMeets.v`](DRawMeets.v) | The function meets that draft, and answers. Added 2026-12-28 |
 | [`DRawRuns.v`](DRawRuns.v) | Twenty-nine runs that the raw draft refuses, each proven. Added 2026-12-28 |
-| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 459 results, each closed |
+| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 462 results, each closed |
 | [`DKeptBack.v`](DKeptBack.v) | A run that the draft still lets by: data kept back in the middle of a zlib stream, with room. Added 2026-12-28 |
 | [`DKeptBackRaw.v`](DKeptBackRaw.v) | The same of a raw stream and the raw draft. Added 2026-12-28 |
 | [`KeptBackPlain.v`](KeptBackPlain.v) | The same with no dictionary: the obligations of `spikes/streamobligations` let it by. Added 2026-12-28 |
@@ -2563,7 +2624,8 @@ rows to their count and not to their names. It now holds them to both.
 | [`probes.py`](probes.py) | zlib's answers changed in eleven ways, each of which a trial has to refuse. Added 2026-12-28, after the review |
 | [`KeptBackWordings.v`](KeptBackWordings.v) | Two wordings of such a rule that are false of zlib: the two streams. Added 2026-12-28 |
 | [`wordings.py`](wordings.py) | Those two streams, made and run on zlib; and a third run, for a wording of rule 25 of `../streamobligations` that was false. Added 2026-12-28 |
-| [`DLife.v`](DLife.v) | A DRAFT of the life of a stream that may be given a dictionary. Added 2026-12-28 |
+| [`DLife.v`](DLife.v) | A DRAFT of the life of a stream that may be given a dictionary. Added 2026-12-28. With every rule of the drafts since 2026-12-30: `dlives_obliged`, `rlives_obliged` |
+| [`DLifeObliged.v`](DLifeObliged.v) | The function's life is one with every rule of the drafts, for a zlib stream and a raw one. The collaborator's proofs. Added 2026-12-30 |
 | [`DLifeMeets.v`](DLifeMeets.v) | The function's life is one the draft permits; the window is granted once at most; seven runs refused, and one that the raw rules take. Added 2026-12-28 |
 | [`life.py`](life.py) | What `inflateEnd` gives back, checked against zlib. Added 2026-12-28 |
 
@@ -2582,6 +2644,8 @@ Both were measured with another long run on the machine, so they
 are longer than the spike takes alone.
 With `reserved.py` and the nine wrong versions of 2026-12-30,
 `tools/build_spike.py dictionary` took 1,039 seconds, measured once.
+With the trial as corrected on the eighth review, the spike took
+1,252 seconds in the full check of 2026-12-30.
 
 ```
 tools/in-container.sh make -C spikes/dictionary trial-all DEPS_BUILT=1

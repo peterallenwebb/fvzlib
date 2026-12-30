@@ -468,6 +468,45 @@ VERSIONS = {
          '  destruct (not_enough_count LENS lens 10 Fu NE)'),
         'lens_enough',
         'Cannot find witness'),
+    # ---- What is returned, the lists refused, and the fixed table as
+    # the generator writes it, made wrong.  Added with the three files of
+    # the collaborator's review of 2026-12-30.
+    'returned-one-entry-less': (
+        'Returned',
+        '(length lt <= 852 /\\ length dt <= 592 /\\ length (lt ++ dt) <= 1444)%nat.',
+        '(length lt <= 851 /\\ length dt <= 592 /\\ length (lt ++ dt) <= 1444)%nat.',
+        'combined_size',
+        'Cannot find witness'),
+    'returned-both-one-entry-less': (
+        'Returned',
+        '(length lt <= 852 /\\ length dt <= 592 /\\ length (lt ++ dt) <= 1444)%nat.',
+        '(length lt <= 852 /\\ length dt <= 592 /\\ length (lt ++ dt) <= 1443)%nat.',
+        'combined_size',
+        'Cannot find witness'),
+    'refused-a-complete-code-too': (
+        'Refused',
+        '   exists lft, Table.left_from count 1 15 1 = Some lft /\\ 0 < lft /\\',
+        '   exists lft, Table.left_from count 1 15 1 = Some lft /\\ 0 <= lft /\\',
+        'refusal_exact',
+        'Unable to unify'),
+    'refused-no-codes-too': (
+        'Refused',
+        '  max <> 0%nat /\\\n',
+        '  True /\\\n',
+        'refusal_exact',
+        'No such contradiction'),
+    'review-the-fixed-table-unchanged': (
+        'Review',
+        '      Some ((if Nat.eqb (Nat.land i 127) 99 then 64%Z else op), b, v)',
+        '      Some (op, b, v)',
+        'generated_lenfix_exact',
+        'Unable to unify'),
+    'review-another-symbol-for-the-end-of-block': (
+        'Review',
+        '  nth 256 lens 0 <> 0 ->\n  (inflate_table LENS lens bits = Invalid <->',
+        '  nth 255 lens 0 <> 0 ->\n  (inflate_table LENS lens bits = Invalid <->',
+        'literal_invalid_after_eob_guard',
+        'Cannot solve this goal'),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Corollary|Example|Definition|Fixpoint)\s+"

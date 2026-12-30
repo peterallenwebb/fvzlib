@@ -104,7 +104,7 @@ the machine's `unsigned`.
 
 ## What is proven
 
-23 results, each closed under the global context: no axiom.
+26 results, each closed under the global context: no axiom.
 
 - **`any_call_15`.** Two states are tied when what the two functions
   keep under them are the fast forms of one state of `Window.v` in
@@ -130,11 +130,26 @@ the machine's `unsigned`.
   two streams of finding F1, paused a byte either side of where zlib's
   answer changes. The test holds zlib to the same answers.
 
-**Nothing is proven of a smaller window here.** What is proven of one
-is in `spikes/windows`: that what is written is the start of the
-stream's data.
+- **The settings that are taken, as a predicate,** in
+  [`Taken.v`](Taken.v), from 2026-12-30. `taken` says which numbers
+  `inflateInit2` takes: 8 to 15 for a raw stream, and 0 or 8 to 15 for
+  a zlib stream, where 0 takes the window from the header. With a
+  setting that is taken, the window of every state a run comes to is
+  one zlib makes, a power of two from 256 bytes to 32,768
+  (`the_window_is_one_zlib_makes`); and with a size asked for the
+  window is of that size, of a raw stream always and of a zlib stream
+  once its header is read and not refused
+  (`the_window_is_the_one_asked_for`). Whatever the calls, if what
+  they are given is bytes. The sixth and seventh reviews asked for the
+  predicate, and the eighth asked that further theorems of windows
+  carry it. That zlib takes these settings and no others is on test,
+  by `edge.c`.
 
-9 wrong versions of these files fail, each in the proof
+**Nothing is proven of what a smaller window does to the data here.**
+What is proven of one is in `spikes/windows`: that what is written is
+the start of the stream's data.
+
+11 wrong versions of these files fail, each in the proof
 named: see "Wrong versions".
 
 ## The set
@@ -488,9 +503,11 @@ be one that is taken, at the edge.
   zlib takes for these two kinds, and no other. Run with one expected
   answer made wrong, the program has to fail, and does.
 - **Limits.**
-  - **`AnyWindow.v` still takes any number for the window.** Nothing
-    in Rocq says which are taken. What is shown is that the test never
-    gives it another, and that zlib takes no other.
+  - **`AnyWindow.v` still takes any number for the window.** Since
+    2026-12-30 `taken` of `Taken.v` says in Rocq which are taken, and
+    two theorems are stated under it. The function itself is not
+    changed. That the test never gives it another, and that zlib
+    takes no other, are on test.
   - **Settings above 15 are for gzip** and are not looked at.
   - **The check by the case alone is a check of the rows.** It says
     nothing of when a request is made: that is compared with zlib, as
@@ -658,6 +675,8 @@ the build fails unless the proof named stops, with the error named.
 | `fourteen-is-the-same` | Asked for 14, the function is said to be the function of Whole.v, as it is asked for 15. | `start_tied` of `AnyWindow15.v` |
 | `equal-window-refused` | A header that names 256 bytes, asked for 256 bytes, is said to be refused. | `header_own_window` of `AnyWindowRuns.v` |
 | `f1-pause-ends` | The stream of finding F1, paused where zlib refuses it, is said to come to its end. | `f1_paused_at_257_refused` of `AnyWindowRuns.v` |
+| `the-window-half-as-large-at-most` | The window is said to be 16,384 bytes at most, where a setting of 15 makes one of 32,768. | `the_window_is_one_zlib_makes` of `Taken.v` |
+| `a-setting-of-seven-taken` | A zlib stream is said to take a setting of 7. | `taken_decided` of `Taken.v` |
 
 **The two switches of the function with a window stop no proof here.**
 At 32K the function is `Call.v`'s whatever they are, which
@@ -785,7 +804,7 @@ as the owner's own. For this spike it said:
 | **The checks take "no memory" with no request, skip a mix of answers, and follow grants only** | Each stream is followed as not yet asked, granted or refused. A first "no memory" comes with a request; a call that asks has written something; none asks twice |
 | **Keep the refusal run beside set 1,** and the 13 wrong versions in the set's own test. Of the wrong versions on the refused cases: ask for a difference from those the sample tells, and report the rest as not told | Kept beside the set. Eight are asked to differ on the refused cases, and do. Five are reported as not told on that sample and are not asked to be |
 | **A rule for a first block of the kept-back type,** as a candidate | Tried at every window: see [obligation 27 on zlib](#a-first-block-of-no-type-obligation-27-on-zlib) |
-| **A Rocq predicate for the window settings that are taken:** 8 to 15 for a raw stream, and 0 or 8 to 15 for a zlib stream | Not done. `AnyWindow.v` still takes any number: see [limits](#limits) |
+| **A Rocq predicate for the window settings that are taken:** 8 to 15 for a raw stream, and 0 or 8 to 15 for a zlib stream | Done on 2026-12-30: `taken` of `Taken.v`, with two theorems of the window under it. `AnyWindow.v` itself still takes any number |
 | **The changes of decoding that depend on the window need an argument of their own** before the refused cases are said to stand for every refusal | Not done, and nothing here says so: the refused cases are the set's, with its refusals moved |
 
 ## For the owner
@@ -821,6 +840,7 @@ as the owner's own. For this spike it said:
 | `AnyWindow.v` | The whole call with any window |
 | `AnyWindow15.v` | Asked for 15 it is the whole call of `spikes/wholecall` |
 | `AnyWindowRuns.v` | Kept runs, computed of the function |
+| `Taken.v` | The window settings zlib takes, as a predicate, and the window the function then has. Added 2026-12-30 |
 | `AxiomAudit.v` | What the results rest on |
 | `Extract.v`, `driver.ml` | The function written out as a program for the test |
 | `calls.c` | zlib's side of the test |

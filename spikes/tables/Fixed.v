@@ -234,7 +234,7 @@ Section Short_codes.
       unfold agrees. rewrite (read_symbol_more p r s rest L E).
       exists e. split; [|exact M].
       rewrite (look_more p r e _ rest L Lk). f_equal.
-      rewrite !length_app. 
+      rewrite !length_app.
       assert (length rest <= length p)%nat.
       { unfold read_symbol in E.
         destruct (find (code_starts p) codes) as [[s0 [c|]]|]; try discriminate.

@@ -318,6 +318,10 @@ Definition robliged (t : list did) : Prop :=
     - What is written in the call that meets bytes that begin no
       stream.  As in [InflateStream.v], for Deflate data that is wrong
       the promises are those of the bytes before it, and the bounds.
+      But for one case, since 2026-12-30: a first block of the
+      reserved type, before the dictionary or straight after the one
+      given at the start, is refused at once with nothing written,
+      [rrefuses].  It is not said where the stream is free, [RFree].
     - [adler], of which nothing is said for a raw stream.
     - Progress over a run of calls: that a caller's loop ends.
     - The life of the stream: that [inflateEnd] gives back the window

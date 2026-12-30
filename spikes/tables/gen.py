@@ -2,17 +2,27 @@
 """Lists of code lengths for inflate_table, the same every time.
 
 Each line is `NAME TYPE BITS L0,L1,...`.  The lists are of the three
-kinds that zlib builds tables for, with the numbers of symbols and the
-longest lengths that its callers give: 19 code-length symbols of at
-most 7 bits, 257 to 286 symbols for literals and lengths, and 1 to 30
-for distances, of at most 15 bits; and the two fixed codes, of 288 and
-32 symbols.  Most are complete codes.  Some are made over-subscribed or
-incomplete, some are drawn at random, and some have one symbol, two, or
-none.  The root is the one zlib asks for, 7, 9 or 6, in four cases of
-five, and another from 1 to 10 in the rest; and some distance codes are
-given at roots 7 to 9, which need more room than zlib allows a distance
-table.  The four codes of FinalExamples.v are among them: the two that
-need all the room zlib allows, and the two that need two entries more.
+kinds that zlib builds tables for, with the numbers of symbols that
+inflate gives: 19 code-length symbols, 257 to 286 symbols for literals
+and lengths, and 1 to 30 for distances; and the two fixed codes, of 288
+and 32 symbols.  No length is above 15.  Most are complete codes.  Some
+are made over-subscribed or incomplete, some are drawn at random, and
+some have one symbol, two, or none.  The four codes of FinalExamples.v
+are among them: the two that need all the room zlib allows, and the two
+that need two entries more.
+
+Not every list is one that inflate's own calls pass.  Those that are
+not test the builder, and test.py counts them apart:
+
+  - the root is the one inflate asks for, 7, 9 or 6, in four cases of
+    five, and another from 1 to 10 in the rest; and some distance codes
+    are given at roots 7 to 9, which need more room than zlib allows a
+    distance table;
+  - a code-length list is drawn with lengths of at most 7 bits, as
+    inflate reads them from three bits each, but a list made
+    incomplete may have one length of 8;
+  - a list for literals and lengths may have no code for symbol 256,
+    the end of a block, which inflate refuses before it calls.
 
 Usage: gen.py COUNT
 """

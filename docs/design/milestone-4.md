@@ -83,6 +83,7 @@ decisions and the open points below say what stands after that.
 - [Taking up a short read, as a spike](../../spikes/shortread/README.md).
 - [The review of steps 5 and 7](../reviews/milestone-4-steps-5-7-review.md), and [what was done with it](../reviews/milestone-4-steps-5-7-review-response.md).
 - [The review of the branch with rules 25 and 26 proven](../reviews/milestone-4-delivers-review.md), and [what was done with it](../reviews/milestone-4-delivers-review-response.md).
+- [The review of `main` and the two branches of 2026-12-30](../reviews/milestone-4-branches-review.md), and [what was done with it](../reviews/milestone-4-branches-review-response.md).
 - [The function with a smaller window, as a spike](../../spikes/windows/README.md).
 - [The whole call, as a spike](../../spikes/wholecall/README.md).
 - [A dictionary, as a spike](../../spikes/dictionary/README.md).
@@ -514,7 +515,8 @@ are of a call that goes on, with any flush value.
   hold the head of a stored block and some of its bytes, those bytes
   are data and are written, as far as there is room.
 - **They are `delivers` of the Rocq text, and the obligations whole
-  are `obliged`:** 1 to 24, which is `meets`; 25 and 26; and 27.
+  are `obliged`:** 0 to 10, 13 and 15 to 24, which is `meets`; 25
+  and 26; and 27.
   They say what the format's blocks are with `block_body` of the
   trusted text, and add nothing to that text.
 - **The function is proven to meet them, since the night of
@@ -570,19 +572,34 @@ any room. The header may have been used by calls before.
   `obliged`: `run_obliged` of `WholeObliged.v` there.
 - **zlib's 30 kept runs are checked against the obligations whole.**
   Each is a run of the function, call for call, by computation, and
-  so is `obliged`. Before, each was proven to meet 1 to 24 by hand.
+  so is `obliged`. Before, each was proven to meet `meets` only, by
+  hand.
 
 ### How much can be written
 
 11. **No more than 1,032 bytes written for each byte used,** at every
     call. This is what bounds the output of an input that is no stream.
-    The number is zlib's own for the format. **It is to be
-    established,** and is kept apart from the obligations so that
-    nothing else rests on it. The review's suggestion for the proof: a
-    match of at most 258 bytes costs at least two bits, a literal at
-    least one, a stored byte eight; and the count has to hold at every
-    call, with a copy pending, at a refusal, and on input that is bad
-    or cut short.
+    The number is zlib's own for the format. It is kept apart from the
+    obligations so that nothing else rests on it. The review's
+    suggestion for the proof: a match of at most 258 bytes costs at
+    least two bits, a literal at least one, a stored byte eight; and
+    the count has to hold at every call, with a copy pending, at a
+    refusal, and on input that is bad or cut short.
+    - **Proven of the function, for every input:** `run_expands` and
+      `raw_run_expands` of `spikes/wholecall`, and with a dictionary
+      `DExpands.v` of `spikes/dictionary`. **Not proven of zlib's C:**
+      that is still to be established.
+    - **It does not follow from the obligations.** The eighth review,
+      of 2026-12-30, made calls that are `obliged` and write 4,129
+      bytes for four bytes used: `Expansion.v` of
+      `spikes/streamobligations`. The four bytes begin no stream, the
+      call refuses them, and the text says nothing of what is written
+      with such a refusal but for a first block of the reserved type.
+      It is an example made by hand, of the text; it is not what zlib
+      or the function does. **So a caller that relies on the bound is
+      to be given it beside `obliged`,** as the proof that a loop ends
+      on any input is. The owner's decision to state the bound apart
+      is kept.
 
 ### The life of a stream
 
@@ -592,6 +609,18 @@ returns `Z_OK` and gives back the state once, and the window once if a
 call was granted it and not otherwise. The state and the window are told
 apart. When memory is asked for is left to the function, and who owns
 which bytes to Layer 3.
+
+**`lives` says `meets` of the calls, and `lives_obliged` says every
+obligation.** `lives` was written when `meets` was the whole of the
+obligations. The eighth review, of 2026-12-30, showed a life that
+`lives` takes and whose one call breaks obligation 27. `lives` is kept
+for the proofs that stand on it. A client is to be given
+`lives_obliged`: `lives`, and `obliged` of the calls. The function is
+proven to have it, with the bound beside: `life_lives_obliged` of
+`spikes/wholecall/WholeLife.v`. With a dictionary the same is
+`dlives_obliged` and `rlives_obliged` of `spikes/dictionary/DLife.v`,
+proven of the function in `DLifeObliged.v` there. By the owner's
+decision of 2026-12-30, on that review.
 
 ### The caller's loop
 
@@ -1801,8 +1830,13 @@ trusted text against the Rocq. The retrospective.
    each whole; the caller's loop is kept, with its bound made the
    one without a dictionary; and the trial of the loop now fails
    when the function's answers are missing, too many or out of
-   order, which before it did not. The owner has not read the
-   drafts.
+   order, which before it did not. **Obligation 27 is said after a
+   dictionary too, since 2026-12-30,** as a third part of `dobliged`
+   and `robliged`, tried against zlib and proven of the function; the
+   eighth review, of that day, kept it, and the owner took its
+   recommendation. The lives with every rule, `dlives_obliged` and
+   `rlives_obliged`, are from that review. The owner has not read
+   the drafts.
 10. Every sentence of the manual's text for the functions covered has
     an entry, and the axiom audit passes. **Begun in the night of
     2026-12-28:** each of the 97 sentences for the five functions has
@@ -1950,6 +1984,27 @@ came out as the review says.
 
 What was done with each point is in
 [the response](../reviews/milestone-4-delivers-review-response.md).
+
+On 2026-12-30 the collaborator reviewed local `main` and the two
+branches off it, the tables of codes and obligation 27 after a
+dictionary:
+[the review](../reviews/milestone-4-branches-review.md). The owner gave
+it with the words "Here is a review from our collaborator. Take the
+recommendations and decisions as my own, unless you have a strong
+objection." The assistant had none.
+
+| | Question | As decided |
+|---|---|---|
+| 1 | The six commits on local `main` | Pushed |
+| 2 | Obligation 27 after a dictionary | Kept, as the third part of each draft. Its trial is corrected before the merge |
+| 3 | The tables of codes | Kept as a spike, in the list of spikes. Its test is corrected before the merge. The proof of the C is separate work |
+| 4 | The life of a stream | `lives`, `dlives` and `rlives` are kept for the proofs that stand on them. A client is given the life with every obligation: `lives_obliged`, `dlives_obliged`, `rlives_obliged` |
+| 5 | The bound of 1,032 | Kept apart and explicit. It does not follow from the obligations, and the example is kept. A caller that relies on it is given it |
+| 6 | The five readings | The review recommends keeping each design. The readings stay the owner's |
+| | Exit criteria | 1 and 9 stay open |
+
+What was done with each point is in
+[the response](../reviews/milestone-4-branches-review-response.md).
 
 ## Open, for the owner
 

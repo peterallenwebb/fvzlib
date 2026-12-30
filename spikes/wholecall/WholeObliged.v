@@ -2,7 +2,8 @@
 
     **Every run of [whole_call] from the start, on a zlib stream or on
     a raw one, meets the obligations whole:** [run_obliged].  That is
-    [obliged] of [InflateStream.v]: obligations 1 to 24 ([run_meets] and
+    [obliged] of [InflateStream.v]: obligations 0 to 10, 13 and 15 to
+    24 ([run_meets] and
     [raw_run_meets]), 25 and 26 ([run_delivers]) and 27
     ([run_refuses_reserved]).
 
@@ -11,7 +12,7 @@
     The 30 runs of [CaseRuns.v], of [spikes/streamobligations], which
     [cases.c] wrote from zlib 1.4: for each, the function given the
     same calls gives the same answers, by computation; and so the run
-    is [obliged].  Before 2026-12-29 each was proven to meet 1 to 24
+    is [obliged].  Before 2026-12-29 each was proven to meet [meets]
     only, by hand, in [Cases.v].
 
     The second part is written by [obliged.py] from [CaseRuns.v]. *)

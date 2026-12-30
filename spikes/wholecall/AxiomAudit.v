@@ -5,7 +5,7 @@
 Require Whole WholeFacts WholeWritten WholeHeader WholeEnd WholeExact
   WholeBytes WholeExpands WholeMeets WholeLoop WholeUncompress WholeRaw
   DeliversItems DeliversSeen DeliversData DeliversZlib WholeDelivers
-  Reserved WholeObliged.
+  Reserved WholeObliged WholeLife.
 
 Print Assumptions WholeFacts.go_room_extends.
 Print Assumptions WholeFacts.call_extends.
@@ -254,3 +254,7 @@ Print Assumptions WholeObliged.codes_refused_late_is_a_run.
 Print Assumptions WholeObliged.codes_refused_late_obliged.
 Print Assumptions WholeObliged.aa_bytewise_is_a_run.
 Print Assumptions WholeObliged.aa_bytewise_obliged.
+
+(** A life of the function with every obligation, and the bound beside it. *)
+Print Assumptions WholeLife.ran_obliged.
+Print Assumptions WholeLife.life_lives_obliged.

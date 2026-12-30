@@ -310,6 +310,13 @@ VERSIONS = {
         "  run (start S.Raw) (map fst CaseRuns.pending_copy) = Some CaseRuns.pending_copy.\n",
         "  run (start S.Zlib_wrapped) (map fst CaseRuns.pending_copy) = Some CaseRuns.pending_copy.\n",
         "pending_copy_is_a_run", "Unable to unify"),
+    # A life with every obligation, said of a raw stream whatever the
+    # kind the calls were of.  Of 2026-12-30.
+    "a-raw-life-for-any-kind": (
+        "WholeLife",
+        "  S.lives_obliged k (life_of es st) /\\ S.expands_within es.\n",
+        "  S.lives_obliged S.Raw (life_of es st) /\\ S.expands_within es.\n",
+        "life_lives_obliged", 'while it is expected to have type "S.lives S.Raw'),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

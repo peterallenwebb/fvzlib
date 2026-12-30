@@ -66,8 +66,10 @@ a raw Deflate stream where that is said. Each theorem is on no axiom.
   every call that was given bytes, as were the calls before it.
 - **No more than 1,032 bytes are written for each byte used.**
   `run_expands`, from [`WholeExpands.v`](WholeExpands.v). This is
-  obligation 11, which the draft keeps apart as `expands_within` and
-  marks "to be established".
+  obligation 11, which the draft keeps apart as `expands_within`.
+  It is established here of the function, and not of zlib's C. It
+  does not follow from the other obligations: `Expansion.v` of
+  `spikes/streamobligations`.
 - **A caller's loop over the function stops.**
   [`WholeLoop.v`](WholeLoop.v) writes the loop as a program whose
   answer is one of three: it stopped, its count of calls ran out, or a
@@ -255,7 +257,7 @@ call after a refusal, a request by the call that ends a stream, or
 
 ## What is proven
 
-241 results on no axiom, in 7,475 lines of Rocq, every file counted.
+243 results on no axiom, in 7,531 lines of Rocq, every file counted.
 
 **The statement.** [`WholeMeets.v`](WholeMeets.v), `every_run_meets`:
 
@@ -724,8 +726,9 @@ Theorem run_obliged k cs es :
   run (start k) cs = Some es -> S.obliged k es.
 ```
 
-- `S.obliged` is the obligations whole: `meets`, which is 1 to 24;
-  `delivers`, which is 25 and 26; and `refuses_reserved`.
+- `S.obliged` is the obligations whole: `meets`, which is 0 to 10,
+  13 and 15 to 24; `delivers`, which is 25 and 26; and
+  `refuses_reserved`, which is 27.
 - `run_obliged` is the three theorems put together: `run_meets` and
   `raw_run_meets`, `run_delivers`, and `run_refuses_reserved`.
 
@@ -747,10 +750,28 @@ Theorem run_obliged k cs es :
 written by `cases.c`. For each, `WholeObliged.v` says that the
 function given the same calls gives the same answers, which is shown
 by computation, and so that the run is `obliged`. Before, each was
-proven to meet 1 to 24 only, by hand. The lemmas are written by
+proven to meet `meets` only, by hand. The lemmas are written by
 [`obliged.py`](obliged.py) from `CaseRuns.v`, and the build fails if
 the file is not what it writes. **A run of zlib that the function did
 not make would stop this file:** none does.
+
+**A life of the function, with every obligation.** Added 2026-12-30,
+on the eighth review. [`WholeLife.v`](WholeLife.v):
+
+```
+Theorem life_lives_obliged k es st : ran k es st ->
+  S.lives_obliged k (life_of es st) /\ S.expands_within es.
+```
+
+- **`life_lives` said `S.lives`,** which says `meets` of the calls and
+  not 25, 26 or 27. The review showed a life that `S.lives` takes and
+  whose call breaks 27. `S.lives_obliged` is `S.lives` and
+  `S.obliged` of the calls.
+- **The bound is beside it,** because it is not among the obligations
+  and does not follow from them.
+- **The proof is the review's:** calls made one after another are a
+  run from the start (`replay`), and so are `obliged` by
+  `run_obliged`.
 
 **What this does not show.**
 
@@ -763,7 +784,7 @@ not make would stop this file:** none does.
 
 ## Wrong versions
 
-`wrong.py` makes 41 wrong versions, each one change, and
+`wrong.py` makes 42 wrong versions, each one change, and
 each has to stop a named proof with a named error:
 
 - seven changes to the function, each stopping a proof in
@@ -801,7 +822,9 @@ each has to stop a named proof with a named error:
 - three for obligation 27 and the kept runs: the call that refuses
   said to take the byte after too; a block of fixed codes taken for
   the kept-back type; and a run of zlib on a raw stream said to be
-  the function's on a zlib stream.
+  the function's on a zlib stream;
+- one for a life with every obligation, of 2026-12-30: a raw
+  stream's life said to be a life of any kind.
 
 ## Limits
 
@@ -935,6 +958,7 @@ here.
 | [`WholeDelivers.v`](WholeDelivers.v) | The whole call and a run: `run_delivers`, for a zlib stream and a raw one |
 | [`Reserved.v`](Reserved.v) | Obligation 27: every run refuses a first block of the kept-back type at once, with nothing written |
 | [`WholeObliged.v`](WholeObliged.v) | Every run meets the obligations whole; and each of zlib's 30 kept runs is a run of the function, and so meets them |
+| [`WholeLife.v`](WholeLife.v) | Any calls of the function, ended, are a life with every obligation, and the bound holds of them. Added 2026-12-30 |
 | [`obliged.py`](obliged.py) | Writes the lemmas for the kept runs from `../streamobligations/CaseRuns.v`, or checks that they are up to date |
 | [`Extract.v`](Extract.v), [`driver.ml`](driver.ml) | The function written out as a program for the trial |
 | [`calls.c`](calls.c) | The same calls, of zlib |

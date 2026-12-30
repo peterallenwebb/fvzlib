@@ -68,6 +68,7 @@ the collaborator has not seen it as it stands here.** The text goes to
 - [The collaborator's review of the owner's decisions](../../docs/reviews/milestone-4-decisions-review.md), which is the fourth, and [what was done with it](../../docs/reviews/milestone-4-decisions-review-response.md).
 - [The collaborator's review of steps 5 and 7](../../docs/reviews/milestone-4-steps-5-7-review.md), which is the sixth, and [what was done with it](../../docs/reviews/milestone-4-steps-5-7-review-response.md).
 - [The collaborator's review of the branch with 25 and 26 proven](../../docs/reviews/milestone-4-delivers-review.md), which is the seventh, and [what was done with it](../../docs/reviews/milestone-4-delivers-review-response.md).
+- [The collaborator's review of `main` and the two branches of 2026-12-30](../../docs/reviews/milestone-4-branches-review.md), which is the eighth, and [what was done with it](../../docs/reviews/milestone-4-branches-review-response.md).
 - [The record of the day](../../docs/history/milestone-4.md).
 
 ## What is here
@@ -86,15 +87,16 @@ the collaborator has not seen it as it stands here.** The text goes to
 | `Unread.v` | What follows from obligation 24: a call that goes on with input left has not written all the data of any stream that begins with the bytes used. It is read before the proofs about the loop, which use it | 2 |
 | `StillAdmitted.v` | Two runs that the text still lets by, and zlib does not make: all of a body taken with no room, which the fifth review found; and a window asked for at a wrong check | 4 |
 | `DeliveredRuns.v` | The sixth review's run of a stored block: it meets every obligation and rule 25, and rule 26 refuses it. And what it costs a caller of `uncompress2`. And a run of zlib that rule 25 as first written refuses, and as corrected does not | 14 |
-| `BadData.v` | Three runs of bad Deflate data that obligations 1 to 26 let by, and zlib does not make: a decoder that never reports it, one that writes bytes of its own after it, and one that reports it rightly and writes bytes of its own, which is the seventh review's. Obligation 27 refuses each, and zlib's run of the same bytes keeps it. And a run of zlib that goes on having used four bytes that no stream begins with, which is proven from the format's text | 36 |
+| `BadData.v` | Three runs of bad Deflate data that obligations 1 to 26 let by, and zlib does not make: a decoder that never reports it, one that writes bytes of its own after it, and one that reports it rightly and writes bytes of its own, which is the seventh review's. Obligation 27 refuses each, and zlib's run of the same bytes keeps it. And a run of zlib that goes on having used four bytes that no stream begins with, which is proven from the format's text And the life of the third, which `lives` takes and `lives_obliged` does not: the eighth review's | 37 |
+| `Expansion.v` | The eighth review's proof that the bound on what is written does not follow from the obligations: one call of a raw stream that is `obliged`, refuses four bytes that begin no stream, and writes 4,129 bytes. An example made by hand, of the text; it is not what zlib or the function does | 2 |
 | `cases.c` | Runs pristine zlib and writes `CaseRuns.v`, which is not kept in the repository | 30 runs |
-| `Cases.v`, `CaseFacts.v` | Twenty-six of those runs, and the lives of their streams, each proven to meet obligations 1 to 24. All thirty are checked against the obligations whole in `spikes/wholecall/WholeObliged.v`, as runs of the function. Two of them from a premise each, which `spikes/shortread/Settles.v` proves | 60 and 23 |
+| `Cases.v`, `CaseFacts.v` | Twenty-six of those runs, and the lives of their streams, each proven to meet `meets`, obligations 0 to 10, 13 and 15 to 24. All thirty are checked against the obligations whole in `spikes/wholecall/WholeObliged.v`, as runs of the function. Two of them from a premise each, which `spikes/shortread/Settles.v` proves | 60 and 23 |
 | `WrongDecoders.v` | Twenty-four runs that are wrong on purpose, each proven to fail | 37 |
 | `trials.c` | Every rule that is not the manual's own words, run as a check against pristine zlib | 57 laws |
-| `AxiomAudit.v` | The 175 results this file rests on, each printed with what it depends on | |
+| `AxiomAudit.v` | The 178 results this file rests on, each printed with what it depends on | |
 
 `make` builds all of it in about a minute. Nothing is admitted. The
-175 results are each closed: they rest on no axiom. Nothing here uses
+178 results are each closed: they rest on no axiom. Nothing here uses
 VST, and nothing here is about zlib's C.
 
 **One other spike reads this one.** Two of the runs of zlib are proven
@@ -171,18 +173,44 @@ if it and the calls before it were given bytes.
 |---|---|---|
 | 27 | At the start of a raw stream, or after the two bytes of a zlib header that zlib takes and that names no dictionary: when the first byte of the Deflate data is in hand and its block type is the one the format keeps back, the call uses up to that byte and no more, writes nothing, asks for no memory, and returns `Z_DATA_ERROR`. Any flush value, any room, and whatever the allocator would answer. The header may have been used by calls before | Code |
 
-**The obligations, whole** (`obliged`): `meets`, which is 1 to 24;
-`delivers`, which is 25 and 26; and `refuses_reserved`, which is 27.
+**The obligations, whole** (`obliged`): `meets`, which is 0 to 10, 13
+and 15 to 24; `delivers`, which is 25 and 26; and `refuses_reserved`,
+which is 27. There is no 11, 12 or 14 among them: 11 is the bound
+below, 12 follows from 9 and 17, and 14 is the caller's loop, a
+theorem.
 
 **How much can be written** (`expands_within`): no more than 1,032 bytes
-for each byte used, at every call. **To be established.** It is kept
-apart from the obligations, so that nothing else rests on it.
+for each byte used, at every call. It is kept apart from the
+obligations, so that nothing else rests on it.
+
+- **Proven of the function of step 4, for every input,** in
+  `spikes/wholecall` and, with a dictionary, in `spikes/dictionary`.
+  **Not proven of zlib's C:** that is still to be established.
+- **It does not follow from the obligations.** `Expansion.v`, from the
+  eighth review of 2026-12-30: one call of a raw stream is given four
+  bytes that begin no stream, uses them, returns `Z_DATA_ERROR` and
+  writes 4,129 bytes, and is `obliged`. Obligation 2 is silent, since
+  no stream begins with the four; 25 and 26 are of a call that goes
+  on; 27 is of the reserved type only. It is an example made by hand.
+  It is not what zlib does, or the function.
+- **So a caller that relies on the bound has to be given it beside
+  `obliged`.** The proof that a loop ends on any input is one.
 
 **The life of a stream** (`lives`): `inflateInit2` asks for memory once.
 Refused, it returns `Z_MEM_ERROR`, and there is nothing to call and
 nothing to end. Granted, `inflateEnd` returns `Z_OK` and gives back the
 state once, and the window once if a call was granted it and not
 otherwise.
+
+- **`lives` says `meets` of the calls, and no more.** It was written
+  when `meets` was the whole of the obligations.
+- **`lives_obliged` is `lives` and `obliged` of the calls,** from
+  2026-12-30. The eighth review showed the difference by a life:
+  `reports_and_invents_life` of `BadData.v` is one `lives` takes,
+  whose one call refuses a first block of the reserved type and writes
+  two bytes of its own. `a_life_that_lives_and_is_not_obliged` there.
+- **`lives` is kept as it was,** for the proofs that stand on it. A
+  client is to be given `lives_obliged`.
 
 **Why 20.** Without it a decoder could refuse the first two bytes of
 a header that names a dictionary, for good, and meet every obligation:
@@ -947,11 +975,13 @@ each flush value, and every pair of first bytes through `uncompress2`.
   against this one. What is kept is each of their runs, as a run that
   now fails. The second review's proofs are kept, in the three files
   named above, with their heads rewritten and their proofs as given.
-- **`expands_within` is not established.** `loop_calls_any` and
-  `no_output_from_nothing` rest on it. Without it the obligations put
-  no bound on what is written for the bytes used. **They do not allow
-  a byte written with no byte used at all,** as an earlier text here
-  said: `NoExpansion.v`.
+- **`expands_within` is not among the obligations, and is not
+  established of zlib's C.** It is proven of the function of step 4.
+  `loop_calls_any` and `no_output_from_nothing` rest on it. Without it
+  the obligations put no bound on what is written for the bytes used:
+  `Expansion.v` has calls that are `obliged` and write 4,129 bytes for
+  four used. **They do not allow a byte written with no byte used at
+  all,** as an earlier text here said: `NoExpansion.v`.
 - **What `uncompress2` returns for a wrong check with less room than
   the data is fixed by the text,** though an earlier text here said it
   was not: `ShortRoom.v`. It is of the run tied to the calls. The

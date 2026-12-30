@@ -67,7 +67,7 @@ FILES := DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes \
          DObligationsRuns DBounds DMeets DRawObligations DRawMeets DRawRuns \
          DLife DLifeMeets DKeptBack DKeptBackRaw KeptBackPlain \
          KeptBackWordings KeptBackRules DReserved DDelivers DLoop DExpands \
-         DCaller
+         DCaller DLifeObliged
 
 # One script in this many is used by `make trial`.
 SHARE := 8
@@ -88,7 +88,12 @@ WRONG_AFTER := stops-short the-end-takes-what-follows a-wrong-check-ends \
 # The rules that reserved.py can make wrong, by name, and the changes
 # it can make to zlib's answers.
 WRONG_RESERVED := before-the-dictionary one-byte-more asks-for-memory
-WRONG_RESERVED_ANSWERS := returns-ok uses-one-more writes-a-byte
+WRONG_RESERVED_ANSWERS := returns-ok uses-one-more writes-a-byte \
+                          asks-for-memory
+# The ways reserved.py can spoil zlib's rows: each has to be reported
+# as not the trial's, apart from a rule that fails.
+SPOILED_RESERVED := a-call-dropped a-stray-byte the-dictionary-refused \
+                    an-answer-twice
 
 # The rules that life.py can make wrong, by name.
 WRONG_LIFE := only-inflate-asks the-window-is-kept state-first
@@ -192,6 +197,7 @@ FREE := python3 -B free.py --zlib $(OUT)/dictcalls
 # A first block of the reserved type after a dictionary: rule 27
 # there.  Against pristine zlib.
 RESERVED := python3 -B reserved.py --zlib $(OUT)/dictcalls
+RESERVED_BOTH := $(RESERVED) --model $(OUT)/dmodel
 
 # zlib's answers changed by hand: each trial has to refuse them.
 PROBES := python3 -B probes.py --zlib $(OUT)/dictcalls
@@ -228,12 +234,15 @@ trial: programs
 	@for w in $(WRONG_FREE); do \
 	  $(FREE) --wrong-rule $$w || exit 1; \
 	done
-	$(RESERVED)
+	$(RESERVED_BOTH)
 	@for w in $(WRONG_RESERVED); do \
 	  $(RESERVED) --wrong-rule $$w || exit 1; \
 	done
 	@for w in $(WRONG_RESERVED_ANSWERS); do \
 	  $(RESERVED) --wrong-answer $$w || exit 1; \
+	done
+	@for w in $(SPOILED_RESERVED); do \
+	  $(RESERVED) --spoiled $$w || exit 1; \
 	done
 	$(PROBES)
 	$(WORDINGS)
@@ -271,12 +280,15 @@ trial-all: programs
 	@for w in $(WRONG_FREE); do \
 	  $(FREE) --wrong-rule $$w || exit 1; \
 	done
-	$(RESERVED)
+	$(RESERVED_BOTH)
 	@for w in $(WRONG_RESERVED); do \
 	  $(RESERVED) --wrong-rule $$w || exit 1; \
 	done
 	@for w in $(WRONG_RESERVED_ANSWERS); do \
 	  $(RESERVED) --wrong-answer $$w || exit 1; \
+	done
+	@for w in $(SPOILED_RESERVED); do \
+	  $(RESERVED) --spoiled $$w || exit 1; \
 	done
 	$(PROBES)
 	$(WORDINGS)

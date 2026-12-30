@@ -47,7 +47,7 @@ FLAGS := -Q . "" -Q $(ROOT)/spec/format fvzlib.format \
 FILES := InflateStream InflateLoop Headers CaseRuns CaseFacts Cases \
          Unread Uncompress2 Uncompress2Calls UncompressPattern ShortRoom \
          NoExpansion HeaderAlone StillAdmitted DeliveredRuns \
-         BadData
+         BadData Expansion
 
 .PHONY: all needs zlib runs wrong trials clean
 all:

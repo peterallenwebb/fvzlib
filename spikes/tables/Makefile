@@ -47,7 +47,7 @@ DEPS  := -Q $(HERE)/$(ROOT)/spec/format fvzlib.format
 FILES := Table Lemmas Accepts Single InOrder Walk Filled Tile Agrees \
          Decodes Order Multi General Final One Total Means Inffixed \
          Fixed FinalExamples Fast Checks Safe Written Sort Room Exact \
-         Count Opens Lengths Enough Check
+         Count Opens Lengths Enough Check Returned Refused Review
 
 # How many lists `make test` and `make test-all` make.
 LISTS     := 20000

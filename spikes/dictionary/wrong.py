@@ -774,6 +774,14 @@ VERSIONS = {
         "  ~ S.reserved_block b ->\n  slow (shaped_with before) (b :: more) room = Some (stop, c', taken, room') ->\n  1 <= taken.\n",
         "  slow (shaped_with before) (b :: more) room = Some (stop, c', taken, room') ->\n  2 <= taken.\n",
         "with_takes", 'No primitive equality found'),
+    # A raw stream's life with every rule, said to be a zlib stream's.
+    # Of 2026-12-30.
+    "a-raw-life-as-a-zlib-stream's": (
+        "DLifeObliged",
+        "  druns (dstart InflateStream.Raw) t s -> rlives_obliged (life_of t s).\n",
+        "  druns (dstart InflateStream.Raw) t s -> dlives_obliged (life_of t s).\n",
+        "the_raw_function_lives_obliged",
+        'while it is expected to have type "dlives_obliged (life_of t s)"'),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

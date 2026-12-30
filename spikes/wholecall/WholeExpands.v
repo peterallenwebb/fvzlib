@@ -1,7 +1,8 @@
 (** * No more than 1,032 bytes written for each byte used
 
     Obligation 11 of the design, which the draft obligations keep apart
-    as [expands_within] and mark "to be established".
+    as [expands_within].  Here it is established of the function.  Of
+    zlib's C it is not.
 
     Why 1,032.  Every item the function reads uses at least one bit and
     adds at most one byte to the data, but for a length and distance

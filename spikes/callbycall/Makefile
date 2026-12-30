@@ -66,7 +66,7 @@ DEPS  := -Q $(HERE)/../shortread "" -Q $(HERE)/../streamobligations "" \
          -Q $(HERE)/$(ROOT)/spec/format fvzlib.format \
          -Q $(HERE)/$(ROOT)/spec/api fvzlib.api
 AWAY  := -Q $(HERE) "" $(DEPS)
-FILES := AnyWindow AnyWindow15 AnyWindowRuns
+FILES := AnyWindow AnyWindow15 AnyWindowRuns Taken
 
 # One case in this many is run by `make test`, and each wrong version of
 # the function on this many of them.

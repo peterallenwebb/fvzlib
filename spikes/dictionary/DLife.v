@@ -81,3 +81,12 @@ Definition lives_with (good : list did -> Prop) (l : dlife) : Prop :=
 (** A zlib stream, and a raw stream. *)
 Definition dlives : dlife -> Prop := lives_with dmeets.
 Definition rlives : dlife -> Prop := lives_with rmeets.
+
+(** The same with every rule of the drafts.  [dlives] and [rlives] were
+    written when [dmeets] and [rmeets] were the whole of the drafts,
+    and say no more of what was done: rules 25, 26 and 27 after a
+    dictionary are not in them.  The collaborator's review of
+    2026-12-30 pointed it out.  The two are kept for the proofs that
+    stand on them.  These are what a client is to be given. *)
+Definition dlives_obliged : dlife -> Prop := lives_with dobliged.
+Definition rlives_obliged : dlife -> Prop := lives_with robliged.

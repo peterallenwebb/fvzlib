@@ -381,6 +381,19 @@ Proof.
   discriminate W.
 Qed.
 
+(** The life of that call is one [lives] takes: [lives] says [meets] of
+    the calls and no more.  It is not one [lives_obliged] takes.  The
+    collaborator's review of 2026-12-30 showed this, and
+    [lives_obliged] was written for it. *)
+Theorem a_life_that_lives_and_is_not_obliged :
+  lives Zlib_wrapped reports_and_invents_life /\
+  ~ lives_obliged Zlib_wrapped reports_and_invents_life.
+Proof.
+  split.
+  - exact (proj1 reports_and_invents_accepted).
+  - intros [_ [_ [_ R]]]. exact (reports_and_invents_refused R).
+Qed.
+
 (** ** What zlib does with the same bytes
 
     The run [bad_block_type] of [cases.c], by pristine zlib 1.4: the

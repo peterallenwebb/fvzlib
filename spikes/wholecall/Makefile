@@ -58,7 +58,7 @@ AWAY  := -Q $(HERE) "" $(DEPS)
 FILES := Whole WholeFacts WholeWritten WholeHeader WholeEnd WholeExact \
          WholeBytes WholeExpands WholeMeets WholeRaw WholeLoop \
          WholeUncompress DeliversItems DeliversSeen DeliversData \
-         DeliversZlib WholeDelivers Reserved WholeObliged
+         DeliversZlib WholeDelivers Reserved WholeObliged WholeLife
 
 # One input in this many is used by `make trial`.
 SHARE := 8

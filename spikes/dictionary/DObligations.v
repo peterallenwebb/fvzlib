@@ -380,6 +380,12 @@ Definition dobliged (t : list did) : Prop :=
 
 (** ** What this does not say
 
+    - What is written in the call that meets Deflate data that begins
+      no stream.  As in [InflateStream.v], the promises are those of
+      the bytes before it, and the bounds.  But for one case, since
+      2026-12-30: a first block of the reserved type is refused at
+      once with nothing written, before any dictionary is taken and
+      straight after one is: [drefuses].
     - Progress over a run of calls: that a caller's loop ends.
     - The life of the stream: that [inflateEnd] gives back the window
       that [inflateSetDictionary] asked for.  [lives] of

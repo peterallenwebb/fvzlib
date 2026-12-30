@@ -13,6 +13,7 @@ Require KeptBackRules.
 Require DReserved.
 Require DDelivers.
 Require DLoop DExpands DCaller.
+Require DLifeObliged.
 
 Print Assumptions DWholeSame.dstart_is.
 Print Assumptions DWholeSame.ddata_up.
@@ -500,3 +501,8 @@ Print Assumptions DReserved.dcalls_nothing.
 Print Assumptions DReserved.raw_first_reserved.
 Print Assumptions DReserved.rstep_refuses.
 Print Assumptions DReserved.the_function_refuses_raw.
+
+(** A life with every rule of the drafts. *)
+Print Assumptions DLifeObliged.obliged_lives.
+Print Assumptions DLifeObliged.the_function_lives_obliged.
+Print Assumptions DLifeObliged.the_raw_function_lives_obliged.

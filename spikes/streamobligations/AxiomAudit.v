@@ -7,8 +7,9 @@
     [Print Assumptions] does not show the hypotheses of a theorem.  Each
     theorem about a loop has for hypotheses that the calls meet the
     obligations and that the caller follows the loop.  Two have
-    [expands_within] as well, which is not established:
-    [loop_calls_any], and [no_output_from_nothing].  They are in the
+    [expands_within] as well, which is not among the obligations and is
+    not established of zlib's C: [loop_calls_any], and
+    [no_output_from_nothing].  They are in the
     statements, and are not listed here.
 
     The modules are required and not imported, so each result is printed
@@ -17,7 +18,7 @@
 Require InflateStream InflateLoop Headers CaseRuns CaseFacts Cases
   Uncompress2 Uncompress2Calls UncompressPattern ShortRoom NoExpansion
   HeaderAlone Unread StillAdmitted WrongDecoders DeliveredRuns
-  BadData.
+  BadData Expansion.
 
 (** A caller's loop, over any calls that meet the obligations. *)
 Print Assumptions InflateLoop.buf_error_nothing_to_do.
@@ -232,4 +233,9 @@ Print Assumptions BadData.at_the_first_call.
 Print Assumptions BadData.never_reports_refused.
 Print Assumptions BadData.invents_refused.
 Print Assumptions BadData.reports_and_invents_refused.
+Print Assumptions BadData.a_life_that_lives_and_is_not_obliged.
 Print Assumptions BadData.zlib's_run_keeps_27.
+
+(** The bound on what is written does not follow from the obligations. *)
+Print Assumptions Expansion.possible.
+Print Assumptions Expansion.exceeds.

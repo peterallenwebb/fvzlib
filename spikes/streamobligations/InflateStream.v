@@ -576,7 +576,8 @@ Definition delivers (k : kind) (t : list event) : Prop :=
     - Anything of data inside a block with codes that is not whole.
       zlib writes most of it; which bytes it may keep back is not said.
     - Anything of a call that ends the stream or refuses it.  The end
-      is in obligations 5 and 16, and a refusal in 6.
+      is in obligations 3 and 16, and a data error in 5.  (Obligation 6
+      is of a dictionary.)
     - How far a call reads ahead when it has no room: that is still a
       limit of the text, by the owner's decision of 2026-12-28. *)
 
@@ -630,8 +631,11 @@ Definition refuses_reserved (k : kind) (t : list event) : Prop :=
 (** ** The obligations, whole
 
     [obliged k t]: the calls [t] are such as a caller may rely on, by
-    every obligation of this text: 1 to 24, which is [meets]; 25 and
-    26, which is [delivers]; and 27, which is [refuses_reserved]. *)
+    every obligation of this text: 0 to 10, 13 and 15 to 24, which is
+    [meets]; 25 and 26, which is [delivers]; and 27, which is
+    [refuses_reserved].  There is no 11, 12 or 14 among them: 11 is
+    [expands_within] below, kept apart; 12 follows from 9 and 17; 14 is
+    the caller's loop, a theorem. *)
 Definition obliged (k : kind) (t : list event) : Prop :=
   meets k t /\ delivers k t /\ refuses_reserved k t.
 
@@ -641,9 +645,19 @@ Definition obliged (k : kind) (t : list event) : Prop :=
     format, as zlib's documentation has it.  It is not in the manual's
     entry.
 
-    TO BE ESTABLISHED.  It is kept apart from [meets], so that nothing
-    else rests on it.  It held on test, on inputs that come nowhere near
-    it. *)
+    It is kept apart from [obliged], so that nothing else rests on it,
+    by the owner's decision.  And it does not follow from [obliged]:
+    [Expansion.v] has calls that are [obliged] and write more.  They
+    are of bytes that begin no stream, where the text says nothing of
+    what is written with the refusal but obligation 27's one case.  So
+    a caller that relies on the bound has to name it, beside [obliged].
+
+    Where it stands.  It is proven of the function of step 4, for
+    every input: [run_expands] and [raw_run_expands] of
+    [spikes/wholecall], and with a dictionary [DExpands.v] of
+    [spikes/dictionary].  It is not proven of zlib's C: that is still
+    to be established.  It held on test, on inputs that come nowhere
+    near it. *)
 Definition expands_within (t : list event) : Prop :=
   forall h e rest, t = h ++ e :: rest ->
     length (all_written (h ++ [e])) <= 1032 * length (all_used (h ++ [e])).
@@ -696,3 +710,17 @@ Definition lives (k : kind) (l : life) : Prop :=
          length (filter is_state freed) = 1 /\
          length (filter is_window freed) = granted_in (calls l)
   else init_ret l = Z_MEM_ERROR /\ calls l = [] /\ ended l = None.
+
+(** [lives_obliged k l]: the life is one a caller may rely on, and its
+    calls are as every obligation has them.
+
+    [lives] was written when [meets] was the whole of the obligations,
+    and still says [meets] of the calls: obligations 25, 26 and 27 are
+    not in it.  The collaborator's review of 2026-12-30 showed the
+    difference by a life: [BadData.reports_and_invents_life] is one
+    that [lives] takes, whose one call refuses a first block of the
+    reserved type and writes two bytes of its own with the refusal.
+    [lives] is kept as it was, for the proofs that stand on it.  This
+    is what a client is to be given. *)
+Definition lives_obliged (k : kind) (l : life) : Prop :=
+  lives k l /\ obliged k (calls l).

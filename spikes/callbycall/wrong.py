@@ -93,6 +93,20 @@ VERSIONS = {
         "  = [(InflateStream.Z_OK, 9, 257, true);\n"
         "     (InflateStream.Z_STREAM_END, 5, 3, false)].\n",
         "f1_paused_at_257_refused", "Unable to unify"),
+    # The window is said to be 16,384 bytes at most, where a setting of
+    # 15 makes one of 32,768.  Of 2026-12-30.
+    "the-window-half-as-large-at-most": (
+        "Taken",
+        "  a_window (window_bytes s) /\\ (256 <= window_bytes s <= 32768)%Z.\n",
+        "  a_window (window_bytes s) /\\ (256 <= window_bytes s <= 16384)%Z.\n",
+        "the_window_is_one_zlib_makes",
+        'while it is expected to have type "(256 <= window_bytes s <= 16384)%Z"'),
+    # A zlib stream is said to take a setting of 7.  Of 2026-12-30.
+    "a-setting-of-seven-taken": (
+        "Taken",
+        "  | S.Zlib_wrapped => (asked = 0 \\/ 8 <= asked <= 15)%Z\n  end.\n\nDefinition taken_b",
+        "  | S.Zlib_wrapped => (asked = 0 \\/ 7 <= asked <= 15)%Z\n  end.\n\nDefinition taken_b",
+        "taken_decided", "tauto failed"),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"

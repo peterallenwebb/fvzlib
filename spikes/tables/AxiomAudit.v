@@ -4,7 +4,8 @@
 
 Require Table Lemmas Accepts Single InOrder Walk Filled Tile Agrees Decodes
   Order Multi General Final One Total Means Inffixed Fixed FinalExamples
-  Fast Checks Safe Written Sort Room Exact Count Opens Lengths Enough.
+  Fast Checks Safe Written Sort Room Exact Count Opens Lengths Enough
+  Returned Refused Review.
 
 Print Assumptions Lemmas.back_increment_next.
 Print Assumptions Accepts.too_many_refused.
@@ -79,3 +80,9 @@ Print Assumptions Enough.lens_room_is_enough.
 Print Assumptions Enough.dists_room_is_enough.
 Print Assumptions Enough.lens_table_built.
 Print Assumptions Enough.dists_table_built.
+Print Assumptions Returned.built_fits.
+Print Assumptions Returned.combined_size.
+Print Assumptions Refused.refusal_exact.
+Print Assumptions Review.literal_invalid_after_eob_guard.
+Print Assumptions Review.generated_lenfix_exact.
+Print Assumptions Review.empty_code_lengths.

@@ -2,7 +2,7 @@
     compiles this file and requires each printed axiom to be in
     [audit/allowed-axioms.txt]. *)
 
-Require AnyWindow AnyWindow15 AnyWindowRuns.
+Require AnyWindow AnyWindow15 AnyWindowRuns Taken.
 
 Print Assumptions AnyWindow15.check_part_alike.
 Print Assumptions AnyWindow15.data_part_alike.
@@ -27,3 +27,6 @@ Print Assumptions AnyWindowRuns.header_smaller_window_asked_15.
 Print Assumptions AnyWindowRuns.f1_paused_at_256_ends.
 Print Assumptions AnyWindowRuns.f1_paused_at_257_refused.
 Print Assumptions AnyWindowRuns.f1_paused_at_257_window_512.
+Print Assumptions Taken.taken_decided.
+Print Assumptions Taken.the_window_is_one_zlib_makes.
+Print Assumptions Taken.the_window_is_the_one_asked_for.
