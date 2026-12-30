@@ -3208,3 +3208,23 @@ decisions.
   and on the remote nothing but the push of `432cfee`.
 - **In this work no zlib crash, out-of-bounds access, hang or
   sanitizer report was found.** The review reports none.
+
+**In the evening: the branch of the eighth review merged into local
+`main`.** The review, taken as the owner's decision, said of each
+branch to correct it and then merge. The full check and the tables
+test on 100,000 lists ended at 17:26, both passed.
+
+- **Local `main` is `1134fde`.** The branch `milestone-4-eighth-review`
+  went into it with no merge commit: four commits after `432cfee`,
+  the two of the morning's branches, the merge that joins them, and
+  the review's corrections.
+- **Those four commits are not pushed.** The remote's `main` is
+  `432cfee`. The review's authorization was of the six commits to
+  `432cfee`; the owner has not been asked for a push of what came
+  after.
+- **The mainline run on the remote for `432cfee` had still not begun
+  at 17:31,** three and a half hours after the push. It waits for a
+  runner.
+- **Checked:** as the entry above says, on the tree that was
+  committed. This entry is added after the merge, and the quick
+  checks, `make check numbers claim`, passed on the tree with it.
