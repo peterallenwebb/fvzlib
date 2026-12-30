@@ -93,6 +93,12 @@ on what is written after a dictionary has no 1,031 in it. See
 review has seen", and of what is "the owner's to decide", is as it
 stood before that review,** but where a paragraph says otherwise.
 
+**Obligation 27 after a dictionary was added on 2026-12-30, on the
+branch `dictionary-reserved`:** a first block of the reserved type is
+refused at once. It is tried against zlib and proven of the function,
+and is a third part of each draft. No review has seen it. See
+[a first block of the reserved type, after a dictionary](#a-first-block-of-the-reserved-type-after-a-dictionary).
+
 ## The question
 
 Step 7 of the [design](../../docs/design/milestone-4.md) is
@@ -1351,6 +1357,9 @@ Theorem the_raw_function_is_obliged t s :
 stream whole: `dmeets` and `ddelivers`. `robliged` is the draft for a
 raw stream whole: `rmeets` and `rdelivers`. The owner decided that
 day, on the seventh review, that 25 and 26 are joined to both drafts.
+**From 2026-12-30, on the branch `dictionary-reserved`, each has a
+third part,** `drefuses` and `rrefuses`: see
+[a first block of the reserved type, after a dictionary](#a-first-block-of-the-reserved-type-after-a-dictionary).
 
 - `druns` is anything done to a stream from its start: calls of
   `inflate` and of `inflateSetDictionary`, in any order.
@@ -1428,6 +1437,96 @@ what zlib's window holds.
 
 **No wrong version is made for these three files.** They prove that
 runs are permitted, and the audit prints each result.
+
+## A first block of the reserved type, after a dictionary
+
+**Worked out in scratch in the night of 2026-12-29 to 2026-12-30,
+while the owner was away, and put on the branch `dictionary-reserved`
+on 2026-12-30. No review has seen it, and the owner has not read the
+two statements.**
+
+**Why.** Obligation 27 of
+[`InflateStream.v`](../streamobligations/InflateStream.v) says that a
+first block of the reserved type is refused at once. The owner took it
+on 2026-12-29, on the seventh review, for a stream with no dictionary.
+The record of that review listed the same rule after a dictionary as
+not done. Without it, the two drafts allow a decoder that takes its
+dictionary and then makes up output before it refuses such a block.
+
+**The rule.** Of a stream that has taken its dictionary and has used
+none of the Deflate data: the call of `inflate` that is given a first
+byte of the reserved type returns `Z_DATA_ERROR`, has used that byte
+and no more, has written nothing, and asks for no memory. And nothing
+was written since the dictionary.
+
+- **A zlib stream:** `drefuses` of [`DObligations.v`](DObligations.v).
+  It is said of the first call after the dictionary is taken, and of
+  each call after one that was given nothing.
+- **A raw stream:** `rrefuses` of
+  [`DRawObligations.v`](DRawObligations.v). It is said after the
+  dictionary given at the start.
+- **Before any dictionary is taken** both say obligation 27 itself of
+  the calls, as the rest of each draft says the other obligations.
+- **`dobliged` and `robliged` have it as a third part.** That was done
+  without asking, as 27 was joined to `obliged`. It is the owner's to
+  keep or take out.
+
+**Tried against zlib first.** [`reserved.py`](reserved.py), on
+`dictcalls` over pristine zlib 1.4 with the two checkers:
+
+| What | Result |
+|---|---|
+| Scripts | 23,994 |
+| Kinds | A zlib stream with a header that names a dictionary; a raw stream with a dictionary before the first call |
+| Each with | Every window from 8 to 15 bits; four dictionaries from 1 byte to 40,000; six reserved bytes; 0, 1 or 5 bytes after; the stream whole, a byte at a time, and cut in two at every place; three flush values; room 0, 1 and 64 |
+| The rule | Spoke once in each script, and held in each |
+| Three rules made wrong | Each is broken: said before the dictionary is taken, 13,518 calls; one byte more, 23,994; asking for memory, 23,994 |
+| Three answers of zlib's made wrong | Each is refused in all 23,994 calls: `Z_OK` returned, a byte more used, a byte written |
+
+**Proven, on no axiom.** [`DReserved.v`](DReserved.v):
+
+```
+Theorem the_function_refuses t s :
+  druns (dstart S.Zlib_wrapped) t s -> drefuses t.
+
+Theorem the_function_refuses_raw t s :
+  druns (dstart S.Raw) t s -> rrefuses t.
+```
+
+- **How.** The proof for a stream with no dictionary,
+  [`Reserved.v`](../wholecall/Reserved.v), is about the function for
+  the data at its start. Its four lemmas are said again with a
+  dictionary before the data: given nothing the function waits there;
+  given a byte of the reserved type it refuses, having taken that
+  byte; given any other byte it takes it. So calls that took nothing
+  left it at that start.
+- **`the_function_is_obliged` and `the_raw_function_is_obliged`** of
+  [`DDelivers.v`](DDelivers.v) now have the third part.
+
+**Nine wrong versions stop a proof.** Seven change the rule: two bytes
+used; `Z_OK` returned; memory asked for; the rule said of every call
+in the data; said at the request, before the dictionary is taken; and
+for a raw stream, said of every call in the data, and said where the
+stream is free. Two change the proof's own lemmas.
+
+- **[`wrong.py`](wrong.py) was changed for them.** A version may now
+  name the files between the changed one and the proof. Each of those
+  has to compile first. The seven changes to the rule need it: the
+  rule is in one file and the proof three files later.
+
+**Limits.**
+
+- **Only the reserved type.** As obligation 27: a stored block with
+  wrong lengths, or a table that is wrong, is not covered.
+- **Only before any data is used.** A reserved block later in the data
+  is refused by the function, and the drafts say only that a refusal
+  is of a wrong stream.
+- **A raw stream given a dictionary at another time than its start:**
+  nothing is said, as in the rest of that draft.
+- **The trial's streams are short.** The byte of the reserved type has
+  at most five bytes after it.
+- **Not proven of zlib's C.** As all of this spike: the function is
+  the model, and zlib is tested against the rule.
 
 ## A caller's loop with a dictionary
 
@@ -1783,6 +1882,11 @@ of 15,120 boundaries, and that it took a stream that ended early.
   4,910 times; a second window, 2,841 times; and a free call asks for
   memory, 11,122 times.
 
+**A first block of the reserved type after a dictionary:**
+[`reserved.py`](reserved.py), since 2026-12-30. Its scripts and what it
+found are under
+[that section](#a-first-block-of-the-reserved-type-after-a-dictionary).
+
 **The trials tried on wrong answers:** [`probes.py`](probes.py),
 added 2026-12-28. It takes zlib's own answers, changes one thing, and
 requires the trial that reads them to refuse. Eleven: the review's
@@ -2071,7 +2175,7 @@ wording. That is step 7's work, and the owner's reading.
 
 ## Wrong versions
 
-`wrong.py` makes 110 wrong versions, each one change, and
+`wrong.py` makes 119 wrong versions, each one change, and
 each has to stop a named proof with a named error:
 
 - seven changes to the function, each stopping a proof in `DRules.v`
@@ -2182,7 +2286,10 @@ each has to stop a named proof with a named error:
   dictionary's own length left out of what was there before; the
   caller of a raw stream allowed one call fewer; a caller said to
   stop allowed 1,032 calls for each byte; and a caller that is
-  refused the window and goes on.
+  refused the window and goes on;
+- nine for a first block of the reserved type after a dictionary, of
+  2026-12-30: seven changes to the rule and two to the proof's own
+  lemmas. See that section.
 
 ## Limits
 
@@ -2439,7 +2546,7 @@ rows to their count and not to their names. It now holds them to both.
 | [`DRawObligations.v`](DRawObligations.v) | A draft of the obligations for a dictionary, for a raw stream given one before the first call. Added 2026-12-28 |
 | [`DRawMeets.v`](DRawMeets.v) | The function meets that draft, and answers. Added 2026-12-28 |
 | [`DRawRuns.v`](DRawRuns.v) | Twenty-nine runs that the raw draft refuses, each proven. Added 2026-12-28 |
-| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 437 results, each closed |
+| [`AxiomAudit.v`](AxiomAudit.v) | What the results rest on: 459 results, each closed |
 | [`DKeptBack.v`](DKeptBack.v) | A run that the draft still lets by: data kept back in the middle of a zlib stream, with room. Added 2026-12-28 |
 | [`DKeptBackRaw.v`](DKeptBackRaw.v) | The same of a raw stream and the raw draft. Added 2026-12-28 |
 | [`KeptBackPlain.v`](KeptBackPlain.v) | The same with no dictionary: the obligations of `spikes/streamobligations` let it by. Added 2026-12-28 |
@@ -2449,6 +2556,8 @@ rows to their count and not to their names. It now holds them to both.
 | [`DExpands.v`](DExpands.v) | After a dictionary the function writes no more than 1,032 bytes for each byte used since. Added 2026-12-29, with 1,031 more, which the seventh review proved away the same day |
 | [`DCaller.v`](DCaller.v) | That loop as a program over the function: it never answers nothing, stops on any input, and ends a stream with its data. Added 2026-12-29 |
 | [`loop.py`](loop.py) | That loop run on pristine zlib and on the function. Added 2026-12-29 |
+| [`DReserved.v`](DReserved.v) | After a dictionary the function refuses a first block of the reserved type at once, for a zlib stream and a raw one. Added 2026-12-30 |
+| [`reserved.py`](reserved.py) | That rule checked against zlib. Added 2026-12-30 |
 | [`held.py`](held.py) | Rules 25 and 26, and 13 with every flush value, checked against zlib. Written anew 2026-12-28, after the review |
 | [`free.py`](free.py) | The rules for a raw stream after a dictionary at another time than the start, checked against zlib. Added 2026-12-28, after the review |
 | [`probes.py`](probes.py) | zlib's answers changed in eleven ways, each of which a trial has to refuse. Added 2026-12-28, after the review |
@@ -2471,6 +2580,8 @@ the top must have run, for pristine zlib. The trials on every script
 took about 21 minutes on 2026-12-29, measured once: 1,279 seconds.
 Both were measured with another long run on the machine, so they
 are longer than the spike takes alone.
+With `reserved.py` and the nine wrong versions of 2026-12-30,
+`tools/build_spike.py dictionary` took 1,039 seconds, measured once.
 
 ```
 tools/in-container.sh make -C spikes/dictionary trial-all DEPS_BUILT=1

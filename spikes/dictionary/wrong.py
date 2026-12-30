@@ -9,7 +9,9 @@ reason, such as a change that does not parse, is not counted as refused.
 
 Where the change is to a definition and the proof is in another file,
 the version names that file as well.  Then the changed file has to
-compile, and the file with the proof has to fail.
+compile, and the file with the proof has to fail.  Where files between
+the two stand on the changed one, the version names them too, in
+order, and each of them has to compile.
 
 The script's working is that of spikes/shortread's.  The versions are
 this spike's.
@@ -27,7 +29,7 @@ import sys
 
 # name: (file changed, text before, text after, the proof it must fail
 # in, a part of the error it must give), or with a sixth part, the file
-# that proof is in
+# that proof is in, or with a seventh, the files between the two
 VERSIONS = {
     # The window is said to be made from the start.
     "a-window-made-at-the-start": (
@@ -711,6 +713,67 @@ VERSIONS = {
         "  match set_dictionary rstart dict true with\n  | None => RNo_answer\n",
         "  match set_dictionary rstart dict false with\n  | None => RNo_answer\n",
         "rcaller_never_fails", "Found no subterm matching"),
+    # --- rule 27 after a dictionary: a first block of the reserved type ---
+    # The call is said to use two bytes.
+    "a-reserved-block-uses-two-bytes": (
+        "DObligations",
+        "    ret a = Z_DATA_ERROR /\\ used a = 1 /\\\n",
+        "    ret a = Z_DATA_ERROR /\\ used a = 2 /\\\n",
+        "zlib_first_reserved", 'expected to have type "InflateStream.used a = 2"', "DReserved",
+        ("DMeets", "DRawObligations", "DRawMeets")),
+    # The call is said to return Z_OK.
+    "a-reserved-block-is-ok": (
+        "DObligations",
+        "    ret a = Z_DATA_ERROR /\\ used a = 1 /\\\n",
+        "    ret a = Z_OK /\\ used a = 1 /\\\n",
+        "zlib_first_reserved", 'Unable to unify "InflateStream.Z_OK"', "DReserved",
+        ("DMeets", "DRawObligations", "DRawMeets")),
+    # The call is said to ask for memory.
+    "a-reserved-block-asks-for-memory": (
+        "DObligations",
+        "    W0 ++ written a = [] /\\ asked a = false.\n",
+        "    W0 ++ written a = [] /\\ asked a = true.\n",
+        "zlib_first_reserved", 'expected to have type "InflateStream.asked a = true"', "DReserved",
+        ("DMeets", "DRawObligations", "DRawMeets")),
+    # It is said of every call in the data, not only of the first byte.
+    "a-reserved-block-anywhere-in-the-data": (
+        "DObligations",
+        "  | Going _ [] W, Inflated c a => first_reserved W c a\n",
+        "  | Going _ _ W, Inflated c a => first_reserved W c a\n",
+        "step_refuses", 'Attempt to save an incomplete proof', "DReserved",
+        ("DMeets", "DRawObligations", "DRawMeets")),
+    # It is said at a request, before the dictionary is taken.
+    "a-reserved-block-at-the-request": (
+        "DObligations",
+        "  | Asked _ (Some _), Inflated c a => first_reserved [] c a\n",
+        "  | Asked _ _, Inflated c a => first_reserved [] c a\n",
+        "step_refuses", 'Unexpected introduction pattern', "DReserved",
+        ("DMeets", "DRawObligations", "DRawMeets")),
+    # Of a raw stream it is said of every call in the data.
+    "a-raw-reserved-block-anywhere-in-the-data": (
+        "DRawObligations",
+        "  | RGoing _ [] W, Inflated c a => first_reserved W c a\n",
+        "  | RGoing _ _ W, Inflated c a => first_reserved W c a\n",
+        "rstep_refuses", 'Attempt to save an incomplete proof', "DReserved", ("DRawMeets",)),
+    # Of a raw stream it is said where the stream is free.
+    "a-reserved-block-where-a-raw-stream-is-free": (
+        "DRawObligations",
+        "  | RGoing _ [] W, Inflated c a => first_reserved W c a\n",
+        "  | RGoing _ [] W, Inflated c a => first_reserved W c a\n"
+        "  | RFree _ _ false, Inflated c a => first_reserved [] c a\n",
+        "rstep_refuses", 'rrefused_at (RFree n m dead)', "DReserved", ("DRawMeets",)),
+    # From its start the function is said to take two bytes in refusing.
+    "the-refusal-takes-two-bytes": (
+        "DReserved",
+        "  = Some (RRefused, (start_with before, [], true), 1, room).\n",
+        "  = Some (RRefused, (start_with before, [], true), 2, room).\n",
+        "with_refuses", 'Unable to unify "Some (RRefused, (start_with before, [], true), 2, room)"'),
+    # Any first byte is said to be taken, a reserved one too.
+    "a-reserved-byte-is-taken-and-gone-past": (
+        "DReserved",
+        "  ~ S.reserved_block b ->\n  slow (shaped_with before) (b :: more) room = Some (stop, c', taken, room') ->\n  1 <= taken.\n",
+        "  slow (shaped_with before) (b :: more) room = Some (stop, c', taken, room') ->\n  2 <= taken.\n",
+        "with_takes", 'No primitive equality found'),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Example|Definition|Fixpoint)\s+"
@@ -743,14 +806,16 @@ def one(name, version, flags):
     text = text.replace(before, after)
     (where / (changed + ".v")).write_text(text)
     if fails != changed:
-        done = subprocess.run(["rocq", "compile"] + deeper(flags)
-                              + [changed + ".v"], cwd=where,
-                              capture_output=True, text=True)
-        if done.returncode != 0:
-            tail = " / ".join((done.stdout + done.stderr).strip()
-                              .splitlines()[-3:])
-            return (f"wrong: ERROR {name}: {changed}.v itself does not "
-                    f"compile: {tail}")
+        between = version[6] if len(version) > 6 else ()
+        for step in (changed,) + tuple(between):
+            done = subprocess.run(["rocq", "compile"] + deeper(flags)
+                                  + [step + ".v"], cwd=where,
+                                  capture_output=True, text=True)
+            if done.returncode != 0:
+                tail = " / ".join((done.stdout + done.stderr).strip()
+                                  .splitlines()[-3:])
+                return (f"wrong: ERROR {name}: {step}.v itself does not "
+                        f"compile: {tail}")
         text = (where / (fails + ".v")).read_text()
     done = subprocess.run(["rocq", "compile"] + deeper(flags)
                           + [fails + ".v"], cwd=where,

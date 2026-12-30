@@ -66,7 +66,8 @@ FILES := DWhole DWholeSame DRules DHistory DData DStream DAnswers DBytes \
          DStored DAsBlocks DOfRuns DOfZlib DExact DExample DObligations \
          DObligationsRuns DBounds DMeets DRawObligations DRawMeets DRawRuns \
          DLife DLifeMeets DKeptBack DKeptBackRaw KeptBackPlain \
-         KeptBackWordings KeptBackRules DDelivers DLoop DExpands DCaller
+         KeptBackWordings KeptBackRules DReserved DDelivers DLoop DExpands \
+         DCaller
 
 # One script in this many is used by `make trial`.
 SHARE := 8
@@ -83,6 +84,11 @@ WRONG_AFTER := stops-short the-end-takes-what-follows a-wrong-check-ends \
                a-short-check-is-refused a-wrong-check-needs-no-room \
                writes-with-no-room raw-writes-with-no-room \
                unread-settled-a-byte-earlier raw-unread-nothing-waits
+
+# The rules that reserved.py can make wrong, by name, and the changes
+# it can make to zlib's answers.
+WRONG_RESERVED := before-the-dictionary one-byte-more asks-for-memory
+WRONG_RESERVED_ANSWERS := returns-ok uses-one-more writes-a-byte
 
 # The rules that life.py can make wrong, by name.
 WRONG_LIFE := only-inflate-asks the-window-is-kept state-first
@@ -183,6 +189,10 @@ HELD := python3 -B held.py --zlib $(OUT)/dictcalls
 # than the start.  Against pristine zlib.
 FREE := python3 -B free.py --zlib $(OUT)/dictcalls
 
+# A first block of the reserved type after a dictionary: rule 27
+# there.  Against pristine zlib.
+RESERVED := python3 -B reserved.py --zlib $(OUT)/dictcalls
+
 # zlib's answers changed by hand: each trial has to refuse them.
 PROBES := python3 -B probes.py --zlib $(OUT)/dictcalls
 
@@ -217,6 +227,13 @@ trial: programs
 	$(FREE)
 	@for w in $(WRONG_FREE); do \
 	  $(FREE) --wrong-rule $$w || exit 1; \
+	done
+	$(RESERVED)
+	@for w in $(WRONG_RESERVED); do \
+	  $(RESERVED) --wrong-rule $$w || exit 1; \
+	done
+	@for w in $(WRONG_RESERVED_ANSWERS); do \
+	  $(RESERVED) --wrong-answer $$w || exit 1; \
 	done
 	$(PROBES)
 	$(WORDINGS)
@@ -253,6 +270,13 @@ trial-all: programs
 	$(FREE)
 	@for w in $(WRONG_FREE); do \
 	  $(FREE) --wrong-rule $$w || exit 1; \
+	done
+	$(RESERVED)
+	@for w in $(WRONG_RESERVED); do \
+	  $(RESERVED) --wrong-rule $$w || exit 1; \
+	done
+	@for w in $(WRONG_RESERVED_ANSWERS); do \
+	  $(RESERVED) --wrong-answer $$w || exit 1; \
 	done
 	$(PROBES)
 	$(WORDINGS)

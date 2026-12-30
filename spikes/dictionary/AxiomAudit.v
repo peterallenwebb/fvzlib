@@ -10,6 +10,7 @@ Require DRawMeets DRawRuns.
 Require DLifeMeets.
 Require DKeptBack DKeptBackRaw KeptBackPlain KeptBackWordings.
 Require KeptBackRules.
+Require DReserved.
 Require DDelivers.
 Require DLoop DExpands DCaller.
 
@@ -475,3 +476,27 @@ Print Assumptions DCaller.raw_same_end_with_dictionary.
 Print Assumptions DCaller.calls_that_went_on.
 Print Assumptions DDelivers.the_function_is_obliged.
 Print Assumptions DDelivers.the_raw_function_is_obliged.
+
+(** Rule 27 after a dictionary: 2026-12-30. *)
+Print Assumptions DReserved.block_item_with.
+Print Assumptions DReserved.go_room_block_with.
+Print Assumptions DReserved.with_none.
+Print Assumptions DReserved.with_refuses.
+Print Assumptions DReserved.with_takes.
+Print Assumptions DReserved.with_call.
+Print Assumptions DReserved.data_start.
+Print Assumptions DReserved.start_stays.
+Print Assumptions DReserved.zc_is.
+Print Assumptions DReserved.firstn_more_nil.
+Print Assumptions DReserved.body_stays.
+Print Assumptions DReserved.wcalls_nothing.
+Print Assumptions DReserved.body_refuses.
+Print Assumptions DReserved.zlib_first_reserved.
+Print Assumptions DReserved.step_refuses.
+Print Assumptions DReserved.no_dictionary_set_refuses.
+Print Assumptions DReserved.the_function_refuses.
+Print Assumptions DReserved.dcalls_more.
+Print Assumptions DReserved.dcalls_nothing.
+Print Assumptions DReserved.raw_first_reserved.
+Print Assumptions DReserved.rstep_refuses.
+Print Assumptions DReserved.the_function_refuses_raw.

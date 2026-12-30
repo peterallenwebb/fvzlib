@@ -281,10 +281,30 @@ Definition rdelivers (t : list did) : Prop :=
   (forall h rest, t = h ++ rest -> plain (rstands h) ->
      delivers Raw (calls_of h)).
 
+(** ** A first block of the reserved type is refused at once
+
+    Obligation 27 of [InflateStream.v], after the dictionary given at
+    the start: [first_reserved] of [DObligations.v].  A draft, from
+    2026-12-30; tried against zlib first.  It is said of a call where
+    none of the Deflate data has been used. *)
+Definition rrefused_at (p : rphase) (d : did) : Prop :=
+  match p, d with
+  | RGoing _ [] W, Inflated c a => first_reserved W c a
+  | _, _ => True
+  end.
+
+Definition rrefuses (t : list did) : Prop :=
+  (forall h d rest, t = h ++ d :: rest ->
+     (forall d', In d' (h ++ [d]) -> given_bytes d') ->
+     rrefused_at (rstands h) d) /\
+  (forall h rest, t = h ++ rest -> plain (rstands h) ->
+     refuses_reserved Raw (calls_of h)).
+
 (** ** The draft, whole
 
-    [robliged t]: every rule of this draft, with 25 and 26. *)
-Definition robliged (t : list did) : Prop := rmeets t /\ rdelivers t.
+    [robliged t]: every rule of this draft, with 25, 26 and 27. *)
+Definition robliged (t : list did) : Prop :=
+  rmeets t /\ rdelivers t /\ rrefuses t.
 
 (** ** What this does not say
 

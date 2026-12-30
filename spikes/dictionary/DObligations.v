@@ -334,10 +334,49 @@ Definition ddelivers (t : list did) : Prop :=
   (forall h rest, t = h ++ rest -> none_taken (stands h) ->
      delivers Zlib_wrapped (calls_of h)).
 
+(** ** A first block of the reserved type is refused at once
+
+    Obligation 27 of [InflateStream.v], said where a stream with a
+    dictionary stands.  A draft, from 2026-12-30; tried against zlib
+    first.
+
+    [first_reserved W0 c a]: the call [c] is given a byte that begins a
+    block of the reserved type.  It returns [Z_DATA_ERROR], has used
+    that byte and no more, has written nothing, and asks for no memory.
+    [W0] is what the calls since the dictionary had written: nothing. *)
+Definition first_reserved (W0 : list Z) (c : call) (a : answer) : Prop :=
+  forall b more, given c = b :: more -> reserved_block b ->
+    ret a = Z_DATA_ERROR /\ used a = 1 /\
+    W0 ++ written a = [] /\ asked a = false.
+
+(** A zlib stream.  It is said of a call where the dictionary is taken
+    and none of the Deflate data has been used: the first call of
+    [inflate] after the dictionary, and each call after one that was
+    given nothing. *)
+Definition refused_at (p : phase) (d : did) : Prop :=
+  match p, d with
+  | Asked _ (Some _), Inflated c a => first_reserved [] c a
+  | Going _ [] W, Inflated c a => first_reserved W c a
+  | _, _ => True
+  end.
+
+(** [drefuses t]: of all that was done to one zlib stream.  Before any
+    dictionary is taken, the calls are a run of [InflateStream.v], and
+    [refuses_reserved] is said of them.  As in [dmeets], what is
+    promised of a thing done is promised if it and the things done
+    before it were given bytes. *)
+Definition drefuses (t : list did) : Prop :=
+  (forall h d rest, t = h ++ d :: rest ->
+     (forall d', In d' (h ++ [d]) -> given_bytes d') ->
+     refused_at (stands h) d) /\
+  (forall h rest, t = h ++ rest -> none_taken (stands h) ->
+     refuses_reserved Zlib_wrapped (calls_of h)).
+
 (** ** The draft, whole
 
-    [dobliged t]: every rule of this draft, with 25 and 26. *)
-Definition dobliged (t : list did) : Prop := dmeets t /\ ddelivers t.
+    [dobliged t]: every rule of this draft, with 25, 26 and 27. *)
+Definition dobliged (t : list did) : Prop :=
+  dmeets t /\ ddelivers t /\ drefuses t.
 
 (** ** What this does not say
 

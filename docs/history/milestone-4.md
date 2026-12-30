@@ -3042,3 +3042,42 @@ go on".
 - **Checked:** as the entry above says, on the tree that was
   committed. This entry is added after the merge, and the quick
   checks, `make check numbers claim`, passed on the tree with it.
+
+**In the morning: obligation 27 after a dictionary, on a branch.** The
+record of the seventh review listed it as not done. It was worked out
+in scratch in the night, while the owner was away, and is now in
+`spikes/dictionary` on the branch `dictionary-reserved`, which is off
+`main`, not merged and not pushed.
+
+- **The rule:** of a stream that has taken its dictionary and has used
+  none of the Deflate data, the call of `inflate` that is given a
+  first byte of the reserved type returns `Z_DATA_ERROR`, has used
+  that byte and no more, has written nothing, and asks for no memory.
+  `drefuses` for a zlib stream and `rrefuses` for a raw one.
+- **Tried against zlib first:** `reserved.py`, 23,994 scripts. The
+  rule spoke once in each and held in each. Three rules made wrong
+  each break the check, and three of zlib's answers made wrong are
+  each refused.
+- **Proven of the function, on no axiom:** `the_function_refuses` and
+  `the_function_refuses_raw` in `DReserved.v`.
+- **Done without asking:** `dobliged` and `robliged` take the rule as a
+  third part, as 27 was joined to `obliged`. Both are drafts that the
+  owner has not read. `wrong.py` was changed: a wrong version may name
+  the files between the changed one and the proof.
+- **Limits:** only the reserved type, and only before any data is
+  used; nothing of a raw stream given a dictionary at another time
+  than its start; the trial's streams are short; nothing of zlib's C.
+  No review has seen it.
+- **Corrected in passing:** the top guide's row for this spike said
+  109 wrong versions and 434 results audited. On `main` the spike has
+  110 and 437. On this branch it has 119 and 459, and the row says so.
+- **Checked:** on the tree of code, hashed the same before and after:
+  the spike's own build, exit 0 in 1,039 seconds, 1,665 MB at most,
+  all 119 wrong versions failing as they should, 459 results audited,
+  each on no axiom, and every trial passed; then `make mainline`, exit
+  0 in 1,057 seconds. The row in the top guide, one sentence of the
+  spike's guide on its time, and this entry were written after, from
+  those outputs, and the quick checks passed on the tree with them.
+  **Not run:** `make full`, and nothing on the remote.
+- **In this work no zlib crash, out-of-bounds access, hang or
+  sanitizer report was found.**

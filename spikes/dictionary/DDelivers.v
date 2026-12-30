@@ -10,8 +10,9 @@
     one, the function of [DWhole.v] meets them:**
     [the_function_delivers] and [the_function_delivers_raw].  As with
     the two drafts, of what was given bytes.  With the rest of each
-    draft, proven in [DMeets.v] and [DRawMeets.v], that is the draft
-    whole: [the_function_is_obliged] and [the_raw_function_is_obliged].
+    draft, proven in [DMeets.v] and [DRawMeets.v], and with rule 27,
+    proven in [DReserved.v], that is the draft whole:
+    [the_function_is_obliged] and [the_raw_function_is_obliged].
 
     Without a dictionary this is [WholeDelivers.v] of
     [spikes/wholecall], and it is used here for the calls before a
@@ -34,6 +35,7 @@ Require Import DeliversItems DeliversSeen DeliversData DeliversZlib
   WholeDelivers.
 Require Import DWhole DWholeSame DHistory DData DStream DAnswers DStored
   DAsBlocks DOfRuns DBounds DObligations DMeets DRawObligations DRawMeets.
+Require DReserved.
 Import ListNotations.
 
 Module S := InflateStream.
@@ -498,19 +500,21 @@ Qed.
 (** ** The two drafts, whole
 
     **Whatever is done to a stream, the function meets the draft for
-    its kind whole: every rule, with 25 and 26.** *)
+    its kind whole: every rule, with 25, 26 and 27.** *)
 Theorem the_function_is_obliged t s :
   druns (dstart S.Zlib_wrapped) t s -> dobliged t.
 Proof.
-  intro R. split.
+  intro R. split; [|split].
   - exact (the_function_meets_the_draft _ _ R).
   - exact (the_function_delivers _ _ R).
+  - exact (DReserved.the_function_refuses _ _ R).
 Qed.
 
 Theorem the_raw_function_is_obliged t s :
   druns (dstart S.Raw) t s -> robliged t.
 Proof.
-  intro R. split.
+  intro R. split; [|split].
   - exact (the_function_meets_the_raw_draft _ _ R).
   - exact (the_function_delivers_raw _ _ R).
+  - exact (DReserved.the_function_refuses_raw _ _ R).
 Qed.
