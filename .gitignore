@@ -87,3 +87,6 @@ spikes/dictionary/wrong/
 
 # The wrong versions that wrong.py of spikes/callbycall makes
 spikes/callbycall/wrong/
+
+# The wrong versions that wrong.py of spikes/tables makes
+spikes/tables/wrong/
