@@ -3026,3 +3026,19 @@ On the same branch, not merged and not pushed.
   changed.**
 - **In this work no zlib crash, out-of-bounds access, hang or
   sanitizer report was found.**
+
+## 2026-12-30
+
+**In the morning: the branch of the seventh review merged into local
+`main`.** The owner had said "Merge the branch to main when the checks
+complete." The three runs ended at 01:25, all passed. The assistant
+was stopped before it read them, and went on when the owner said "Yes,
+go on".
+
+- **Local `main` is `32f5b2b`.** The branch `milestone-4-delivers`
+  went into it with no merge commit: five commits after `a19858e`.
+- **Nothing is pushed.** The remote's `main` is `a19858e`. The owner
+  has not been asked for a push since the review.
+- **Checked:** as the entry above says, on the tree that was
+  committed. This entry is added after the merge, and the quick
+  checks, `make check numbers claim`, passed on the tree with it.
