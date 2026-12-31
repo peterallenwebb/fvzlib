@@ -3228,3 +3228,117 @@ test on 100,000 lists ended at 17:26, both passed.
 - **Checked:** as the entry above says, on the tree that was
   committed. This entry is added after the merge, and the quick
   checks, `make check numbers claim`, passed on the tree with it.
+
+## 2026-12-31
+
+**In the night: `inflate_table` proven of zlib's C, as two spikes on
+a branch.** The owner had said, on the evening of 2026-12-30: "I will be
+away until about 8AM. Until then, make progress as best you can." The
+tables spike had left one part of question 4 of Milestone 3 open, and
+called it the largest risk of the three: that zlib's `inflate_table`
+builds the model's table, in VST. The assistant took it up, by the
+owner's rule of 2026-12-19 that the riskiest steps come first. It was
+done in scratch and is now two spikes, `spikes/tableproven` and
+`spikes/switchended`, on the branch `inflate-table-proven`, which is
+not merged and not pushed.
+
+- **For two of the three kinds of code, zlib's function does what the
+  model says:** `body_inflate_table`. The function is zlib's with its
+  four structure copies split. For every list of lengths of 15 at
+  most, with no more symbols than the kind has, it returns 0 with the
+  model's table written, `*table` moved on and `*bits` set to the
+  model's root; -1 with nothing changed where the model refuses; and 1
+  where the room is not enough. The kinds are the code of the code
+  lengths, and literal and length codes.
+- **Distance codes are not proven of zlib's function.** The last case
+  of its `switch` runs off the end with no `break`. VST's rule for a
+  `switch` gives no way out of a last case that does: its
+  `switch_ret_assert` has `RA_normal := FF`. This is a limit of VST's
+  rule and no fault of zlib's.
+- **With a `break` added there, the same proof goes through for all
+  three kinds:** `body_inflate_table_ended`. The two proofs are one
+  text but for eight places, and the build checks that. That function
+  is not zlib's.
+- **A `break` at the end of a `switch` is proven to keep a program's
+  behaviour,** in `spikes/switchended`: `switches_ended_behaviour`. A
+  transformation of Clight gives the last case of a `switch` a
+  `break`, in the functions named, where that case does not already
+  end by leaving. If the program so changed never goes wrong, then
+  whatever the program as written does, the changed program does. The
+  proof has the shape of the two transformations in `proofs/lib`, and
+  rests on nothing those do not. The transformation makes, from zlib's
+  function, the one proven for every kind:
+  `ended_is_the_transformation`.
+- **A small whole program is taken through it:**
+  `written_never_goes_wrong`. `last.c` is ours, with a `switch` of
+  zlib's shape. VST verifies it with the `switch` ended, and the
+  theorem carries that to the program as written. No program with
+  `inflate_table` in it is taken through, so distance codes are still
+  not proven of zlib's function.
+- **Of zlib's 12 `switch`es, 9 run off the end,** by a count in Rocq
+  over the translated functions. `inflate`, `inflateBack` and
+  `inflate_table` have one each. The one in `inflate` is its `switch`
+  on the type of a block, at line 729 of `inflate.c`, which is read
+  from the source. So a proof of `inflate` in VST will meet the same.
+- **VST's rule has a second gap, of the same kind.** A `switch` with
+  no `default`, taken for a value that no case names, runs no case,
+  and the rule gives no way out of that either. The transformation
+  does not help there. A contract has to rule such values out, as the
+  one for `inflate_table` does.
+- **The program's four constant tables are computed to be given the
+  model's values,** in `Constants.v` of `spikes/tableproven`. The
+  contract still takes their contents in memory as a premise.
+- **The room is a premise of the contract, and can be had:** by zlib's
+  own check, 852 and 592; and for the code of the code lengths at a
+  root of 7 with lengths of 7 at most, 128. These are of the model.
+- **The contract is the assistant's.** No one else has read it or the
+  proofs. Nothing here is text to be trusted.
+- **Not proven:** that any caller keeps the contract; that the two
+  constant tables still hold their values at a call; anything of an
+  execution of zlib. The proof is of the split function, and the theorem
+  that a split program behaves as the program written,
+  [T0004](../../ledger/T0004-structure-copies.md), is about whole
+  programs; no whole program is joined here.
+- **In `spikes/tableproven` 147 results are audited,** 127 on no axiom
+  and 20 on the six allowed. 24 wrong versions each stop a named
+  proof: 10 of what the contract says the function returns and writes,
+  6 of what it asks of the caller, 1 that allows distances, 1 that
+  gives zlib's own `switch` to the proof of the ended one, 1 that says
+  the transformation gives zlib's own function back, 1 of the constant
+  tables, and 4 of the room.
+- **In `spikes/switchended` 36 results are audited,** 25 on no axiom
+  and 11 on the six allowed axioms and the five that results about
+  executions may use. 8 wrong versions each stop a named proof: 3 of
+  the transformation, 2 of the relation the proof keeps, 1 of the
+  theorem with its premise taken away, and 2 of the small program.
+- **For the owner to decide:** what to do about the `switch`. The
+  transformation could be taken into `proofs/lib`, as a third
+  transformation there with a ledger entry, and its theorem read. A
+  patch of one line to `inftrees.c` is the other way, and `inflate.c`
+  would want one too. Or distance codes are left out of what is proven
+  of the C.
+- **What the assistant had said that was not so:** that the whole
+  function was unlikely to be proven in a night; and, by saying
+  nothing of it, that VST would take the function's `switch`.
+- **Done without asking:** the branch; the two spikes and their
+  names; two rows in the top guide; two notes in the tables spike's
+  guide that this part is taken up; and the transformation, its
+  proof, the count and the small program, which no one had asked for.
+- **The two runs on the remote that the record left open both
+  passed.** The mainline run for `432cfee` began at 18:20 on
+  2026-12-30, after waiting four hours and twenty minutes for a
+  runner, and passed at 18:45. The five commits to `581d50d` were
+  pushed that evening on the owner's word, "Yes, push", and the run
+  for `581d50d` passed at 23:14.
+- **In this work no zlib crash, out-of-bounds access, hang or
+  sanitizer report was found.**
+- **Checked:** `make full` with all 39 spikes, exit 0 in 7,775
+  seconds, on the tree with everything above but this bullet, hashed
+  the same before and after. In it `spikes/tableproven` took 1,104
+  seconds and 2,437 MB, and `spikes/switchended` 50 seconds and
+  1,190 MB; the counts of results and wrong versions are from its
+  output. Then this bullet was added, and the quick checks, `make
+  check numbers claim`, passed on the tree with it. **Not run:** the
+  tables spike's test on 100,000 lists, the dictionary spike's
+  `trial-all`, and `test-all` and `test-refused` of
+  `spikes/callbycall`; nothing they read is changed.

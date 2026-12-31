@@ -308,7 +308,9 @@ each of the 22 from zlib.
 - **Nothing is proven of zlib's C.** The model is tested against
   `inflate_table`, on lists made by one script with one seed. That
   `inflate_table` builds the model's table is the third part of the
-  question and is not begun.
+  question and is not begun. (Since then: it is proven in VST for two
+  of the three kinds of code, in a spike of 2026-12-31. See
+  [spikes/tableproven](../tableproven/README.md).)
 - **The model is zlib's C on fewer lists than the theorems cover.**
   zlib's counts are 16 bits wide, and its tables of base values end
   at symbol 287 for lengths and 31 for distances. So a proof of the C
@@ -404,7 +406,8 @@ model.
 the three: `inflate_table` in VST, 266 lines of C with tables inside
 tables. What a proof of it needs of the model is here to be used: the
 places written, the order after sorting, the count that bounds the
-writes.
+writes. (Since then: [spikes/tableproven](../tableproven/README.md)
+takes that part up.)
 
 ## What the review of 2026-12-29 asked
 

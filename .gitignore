@@ -20,6 +20,7 @@ proofs/adler32_client/client_clight.v
 spikes/onescript/inflate_clight.v
 spikes/forwardjumps/*_clight.v
 spikes/jumpsproven/jump_clight.v
+spikes/switchended/last_clight.v
 spikes/outsidecall/outside_clight.v
 spikes/splitoverlap/overlap_clight.v
 spikes/copiesproven/copy_clight.v
@@ -90,3 +91,8 @@ spikes/callbycall/wrong/
 
 # The wrong versions that wrong.py of spikes/tables makes
 spikes/tables/wrong/
+
+# The wrong versions that wrong.py of spikes/tableproven makes
+spikes/tableproven/wrong/
+# The wrong versions that wrong.py of spikes/switchended makes
+spikes/switchended/wrong/
