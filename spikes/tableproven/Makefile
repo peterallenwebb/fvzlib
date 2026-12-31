@@ -11,8 +11,12 @@
 #               `break` added at the end of its `switch`; check that
 #               the two proofs are one text; check that the function
 #               with the `break` is what the transformation of
-#               ../switchended makes; check that the wrong versions
-#               fail; and check the axioms
+#               ../switchended makes; translate dclient.c, which is
+#               inftrees.c with a main after it that asks for a
+#               distance table; verify that whole program in VST with
+#               its copies split and its `switch` ended, and carry
+#               that to the program as written; check that the wrong
+#               versions fail; and check the axioms
 #   make wrong  the wrong versions alone
 #   make clean  remove build products
 #
@@ -22,25 +26,34 @@
 # is proven of it from the second, and the transformation that adds
 # the `break` from the last.  ../tables tests its model against pristine zlib,
 # so called by itself this needs `make differential` at the top first.
-# Called from the top of the repository, as `make full` does, this is
-# given DEPS_BUILT=1 and builds only its own files.
+# The client's statement about executions stands on proofs/lib, which
+# this builds too.  Called from the top of the repository, as
+# `make full` does, this is given DEPS_BUILT=1 and builds only its own
+# files.
+#
+# dclient_clight.v is made here by clightgen and is not kept in the
+# repository.
 #
 # The wrong versions are made by wrong.py under wrong/, each by one
 # change to a file that is kept, and are not kept.  This is exploratory
 # and not part of `make check`.
 
-ROOT  := ../..
+ROOT    := ../..
+PATCHED := $(ROOT)/build/zlib-patched
+include $(ROOT)/proofs/zlib.mk
 FLAGS := -Q ../tables "" -Q ../transfer "" -Q ../forwardjumps "" \
          -Q ../structcopies "" -Q ../switchended "" -Q . "" \
-         -Q $(ROOT)/spec/format fvzlib.format
+         -Q $(ROOT)/spec/format fvzlib.format \
+         -Q $(ROOT)/proofs/lib fvzlib.proofs.lib
 FILES := Loop Parts Bridge Frame PartA PartB PartC PartD Body Tail SetUp \
          CountsZ Pre SortV RoomFor WholeDefs Ended Applied Constants Whole \
-         WholeEnded
+         WholeEnded dclient_clight DistProgram DistMain DistWhole
 WRONG_JOBS ?= 4
 
 .PHONY: all wrong clean
-all:
+all: dclient_clight.v
 ifndef DEPS_BUILT
+	$(MAKE) -C $(ROOT)/proofs/lib
 	$(MAKE) -C ../structcopies
 	$(MAKE) -C ../tables
 	$(MAKE) -C ../switchended
@@ -48,7 +61,12 @@ endif
 	python3 -B ended.py --check
 	python3 -B $(ROOT)/tools/compile_each.py --flags '$(FLAGS)' $(FILES)
 	$(MAKE) wrong
-	python3 $(ROOT)/tools/check_axioms.py --flags '$(FLAGS)' .
+	python3 $(ROOT)/tools/check_axioms.py --flags '$(FLAGS)' \
+	  --also $(ROOT)/audit/execution-axioms.txt .
+
+dclient_clight.v: dclient.c $(PATCHED)/inftrees.c
+	clightgen -normalize -I $(PATCHED) $(ZLIB_DEFINES) dclient.c \
+	  -o dclient_clight.v
 
 # Each wrong version is a change to one of the files, which has to stop
 # a named proof.
@@ -56,5 +74,5 @@ wrong:
 	python3 -B wrong.py --flags '$(FLAGS)' --jobs $(WRONG_JOBS)
 
 clean:
-	rm -f *.vo *.vok *.vos *.glob .*.aux
+	rm -f *.vo *.vok *.vos *.glob .*.aux dclient_clight.v
 	rm -rf wrong

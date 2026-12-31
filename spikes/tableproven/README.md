@@ -10,7 +10,8 @@ This is the third part of question 4 of
 zlib's `inflate_table` can be proven, in VST, to build the table that
 the model of [spikes/tables](../tables/README.md) builds. It was done
 in scratch in the night of 2026-12-30 while the owner was away, and put
-on the branch `inflate-table-proven` on 2026-12-31. **Nothing here is
+on the branch `inflate-table-proven` on 2026-12-31. The whole program
+of ["A whole program"](#a-whole-program) was added later that night. **Nothing here is
 text to be trusted. The contract is the assistant's, and no one else
 has read it or any of the proofs.**
 
@@ -29,8 +30,9 @@ that the C returns and writes what the model answers?
 
 ## The answer
 
-**Yes, for two of the three kinds of code. For distance codes, only of
-a function changed by one statement.**
+**Yes, for two of the three kinds of code. For distance codes, of a
+function changed by one statement, and of zlib's own in one small whole
+program.**
 
 1. **For the code of the code lengths and for literal and length
    codes, zlib's function does what the model says:**
@@ -46,16 +48,21 @@ a function changed by one statement.**
    function is not zlib's. It is what the transformation of
    [spikes/switchended](../switchended/README.md) makes of zlib's:
    `ended_is_the_transformation`, in `Applied.v`. That transformation
-   is proven there to keep the behaviour of a whole program. No whole
-   program is joined here, so this is not yet a result about zlib's
-   function for distance codes.
+   is proven there to keep the behaviour of a whole program.
 4. **The room that the contract asks of a caller can be had:**
    `room_lens`, `room_dists` and `room_codes`, in `RoomFor.v`.
 5. **The program's own constant tables are given the model's
    values:** `lbase_is`, `lext_is`, `dbase_is` and `dext_is`, in
    `Constants.v`.
-6. **Every result rests on the six allowed axioms or on none:** 147
-   results are audited, 127 on no axiom and 20 on the six.
+6. **One whole program that asks for a distance table never goes
+   wrong, as written:** `client_never_goes_wrong`, in `DistWhole.v`.
+   The program is `inftrees.c` as zlib compiles it with a `main` after
+   it. See ["A whole program"](#a-whole-program).
+7. **Every result rests on axioms that are allowed, or on none:** 165
+   results are audited, 137 on no axiom and 28 on allowed axioms. The
+   results about the function rest on the six; those about the
+   client's executions rest also on the five that results about
+   executions may use.
 
 ## The contract, in words
 
@@ -185,9 +192,39 @@ in a spike, and none is taken.
    for patches.
 3. Leaving distance codes out of what is proven of the C.
 
+## A whole program
+
+`dclient.c` is `inftrees.c`, read as zlib compiles it, with a `main`
+after it. `main` holds two code lengths, both 1, a work area, and room
+for 592 entries, which is the room zlib keeps for a distance code. It
+calls `inflate_table` for a distance code and returns what it returns.
+
+| Step | Where | What |
+|---|---|---|
+| The client's function is zlib's | `table_same`, `composites_same` | Computed: `inflate_table` in the client is the one clightgen gives for `inftrees.c` alone |
+| The two transformations apply | `both_apply`, `table_is_ended` | Computed: the split of copies and then the `break` make, of the client's function, the one `WholeEnded.v` proves |
+| `main` keeps the contract | `body_main` | In VST: the lengths, the work area, the room by `room_dists`, and the two constant tables as the program is given them at its start |
+| The whole program is verified | `ended_verified` | VST's statement for the client with its copies split and its `switch` ended |
+| It never goes wrong | `ended_never_goes_wrong` | By `proofs/lib/Soundness.v` |
+| Nor does the client as written | `client_never_goes_wrong` | The `break` taken away by the theorem of `../switchended`; the copies put back by T0004 |
+
+- **Its hypotheses are in the statement:** the two of
+  `proofs/lib/Executions.v`, and `outside_calls_within_reach`, which
+  the theorem about copies asks.
+- **Whatever the client does, the verified program does:**
+  `client_behaves_as_ended`.
+- **`inflate_fixed` is not proven.** It is the other function of
+  `inftrees.c`. It is given a contract that can never be used, and
+  VST's statement says this program never calls it.
+- **Two variables are left as the program is given them:** the fixed
+  tables of `inflate_fixed`, 512 and 32 entries of three fields. VST's
+  own start of `main` unpacks every variable of the program, and did
+  not end on these in forty minutes. `leave_globvar` leaves one as it
+  is, and the start of `main` is done by hand with it.
+
 ## Wrong versions that have to stop a proof
 
-`wrong.py` makes 24, each by one change, and each has to fail inside
+`wrong.py` makes 28, each by one change, and each has to fail inside
 the named proof with the named error. One that took longer than 1,500
 seconds would not count as refused.
 
@@ -202,6 +239,7 @@ seconds would not count as refused.
 | The transformation said to give zlib's own function back | 1 | `ended_is_the_transformation` |
 | The program's table of extra bits said to hold the base values | 1 | `lext_is` |
 | The room: 851 for lengths; 591 for distances; 127 for the code lengths; code lengths up to 8 | 4 | `room_lens`, `room_dists`, `room_codes` |
+| The client: its `switch` not ended; the model's table said to have a third entry; `main` said to return 1; the hypothesis about outside calls taken away | 4 | `table_is_ended`, `the_table`, `body_main`, `client_never_goes_wrong` |
 
 **What that shows and does not.** A contract made wrong stops the
 proof because the C does otherwise or because the proof uses what was
@@ -211,28 +249,31 @@ zlib: the model is tested against zlib in the tables spike.
 ## Limits
 
 - **No one but the assistant has read the contract or the proofs.**
-- **Distance codes are not proven of zlib's function.** They are
-  proven of the function with a `break` added. That function is tied
-  to zlib's by a transformation whose theorem is about whole programs
-  and is in a spike, read by no one but the assistant. No whole program
-  is joined here.
+- **Distance codes are proven of the function with a `break` added.**
+  That function is tied to zlib's by a transformation whose theorem is
+  about whole programs and is in a spike, read by no one but the
+  assistant. One whole program is taken through it, the client.
 - **The function is the one with its structure copies split.** That a
   program so split behaves as the program written is a theorem of
   `proofs/lib`, [T0004](../../ledger/T0004-structure-copies.md), and
   [spikes/copiesproven](../copiesproven/README.md) computes that the
   split it proves gives this function. That theorem is about whole
-  programs, with a premise about memory. No whole program is joined
-  here, so nothing is said of an execution.
-- **No caller is proven to keep the contract.** `inflate` calls the
-  function in three places, one for each kind of code, and
+  programs, with a premise about memory. One whole program is taken
+  through it, the client.
+- **The client is one small program.** One list of two lengths, one
+  kind of code, one call. Its statement is that it does not get stuck.
+  That `main` returns 0 is in VST's postcondition and not in the
+  statement about executions. The client is one file that includes
+  `inftrees.c`, not `inftrees.c` compiled apart and linked.
+- **No caller in zlib is proven to keep the contract.** `inflate` calls
+  the function in three places, one for each kind of code, and
   `inflateBack` in the same three. That each call gives what is asked
   here, the room first, is read from the source and not proven.
-- **The two constant tables are premises.** The contract asks for
-  memory at `lbase` and `lext` that holds the model's values.
+- **The two constant tables are premises of the contract.**
   `Constants.v` computes that the translated program gives the four
-  tables those values to begin with, and marks them constant. That the
-  memory still holds them at a call is for a proof of a whole program,
-  and is not proven here.
+  tables the model's values to begin with, and marks them constant. The
+  client's `main` has them from the program's start and passes them
+  on. That a caller deep in zlib still holds them is not proven.
 - **Where the room is not enough, the table's contents are not said.**
   zlib has written some of it by then.
 - **The work area after the call is not said.** In `inflate.c` it is
@@ -241,7 +282,7 @@ zlib: the model is tested against zlib in the tables spike.
   the C is proven to do what the model does, for the lists the contract
   covers. That is a stronger tie than the test, for those lists and
   those two kinds.
-- **The proof is long and hard to read.** 4,509 lines of Rocq of the
+- **The proof is long and hard to read.** 4,924 lines of Rocq of the
   spike's own, and 808 more that are a copy with eight changes. The
   proof of the start is one lemma of 750 lines, nested deep.
 - **One target and one configuration:** the default build, x86-64
@@ -268,7 +309,12 @@ allowed axioms.
 
 **For distances there is a decision to take,** about the `switch`.
 The way that changes no line of zlib is shown to work in
-[spikes/switchended](../switchended/README.md).
+[spikes/switchended](../switchended/README.md), and here on a whole
+program with `inflate_table` in it.
+
+**A caller can keep the contract.** The client's `main` gives every
+premise, the room and the constant tables with it. That is one caller,
+of ours, and not `inflate`.
 
 **What a proof of `inflate` could take from it:** a contract for each
 call of `inflate_table`, by the model's answer; with the tables spike,
@@ -303,6 +349,9 @@ in order.
 | `Ended.v`, `WholeEnded.v`, `ended.py` | The function with a `break` added, its proof, and the check that the two proofs are one text |
 | `Applied.v` | That function is what the transformation of `../switchended` makes of zlib's |
 | `Constants.v` | The program's four constant tables are given the model's values |
+| `dclient.c`, `DistProgram.v` | The client that asks for a distance table, and the two transformations on it |
+| `DistMain.v` | The client's program and contracts, and `main` proven |
+| `DistWhole.v` | The whole client verified, and carried to the client as written |
 | `wrong.py` | The wrong versions that have to stop a proof |
 | `AxiomAudit.v` | What each result rests on |
 
@@ -314,7 +363,8 @@ In the toolchain container, after `make differential` at the top:
 make -C spikes/tableproven
 ```
 
-It builds the spikes it reads, compiles the proofs, checks that the 24
-wrong versions fail, and checks the axioms. Each of the two proofs of
-the whole function takes about 140 seconds and holds 2.4 GB. The
-spike's own files take about 13 minutes when built alone.
+It builds the spikes it reads and `proofs/lib`, compiles the proofs,
+checks that the 28 wrong versions fail, and checks the axioms. Each of
+the two proofs of the whole function takes about 140 seconds and holds
+2.4 GB, and the proof of the client's `main` about 200 seconds. The
+spike's own files take about 18 minutes when built alone.

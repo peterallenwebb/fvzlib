@@ -4,7 +4,7 @@
 
 Require Loop Parts Bridge Frame PartA PartB PartC PartD Body Tail SetUp.
 Require CountsZ Pre SortV RoomFor WholeDefs Ended Applied Whole WholeEnded.
-Require Constants.
+Require Constants DistProgram DistMain DistWhole.
 
 Print Assumptions Loop.split_body_is_the_body.
 Print Assumptions Loop.eight_loops.
@@ -153,3 +153,21 @@ Print Assumptions Constants.the_four_are_constant.
 Print Assumptions Constants.the_four_are_the_programs.
 Print Assumptions Whole.body_inflate_table.
 Print Assumptions WholeEnded.body_inflate_table_ended.
+Print Assumptions DistProgram.table_same.
+Print Assumptions DistProgram.composites_same.
+Print Assumptions DistProgram.both_apply.
+Print Assumptions DistProgram.table_is_ended.
+Print Assumptions DistProgram.split_within_reach.
+Print Assumptions DistMain.ended_prog_is_both.
+Print Assumptions DistMain.body_table_here.
+Print Assumptions DistMain.leave_globvar.
+Print Assumptions DistMain.the_table.
+Print Assumptions DistMain.body_main.
+Print Assumptions DistWhole.ended_verified.
+Print Assumptions DistWhole.aligned_b_sound.
+Print Assumptions DistWhole.starts.
+Print Assumptions DistWhole.ended_starts.
+Print Assumptions DistWhole.ended_never_goes_wrong.
+Print Assumptions DistWhole.split_never_goes_wrong.
+Print Assumptions DistWhole.client_never_goes_wrong.
+Print Assumptions DistWhole.client_behaves_as_ended.

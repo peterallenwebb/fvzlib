@@ -171,9 +171,10 @@ named proof with the named error.
 - **No one but the assistant has read the theorem or the proof.**
 - **It is in a spike.** It is not in `proofs/lib`, has no ledger entry,
   and no claim stands on it.
-- **The one whole program taken through it is small and ours.** No
-  program with `inflate_table` in it is. The table spike proves a
-  function, and the theorem is about a program.
+- **The whole programs taken through it are small and ours.** One is
+  here. The other is in the table spike: `inftrees.c` with a `main`
+  after it that asks for a distance table. No program with `inflate`
+  in it is taken through.
 - **The theorem has a premise:** that the changed program never goes
   wrong. That is what a proof in VST of the whole changed program
   gives.

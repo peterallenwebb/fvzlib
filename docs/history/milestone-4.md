@@ -3342,3 +3342,59 @@ not merged and not pushed.
   tables spike's test on 100,000 lists, the dictionary spike's
   `trial-all`, and `test-all` and `test-refused` of
   `spikes/callbycall`; nothing they read is changed.
+
+**Later the same night: a whole program that asks for a distance
+table, proven as written.** The entry above left distance codes
+proven of no program with `inflate_table` in it, and no caller proven
+to keep the contract. The assistant took both up in what was left of
+the night, in scratch and then in `spikes/tableproven`, as a second
+commit on the same branch.
+
+- **`client_never_goes_wrong`:** `inftrees.c`, as zlib compiles it,
+  with a `main` of ours after it, never goes wrong. `main` asks
+  `inflate_table` for the table of a distance code of two symbols,
+  with the room zlib keeps, 592 entries.
+- **How:** the client's `inflate_table` is computed to be zlib's. The
+  split of copies and then the `break` make of it the function proven
+  for every kind. VST verifies the whole program so changed. The
+  theorem of `spikes/switchended` takes the `break` away, and
+  [T0004](../../ledger/T0004-structure-copies.md) puts the copies
+  back.
+- **`main` keeps the contract,** in VST: `body_main`. The room is by
+  `room_dists`. The two constant tables are what the program is given
+  when it starts, so for this program they are no premise.
+- **Its hypotheses are in the statement:** the two of
+  `proofs/lib/Executions.v` and `outside_calls_within_reach` of
+  `proofs/lib/Reach.v`.
+- **VST's start of `main` did not end.** It unpacks every variable of
+  the program, and `inftrees.c` has the fixed tables of
+  `inflate_fixed`, 512 and 32 entries of three fields. It was stopped
+  after forty minutes. `leave_globvar` leaves a variable as it is
+  given, and the start of `main` is done by hand with it. A proof of a
+  `main` over `inflate.c` would meet the same.
+- **Limits:** one small program of ours, one list of two lengths, one
+  call. The statement is that it does not get stuck; that `main`
+  returns 0 is in VST's postcondition only. `inflate_fixed` is given a
+  contract that can never be used. The client is one file that
+  includes `inftrees.c`, not that file compiled apart and linked. No
+  caller in zlib is proven to keep the contract. The contract of
+  `main` and the two statements are the assistant's and unread.
+- **In `spikes/tableproven` 165 results are now audited,** 137 on no
+  axiom and 28 on axioms that are allowed: the six, and for the
+  client's executions the five that such results may use. 28 wrong
+  versions each stop a named proof; the 4 new ones are of the client.
+- **Done without asking:** the client, its contract for `main`, and
+  the second commit on the branch.
+- **In this work no zlib crash, out-of-bounds access, hang or
+  sanitizer report was found.** The start of `main` that did not end
+  is VST's tactic at work in Rocq, and no run of zlib.
+- **Checked:** the spike's own build, `tools/build_spike.py
+  tableproven`, exit 0 in 1,086 seconds, on the tree's code as
+  committed; the counts are from its output. Then `make mainline`,
+  exit 0 in 889 seconds, on the tree with everything above but this
+  bullet, hashed the same before and after. Then this bullet was
+  added, and the quick checks, `make check numbers claim`, passed on
+  the tree with it. **Not run:** `make full` on this tree. The full
+  check of the entry above ran before the client was added; since
+  then only `spikes/tableproven` has changed in code, and no spike
+  reads it.

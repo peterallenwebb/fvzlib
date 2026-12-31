@@ -160,6 +160,37 @@ VERSIONS = {
         'Example lext_is : gvar_init v_lext = as_init Table.lext.',
         'Example lext_is : gvar_init v_lext = as_init Table.lbase.',
         'lext_is', 'Unable to unify'),
+    # ---- The client that asks for a distance table.
+    # The `break` not added: the client's function is then zlib's own,
+    # and not the one proven for distances.
+    'the-clients-switch-not-ended': (
+        'DistProgram',
+        '  option_map (end_program [inftrees_clight._inflate_table])\n',
+        '  option_map (fun p => p)\n',
+        'table_is_ended', 'Unable to unify'),
+    # The table the model builds for the client's two lengths, said to
+    # have a third entry.
+    'the-clients-table-said-to-have-three-entries': (
+        'DistMain',
+        '  = Table.Built [Some (16, 1, 1); Some (16, 1, 2)] 1.',
+        '  = Table.Built [Some (16, 1, 1); Some (16, 1, 2); None] 1.',
+        'the_table', 'Unable to unify'),
+    # main said to return 1, which is what inflate_table returns when
+    # the room is not enough.
+    'the-clients-main-said-to-return-1': (
+        'DistMain',
+        '    PROP () RETURN (Vint (Int.repr 0)) SEP (TT).',
+        '    PROP () RETURN (Vint (Int.repr 1)) SEP (TT).',
+        'body_main', 'Attempt to save an incomplete proof'),
+    # The hypothesis that the theorem about copies asks, taken away.
+    'the-outside-calls-not-asked-to-stay-within-reach': (
+        'DistWhole',
+        '''  more_permission_same_call -> inline_calls_deterministic ->
+  Reach.outside_calls_within_reach ->
+  never_goes_wrong dclient_clight.prog.''',
+        '''  more_permission_same_call -> inline_calls_deterministic ->
+  never_goes_wrong dclient_clight.prog.''',
+        'client_never_goes_wrong', 'while it is expected to have type'),
     # ---- The room, in RoomFor.v.
     'room-of-851-for-lengths': (
         'RoomFor',
