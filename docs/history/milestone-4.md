@@ -3398,3 +3398,115 @@ commit on the same branch.
   check of the entry above ran before the client was added; since
   then only `spikes/tableproven` has changed in code, and no spike
   reads it.
+
+## 2027-01-01
+
+**The collaborator's review of the branch `inflate-table-proven`, and
+the changes it recommends.** The owner gave the review on 2027-01-01
+with the words: "Incorporate the changes recommended by the following
+review by our collaborator, unless you find issues with the review. I
+will be away until 5:30PM, so after you do that, work autonomously to
+advance the goals of fvzlib until then."
+[The review](../reviews/inflate-table-review.md), and
+[what stands and what was done](../reviews/inflate-table-review-response.md).
+
+- **The assistant found no issue with the review.** It read each
+  finding against the files, and each is as the review says. The
+  review found no flaw in the two results in VST, in the client's
+  argument, or in the direction of the simulation.
+- **The owner's words are taken as of the changes.** They are not
+  taken as the owner's acceptance of the contract or the theorem, as a
+  decision about the `switch`, or as a word to merge. The review keeps
+  those apart too.
+- **The audit let through what it should have refused.** Both spikes
+  hold proofs of C contracts and theorems about executions, and were
+  checked against the six allowed axioms and the five for executions
+  together, for every result. A proof in VST that rested on one of the
+  five would have passed. None did: the review checked each of the 201
+  results.
+- **Each spike now has two audit files.** `AxiomAudit.v` is held to
+  the six, and has every proof in VST. `ExecutionAudit.v` has the
+  results about executions, which may also rest on the five. The build
+  fails unless every lemma, theorem and example of the spike is in one
+  of the two.
+- **`tools/check_axioms.py` is stricter for every directory.** It
+  refuses the proof of a contract, a lemma named `body_`, that rests
+  on one of the five, whatever list it is given. It looks for each such
+  proof under the name of its file; a script that modules are made
+  from, as in `spikes/onescript`, is looked for in a printed module
+  whose file names it. And it tests itself, on twelve small cases,
+  first thing in `make proofs`. The ten other directories that give
+  the list for executions and are built pass as they are.
+- **The first full check failed, on `spikes/onescript`.** The rule for
+  where a contract's proof is printed had been made stricter after it
+  was tried on the other directories, and it refused that spike's four
+  scripts. The rule was corrected as the line above says, tried on all
+  42 audited directories, and the full check run again from the start.
+- **The three results are told apart** in both guides and in the top
+  guide: in VST, zlib's function with its copies split, for two kinds
+  of code; in VST, that function with a `break` added, for all three;
+  and of one whole program as written, under three hypotheses about
+  outside calls, that every behaviour does not go wrong and is one of
+  the verified program. The hypotheses are named with the right files:
+  two are in `proofs/lib/Soundness.v`, where the guide had said
+  `Executions.v`.
+- **The contract says the size of a table that is built:** it is no
+  longer than the room. The review's patch is applied as given. Both
+  proofs of the function compile with it, and the client's compile
+  unchanged.
+- **The review's proofs are taken in.** `same_behaviours_if_ended_safe`:
+  under the premise of the `switch` theorem, the two programs have the
+  same behaviours. `room_exact_on_success`: where a table is built,
+  the room is exactly that the table fits. `enough_after_lens`: room
+  for a table of distance codes after one of literal and length codes,
+  in 1,444 entries. Three cases at the room's edges. And `first_read`
+  and `linked_read`: every entry a decoder reads is in the contract's
+  memory as the model has it.
+- **The count of `switch`es is said of the text.** In nine of zlib's
+  twelve the last case does not end by leaving. Four of the nine, in
+  `zlibCompileFlags`, cannot be reached on this target. All fifteen
+  translated files are counted, and the build checks that none is
+  left out.
+- **`Count.v` of the switch spike is renamed `SwitchCount.v`.** The
+  table spike reads that spike and `spikes/tables`, which has a
+  `Count.v` too.
+- **In `spikes/tableproven` all 176 results are audited:**
+  172 held to the six, with 148 on no axiom and 24 on the six; and 4
+  about the client's executions. 34 wrong versions each stop a named
+  proof; the 6 new ones are of the size, the room by the table built
+  and what is read back.
+- **In `spikes/switchended` all 58 results are audited:** 48 held to
+  the six, with 41 on no axiom and 7 on the six; and 10 about
+  executions. 10 wrong versions each stop a named proof; the 2 new
+  ones are of the converse and of the count over the other files.
+- **The review's recommendations to the owner are recorded and not
+  taken as decided:** to take the transformation into `proofs/lib`
+  with ledger entry T0005 after the owner has read it, leaving zlib
+  unchanged and keeping distance codes; to accept the contract's
+  shape; to merge the branch as exploratory work; and to keep each of
+  the five designs whose readings are owed.
+- **What the assistant had said that was not so:** that each result
+  was held to the axioms it should be; "Every result" in the switch
+  spike's audit, with 17 lemmas not printed; that two of the client's
+  hypotheses are in `Executions.v`; that nine `switch`es "run off the
+  end"; that -1 comes "with nothing changed", where the work area is
+  not said; and that 1 is returned "where the room is not enough",
+  where it is zlib's own limit.
+- **Done without asking:** the rule that every result is printed; the
+  stricter rule made to hold in every directory; the script that
+  checks every file is counted; eight wrong versions; a shorter proof
+  in `ReadBack.v`, which the size clause allows; and the checker's own
+  test in `make proofs`.
+- **Not done:** no merge and no push; the transformation is not moved
+  to `proofs/lib`; the next client the review describes; the client's
+  start of `main` taken by name; `make build-check` for `inftrees.c`.
+- **In this work no zlib crash, out-of-bounds access, hang or
+  sanitizer report was found.** No finding of the review is of zlib.
+- **Checked:** `make full` with all 39 spikes, exit 0 in 8,749
+  seconds, on the tree with everything above but this bullet and the
+  checks section of the response, hashed the same before and after;
+  the counts are from its output. That was the second run. The first
+  failed after 1,252 seconds on `spikes/onescript`, as said above.
+  Then the two texts were filled in, and the quick checks, `make check
+  numbers claim`, passed on the tree with them. **Not run:**
+  continuous integration; nothing is pushed.

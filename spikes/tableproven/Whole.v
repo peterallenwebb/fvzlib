@@ -330,7 +330,9 @@ Proof.
               rewrite (sublist_past2 (zv 64, (zv 1, zv 0)) (zv 64, (zv 1, zv 0))
                          (a0, (b0, c0)) (a1, (b1, c1))).
               entailer!;
-                try (cbn [tabv entry_val]; rewrite tabv_nil; reflexivity).
+                repeat apply conj;
+                try (cbn [tabv entry_val]; rewrite tabv_nil; reflexivity);
+                try (cbn [Datatypes.length]; lia).
            ++ forward. entailer!.
            ++ Intros. rename H into Hmx0.
               assert (Hmx : (1 <= mx <= 15)%nat) by lia.

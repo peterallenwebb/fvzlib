@@ -102,7 +102,12 @@ numbers:
 survey:
 	python3 -B tools/check_survey.py $(if $(JOBS),--jobs $(JOBS))
 
+# The first line checks the script that checks the axioms: that it
+# refuses a result on an axiom that is not allowed, a contract's proof on
+# an axiom allowed only to results about executions, and a proof that is
+# not printed.
 proofs:
+	python3 -B tools/check_axioms.py --self-test
 	$(MAKE) -C proofs/lib
 	$(MAKE) -C proofs/adler32
 	$(MAKE) -C proofs/adler32_client

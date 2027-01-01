@@ -289,7 +289,10 @@ script is run, so it says nothing of the script.
   lemma named `body_...` in a directory is printed in `AxiomAudit.v`. Here
   one name is proven in several files. The check would not notice a form
   that is left out of the audit. All ten are printed. If this way of
-  working is taken up, the check has to change.
+  working is taken up, the check has to change. (Since 2027-01-01 it
+  has: each of the ten made files has to be printed under its own
+  name, and a script's lemma is looked for in a printed module whose
+  file names the script.)
 - **Each form is still proven, one after another.** The saving is in what
   is written and kept in step, not in the time a build takes.
 - **Few wrong versions were tried.** One wrong cost on each of two

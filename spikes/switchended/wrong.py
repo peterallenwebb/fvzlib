@@ -12,9 +12,9 @@ the version names that file as well.  Then the changed file has to
 compile, and the file with the proof has to fail.
 
 Three versions change the transformation, two the relation the proof
-keeps between the two programs, one the theorem, and two the small
-program.  A version that takes longer than LIMIT seconds is not counted
-as refused.
+keeps between the two programs, two the theorems, one the count over
+zlib, and two the small program.  A version that takes longer than LIMIT
+seconds is not counted as refused.
 
 The script's working is that of spikes/tableproven's.
 
@@ -79,6 +79,23 @@ VERSIONS = {
         '  forall beh,\n',
         'switches_ended_behaviour',
         'The term "N" has type "program_behavior"'),
+    # The same behaviours, with that premise taken away.
+    'the-same-behaviours-without-the-premise': (
+        'EndSwitchSound',
+        'Theorem same_behaviours_if_ended_safe which p :\n'
+        '  never_goes_wrong (end_program which p) ->\n'
+        '  forall beh,\n',
+        'Theorem same_behaviours_if_ended_safe which p :\n'
+        '  forall beh,\n',
+        'same_behaviours_if_ended_safe',
+        'No product even after head-reduction'),
+    # ---- The count, made wrong: a file with a `switch` said to have
+    # none.
+    'a-file-with-a-switch-said-to-have-none': (
+        'InZlib',
+        '    crc32_clight.prog; gzclose_clight.prog; gzwrite_clight.prog;\n',
+        '    crc32_clight.prog; gzlib_clight.prog; gzwrite_clight.prog;\n',
+        'in_the_other_files', 'Unable to unify'),
     # ---- What is said to leave, made wrong: an assignment to a
     # variable.  The proof of the theorem does not mind, since a case
     # that is given no `break` is as it was.  The small program does:
@@ -132,7 +149,7 @@ def one(name, version, flags):
         shutil.rmtree(where)
     where.mkdir(parents=True)
     for path in list(here.glob("*.v")) + list(here.glob("*.vo")):
-        if path.name != "AxiomAudit.v":
+        if not path.name.endswith("Audit.v"):
             shutil.copy(path, where / path.name)
     text = (where / (changed + ".v")).read_text()
     if text.count(before) != times:
@@ -142,9 +159,14 @@ def one(name, version, flags):
     (where / (changed + ".v")).write_text(text)
     if fails != changed:
         for unit in (changed,) + tuple(between):
-            done = subprocess.run(["rocq", "compile"] + deeper(flags)
-                                  + [unit + ".v"], cwd=where,
-                                  capture_output=True, text=True)
+            try:
+                done = subprocess.run(["rocq", "compile"] + deeper(flags)
+                                      + [unit + ".v"], cwd=where,
+                                      capture_output=True, text=True,
+                                      timeout=LIMIT)
+            except subprocess.TimeoutExpired:
+                return (f"wrong: ERROR {name}: {unit}.v, which has to "
+                        f"compile, did not within {LIMIT} seconds")
             if done.returncode != 0:
                 tail = " / ".join((done.stdout + done.stderr).strip()
                                   .splitlines()[-3:])

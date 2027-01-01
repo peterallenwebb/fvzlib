@@ -1,9 +1,23 @@
-(** What the results of this spike rest on.  [tools/check_axioms.py]
-    compiles this file and requires each printed axiom to be in
-    [audit/allowed-axioms.txt]. *)
+(** * [inflate_table], proven of zlib's C: what its results rest on
+
+    Every lemma, theorem and example of the spike is printed, here or in
+    [ExecutionAudit.v], with the assumptions it depends on.
+    [tools/check_axioms.py] compiles both files, and with [--complete]
+    requires that none is left out.
+
+    A result printed here may depend on the six axioms in
+    [audit/allowed-axioms.txt] and on no other.  The proofs in VST are
+    here: the two of the function, the client's [main], and the
+    verification of the client's whole program.  The four statements
+    about how the client runs rest on more, and are in
+    [ExecutionAudit.v].
+
+    The modules are required and not imported, so each axiom is printed
+    under one fixed name. *)
 
 Require Loop Parts Bridge Frame PartA PartB PartC PartD Body Tail SetUp.
-Require CountsZ Pre SortV RoomFor WholeDefs Ended Applied Whole WholeEnded.
+Require CountsZ Pre SortV RoomFor RoomExact RoomWitness WholeDefs ReadBack.
+Require Ended Applied Whole WholeEnded.
 Require Constants DistProgram DistMain DistWhole.
 
 Print Assumptions Loop.split_body_is_the_body.
@@ -167,7 +181,17 @@ Print Assumptions DistWhole.ended_verified.
 Print Assumptions DistWhole.aligned_b_sound.
 Print Assumptions DistWhole.starts.
 Print Assumptions DistWhole.ended_starts.
-Print Assumptions DistWhole.ended_never_goes_wrong.
-Print Assumptions DistWhole.split_never_goes_wrong.
-Print Assumptions DistWhole.client_never_goes_wrong.
-Print Assumptions DistWhole.client_behaves_as_ended.
+
+(** The room by the table built, its three cases, and what a caller
+    reads back. *)
+Print Assumptions RoomExact.finish_fits.
+Print Assumptions RoomExact.room_exact_on_success.
+Print Assumptions RoomExact.enough_after_lens.
+Print Assumptions RoomWitness.main_two_enough.
+Print Assumptions RoomWitness.full_code.
+Print Assumptions RoomWitness.too_small_127.
+Print Assumptions RoomWitness.ample_but_refused.
+Print Assumptions ReadBack.read_entry.
+Print Assumptions ReadBack.written_in_memory.
+Print Assumptions ReadBack.first_read.
+Print Assumptions ReadBack.linked_read.

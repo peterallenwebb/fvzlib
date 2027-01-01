@@ -15,7 +15,8 @@ Most of the versions are of the contract of inflate_table: what it
 says the function returns and writes, made wrong, and what it asks of
 the caller, taken away.  Each has to stop the proof of the function.
 A version that takes longer than LIMIT seconds is not counted as
-refused.
+refused, and neither is one whose other files take longer than that to
+compile.
 
 The script's working is that of spikes/tables's, but for that limit and
 for how many are tried at once.
@@ -212,6 +213,50 @@ VERSIONS = {
         '  Forall (fun l => (l <= 7)%nat) lens -> 128 <= N ->',
         '  Forall (fun l => (l <= 8)%nat) lens -> 128 <= N ->',
         'room_codes', 'The term "F7" has type'),
+    # ---- The size of a table that is built, which the contract says.
+    # A table said to be shorter than the room: the table of no codes
+    # has two entries, and the room may be two.
+    'a-table-built-said-to-be-shorter-than-the-room': (
+        'WholeDefs',
+        '| Table.Built t _ => c = tabv old t /\\ Z.of_nat (length t) <= Zlength old',
+        '| Table.Built t _ => c = tabv old t /\\ Z.of_nat (length t) < Zlength old',
+        B, 'cannot be unfocused', 'Whole'),
+    # The size not said: then what is read back cannot be had from the
+    # contract alone.
+    'the-size-of-a-table-built-not-said': (
+        'WholeDefs',
+        '| Table.Built t _ => c = tabv old t /\\ Z.of_nat (length t) <= Zlength old',
+        '| Table.Built t _ => c = tabv old t',
+        'written_in_memory', 'No such hypothesis: Fits', 'ReadBack'),
+    # An entry the model did not write, said to be read back.
+    'an-entry-not-written-said-to-be-read': (
+        'ReadBack',
+        """Lemma written_in_memory i :
+  nth i t None <> None ->
+  exists e,""",
+        """Lemma written_in_memory i :
+  exists e,""",
+        'written_in_memory', 'No such contradiction'),
+    # ---- The room by the table built, in RoomExact.v and
+    # RoomWitness.v.
+    # The room said to be more than the table: a table may fill it.
+    'the-room-said-to-be-more-than-the-table': (
+        'RoomExact',
+        '  (room_for ty lens bits N <-> Z.of_nat (length t) <= N).',
+        '  (room_for ty lens bits N <-> Z.of_nat (length t) < N).',
+        'room_exact_on_success', 'The term "Low" has type'),
+    # 127 entries said to hold a complete code of the code lengths.
+    'a-complete-code-said-to-build-127-entries': (
+        'RoomWitness',
+        '  | Built t r => length t = 128 /\\ r = 7',
+        '  | Built t r => length t = 127 /\\ r = 7',
+        'full_code', 'Unable to unify'),
+    # The refused distance code said to be built.
+    'the-refused-code-said-to-be-built': (
+        'RoomWitness',
+        '  room_for DISTS dl 10 2048%Z /\\ inflate_table DISTS dl 10 = Not_enough.',
+        '  room_for DISTS dl 10 2048%Z /\\ inflate_table DISTS dl 10 <> Not_enough.',
+        'ample_but_refused', 'Cannot find a relation to rewrite'),
 }
 
 PROOF = re.compile(r"^\s*(?:Lemma|Theorem|Corollary|Example|Definition|Fixpoint)\s+"
@@ -240,7 +285,7 @@ def one(name, version, flags):
         shutil.rmtree(where)
     where.mkdir(parents=True)
     for path in list(here.glob("*.v")) + list(here.glob("*.vo")):
-        if path.name != "AxiomAudit.v":
+        if not path.name.endswith("Audit.v"):
             shutil.copy(path, where / path.name)
     text = (where / (changed + ".v")).read_text()
     if text.count(before) != times:
@@ -250,9 +295,14 @@ def one(name, version, flags):
     (where / (changed + ".v")).write_text(text)
     if fails != changed:
         for unit in (changed,) + tuple(between):
-            done = subprocess.run(["rocq", "compile"] + deeper(flags)
-                                  + [unit + ".v"], cwd=where,
-                                  capture_output=True, text=True)
+            try:
+                done = subprocess.run(["rocq", "compile"] + deeper(flags)
+                                      + [unit + ".v"], cwd=where,
+                                      capture_output=True, text=True,
+                                      timeout=LIMIT)
+            except subprocess.TimeoutExpired:
+                return (f"wrong: ERROR {name}: {unit}.v, which has to "
+                        f"compile, did not within {LIMIT} seconds")
             if done.returncode != 0:
                 tail = " / ".join((done.stdout + done.stderr).strip()
                                   .splitlines()[-3:])

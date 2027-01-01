@@ -3,6 +3,9 @@
     [end_program which p] is [p] with the last case of every [switch]
     of the functions that [which] names ended by a [break].  If it never
     goes wrong, [p] never goes wrong, and whatever [p] does it does.
+    Under the same premise the other way holds too, so the two programs
+    have the same behaviours: the last theorem, which the collaborator
+    proved in the review of 2027-01-01.
 
     The proof is a simulation in which the changed program takes the
     lead: each of its steps is one step of [p], or is one of the few
@@ -624,4 +627,45 @@ Theorem switches_ended which p :
 Proof.
   intros N beh B.
   apply N. eapply switches_ended_behaviour; eassumption.
+Qed.
+
+(** ** The other way, and so the same behaviours
+
+    The theorem above says that what the program as written does, the
+    changed program does.  The simulation in which the changed program
+    leads gives the other way for a behaviour that does not go wrong,
+    and the premise says that none of the changed program's does.
+
+    CompCert's own theorem for this, [forward_simulation_same_safe_behavior],
+    passes through the existence of a behaviour, which takes a further
+    axiom of choice.  So only the behaviours already known not to go
+    wrong are carried, by hand.  The lemma and the theorem are the
+    collaborator's. *)
+Lemma forward_safe_only (L R : semantics) (F : forward_simulation L R) b :
+  program_behaves L b -> not_wrong b -> program_behaves R b.
+Proof.
+  destruct F as [idx ord matchst sim].
+  intros run good. destruct run as [s0 b init acts|]; [|contradiction].
+  destruct (fsim_match_initial_states sim _ init) as (i & u & Iu & A).
+  eapply program_runs; [exact Iu|].
+  destruct acts as [t s r path done|t s path div|trace reacts|];
+    try contradiction.
+  - destruct (@simulation_star L R idx ord matchst sim _ _ _ path _ _ A)
+      as (j & v & walk & B).
+    econstructor; [exact walk|]. eapply fsim_match_final_states; eauto.
+  - destruct (@simulation_star L R idx ord matchst sim _ _ _ path _ _ A)
+      as (j & v & walk & B).
+    econstructor; [exact walk|]. eapply simulation_forever_silent; eauto.
+  - constructor. eapply simulation_forever_reactive; eauto.
+Qed.
+
+Theorem same_behaviours_if_ended_safe which p :
+  never_goes_wrong (end_program which p) ->
+  forall beh,
+  program_behaves (semantics2 p) beh <->
+  program_behaves (semantics2 (end_program which p)) beh.
+Proof.
+  intros N beh. split.
+  - exact (switches_ended_behaviour which p N beh).
+  - intro B. exact (forward_safe_only _ _ (end_forward which p) beh B (N beh B)).
 Qed.

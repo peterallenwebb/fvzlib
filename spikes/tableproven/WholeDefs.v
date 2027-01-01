@@ -42,7 +42,7 @@ Definition bits_after (R : Table.built) (bits0 : nat) : val :=
   match R with Table.Built _ r => nv r | _ => nv bits0 end.
 Definition shown (R : Table.built) (old c : list centry) : Prop :=
   match R with
-  | Table.Built t _ => c = tabv old t
+  | Table.Built t _ => c = tabv old t /\ Z.of_nat (length t) <= Zlength old
   | Table.Invalid => c = old
   | Table.Not_enough => Zlength c = Zlength old
   | Table.Stuck => False
@@ -202,4 +202,3 @@ Proof.
   rewrite left_step. rewrite <- Hc.
   destruct (Z.ltb_spec (2 * L - c) 0); [reflexivity | lia].
 Qed.
-

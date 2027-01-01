@@ -2,7 +2,11 @@
 
     [runs_off s] counts the [switch]es in [s] whose last case does not
     end by leaving.  Those are the ones that [end_stmt] changes: where
-    there is none, it changes nothing. *)
+    there is none, it changes nothing.
+
+    The count is of the text.  A [switch] that is counted need not have
+    a way to run off its end: the two examples at the end of this file
+    say what the count does and does not show. *)
 
 From compcert Require Import Coqlib AST Ctypes Clight.
 From Stdlib Require Import List Lia.
@@ -87,3 +91,24 @@ Proof.
   intros H. unfold end_fun. rewrite (proj1 nothing_to_end _ H).
   destruct f; reflexivity.
 Qed.
+
+(** ** What the count does not show
+
+    Both examples are the collaborator's, from the review of
+    2027-01-01. *)
+
+(** A [switch] that is counted need not be able to run off its end.
+    Here both arms of the last case leave, and it is counted: [leaves]
+    reads only the last statement. *)
+Definition both_leave (e : expr) : statement :=
+  Sswitch e (LScons None (Sifthenelse e (Sreturn None) Sbreak) LSnil).
+Example counted_though_it_cannot_run_off e :
+  runs_off (both_leave e) = 1%nat.
+Proof. reflexivity. Qed.
+
+(** A value that no case names, where there is no [default], selects
+    nothing in the changed program as in the program written.  The
+    transformation adds no [default]. *)
+Example still_no_case_for_it s :
+  select_switch 2 (end_cases (LScons (Some 1) s LSnil)) = LSnil.
+Proof. reflexivity. Qed.

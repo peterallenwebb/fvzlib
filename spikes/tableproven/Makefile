@@ -15,8 +15,10 @@
 #               inftrees.c with a main after it that asks for a
 #               distance table; verify that whole program in VST with
 #               its copies split and its `switch` ended, and carry
-#               that to the program as written; check that the wrong
-#               versions fail; and check the axioms
+#               that to the program as written; prove what room a
+#               table that is built needs, and what a caller reads
+#               back; check that the wrong versions fail; and check
+#               the axioms
 #   make wrong  the wrong versions alone
 #   make clean  remove build products
 #
@@ -37,6 +39,13 @@
 # The wrong versions are made by wrong.py under wrong/, each by one
 # change to a file that is kept, and are not kept.  This is exploratory
 # and not part of `make check`.
+#
+# The axioms are checked twice.  AxiomAudit.v prints every result that is
+# not about how a program runs, the proofs in VST among them, and is
+# checked against the six allowed axioms alone.  ExecutionAudit.v prints
+# the four statements about how the client runs, which may also rest on
+# the five of audit/execution-axioms.txt.  --complete requires that every
+# lemma, theorem and example of the spike is printed in one of the two.
 
 ROOT    := ../..
 PATCHED := $(ROOT)/build/zlib-patched
@@ -46,7 +55,8 @@ FLAGS := -Q ../tables "" -Q ../transfer "" -Q ../forwardjumps "" \
          -Q $(ROOT)/spec/format fvzlib.format \
          -Q $(ROOT)/proofs/lib fvzlib.proofs.lib
 FILES := Loop Parts Bridge Frame PartA PartB PartC PartD Body Tail SetUp \
-         CountsZ Pre SortV RoomFor WholeDefs Ended Applied Constants Whole \
+         CountsZ Pre SortV RoomFor RoomExact RoomWitness WholeDefs ReadBack \
+         Ended Applied Constants Whole \
          WholeEnded dclient_clight DistProgram DistMain DistWhole
 WRONG_JOBS ?= 4
 
@@ -61,7 +71,9 @@ endif
 	python3 -B ended.py --check
 	python3 -B $(ROOT)/tools/compile_each.py --flags '$(FLAGS)' $(FILES)
 	$(MAKE) wrong
+	python3 $(ROOT)/tools/check_axioms.py --flags '$(FLAGS)' --complete .
 	python3 $(ROOT)/tools/check_axioms.py --flags '$(FLAGS)' \
+	  --audit ExecutionAudit.v \
 	  --also $(ROOT)/audit/execution-axioms.txt .
 
 dclient_clight.v: dclient.c $(PATCHED)/inftrees.c
