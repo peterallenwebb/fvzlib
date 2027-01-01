@@ -22,6 +22,7 @@ spikes/forwardjumps/*_clight.v
 spikes/jumpsproven/jump_clight.v
 spikes/switchended/last_clight.v
 spikes/tableproven/dclient_clight.v
+spikes/tableread/*_clight.v
 spikes/outsidecall/outside_clight.v
 spikes/splitoverlap/overlap_clight.v
 spikes/copiesproven/copy_clight.v
@@ -97,3 +98,5 @@ spikes/tables/wrong/
 spikes/tableproven/wrong/
 # The wrong versions that wrong.py of spikes/switchended makes
 spikes/switchended/wrong/
+# The wrong versions that wrong.py of spikes/tableread makes
+spikes/tableread/wrong/

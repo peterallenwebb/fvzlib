@@ -3510,3 +3510,78 @@ advance the goals of fvzlib until then."
   Then the two texts were filled in, and the quick checks, `make check
   numbers claim`, passed on the tree with them. **Not run:**
   continuous integration; nothing is pushed.
+
+**Later the same day: two clients that read back what `inflate_table`
+wrote, as a spike on a second branch.** While the owner was away, as
+the step the review names next. It is
+[spikes/tableread](../../spikes/tableread/README.md), on the branch
+`inflate-table-client`, which stands on `inflate-table-proven`.
+Neither branch is merged or pushed. Nothing here is text to be
+trusted, and no one but the assistant has read it.
+
+- **`readone.c`** asks for a distance table and reads back what was
+  returned, the root, where the pointer stands, and both entries: nine
+  checks. It is the table spike's client with the data read.
+- **`readtwo.c`** holds one array of 1,444 entries. It asks for a
+  literal and length table at its start, with a root of 9, and a
+  distance table where the first ended, with a root of 6, as `inflate`
+  does. It reads back both roots, where each table ends, the link at
+  entry 511 of the first table, the two entries at the offset read
+  from the link, and both distance entries: 21 checks.
+- **Each `main` returns the number of the first check that fails, and
+  0 if none does. In VST each is proven to return 0:** `body_main` in
+  `OneMain.v` and in `TwoMain.v`. Each value comes from the
+  postcondition of the call and the model's answer, by computation.
+- **The second call is given what the first left.** The array is
+  split where the first table ends, and 930 entries are room for any
+  distance code by the collaborator's `enough_after_lens`. The size
+  clause the review asked for is what lets the array be split.
+- **Of each client as written: it never goes wrong,** under the three
+  hypotheses of the table spike's client. That `main` returns 0 is in
+  VST's postcondition and is not in that statement. The project has no
+  theorem yet that carries what `main` returns to executions.
+- **Compiled and run against zlib, both clients return 0,** with the
+  address and undefined-behaviour sanitizers and no report; and each
+  of 8 clients with one check made wrong returns that check's number.
+- **15 wrong versions each stop the proof named.** Nine are a client
+  that expects something that is not so or reads past the array: the
+  C is changed and translated again, and `body_main` fails. Eight of
+  those nine are the clients that are also run.
+- **41 results are audited:** 33 against the six, 26 on no axiom and 7
+  on the six; and the 8 about executions apart.
+- **Three steps of VST took minutes each, and each has a way round.**
+  Taking in a call's result ran the model inside the proof, and for
+  the table of 514 entries did not end; `cancel` took 280 seconds to
+  turn an array of 592 entries into one of which nothing is said;
+  `sep_apply` took 500 seconds to join two parts of an array. The two
+  proofs of `main` took 340 and 650 seconds, and take 22 and 63.
+- **Limits:** two clients with their codes fixed in their text; small
+  tables, one link; not `inflate`, and nothing is decoded; the code
+  lengths are in two arrays where `inflate` has one; each client is
+  one file that includes `inftrees.c`; no caller with codes from its
+  input, for which the values cannot come by computation.
+- **What the assistant had said that was not so:** nothing said
+  beforehand expected the three slow steps. The assistant expected VST
+  to refuse a load through an entry it could not compute; it takes it.
+- **Done without asking:** the second branch; the spike and its name;
+  the two clients and the contract of each `main`; the run against
+  zlib; its entries in the top `Makefile` and `.gitignore`; a row in
+  the top README.
+- **Not done:** `DistMain.v` of the table spike keeps its own start of
+  `main` and its slow `cancel`, 329 seconds; nothing is moved to
+  `proofs/lib`.
+- **In this work no zlib crash, out-of-bounds access, hang or
+  sanitizer report was found.**
+- **Checked:** the spike's own build, `tools/build_spike.py
+  tableread`, exit 0 in 796 seconds and 2,573 MB at most, on the
+  spike's code as committed; the counts are from its output. Then
+  `make mainline`, exit 0 in 897 seconds, on the tree with everything
+  above but this bullet, hashed the same before and after. Then this
+  bullet was added, and the quick checks, `make check numbers claim`,
+  passed on the tree with it. That the top `Makefile`'s list names
+  every directory of `spikes/`, and everything the new spike reads,
+  was checked by a script of the assistant's and not by `make`.
+  **Not run:** `make full` on this tree. The full check of the entry
+  above ran on the commit below this one; since then only
+  `spikes/tableread` is added, and no spike reads it. Continuous
+  integration is not run; nothing is pushed.

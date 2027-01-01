@@ -153,7 +153,7 @@ SPIKES := transfer termination onescript forwardjumps structcopies \
           initclient outsidealloc outsidebytes outsidereport \
           poolclient inputclient streamobligations twocalls shortread \
           windows wholecall dictionary callbycall tables switchended \
-          tableproven
+          tableproven tableread
 SPIKES_KEPT := inflateclient
 SPIKE_HEAVY := lengths storedcopy loopinvariant storedblocks badlengths \
                poolclient twocalls
