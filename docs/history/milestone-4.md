@@ -3735,3 +3735,23 @@ done with each finding is in
   executions. Before it, the reading clients' audit by itself, exit 0
   in 133 s. After it, `make check numbers claim`, exit 0, on the tree
   with these figures written in.
+
+**In the night: both table branches merged into local `main`.** The
+second review, taken as the owner's decision, said to merge both, the
+first and then the second, after its changes. The full check of the
+two together ended at 02:55 and passed.
+
+- **Local `main` is `c5c87ee`.** The branches `inflate-table-proven` and
+  `inflate-table-client` went into it with no merge commit of their
+  own: seven commits after `581d50d`, which are the four of the
+  first branch, the reading clients, the merge that joins the two, and
+  the second review's changes to the reading clients.
+- **Those commits are not pushed.** The remote's `main` is `581d50d`.
+  The review asks for local merges, and the owner has not been asked
+  for a push of these.
+- **Nothing else is changed by the merge.** The transformation for
+  the `switch` stays in its spike until the owner has read its
+  theorem. No reading is recorded as done.
+- **Checked:** as the entry above says, on the tree that was
+  committed. This entry is added after the merge, and the quick
+  checks, `make check numbers claim`, passed on the tree with it.
