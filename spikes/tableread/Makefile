@@ -26,13 +26,13 @@
 # change to a file that is kept, and are not kept.  This is exploratory
 # and not part of `make check`.
 #
-# The axioms are checked twice.  AxiomAudit.v prints every result that is
-# not about how a program runs, the proofs in VST among them, and is
-# checked against the six allowed axioms alone.  ExecutionAudit.v prints
-# the eight statements about how the two clients run, which may also
-# rest on the five of audit/execution-axioms.txt.  --complete requires
-# that every lemma, theorem and example of the spike is printed in one
-# of the two.
+# The axioms are checked in two files, in one run.  AxiomAudit.v prints
+# every result that is not about how a program runs, the proofs in VST
+# among them, and is checked against the six allowed axioms alone.
+# ExecutionAudit.v prints the eight statements about how the two clients
+# run, which may also rest on the five of audit/execution-axioms.txt.
+# --complete compiles both, and requires that every lemma, theorem and
+# example of the spike is printed in one of the two and in no other file.
 
 ROOT    := ../..
 PATCHED := $(ROOT)/build/zlib-patched
@@ -56,9 +56,6 @@ endif
 	python3 -B $(ROOT)/tools/compile_each.py --flags '$(FLAGS)' $(FILES)
 	$(MAKE) wrong
 	python3 $(ROOT)/tools/check_axioms.py --flags '$(FLAGS)' --complete .
-	python3 $(ROOT)/tools/check_axioms.py --flags '$(FLAGS)' \
-	  --audit ExecutionAudit.v \
-	  --also $(ROOT)/audit/execution-axioms.txt .
 
 %_clight.v: %.c $(PATCHED)/inftrees.c
 	clightgen -normalize -I $(PATCHED) $(ZLIB_DEFINES) $< -o $@

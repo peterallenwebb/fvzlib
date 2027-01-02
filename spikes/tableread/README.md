@@ -208,8 +208,17 @@ number, and the proof that `main` returns 0 fails.
 the six allowed axioms: 26 rest on none and 7 on the six,
 the proofs in VST among them. `ExecutionAudit.v` has the 8 statements
 about how the two clients run, which may also rest on the five of
-`audit/execution-axioms.txt`. The build fails unless every lemma,
-theorem and example of the spike is in one of the two.
+`audit/execution-axioms.txt`. The two files are checked in one run.
+The build fails unless every lemma, theorem and example of the spike
+is printed in one of the two, once, and the spike holds no other audit
+file.
+
+- **After the second review the check of what is printed is
+  stricter.** The collaborator showed five ways it could pass with a
+  result left out or counted twice. None of this spike's results was
+  left out: the collaborator checked each against Rocq's own index.
+  Each of the five is now refused. The ways and the rules are in the
+  audit section of [the table spike's guide](../tableproven/README.md).
 
 ## Limits
 
@@ -229,6 +238,12 @@ theorem and example of the spike is in one of the two.
   nothing.
 - **The code lengths are in two arrays.** `inflate` keeps them in one,
   and gives the second call a pointer into it.
+- **The second client's first code is not one `inflate` can pass.** It
+  has 11 symbols. For a block with its own codes `inflate` asks for
+  257 literal and length symbols and a number of five bits more, and
+  refuses a block with no code for symbol 256, the end of a block. The
+  code here tries the builder and a link; it is not the header of a
+  block. The second review found this.
 - **The work area has 11 entries,** the number of symbols. `inflate`'s
   has 288.
 - **Each client is one file that includes `inftrees.c`.** It is not
@@ -239,7 +254,9 @@ theorem and example of the spike is in one of the two.
 - **`inflate_fixed` has a contract no caller can use.** Nothing is
   proven of it. VST's statement says that neither client calls it.
 - **The run against zlib is of two codes,** on one machine.
-- **No one has reviewed any of this.**
+- **The collaborator reviewed this on 2027-01-01,** and found no
+  problem with the proofs. The owner's own reading of the two
+  contracts for `main` is open.
 
 ## What was said beforehand
 
@@ -258,9 +275,13 @@ theorem and example of the spike is in one of the two.
 - **The contract is usable.** A caller reads from it what was returned,
   the root, where the pointer stands, and entries, and needs nothing
   else about the function.
-- **The size clause the review asked for is used.** What is in the
-  array after the first call is said as the table and then what was
-  there, which is what lets the array be split.
+- **For these fixed inputs, the proof computes the table size and the
+  unchanged suffix from the model.** It uses the contract's memory
+  equality to split the array and the general room theorem for the
+  distance call. The size inequality is used in the general read-back
+  proof in `tableproven/ReadBack.v`. These are the second review's
+  words. The guide had said here that the size clause "is used"; both
+  proofs of `main` set it aside.
 - **The room theorem is usable as it is stated.** The second call's
   room comes from `enough_after_lens` with no more work than a
   rewrite.

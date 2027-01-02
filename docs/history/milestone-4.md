@@ -3685,3 +3685,53 @@ branch above with the changes to that branch.
   exit 0 in 50 s; and `make check numbers claim`, exit 0 in 37 s. The
   table spike's own build and `make full` were not run on this commit.
   They are run on the branch above it, which has this commit.
+
+## 2027-01-02
+
+**In the night: the second review's changes to the reading
+clients.** The rest of what
+[the collaborator's second review](../reviews/inflate-table-followup-review.md)
+asked before merging, on the branch `inflate-table-client`. What was
+done with each finding is in
+[the response](../reviews/inflate-table-followup-review-response.md).
+
+- **The first branch's revision is merged into the second** as a merge
+  commit, so that the commits the review names keep their names. The
+  history file had an entry from each branch for 2027-01-01; both are
+  kept, in the order they were written.
+- **The reading clients' audit is run once, over both files.** The
+  second run, with `--audit`, is taken out of the spike's Makefile, as
+  on the first branch.
+- **The guide no longer says the size clause is used there.** Both
+  proofs of `main` set the inequality aside and take the sizes from
+  the model by computation. The guide now says so in the review's
+  words.
+- **The guide says the second client's first code is not one `inflate`
+  can pass:** it has 11 symbols, and `inflate` asks for 257 and more,
+  with a code for the end of a block.
+- **Decided, by the review taken as the owner's:** both branches are
+  to be merged into local `main`, the first and then the second, when
+  the full check of the two together has passed; the
+  transformation is the answer to the `switch`, with zlib unchanged
+  and distance codes kept, and moves to `proofs/lib` with ledger entry
+  T0005 after the owner has read it; the contract's shape as revised
+  is accepted; the two contracts for `main` are accepted for their
+  purpose; each of the five earlier designs is kept. **No reading is
+  recorded as done.** The review says "Your own readings remain open."
+- **Not done, and named by the review as able to follow the merge:**
+  one tactic for the clients' globals by name, and the generated type
+  name `__1195` kept in one place. The review's two proofs of the
+  general split and its block of 23 bytes are not in these branches;
+  they go with the next client, which takes its codes from outside.
+- **Not pushed.** The owner's words were to treat the review as the
+  owner's own, and the review asks for local merges.
+- **In this work no zlib crash, out-of-bounds access, hang or
+  sanitizer report was found.**
+- **Checked:** `make full` on the tree of the two branches together,
+  hashed the same before and after: exit 0 in 9,581 seconds, all 40
+  spikes built. In it the checker's own test, 31 of 31 cases; the
+  reading clients' 15 wrong versions, each failing as it should; and
+  their audit in one run, 33 results against the six and 8 about
+  executions. Before it, the reading clients' audit by itself, exit 0
+  in 133 s. After it, `make check numbers claim`, exit 0, on the tree
+  with these figures written in.

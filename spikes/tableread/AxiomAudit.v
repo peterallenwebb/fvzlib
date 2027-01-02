@@ -4,8 +4,9 @@
     six, and no more.  The proofs in VST are here.
 
     The statements about how the two clients run are in
-    [ExecutionAudit.v].  The build fails unless every lemma, theorem and
-    example of the spike is printed in one of the two. *)
+    [ExecutionAudit.v].  [tools/check_axioms.py], given [--complete],
+    compiles both files and requires that every lemma, theorem and
+    example of the spike is printed in one of the two, and none twice. *)
 
 Require ClientStart OneProgram OneMain OneWhole TwoProgram TwoMain TwoWhole.
 
