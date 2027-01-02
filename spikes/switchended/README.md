@@ -144,7 +144,10 @@ last case that does not end by leaving.
   files one by one, and the other 7 have no `switch`:
   `in_the_other_files`. `units.py` checks at each build that those 15
   are every file that spike translates, so a file added there is not
-  left uncounted.
+  left uncounted. Only the statement of an example counts a file. A
+  name in a comment once did, as the second review showed; it does not
+  now, and the script tries six changed copies of the count at each
+  build.
 - **No proof of that part of `inflate` has been tried here.**
 
 ## How the proof is made
@@ -231,8 +234,9 @@ named proof with the named error.
 
 ## The audit
 
-The axioms are checked twice, and the build fails unless every lemma,
-theorem and example of the spike is printed in one of the two files.
+The axioms are checked in two files, in one run. The build fails unless
+every lemma, theorem and example of the spike is printed in one of the
+two, once, and the spike holds no other audit file.
 
 | File | What it prints | Checked against |
 |---|---|---|
@@ -246,6 +250,17 @@ theorem and example of the spike is printed in one of the two files.
 - **`tools/check_axioms.py` now refuses the proof of a contract that
   rests on one of the five,** in any directory, and tests itself on
   that at each build.
+- **After the second review the check of what is printed is stricter.**
+  The collaborator showed five ways it could pass with a result left
+  out or counted twice: a print in an audit file that is never
+  compiled, a file that only mentions another, a `Local Lemma`, a
+  module inside a file, and a result printed in both files. No result
+  of this spike was left out: the collaborator checked each against
+  Rocq's own index. Each of the five is now refused, and is a case of
+  the checker's own test.
+- **What is proven is still found in the text of the files.** A proof
+  that ends a `Definition` is not found that way, and is printed by
+  hand where it matters.
 
 ## Limits
 

@@ -3510,3 +3510,103 @@ advance the goals of fvzlib until then."
   Then the two texts were filled in, and the quick checks, `make check
   numbers claim`, passed on the tree with them. **Not run:**
   continuous integration; nothing is pushed.
+
+**Late in the evening: the collaborator's second review, and the
+checker made stricter again.** The owner gave the review with the
+words: "Take a look at the review comments below and treat them as my
+own unless you find mistakes. I'll be away until 8:30AM. Proceed
+independently until then." It is of `9f711a4` on this branch and of
+`c567c4a` on the branch above it, `inflate-table-client`.
+[The review](../reviews/inflate-table-followup-review.md). What stands
+and what was done with each point is in the response, which is on the
+branch above with the changes to that branch.
+
+- **The assistant found no mistake in the review.** It ran the
+  review's ten cases against the checker as it stood: five passed that
+  should have been refused, as the review says. It ran the review's
+  case of the count of `switch`es: a file left out of the count and
+  named in a comment was taken as counted, as the review says.
+- **How the owner's words are taken.** The review's recommendations
+  are the owner's decisions: to merge both branches into local `main`,
+  this one first, after the changes below; to choose the
+  transformation for the `switch`, leaving zlib unchanged and keeping
+  distance codes; to accept the shape of the contract as revised; and
+  to keep each of the five designs whose readings are owed. **The
+  review puts the owner's own reading before the move of the
+  transformation to `proofs/lib` with ledger entry T0005, and says of
+  the five that "Your own readings remain open."** So no reading is
+  taken here as done, and the transformation is not moved. The words
+  are not a word to push.
+- **The check that every result is printed could pass with one left
+  out.** Five ways, each the review's:
+  a print in an audit file that no build compiles was counted; a file
+  that only mentioned another file's name, in a comment, was taken as
+  made from it, which let one contract's proof stand for another's; a
+  `Local Lemma` was not seen; a result inside a module of a file could
+  stand for one outside it of the same name; and a result printed in
+  both audit files was counted twice. **None of these had happened:**
+  the review checked the results of the three spikes against Rocq's
+  own index, and each of the 275 is printed once.
+- **`tools/check_axioms.py` is written again where it finds what is
+  proven and what is printed.** The review gave a patch. The assistant
+  did not apply it as given: it wrote the same changes and some more,
+  and the review's ten cases are among the checker's own. What it now
+  asks, for every directory:
+  - an audit file holds nothing but `Require` and `Print
+    Assumptions`, and no `Require Import`, so nothing it defines or
+    opens can stand in the place of a printed name. All 44 audit files
+    of the repository were so already;
+  - no result is printed twice;
+  - the directory holds no file named `*Audit.v` that the run does not
+    compile;
+  - a module is made from a script only if it is named `made_`, says
+    in its first line which script, and ends with the script's whole
+    text. That is what `spikes/onescript/form.py` writes.
+- **What it asks where every result has to be printed,** with
+  `--complete`, which the two spikes of this branch give:
+  - both audit files are compiled in one run, `AxiomAudit.v` against
+    the six and `ExecutionAudit.v` against the five more. The option
+    `--audit`, which named the second file in a run of its own, is
+    gone;
+  - a result is looked for as `File.name` exactly;
+  - no result is in both files, and no proof of a contract is in the
+    second, whatever it rests on;
+  - no file opens a module of its own, and no file has the name of a
+    file of another directory loaded under the same logical name.
+- **What is proven is found in the text with comments and strings
+  taken out,** wherever on a line the word stands, and whether or not
+  `Local`, `Global`, `Program` or an attribute comes first. **A proof
+  that ends a `Definition` or an `Instance` is still not found,** and
+  the checker's own text says so. The one such proof that matters in
+  the spikes of these two branches, `TwoMain.first_table` of the branch
+  above, is printed by hand.
+- **The checker's own test has 31 cases, where it had 12.** The five
+  ways above are each a case, with the review's controls, and so are:
+  a lemma that does not start its line, a print that is only in a
+  comment, an audit file that proves a lemma of its own, and a closed
+  proof of a contract in the second file.
+- **The count of `switch`es is checked by statement.** `units.py` of
+  the switch spike now counts a file only where the statement of an
+  example applies the count to it, with comments taken out, and asks
+  that each is counted once. It tries six changed copies of the count
+  at each build, and each has to be refused for its reason.
+- **What the assistant had said that was not so:** that the build
+  "fails unless every lemma, theorem and example of the spike is
+  printed in one of the two files". It could pass with one not
+  printed, in the five ways above.
+- **Done without asking:** everything in the checker beyond the
+  review's patch, which is the rule for what an audit file may hold,
+  the text read without comments and strings, a lemma found anywhere
+  on a line, the refusal of a file's own module and of a shadowed
+  name, a closed contract refused in the second file, and the option
+  `--audit` taken away; and the test of `units.py` on changed copies.
+- **In this work no zlib crash, out-of-bounds access, hang or
+  sanitizer report was found.** No finding of the review is of zlib.
+- **Checked:** the checker's own test, 31 of 31 cases as they should
+  be; the checker run, compiling each audit, on every directory of
+  `proofs/` and `spikes/` that has one, 41 directories and 2,285
+  results, each with exit 0, in 2,218 s; `make survey`, which runs the
+  checker its own way, exit 0 in 56 s; the switch spike's own build,
+  exit 0 in 50 s; and `make check numbers claim`, exit 0 in 37 s. The
+  table spike's own build and `make full` were not run on this commit.
+  They are run on the branch above it, which has this commit.

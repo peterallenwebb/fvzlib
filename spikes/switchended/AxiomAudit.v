@@ -2,8 +2,8 @@
 
     Every lemma, theorem and example of the spike is printed, here or in
     [ExecutionAudit.v], with the assumptions it depends on.
-    [tools/check_axioms.py] compiles both files, and with [--complete]
-    requires that none is left out.
+    [tools/check_axioms.py], given [--complete], compiles both files and
+    requires that none is left out, and that none is printed twice.
 
     A result printed here may depend on the six axioms in
     [audit/allowed-axioms.txt] and on no other.  The proofs in VST of the

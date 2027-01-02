@@ -362,8 +362,9 @@ zlib: the model is tested against zlib in the tables spike.
 
 ## The audit
 
-The axioms are checked twice, and the build fails unless every lemma,
-theorem and example of the spike is printed in one of the two files.
+The axioms are checked in two files, in one run. The build fails unless
+every lemma, theorem and example of the spike is printed in one of the
+two, once, and the spike holds no other audit file.
 
 | File | What it prints | Checked against |
 |---|---|---|
@@ -377,6 +378,17 @@ theorem and example of the spike is printed in one of the two files.
 - **`tools/check_axioms.py` now refuses the proof of a contract that
   rests on one of the five,** in any directory, and tests itself on
   that at each build.
+- **After the second review the check of what is printed is stricter.**
+  The collaborator showed five ways it could pass with a result left
+  out or counted twice: a print in an audit file that is never
+  compiled, a file that only mentions another, a `Local Lemma`, a
+  module inside a file, and a result printed in both files. No result
+  of this spike was left out: the collaborator checked each against
+  Rocq's own index. Each of the five is now refused, and is a case of
+  the checker's own test.
+- **What is proven is still found in the text of the files.** A proof
+  that ends a `Definition` is not found that way, and is printed by
+  hand where it matters.
 
 ## Limits
 
