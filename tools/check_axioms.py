@@ -91,12 +91,15 @@ def code(text):
     """The text of a Rocq file with comments taken out and strings emptied.
 
     Comments nest, and a string inside a comment is read as a string, as
-    Rocq reads it.  Line ends are kept.
+    Rocq reads it.  Line ends are kept.  A space stands where a comment
+    began, because Rocq reads `Lemma(* c *)name` as two words.
     """
     out, depth, i, n = [], 0, 0, len(text)
     while i < n:
         two = text[i:i + 2]
         if two == "(*":
+            if depth == 0:
+                out.append(" ")  # a comment alone can part two words
             depth += 1
             i += 2
         elif two == "*)" and depth:
@@ -451,6 +454,14 @@ def self_test():
         ("a contract on a further axiom, with the further list",
          {"Probe": probe("body_probe")}, {AUDIT: ["Probe.body_probe"]},
          "Probe.body_probe is the proof of a contract", {"also": [FURTHER]}),
+        ("a contract whose keyword is followed at once by a comment",
+         {"Base": plain("ok"), "A": probe("body_gap").replace(
+             "Lemma ", "Lemma(* contract *)")}, {AUDIT: ["Base.ok"]},
+         "body_gap is proven but", {}),
+        ("a nested comment as the only space before a result not printed",
+         {"Base": plain("ok"), "A": probe("gap").replace(
+             "Lemma ", "Lemma(* a (* b *) c *)")}, {AUDIT: ["Base.ok"]},
+         "A.v: gap is proven but", {"complete": True}),
         ("a contract that is not printed",
          {"Probe": probe("body_probe"), "Other": probe("other")},
          {AUDIT: ["Other.other"]},

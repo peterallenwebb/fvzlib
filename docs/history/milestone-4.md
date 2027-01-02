@@ -3755,3 +3755,37 @@ two together ended at 02:55 and passed.
 - **Checked:** as the entry above says, on the tree that was
   committed. This entry is added after the merge, and the quick
   checks, `make check numbers claim`, passed on the tree with it.
+
+**In the morning: the collaborator's review of the three spikes about a
+dynamic block's tables, and a gap closed in the check of the axioms.**
+[The review](../reviews/dynamic-tables-review.md) is of local `main`
+at `2aca761` and of the three branches above it. The owner gave it with
+the words "Collaborator's recommendations. Take them as my own if there
+are no mistakes in them". What was done with each finding is in
+[the response](../reviews/dynamic-tables-review-response.md).
+
+- **The assistant found no mistake in the review,** so its
+  recommendations are the owner's decisions: to push `main` once the
+  checker's gap is closed; to keep the three spikes and merge the three
+  branches in order after their corrections, with one `make full` on
+  the three together; to go on path by path, with the conditions a
+  dynamic header begins and ends with said once; and to keep the
+  earlier positions on the `switch`, the builder's contracts and the
+  five readings. No reading is taken as done.
+- **A comment could hide a result from the check.** The checker took
+  comments out of a file leaving nothing where they stood, so it read
+  `Lemma(* c *)name` as the one word `Lemmaname`, and a lemma written
+  so could go unprinted. A space now stands where a comment began. The
+  checker's own test has 33 cases, where it had 31; the checker as it
+  was takes the two new ones.
+- **Nothing in the tree was hidden this way.** Of the 576 tracked Rocq
+  files at the tip of the three branches, the checker as it was and as
+  it is read the same results, modules and audit sentences.
+- **This entry is of `main` only.** The three branches' corrections
+  are in the entries after it.
+- **Checked:** `make mainline` on the tree that was committed but for
+  this line, hashed the same before and after: exit 0 in 902 seconds,
+  with the checker's own test at 33 of 33 cases. Then the quick
+  checks, `make check numbers claim`. The spikes' audits are not run
+  again here: the checker reads the same from every file, and they are
+  run in the full check of the three branches together.
