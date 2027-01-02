@@ -1,9 +1,9 @@
 (** * [inflate_table], proven of zlib's C: the results about executions
 
     The four statements about how the client's whole program runs, with
-    the assumptions each depends on printed.  [tools/check_axioms.py]
-    compiles this file with [--audit], and allows these results the five
-    axioms in [audit/execution-axioms.txt] as well as the six in
+    the assumptions each depends on printed.  [tools/check_axioms.py],
+    given [--complete], compiles this file too, and allows these results
+    the five axioms in [audit/execution-axioms.txt] as well as the six in
     [audit/allowed-axioms.txt].  Every other result of the spike is in
     [AxiomAudit.v], and is allowed the six alone.
 
